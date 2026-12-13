@@ -4,6 +4,7 @@ import {
   authorized,
   createSessionToken,
   header,
+  getGeminiApiKey,
   isSafeModelName,
   isSameOrigin,
   readBody,
@@ -83,4 +84,21 @@ test("readBody accepts plain objects only", () => {
   assert.equal(readBody({ headers: {}, body: null }), null);
   assert.equal(readBody({ headers: {}, body: ["not", "an", "object"] }), null);
   assert.equal(readBody({ headers: {}, body: "text" }), null);
+});
+
+test("Google Gemini key uses the deployed GOOGLE_API_KEY_1 environment name", () => {
+  const googleOriginal = process.env.GOOGLE_API_KEY_1;
+  const geminiOriginal = process.env.GEMINI_API_KEY;
+  try {
+    process.env.GOOGLE_API_KEY_1 = "  google-key-value  ";
+    process.env.GEMINI_API_KEY = "different-key";
+    assert.equal(getGeminiApiKey(), "google-key-value");
+    delete process.env.GOOGLE_API_KEY_1;
+    assert.equal(getGeminiApiKey(), "");
+  } finally {
+    if (googleOriginal === undefined) delete process.env.GOOGLE_API_KEY_1;
+    else process.env.GOOGLE_API_KEY_1 = googleOriginal;
+    if (geminiOriginal === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = geminiOriginal;
+  }
 });
