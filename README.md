@@ -9,7 +9,7 @@ Edu3D is an independent prototype for comparing a Canva + Three.js learning-prod
 - Protected Vercel Node APIs for Gemini text and TTS.
 - SRT parsing, cue grouping, transcript splitting, PCM/WAV conversion, and absolute timeline composition.
 - Private Vercel Blob storage in Singapore with UUID asset paths and SHA-256 manifests.
-- Protected asset upload/retrieval endpoints.
+- Protected asset upload/retrieval endpoints (3 MiB binary limit on JSON uploads to stay below Vercel's 4.5 MB function payload ceiling).
 - Durable job records stored as private JSON objects with conditional ETag updates.
 - GitHub Actions validation pipeline.
 
