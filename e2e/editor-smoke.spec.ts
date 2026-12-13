@@ -550,6 +550,8 @@ test("imports a GLB asset through the editor and loads it with the real GLTFLoad
   })
 
   await page.goto("/")
+  await page.getByLabel("Nama proyek").fill("GLB Offline Export Acceptance")
+  await page.getByLabel("Brief proyek").fill("Import, edit, save, export and render a bundled GLB without external network access.")
   const glbLoaded = page.waitForResponse(response => {
     const url = new URL(response.url())
     return response.request().method() === "GET" && url.pathname === "/api/assets" && url.searchParams.get("id") === "fixture-glb"
