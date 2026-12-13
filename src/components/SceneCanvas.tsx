@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+import { TransformControls } from "three/addons/controls/TransformControls.js"
 import type { ProjectScene, ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
 
@@ -37,7 +38,7 @@ function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
   return new THREE.Mesh(geometry, material)
 }
 
-export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?: ProjectScene }) {
+export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode = "translate", onSceneChange }: { sceneSpec?: ProjectScene; transformMode?: "translate" | "rotate" | "scale"; onSceneChange?: (scene: ProjectScene) => void }) {
   const host = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -82,6 +83,24 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?
     const objects = new Map<string, THREE.Object3D>()
     for (const node of sceneSpec.nodes) objects.set(node.id, createSceneObject(node))
     let active = true
+    const transformControls = new TransformControls(camera, renderer.domElement)
+    transformControls.setMode(transformMode)
+    scene.add(transformControls.getHelper())
+    let selectedNodeId = ""
+    let transformDragging = false
+    transformControls.addEventListener("dragging-changed", event => {
+      transformDragging = event.value
+      if (event.value || !selectedNodeId || !onSceneChange) return
+      const selectedObject = objects.get(selectedNodeId)
+      if (!selectedObject) return
+      const nodes = sceneSpec.nodes.map(node => node.id === selectedNodeId ? {
+        ...node,
+        position: selectedObject.position.toArray() as [number, number, number],
+        rotation: [selectedObject.rotation.x, selectedObject.rotation.y, selectedObject.rotation.z] as [number, number, number],
+        scale: selectedObject.scale.toArray() as [number, number, number]
+      } : node)
+      onSceneChange({ ...sceneSpec, nodes })
+    })
     for (const node of sceneSpec.nodes) {
       const object = objects.get(node.id)
       if (!object) continue
@@ -122,12 +141,48 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?
       }
     }
 
+    const raycaster = new THREE.Raycaster()
+    const pointer = new THREE.Vector2()
     let dragging = false
+    let pointerMoved = false
+    let downX = 0
+    let downY = 0
     let lastX = 0
-    const onDown = (event: PointerEvent) => { dragging = true; lastX = event.clientX }
-    const onUp = () => { dragging = false }
+    const selectObject = (event: PointerEvent) => {
+      const bounds = renderer.domElement.getBoundingClientRect()
+      pointer.set(
+        ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+        -((event.clientY - bounds.top) / bounds.height) * 2 + 1
+      )
+      raycaster.setFromCamera(pointer, camera)
+      const hit = raycaster.intersectObjects(Array.from(objects.values()), true)[0]
+      if (!hit) {
+        selectedNodeId = ""
+        transformControls.detach()
+        return
+      }
+      let root = hit.object
+      while (root.parent && root.parent !== world) root = root.parent
+      const selected = Array.from(objects.entries()).find(([, object]) => object === root)
+      if (!selected) return
+      selectedNodeId = selected[0]
+      transformControls.attach(root)
+    }
+    const onDown = (event: PointerEvent) => {
+      if (transformDragging) return
+      dragging = true
+      pointerMoved = false
+      downX = event.clientX
+      downY = event.clientY
+      lastX = event.clientX
+    }
+    const onUp = (event: PointerEvent) => {
+      if (dragging && !pointerMoved && !transformDragging) selectObject(event)
+      dragging = false
+    }
     const onMove = (event: PointerEvent) => {
-      if (!dragging) return
+      if (!dragging || transformDragging) return
+      if (Math.abs(event.clientX - downX) + Math.abs(event.clientY - downY) > 4) pointerMoved = true
       world.rotation.y += (event.clientX - lastX) * 0.008
       lastX = event.clientX
     }
@@ -168,6 +223,8 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?
     return () => {
       active = false
       renderer.setAnimationLoop(null)
+      transformControls.detach()
+      transformControls.dispose()
       observer.disconnect()
       renderer.domElement.removeEventListener("pointerdown", onDown)
       window.removeEventListener("pointerup", onUp)
@@ -193,7 +250,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [sceneSpec])
+  }, [sceneSpec, transformMode])
 
   return <div className="scene-canvas" ref={host} aria-label="Scene 3D interaktif; geser untuk memutar dan scroll untuk zoom" />
 }
