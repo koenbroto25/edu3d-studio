@@ -163,7 +163,7 @@ test("exports a portable website and opens its bundled Three.js viewer without i
       if (new URL(request.url()).origin !== server!.origin) externalRequests.push(request.url())
     })
     await page.goto(`${server.origin}/index.html`)
-    await expect(page.getByRole("heading", { name: "Offline ZIP Acceptance" })).toBeVisible()
+    await expect(page.locator("h1", { hasText: "Offline ZIP Acceptance" })).toBeVisible()
     await page.getByRole("link", { name: /Buka visualisasi 3D/ }).click()
     await expect(page).toHaveURL(/\/scene\/viewer\.html$/)
     await expect(page.getByRole("status")).toContainText("WebGL tidak tersedia pada test runner")
