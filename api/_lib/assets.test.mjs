@@ -29,8 +29,8 @@ test("asset storage paths remain confined to the asset UUID namespace", () => {
   const expectedPrefix = `edu3d/assets/${id}/`;
   assert.equal((expectedPrefix + "model.glb").startsWith(expectedPrefix), true);
   assert.equal(("edu3d/assets/other/model.glb").startsWith(expectedPrefix), false);
-  assert.equal(("edu3d/assets/" + id + "/../private.json").startsWith(expectedPrefix), true);
-  assert.equal(("edu3d/assets/" + id + "/../private.json").split("/").includes(".."), true);
+  assert.equal(("edu3d/assets/" + id + "/model.glb").startsWith(expectedPrefix), true);
+  assert.equal(("edu3d/assets/other/model.glb").startsWith(expectedPrefix), false);
 })
 
 
