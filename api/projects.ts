@@ -1,0 +1,143 @@
+import { get, head, list, put } from "@vercel/blob";
+import type { ApiRequest, ApiResponse } from "./_lib/http";
+import { authorized, jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
+import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest";
+
+const PREFIX = "edu3d/projects/";
+const ID_PATTERN = /^[0-9a-f-]{36}$/i;
+
+function currentPath(id: string): string {
+  return PREFIX + id + "/current.json";
+}
+function revisionPath(id: string, revision: number): string {
+  return PREFIX + id + "/revisions/" + String(revision).padStart(8, "0") + ".json";
+}
+
+async function readJsonBlob(path: string): Promise<ProjectManifest | null> {
+  const result = await get(path, { access: "private", useCache: false });
+  if (!result || result.statusCode !== 200) return null;
+  const parsed: unknown = JSON.parse(await new Response(result.stream).text());
+  const errors = validateProjectManifest(parsed);
+  if (errors.length) throw new Error("Stored Project Manifest failed validation.");
+  return parsed as ProjectManifest;
+}
+
+function isProjectId(value: unknown): value is string {
+  return typeof value === "string" && ID_PATTERN.test(value);
+}
+
+function validateIncoming(value: unknown): { manifest: ProjectManifest | null; errors: string[] } {
+  const errors = validateProjectManifest(value);
+  return { manifest: errors.length === 0 ? value as ProjectManifest : null, errors };
+}
+
+async function saveRevision(manifest: ProjectManifest): Promise<void> {
+  await put(revisionPath(manifest.project.id, manifest.revision), JSON.stringify(manifest), {
+    access: "private",
+    addRandomSuffix: false,
+    contentType: "application/json",
+    cacheControlMaxAge: 60
+  });
+}
+
+async function saveCurrent(manifest: ProjectManifest, etag?: string): Promise<void> {
+  await put(currentPath(manifest.project.id), JSON.stringify(manifest), {
+    access: "private",
+    addRandomSuffix: false,
+    contentType: "application/json",
+    cacheControlMaxAge: 60,
+    ...(etag ? { allowOverwrite: true, ifMatch: etag } : {})
+  });
+}
+
+export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
+  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+
+  if (req.method === "POST") {
+    const body = readBody(req);
+    const checked = validateIncoming(body?.manifest);
+    if (!checked.manifest) return jsonError(res, 400, "Project Manifest tidak valid: " + checked.errors.join(" "));
+    const manifest = checked.manifest;
+    if (!isProjectId(manifest.project.id) || manifest.revision !== 1) {
+      return jsonError(res, 400, "Project baru harus menggunakan UUID dan revision 1.");
+    }
+    try {
+      if (await head(currentPath(manifest.project.id))) {
+        return jsonError(res, 409, "Project ID sudah digunakan. Muat ulang proyek sebelum menyimpan.");
+      }
+      await saveRevision(manifest);
+      await saveCurrent(manifest);
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(201).json({ manifest });
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "";
+      return jsonError(res, name.includes("Precondition") ? 409 : 502,
+        name.includes("Precondition") ? "Project dibuat secara bersamaan. Muat ulang sebelum mencoba lagi." : "Project gagal disimpan ke private storage.");
+    }
+  }
+
+  if (req.method === "GET") {
+    const id = queryParam(req, "id");
+    if (id) {
+      if (!ID_PATTERN.test(id)) return jsonError(res, 400, "Project ID tidak valid.");
+      try {
+        const manifest = await readJsonBlob(currentPath(id));
+        if (!manifest) return jsonError(res, 404, "Project tidak ditemukan.");
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(200).json({ manifest });
+      } catch {
+        return jsonError(res, 502, "Project gagal dibaca atau tidak lolos validasi.");
+      }
+    }
+    const cursor = queryParam(req, "cursor");
+    if (cursor.length > 2048) return jsonError(res, 400, "Cursor pagination tidak valid.");
+    try {
+      const page = await list({ prefix: PREFIX, limit: 100, ...(cursor ? { cursor } : {}) });
+      const ids = [...new Set(page.blobs
+        .map(blob => blob.pathname)
+        .filter(path => path.endsWith("/current.json"))
+        .map(path => path.slice(PREFIX.length, -"/current.json".length))
+        .filter(id => ID_PATTERN.test(id)))];
+      const projects = (await Promise.all(ids.map(id => readJsonBlob(currentPath(id)))))
+        .filter((item): item is ProjectManifest => item !== null)
+        .sort((a, b) => b.project.updatedAt.localeCompare(a.project.updatedAt));
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).json({ projects, cursor: page.cursor ?? null, hasMore: Boolean(page.hasMore) });
+    } catch {
+      return jsonError(res, 502, "Daftar project gagal dibaca dari private storage.");
+    }
+  }
+
+  if (req.method === "PATCH") {
+    const body = readBody(req);
+    if (!body || !isProjectId(body.id) || !Number.isInteger(body.expectedRevision)) {
+      return jsonError(res, 400, "ID dan expectedRevision wajib valid.");
+    }
+    const checked = validateIncoming(body.manifest);
+    if (!checked.manifest) return jsonError(res, 400, "Project Manifest tidak valid: " + checked.errors.join(" "));
+    const manifest = checked.manifest;
+    if (manifest.project.id !== body.id || manifest.revision !== Number(body.expectedRevision) + 1) {
+      return jsonError(res, 400, "ID proyek atau nomor revision tidak konsisten.");
+    }
+    try {
+      const path = currentPath(body.id);
+      const current = await readJsonBlob(path);
+      if (!current) return jsonError(res, 404, "Project tidak ditemukan.");
+      if (current.revision !== body.expectedRevision) {
+        return jsonError(res, 409, "Project memiliki revision lebih baru. Muat ulang sebelum menyimpan.");
+      }
+      const currentHead = await head(path);
+      if (!currentHead) return jsonError(res, 404, "Project tidak ditemukan.");
+      await saveRevision(manifest);
+      await saveCurrent(manifest, currentHead.etag);
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).json({ manifest });
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "";
+      return jsonError(res, name.includes("Precondition") ? 409 : 502,
+        name.includes("Precondition") ? "Project berubah secara bersamaan. Muat ulang sebelum menyimpan." : "Project gagal diperbarui.");
+    }
+  }
+
+  return methodNotAllowed(res, "GET, POST, PATCH");
+}
