@@ -62,3 +62,25 @@ test('rejects invalid nested section content and unsafe accent values', () => {
   assert.ok(errors.some(error => error.includes('accent')))
   assert.ok(errors.some(error => error.includes('list')))
 })
+
+test('validates generic Three.js scene graph nodes and rejects parent cycles', () => {
+  const manifest = createProjectManifest({ title: '3D Scene', brief: 'Scene graph test' })
+  manifest.threejs.enabled = true
+  manifest.threejs.scenes = [{
+    id: 'scene-1',
+    title: 'Generic scene',
+    sceneType: 'product-showcase',
+    assetIds: [],
+    background: '#101827',
+    camera: { position: [0, 3, 8], fov: 45 },
+    nodes: [
+      { id: 'root', name: 'Root group', type: 'group' },
+      { id: 'shape', name: 'Main shape', type: 'box', parentId: 'root', width: 2, height: 1, depth: 1, color: '#2563eb' }
+    ]
+  }]
+  assert.deepEqual(validateProjectManifest(manifest), [])
+
+  manifest.threejs.scenes[0].nodes[0].parentId = 'shape'
+  const errors = validateProjectManifest(manifest)
+  assert.ok(errors.some(error => error.includes('parent cycle')))
+})

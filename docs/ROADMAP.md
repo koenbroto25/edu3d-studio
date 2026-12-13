@@ -487,7 +487,7 @@ Do not mark the new manifest, project persistence, or HTML renderer as Tested un
 | B-02 | Current HTML Studio builds a simple brief-based starter page; no AI structured page generation yet. | It is an initial renderer proof, not the full AI universal generator. | Add constrained structured generation schema, server-side provider adapter, validation, targeted regeneration, and usage/error handling. | AI gateway + manifest |
 | B-03 | HTML renderer currently exports one standalone page and does not yet package multi-page assets/dependencies. | Complex sites and asset-heavy projects are not portable yet. | Implement page routing/build graph, asset resolution, ZIP export, dependency manifest, and export integrity tests. | HTML compiler |
 | B-04 | No visual HTML page/component editor or durable preview project workflow. | Users can create/download the starter output but cannot yet perform full studio editing/versioning. | Add page tree, section/component inspector, editing operations, autosave, revision history, and browser tests. | Frontend + project persistence |
-| B-05 | Three.js canvas is still a hardcoded solar-system demo and does not load Project Manifest scenes. | Universal 3D generation remains unimplemented. | Add scene schema v1, validated node registry/factories, manifest-driven runtime, scene editor, and domain fixtures. | Three.js engine |
+| B-05 | Generic Three.js scene schema and renderer now support scene graphs, groups, sphere/box/torus/plane primitives, ambient/point/directional lights, transforms, rotation animation, and camera/background configuration. | Universal 3D authoring is only at runtime-foundation level; no editor/gizmos, asset import, advanced materials, or persistence UI. | Add scene editor, GLTF/GLB asset pipeline, material/lighting inspector, manifest editor integration, and browser/device validation. | Three.js engine |
 | B-06 | Three.js lifecycle change has not yet been verified on actual browser/device combinations. | Resource cleanup and mobile/WebGL fallback are not yet evidenced end-to-end. | Add browser tests, context-loss/fallback handling, geometry/material/texture disposal tests, and mobile profiling. | Browser QA |
 | B-07 | No durable MP4 render worker/queue. | Full video generation is not available. | Select worker/queue/storage architecture, then implement durable jobs, deterministic rendering, encoding, retry/resume/cancel, and media validation. | Infrastructure decision |
 | B-08 | YouTube OAuth, channel selection, resumable upload, and remote verification are absent. | No real YouTube publishing. | Verify API project/consent/scopes, implement secure OAuth/token lifecycle, upload, processing poll, and authorized live smoke. | User/provider credentials + backend |
@@ -538,3 +538,11 @@ At this point, Edu3D Studio has an initial universal Project Manifest contract a
 - Typecheck found one UI typing issue: TypeScript inferred the initial UUID state as a UUID template-literal type, while the persisted project ID is a general string.
 - Changed the state declaration to explicitly use `string`; this is a type-level correction, not a runtime behavior change.
 - Await the next CI run before marking the project library UI as tested.
+
+
+### 12.10 Three.js runtime verification state
+
+- The solar-system sample is now data in `src/data/demo-three-scene.ts`; the reusable renderer consumes a `ProjectScene` object.
+- The runtime supports a basic typed scene graph and time-based node rotation.
+- A validator test now covers valid graph input and parent-cycle rejection.
+- CI for this scene-graph change is pending. Browser WebGL rendering, context-loss recovery, mobile performance, and import/export remain unverified.
