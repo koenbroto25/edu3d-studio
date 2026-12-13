@@ -38,3 +38,15 @@ test('renders typed page sections and rejects invalid manifests', () => {
   manifest.revision = 0
   assert.throws(() => renderProjectHtml(manifest), /Project Manifest tidak valid/)
 })
+
+test('renders anchor navigation for multi-page manifests in a single HTML file', () => {
+  const manifest = createProjectManifest({ title: 'Site', brief: 'A small site' })
+  manifest.content.pages = [
+    { id: 'home', title: 'Home', path: '/', sections: [{ id: 'welcome', type: 'hero', title: 'Welcome' }] },
+    { id: 'about', title: 'About', path: '/about', sections: [{ id: 'story', type: 'paragraph', body: 'Our story.' }] }
+  ]
+  const html = renderProjectHtml(manifest)
+  assert.match(html, /href="#home"/)
+  assert.match(html, /href="#about"/)
+  assert.match(html, /data-path="\/about"/)
+})
