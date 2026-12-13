@@ -85,7 +85,7 @@ test('validates generic Three.js scene graph nodes and rejects parent cycles', (
   assert.ok(errors.some(error => error.includes('parent cycle')))
 })
 
-import { normalizeGeneratedPages } from '../domain/ai-project-output.ts'
+import { normalizeGeneratedPages, normalizeGeneratedLearning } from '../domain/ai-project-output.ts'
 
 test('normalizes structured AI page output into safe manifest pages', () => {
   const pages = normalizeGeneratedPages({
