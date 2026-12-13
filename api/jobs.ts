@@ -1,7 +1,7 @@
 import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
-import { belongsToWorkspace, resolvePrincipal } from "./_lib/authorization";
+import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization";
 
 const PREFIX = "edu3d/jobs/";
 const STAGES = ["draft","storyboard","scene","audio","html","video","quality-check","youtube","released"] as const;
@@ -38,13 +38,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (title.length > 160) return jsonError(res, 400, "Judul job maksimal 160 karakter.");
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
-    const job: Job = {
+    const job: Job = stampOwnership({
       id, title, stage: "draft", progress: 0, notes: ["Job dibuat."],
       createdAt: now, updatedAt: now, revision: 1,
-      ownerId: principal.id, workspaceId: principal.workspaceId,
       metadata: body && typeof body.metadata === "object" && body.metadata !== null && !Array.isArray(body.metadata)
         ? body.metadata as Record<string, unknown> : {}
-    };
+    }, principal);
     try {
       await put(PREFIX + id + ".json", JSON.stringify(job), {
         access: "private", addRandomSuffix: false, contentType: "application/json", cacheControlMaxAge: 60
