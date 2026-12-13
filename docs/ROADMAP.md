@@ -448,7 +448,8 @@ This section records changes actually committed after the roadmap revision. It i
 
 | Workstream | Change | Evidence / current status |
 |---|---|---|
-| Project Manifest | Added `src/domain/project-manifest.ts` with schema version 1.0.0, universal project metadata, audience, sources, output targets, content pages, HTML theme, Three.js scene references, storyboard, artifacts, and revision. | Implemented; CI run #111 queued at last check. |
+| Project Manifest | Added `src/domain/project-manifest.ts` with schema version 1.0.0 and stricter nested validation for sources, pages, sections, Three.js scenes, storyboard, artifacts, dates, and output targets. | Implemented; validator tests added. |
+| Project persistence | Added authenticated private Blob API for create/read/list/update, immutable revision snapshots, optimistic concurrency checks, and revision history retrieval. Added UI save and save-revision actions. | Implemented in code; CI and live storage verification pending. |
 | Legacy compatibility | Added migration adapter from the current Scene Manifest shape into Project Manifest v1. | Implemented; automated test added, CI pending. |
 | HTML rendering | Added a typed manifest-driven, script-free HTML renderer with escaped content and a small responsive design system. | Implemented; automated security/render tests added, CI pending. |
 | HTML Studio UI | Added a first HTML Studio panel with output-family selection, project brief, sandboxed preview, and standalone HTML download. | Implemented; browser/E2E behavior not yet verified. |
@@ -471,16 +472,18 @@ This section records changes actually committed after the roadmap revision. It i
 
 - Previous documentation-only commit `5bdfc1e` passed CI run #101.
 - New implementation changes triggered several runs. Runs #107–#109 were cancelled by the workflow's `cancel-in-progress` concurrency policy as subsequent commits arrived.
-- Run #110 was pending and run #111 was queued for commit `4ce4939` at the last status check.
-- Therefore, the new code changes are **not yet CI-verified** in this snapshot. Do not mark the new manifest or HTML renderer as Tested until the final run completes successfully.
+- Run #112 was cancelled before starting jobs. Run #113 failed at dependency installation because npm returned a 404 for a Rollup tarball; this was not the final blocker because the next run installed dependencies successfully.
+- Run #114 installed dependencies successfully but failed in the test stage: 28 of 29 tests passed. The failing HTML renderer test exposed an ESM module-resolution issue because the renderer imported the TypeScript module without the `.ts` extension.
+- Fixed the import path in the next commit. The next CI run must confirm tests, typecheck, and build.
+- Workflow concurrency has been changed to a dedicated v2 group with `queue: max`, so pending validations are retained instead of replacing each other. This configuration itself still needs CI verification.
 
-The current workflow intentionally cancels older runs on the same ref when newer commits arrive. Batch related edits before pushing where possible, then wait for the final `main` run to complete.
+Do not mark the new manifest, project persistence, or HTML renderer as Tested until a complete CI run succeeds.
 
 ### 12.3 Open blocker register
 
 | ID | Blocker / gap | Impact | Resolution required | Owner / dependency |
 |---|---|---|---|---|
-| B-01 | Project Manifest is not yet persisted as versioned project records. Existing job metadata is Blob JSON. | Users cannot reliably reopen, branch revisions, compare, or trace every artifact to a durable project revision. | Design and implement project CRUD, immutable manifest revisions, optimistic concurrency, and migration from job metadata. | Application/backend |
+| B-01 | Private Project Manifest create/read/list/update and revision snapshots are implemented, but project browsing/reopen UI, migration of existing jobs, and live Blob verification are incomplete. | Users can save a project from HTML Studio, but full project management and recovery are not yet verified. | Add project dashboard/reopen flow, verify private storage with authenticated requests, and migrate compatible job metadata. | Application/backend |
 | B-02 | Current HTML Studio builds a simple brief-based starter page; no AI structured page generation yet. | It is an initial renderer proof, not the full AI universal generator. | Add constrained structured generation schema, server-side provider adapter, validation, targeted regeneration, and usage/error handling. | AI gateway + manifest |
 | B-03 | HTML renderer currently exports one standalone page and does not yet package multi-page assets/dependencies. | Complex sites and asset-heavy projects are not portable yet. | Implement page routing/build graph, asset resolution, ZIP export, dependency manifest, and export integrity tests. | HTML compiler |
 | B-04 | No visual HTML page/component editor or durable preview project workflow. | Users can create/download the starter output but cannot yet perform full studio editing/versioning. | Add page tree, section/component inspector, editing operations, autosave, revision history, and browser tests. | Frontend + project persistence |
@@ -491,7 +494,7 @@ The current workflow intentionally cancels older runs on the same ref when newer
 | B-09 | Canva connector is not implemented or live-verified. | Canva workflows unavailable. | Confirm current API eligibility/scopes and exact supported operations, then implement and test adapter. | Canva application access |
 | B-10 | Workspace roles and project sharing are not implemented; current authentication is single-admin. | No multi-user/collaborative workspace. | Define permission matrix, persistent identity/workspace model, server-side authorization, and negative isolation tests. | Identity/data architecture |
 | B-11 | No automated browser/E2E test currently proves HTML preview/download and project creation. | CI success alone would not prove the new UI journey works in a real browser. | Add Playwright/browser tests for brief → preview → download and sandbox isolation. | Browser CI |
-| B-12 | New implementation CI run is still queued/pending in this snapshot. | Typecheck/build/unit status for these commits is not yet known. | Wait for run #111; inspect failing job logs and fix before marking Tested. | GitHub Actions |
+| B-12 | Run #114 failed at test stage (28/29 passed) due to Node ESM resolving an extensionless TypeScript import in `html-renderer.ts`. The import was corrected; next CI run is pending. | New implementation has not yet passed the complete CI gate. | Confirm next run passes API/unit tests, typecheck, and production build; inspect logs and repair any subsequent failures. | GitHub Actions |
 
 ### 12.4 Updated execution order
 
@@ -508,3 +511,14 @@ Parallel work is allowed only where contracts are stable: HTML renderer tests, T
 ### 12.5 Current release statement
 
 At this point, Edu3D Studio has an initial universal Project Manifest contract and a first script-free HTML export path in code. These are **Implemented, pending CI and browser verification**. The product is not yet a complete universal AI generator, generic 3D studio, MP4 generator, YouTube publisher, Canva-connected application, or multi-user production workspace. No Vercel deployment or live provider operation is claimed by this execution log.
+
+
+### 12.6 Follow-up implementation — 13 December 2026
+
+- Added authenticated `/api/projects` endpoints for create, current read, list, revision update, and revision history retrieval using private Blob storage.
+- Revision writes use immutable snapshot paths; updates require the caller's expected revision and use the current Blob ETag to reject concurrent overwrites.
+- Added frontend persistence helpers and HTML Studio actions for initial save and subsequent revision saves.
+- Strengthened Project Manifest validation for HTTPS sources, internal page paths, unique page/section identifiers, list content, safe theme colors, scene references, storyboard durations, and artifact references.
+- Added tests for unsafe source URLs, duplicate paths, invalid storyboard durations, malformed list sections, and invalid accent values.
+- Fixed the HTML renderer's Node ESM import path after CI #114 identified it. This correction is pending a complete CI run.
+- The CI workflow now uses a versioned concurrency group and queues pending runs. No Vercel deployment or live Blob operation has been performed.

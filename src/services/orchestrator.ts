@@ -155,3 +155,12 @@ export async function listProjectManifests(cursor?: string): Promise<{
   })
   return readJson(response)
 }
+
+export async function listProjectRevisions(id: string): Promise<ProjectManifest[]> {
+  const response = await fetch('/api/projects?id=' + encodeURIComponent(id) + '&history=1', {
+    credentials: 'same-origin',
+    cache: 'no-store'
+  })
+  const payload = await readJson<{ revisions: ProjectManifest[] }>(response)
+  return payload.revisions
+}

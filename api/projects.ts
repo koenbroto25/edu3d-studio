@@ -77,6 +77,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (id) {
       if (!ID_PATTERN.test(id)) return jsonError(res, 400, "Project ID tidak valid.");
       try {
+        if (queryParam(req, "history") === "1") {
+          const historyCursor = queryParam(req, "cursor");
+          if (historyCursor.length > 2048) return jsonError(res, 400, "Cursor pagination tidak valid.");
+          const historyPage = await list({
+            prefix: PREFIX + id + "/revisions/",
+            limit: 100,
+            ...(historyCursor ? { cursor: historyCursor } : {})
+          });
+          const revisions = (await Promise.all(historyPage.blobs.map(blob => readJsonBlob(blob.pathname))))
+            .filter((item): item is ProjectManifest => item !== null)
+            .sort((a, b) => b.revision - a.revision);
+          res.setHeader("Cache-Control", "no-store");
+          return res.status(200).json({ revisions, cursor: historyPage.cursor ?? null, hasMore: Boolean(historyPage.hasMore) });
+        }
         const manifest = await readJsonBlob(currentPath(id));
         if (!manifest) return jsonError(res, 404, "Project tidak ditemukan.");
         res.setHeader("Cache-Control", "no-store");

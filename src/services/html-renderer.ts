@@ -1,4 +1,4 @@
-import { validateProjectManifest, type ProjectManifest } from "../domain/project-manifest"
+import { validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.ts"
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = {
