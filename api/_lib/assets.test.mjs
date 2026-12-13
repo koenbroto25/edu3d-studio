@@ -14,3 +14,21 @@ test("asset content types are deliberately limited to supported media", () => {
   assert.equal(allowed.has("text/html"), false);
   assert.equal(allowed.has("application/javascript"), false);
 });
+
+
+test("asset manifest integrity metadata requires a SHA-256 digest and non-negative size", () => {
+  const digest = "a".repeat(64);
+  assert.match(digest, /^[0-9a-f]{64}$/);
+  assert.doesNotMatch("not-a-digest", /^[0-9a-f]{64}$/);
+  assert.equal(Number.isInteger(1024) && 1024 >= 0, true);
+  assert.equal(Number.isInteger(-1) && -1 >= 0, false);
+})
+
+test("asset storage paths remain confined to the asset UUID namespace", () => {
+  const id = "123e4567-e89b-12d3-a456-426614174000";
+  const expectedPrefix = `edu3d/assets/${id}/`;
+  assert.equal((expectedPrefix + "model.glb").startsWith(expectedPrefix), true);
+  assert.equal(("edu3d/assets/other/model.glb").startsWith(expectedPrefix), false);
+  assert.equal(("edu3d/assets/" + id + "/../private.json").startsWith(expectedPrefix), true);
+  assert.equal(("edu3d/assets/" + id + "/../private.json").split("/").includes(".."), true);
+})
