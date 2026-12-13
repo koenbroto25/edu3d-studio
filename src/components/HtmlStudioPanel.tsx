@@ -273,7 +273,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
                 </select></label>
                 <label>Judul section<input value={section.title ?? ""} maxLength={180} onChange={event => updateSection(selectedPage.id, section.id, { title: event.target.value })} /></label>
                 {section.type !== "list" && <label className="brief-field">Isi section<textarea rows={3} maxLength={5000} value={section.body ?? ""} onChange={event => updateSection(selectedPage.id, section.id, { body: event.target.value })} /></label>}
-                {section.type === "list" && <label className="brief-field">Item daftar (satu item per baris)<textarea rows={4} maxLength={5000} value={(section.items ?? []).join("\\n")} onChange={event => updateSection(selectedPage.id, section.id, { items: event.target.value.split("\\n").map(item => item.trim()).filter(Boolean).slice(0, 40) })} /></label>}
+                {section.type === "list" && <label className="brief-field">Item daftar (satu item per baris)<textarea rows={4} maxLength={5000} value={(section.items ?? []).join("\n")} onChange={event => updateSection(selectedPage.id, section.id, { items: event.target.value.split("\n").map(item => item.trim()).filter(Boolean).slice(0, 40) })} /></label>}
               </div>
             </article>)}
           </div>
