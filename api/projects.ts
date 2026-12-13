@@ -82,6 +82,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       if (!ID_PATTERN.test(id)) return jsonError(res, 400, "Project ID tidak valid.");
       try {
         if (queryParam(req, "history") === "1") {
+          const currentManifest = await readJsonBlob(currentPath(id));
+          if (!currentManifest || !belongsToWorkspace(currentManifest.project, principal)) {
+            return jsonError(res, 404, "Project tidak ditemukan.");
+          }
           const historyCursor = queryParam(req, "cursor");
           if (historyCursor.length > 2048) return jsonError(res, 400, "Cursor pagination tidak valid.");
           const historyPage = await list({
