@@ -153,3 +153,44 @@ test('validates storyboard shot scene references', () => {
   }]
   assert.deepEqual(validateProjectManifest(manifest), [])
 })
+
+test('normalizes a structured learning artifact and rejects invalid answer keys', () => {
+  const artifact = normalizeGeneratedLearning({
+    subject: 'Science',
+    grade: 'Grade 8',
+    curriculum: 'School curriculum',
+    language: 'id',
+    objectives: ['Explain a scientific concept.'],
+    lessons: [{
+      title: 'Introduction',
+      content: 'Core lesson explanation.',
+      objectives: ['Identify key terms.'],
+      activities: [{
+        type: 'quiz',
+        title: 'Check understanding',
+        content: 'Choose the best answer.',
+        questions: [{
+          type: 'multiple-choice',
+          prompt: 'Which option is correct?',
+          options: ['A', 'B', 'C'],
+          correctAnswer: 'B',
+          explanation: 'B matches the explanation.'
+        }]
+      }]
+    }],
+    assessment: [{
+      type: 'true-false',
+      prompt: 'A statement to evaluate.',
+      correctAnswer: 'Benar',
+      explanation: 'The statement is supported.'
+    }]
+  })
+  assert.equal(artifact.lessons.length, 1)
+  assert.equal(artifact.lessons[0].activities[0].questions[0].correctAnswer, 'B')
+  assert.equal(artifact.assessment[0].type, 'true-false')
+  assert.throws(() => normalizeGeneratedLearning({
+    subject: 'Science', grade: 'Grade 8', objectives: ['Objective'],
+    lessons: [{ title: 'Lesson', content: 'Content', objectives: [], activities: [] }],
+    assessment: [{ type: 'multiple-choice', prompt: 'Question', options: ['A', 'B'], correctAnswer: 'C' }]
+  }), /jawaban benar pilihan ganda/)
+})
