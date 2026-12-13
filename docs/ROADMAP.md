@@ -2276,3 +2276,24 @@ Audit performed against the existing GitHub `main` branch after checkpoint 13.37
 - Never expose database connection strings, passwords, signing secrets, or OTP values in source control or reports.
 
 **Checkpoint status: CI BASELINE PASS / NEON AUTH APPLICATION INTEGRATION STILL BLOCKED / TRIAL DEPLOYMENT DEFERRED.** The next implementation gate is a reproducible dependency installation followed by the browser auth and server authorization work. A green CI run alone does not close these blockers.
+
+
+
+## 13.39 Repository branch-creation audit and post-roadmap CI result — 13 December 2026
+
+### Branch-creation audit
+
+Read-only scan performed against the current `main` tree (79 tracked paths). Executable application/API source, tests, package manifests/lockfile, Vite/Playwright configuration, GitHub Actions workflow, environment example, README, integration notes, and operational documentation were inspected for branch-creation indicators, including `create_branch`, `branches.create`, `neonctl`, `prepare_database_migration`, temporary-branch helpers, and Neon branch API patterns.
+
+- No branch-creation implementation or command was found in the inspected application code, tests, package scripts, CI workflow, or integration/configuration files.
+- The only relevant branch references found were the explicit governance and audit instructions in this roadmap.
+- This is a source-tree audit, not a provider-level permission lock. The connected Neon account/tooling may still technically expose branch creation; the operational prohibition remains absolute.
+- No branch creation, migration-preparation workflow, query-tuning workflow, or branch-mutating operation was invoked.
+
+### Post-update validation
+
+- Roadmap update commit: `277c989b85225c090e49c94f67c30f330c14b48b`.
+- GitHub Actions **Edu3D CI #374** ran for that exact commit on `main` and completed with conclusion **success**.
+- Neon inventory was checked again after CI: exactly one ready/default branch remains, `main` / `br-silent-math-bi6f2bam`.
+
+**Checkpoint status: ROADMAP UPDATE CI PASS / SOURCE SCAN FOUND NO BRANCH-CREATION PATHS / NEON SINGLE-BRANCH INVENTORY PASS.** This does not remove the outstanding Neon Auth implementation blockers in section 13.38.
