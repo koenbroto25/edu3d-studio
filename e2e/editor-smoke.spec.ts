@@ -74,7 +74,11 @@ export class Clock {}
 export const MathUtils={clamp:(value,min,max)=>Math.max(min,Math.min(max,value))}
 `
   const threeModule = useRealRuntime ? await readFile(new URL("../node_modules/three/build/three.module.js", import.meta.url)) : threeStub
+  const threeCore = useRealRuntime ? await readFile(new URL("../node_modules/three/build/three.core.js", import.meta.url)) : "/* Three.js core */ export {}"
   const loaderModule = useRealRuntime ? await readFile(new URL("../node_modules/three/examples/jsm/loaders/GLTFLoader.js", import.meta.url)) : "export class GLTFLoader {}"
+  const bufferGeometryUtils = useRealRuntime
+    ? await readFile(new URL("../node_modules/three/examples/jsm/utils/BufferGeometryUtils.js", import.meta.url))
+    : "/* BufferGeometryUtils */ export function toCreasedNormals() {}"
   const license = useRealRuntime
     ? await readFile(new URL("../node_modules/three/LICENSE", import.meta.url), "utf8")
     : "MIT License\\nCopyright OpenJS Foundation and contributors."
@@ -84,7 +88,9 @@ export const MathUtils={clamp:(value,min,max)=>Math.max(min,Math.min(max,value))
       status: 200,
       contentType: url.endsWith("LICENSE") ? "text/plain" : "text/javascript",
       body: url.endsWith("three.module.js") ? threeModule
+        : url.endsWith("three.core.js") ? threeCore
         : url.endsWith("GLTFLoader.js") ? loaderModule
+        : url.endsWith("BufferGeometryUtils.js") ? bufferGeometryUtils
         : license
     })
   })
@@ -271,7 +277,9 @@ test("exports a portable website and opens its bundled Three.js viewer without i
   expect(entries["scene/scene-manifest.json"]).toBeTruthy()
   expect(entries["scene/viewer.html"]?.toString()).toContain("../vendor/three.module.js")
   expect(entries["vendor/three.module.js"]?.toString()).toContain("Three.js")
+  expect(entries["vendor/three.core.js"]?.toString()).toContain("Three.js core")
   expect(entries["vendor/GLTFLoader.js"]?.toString()).toContain("GLTFLoader")
+  expect(entries["utils/BufferGeometryUtils.js"]?.toString()).toContain("BufferGeometryUtils")
   expect(entries["vendor/THREE-LICENSE.txt"]?.toString()).toContain("MIT License")
   const runtimeManifest = JSON.parse(entries["scene/runtime-manifest.json"].toString())
   for (const runtime of runtimeManifest.runtimeFiles as Array<{ path: string; sizeBytes: number; sha256: string }>) {
