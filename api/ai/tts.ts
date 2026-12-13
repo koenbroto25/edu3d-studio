@@ -1,5 +1,6 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { authorized, fetchGemini, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { fetchGemini, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { resolvePrincipal } from "../_lib/authorization";
 import { persistPrivateAsset } from "../_lib/assets";
 import { base64ToBytes, pcmBase64ToWav, wavDurationMs } from "../_lib/wav";
 
@@ -20,7 +21,8 @@ type InteractionsResponse = {
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
-  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  const principal = await resolvePrincipal(req);
+  if (!principal) return jsonError(res, 401, "Unauthorized.");
   const body = readBody(req);
   if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
   const text = typeof body.text === "string" ? body.text.trim() : "";
@@ -87,6 +89,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (!wav) return jsonError(res, 502, "Audio Gemini bukan WAV atau PCM yang didukung.");
     const asset = await persistPrivateAsset(wav, "audio/wav", "edu3d-tts-" + Date.now() + ".wav", {
       source: "gemini-tts",
+      ownerId: principal.id,
+      workspaceId: principal.workspaceId,
       model,
       voice,
       durationMs: Math.round(wavDurationMs(wav)),
