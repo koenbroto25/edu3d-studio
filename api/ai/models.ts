@@ -1,5 +1,5 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { authorized, getGeminiApiKey, jsonError, methodNotAllowed } from "../_lib/http";
+import { authorized, fetchGemini, jsonError, methodNotAllowed } from "../_lib/http";
 
 type GeminiModel = {
   name?: string;
@@ -13,13 +13,10 @@ type GeminiModel = {
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "GET") return methodNotAllowed(res, "GET");
   if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) return jsonError(res, 503, "Gemini API key belum dikonfigurasi di server.");
-
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", {
+    const response = await fetchGemini("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", {
       method: "GET",
-      headers: { "x-goog-api-key": apiKey },
+      headers: {},
       signal: AbortSignal.timeout(30000),
       cache: "no-store"
     });
