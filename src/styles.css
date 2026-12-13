@@ -130,3 +130,5 @@ footer{display:flex;justify-content:space-between;padding:28px 0 34px;margin-top
 .storyboard-fields textarea{resize:vertical;line-height:1.5}
 .scene-model-upload{padding:6px 0}
 @media(max-width:600px){.storyboard-card-head{align-items:flex-start;flex-direction:column}}
+
+.project-library-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
