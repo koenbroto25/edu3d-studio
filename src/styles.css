@@ -115,3 +115,18 @@ footer{display:flex;justify-content:space-between;padding:28px 0 34px;margin-top
 .scene-model-upload{position:relative;display:inline-flex;align-items:center;cursor:pointer}
 .scene-model-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .scene-model-upload:has(input:disabled){opacity:.5;cursor:wait}
+
+.storyboard-editor{margin:22px 0;padding:16px 0;border-top:1px solid #263246;border-bottom:1px solid #263246}
+.storyboard-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.storyboard-toolbar .secondary{margin:0}
+.storyboard-list{display:grid;gap:12px}
+.storyboard-card{border:1px solid #29384d;border-radius:8px;background:#0b1523;padding:12px}
+.storyboard-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.storyboard-card-head b{font:10px 'DM Mono';color:#d6f36a;letter-spacing:.7px}
+.storyboard-card-head>div{display:flex;gap:8px;flex-wrap:wrap}
+.storyboard-card-head .danger-text{color:#ff9d91}
+.storyboard-fields{margin:10px 0 0}
+.storyboard-fields input,.storyboard-fields select,.storyboard-fields textarea{width:100%;border:1px solid #34445b;border-radius:7px;background:#08111e;color:#e5edf7;padding:10px;font:inherit;font-size:12px}
+.storyboard-fields textarea{resize:vertical;line-height:1.5}
+.scene-model-upload{padding:6px 0}
+@media(max-width:600px){.storyboard-card-head{align-items:flex-start;flex-direction:column}}
