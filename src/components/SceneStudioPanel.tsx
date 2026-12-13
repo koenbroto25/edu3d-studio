@@ -21,10 +21,9 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
     setUploadingModel(true)
     setModelError("")
     try {
-      if (!file.name.toLowerCase().endsWith(".glb") || file.type !== "model/gltf-binary") {
-        throw new Error("Gunakan file GLB dengan MIME model/gltf-binary.")
-      }
-      const asset = await uploadProductionAsset(file)
+      if (!file.name.toLowerCase().endsWith(".glb")) throw new Error("Gunakan file dengan ekstensi .glb.")
+      const normalizedFile = file.type === "model/gltf-binary" ? file : new File([file], file.name, { type: "model/gltf-binary" })
+      const asset = await uploadProductionAsset(normalizedFile)
       const id = crypto.randomUUID()
       const node: ProjectSceneNode = { id, name: file.name.slice(0, 80), type: "gltf-model", assetId: asset.id, position: [0, 0, 0], scale: [1, 1, 1] }
       onChange({ ...scene, assetIds: [...new Set([...scene.assetIds, asset.id])], nodes: [...scene.nodes, node] })
