@@ -1,7 +1,7 @@
 declare const process: { env: Record<string, string | undefined> };
 
-import type { ApiRequest } from "./http";
-import { header, secureEqual, sessionAuthorized, isSameOrigin } from "./http";
+import type { ApiRequest } from "./http.ts";
+import { header, secureEqual, sessionAuthorized, isSameOrigin } from "./http.ts";
 
 /**
  * Current deployment intentionally supports one administrator workspace.
