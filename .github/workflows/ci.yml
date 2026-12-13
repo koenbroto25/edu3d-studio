@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# Keep every main validation run queued rather than cancelling a pending or
+# active run during rapid, multi-file implementation commits.
 concurrency:
-  group: edu3d-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: edu3d-ci-v2-${{ github.ref }}
+  queue: max
 
 jobs:
   validate:

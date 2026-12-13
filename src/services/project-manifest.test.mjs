@@ -36,3 +36,29 @@ test('migrates the existing solar-system sample without making it the new-projec
   assert.equal(migrated.threejs.scenes[0].sceneType, 'solar-system-demo')
   assert.ok(migrated.content.tags.includes('migrated-legacy-scene-manifest'))
 })
+
+test('rejects unsafe source URLs, duplicate page paths, and malformed storyboard shots', () => {
+  const manifest = createProjectManifest({ title: 'Bad project', brief: 'Validation test' })
+  manifest.sources = [{ id: 'src-1', kind: 'url', name: 'Unsafe source', uri: 'javascript:alert(1)' }]
+  manifest.content.pages = [
+    { id: 'page-1', title: 'One', path: '/', sections: [] },
+    { id: 'page-2', title: 'Two', path: '/', sections: [] }
+  ]
+  manifest.storyboard.shots = [{ id: 'shot-1', title: 'Invalid duration', durationMs: 0 }]
+  const errors = validateProjectManifest(manifest)
+  assert.ok(errors.some(error => error.includes('HTTPS')))
+  assert.ok(errors.some(error => error.includes('path duplikat')))
+  assert.ok(errors.some(error => error.includes('storyboard.shots')))
+})
+
+test('rejects invalid nested section content and unsafe accent values', () => {
+  const manifest = createProjectManifest({ title: 'Nested', brief: 'Validation test' })
+  manifest.html.accent = 'red; background:url(javascript:alert(1))'
+  manifest.content.pages = [{
+    id: 'home', title: 'Home', path: '/',
+    sections: [{ id: 'list', type: 'list', items: [] }]
+  }]
+  const errors = validateProjectManifest(manifest)
+  assert.ok(errors.some(error => error.includes('accent')))
+  assert.ok(errors.some(error => error.includes('list')))
+})

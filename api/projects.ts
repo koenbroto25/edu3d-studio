@@ -10,7 +10,7 @@ function currentPath(id: string): string {
   return PREFIX + id + "/current.json";
 }
 function revisionPath(id: string, revision: number): string {
-  return PREFIX + id + "/revisions/" + String(revision).padStart(8, "0") + ".json";
+  return PREFIX + id + "/revisions/" + String(revision).padStart(8, "0") + "-" + crypto.randomUUID() + ".json";
 }
 
 async function readJsonBlob(path: string): Promise<ProjectManifest | null> {
@@ -20,10 +20,6 @@ async function readJsonBlob(path: string): Promise<ProjectManifest | null> {
   const errors = validateProjectManifest(parsed);
   if (errors.length) throw new Error("Stored Project Manifest failed validation.");
   return parsed as ProjectManifest;
-}
-
-function isProjectId(value: unknown): value is string {
-  return typeof value === "string" && ID_PATTERN.test(value);
 }
 
 function validateIncoming(value: unknown): { manifest: ProjectManifest | null; errors: string[] } {
@@ -58,7 +54,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const checked = validateIncoming(body?.manifest);
     if (!checked.manifest) return jsonError(res, 400, "Project Manifest tidak valid: " + checked.errors.join(" "));
     const manifest = checked.manifest;
-    if (!isProjectId(manifest.project.id) || manifest.revision !== 1) {
+    if (!/^[0-9a-f-]{36}$/i.test(manifest.project.id) || manifest.revision !== 1) {
       return jsonError(res, 400, "Project baru harus menggunakan UUID dan revision 1.");
     }
     try {
@@ -110,7 +106,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   if (req.method === "PATCH") {
     const body = readBody(req);
-    if (!body || !isProjectId(body.id) || !Number.isInteger(body.expectedRevision)) {
+    if (!body || typeof body.id !== "string" || !ID_PATTERN.test(body.id) || !Number.isInteger(body.expectedRevision)) {
       return jsonError(res, 400, "ID dan expectedRevision wajib valid.");
     }
     const checked = validateIncoming(body.manifest);

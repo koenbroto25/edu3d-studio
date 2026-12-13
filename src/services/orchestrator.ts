@@ -1,3 +1,5 @@
+import type { ProjectManifest } from "../domain/project-manifest"
+
 export type JobStage =
   | 'draft' | 'storyboard' | 'scene' | 'audio' | 'html'
   | 'video' | 'quality-check' | 'youtube' | 'released'
@@ -113,4 +115,43 @@ export async function uploadProductionAsset(file: File): Promise<AssetRecord> {
   })
   const payload = await readJson<AssetResponse>(response)
   return payload.asset
+}
+
+export async function saveProjectManifest(
+  manifest: ProjectManifest,
+  expectedRevision?: number
+): Promise<ProjectManifest> {
+  const creating = expectedRevision === undefined
+  const response = await fetch('/api/projects', {
+    method: creating ? 'POST' : 'PATCH',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(creating
+      ? { manifest }
+      : { id: manifest.project.id, expectedRevision, manifest })
+  })
+  const payload = await readJson<{ manifest: ProjectManifest }>(response)
+  return payload.manifest
+}
+
+export async function getProjectManifest(id: string): Promise<ProjectManifest> {
+  const response = await fetch('/api/projects?id=' + encodeURIComponent(id), {
+    credentials: 'same-origin',
+    cache: 'no-store'
+  })
+  const payload = await readJson<{ manifest: ProjectManifest }>(response)
+  return payload.manifest
+}
+
+export async function listProjectManifests(cursor?: string): Promise<{
+  projects: ProjectManifest[]
+  cursor: string | null
+  hasMore: boolean
+}> {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
+  const response = await fetch('/api/projects' + query, {
+    credentials: 'same-origin',
+    cache: 'no-store'
+  })
+  return readJson(response)
 }
