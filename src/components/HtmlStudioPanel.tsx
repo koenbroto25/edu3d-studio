@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
 import { renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
-import { generateProjectDraft, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, saveProjectManifest } from "../services/orchestrator"
+import { generateProjectDraft, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "website", label: "Website" },
@@ -36,6 +36,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [history, setHistory] = useState<Awaited<ReturnType<typeof listProjectRevisions>>>([])
   const [loadingProjects, setLoadingProjects] = useState(false)
   const [loadingProjectId, setLoadingProjectId] = useState("")
+  const [migratingLegacy, setMigratingLegacy] = useState(false)
+  const [migrationMessage, setMigrationMessage] = useState("")
   const [draftReady, setDraftReady] = useState(false)
   const [undoCount, setUndoCount] = useState(0)
   const [regeneratingSectionId, setRegeneratingSectionId] = useState("")
@@ -97,6 +99,30 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   useEffect(() => {
     void refreshProjects()
   }, [])
+
+  async function migrateLegacyJobs() {
+    setMigratingLegacy(true)
+    setMigrationMessage("")
+    setError("")
+    let cursor: string | undefined
+    let migrated = 0
+    let skipped = 0
+    try {
+      for (let batch = 0; batch < 20; batch += 1) {
+        const result = await migrateLegacyProjects(cursor)
+        migrated += result.migrated
+        skipped += result.skipped
+        if (!result.hasMore || !result.cursor) break
+        cursor = result.cursor
+      }
+      setMigrationMessage(`Migrasi selesai: ${migrated} proyek dibuat, ${skipped} dilewati.`)
+      await refreshProjects()
+    } catch (migrationError) {
+      setError(migrationError instanceof Error ? migrationError.message : "Migrasi job lama gagal.")
+    } finally {
+      setMigratingLegacy(false)
+    }
+  }
 
   async function openProject(id: string) {
     setLoadingProjectId(id)
@@ -401,7 +427,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       <h2>Buat halaman HTML pertama</h2>
       <p className="muted">Buat struktur halaman dari brief menggunakan AI, tinjau hasilnya, simpan revision proyek, lalu ekspor HTML mandiri. Renderer tetap membatasi output ke komponen konten aman tanpa skrip hasil AI.</p>
       <div className="project-library">
-        <div className="panel-heading"><span>PROYEK PRIVAT TERSIMPAN</span><button className="text-button" onClick={refreshProjects}>{loadingProjects ? "Memuat…" : "Muat ulang"}</button></div>
+        <div className="panel-heading"><span>PROYEK PRIVAT TERSIMPAN</span><div className="project-library-actions"><button className="text-button" onClick={refreshProjects}>{loadingProjects ? "Memuat…" : "Muat ulang"}</button><button className="text-button" onClick={migrateLegacyJobs} disabled={migratingLegacy}>{migratingLegacy ? "Migrasi…" : "Migrasi job lama"}</button></div></div>
+        {migrationMessage && <p className="feedback good" role="status">{migrationMessage}</p>}
         <div className="project-library-list">
           {projects.length === 0 && <p className="muted">{loadingProjects ? "Memuat daftar proyek…" : "Belum ada proyek tersimpan."}</p>}
           {projects.slice(0, 8).map(project => (
