@@ -512,20 +512,18 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           contentType: response.headers.get("content-type") || "model/gltf-binary"
         })
       }
-      if (assetRegistry.length) {
-        files["scene/scene-manifest.json"] = JSON.stringify(sceneSpec, null, 2)
-        files["scene/assets-manifest.json"] = JSON.stringify({
-          formatVersion: 1,
-          sceneId: sceneSpec.id,
-          assets: assetRegistry
-        }, null, 2)
-        files["scene/ASSETS.txt"] = [
-          "GLB assets included in this Edu3D Studio export.",
-          "The scene manifest is scene-manifest.json.",
-          "Asset paths in the registry are relative to the scene directory.",
-          ...assetRegistry.map(asset => `${asset.path} · ${asset.sizeBytes} bytes · ${asset.contentType}`)
-        ].join("\n")
-      }
+      files["scene/scene-manifest.json"] = JSON.stringify(sceneSpec, null, 2)
+      files["scene/assets-manifest.json"] = JSON.stringify({
+        formatVersion: 1,
+        sceneId: sceneSpec.id,
+        assets: assetRegistry
+      }, null, 2)
+      files["scene/ASSETS.txt"] = [
+        "GLB assets included in this Edu3D Studio export.",
+        "The scene manifest is scene-manifest.json.",
+        "Asset paths in the registry are relative to the scene directory.",
+        ...(assetRegistry.length ? assetRegistry.map(asset => `${asset.path} · ${asset.sizeBytes} bytes · ${asset.contentType}`) : ["No external GLB assets are referenced by this scene."])
+      ].join("\n")
       const archive = createStoredZip(files)
       const url = URL.createObjectURL(new Blob([archive.buffer as ArrayBuffer], { type: "application/zip" }))
       const anchor = document.createElement("a")
