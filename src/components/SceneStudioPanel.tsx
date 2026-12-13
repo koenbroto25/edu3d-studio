@@ -51,7 +51,7 @@ export default function SceneStudioPanel({ scene, onChange, transformMode, onTra
       ...(type.endsWith("light") ? { color: "#ffffff", intensity: 1 } : {})
     }
     patchScene({ nodes: [...scene.nodes, node] })
-    setSelectedId(id)
+    onSelectedIdChange(id)
   }
   function cameraInput(label: string, index: number) {
     return <label>{label}<input type="number" step="0.1" value={scene.camera.position[index]} onChange={event => {
