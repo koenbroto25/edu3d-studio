@@ -154,6 +154,31 @@ test("opens the editor with an isolated authenticated API fixture", async ({ pag
 })
 
 
+test("persists scene inspector transforms across an editor reload", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await page.goto("/")
+  const positionX = page.getByLabel("Posisi X")
+  const rotationY = page.getByLabel("Rotasi Y")
+  const scaleZ = page.getByLabel("Skala Z")
+  await positionX.fill("2.5")
+  await rotationY.fill("1.2")
+  await scaleZ.fill("1.8")
+  await expect(positionX).toHaveValue("2.5")
+  await expect(rotationY).toHaveValue("1.2")
+  await expect(scaleZ).toHaveValue("1.8")
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
+  expect(saved).toBeTruthy()
+  expect(saved.nodes[0].position[0]).toBe(2.5)
+  expect(saved.nodes[0].rotation[1]).toBe(1.2)
+  expect(saved.nodes[0].scale[2]).toBe(1.8)
+
+  await page.reload()
+  await expect(page.getByLabel("Posisi X")).toHaveValue("2.5")
+  await expect(page.getByLabel("Rotasi Y")).toHaveValue("1.2")
+  await expect(page.getByLabel("Skala Z")).toHaveValue("1.8")
+})
+
 test("renders the bundled Three.js scene with Chromium software WebGL", async ({ page }) => {
   await mockWorkspaceApi(page)
   await mockThreeRuntime(page, true)
