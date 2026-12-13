@@ -33,7 +33,7 @@ export function normalizeGeneratedPages(value: unknown): ProjectPage[] {
     const proposedPath = typeof page.path === "string" ? page.path.trim() : ""
     const path = proposedPath || (pageIndex === 0 ? "/" : "/" + slug(title, `page-${pageIndex + 1}`))
     if (!path.startsWith("/") || path.includes("..") || /[?#\\]/.test(path) || path.length > 120) {
-      throw new Error(`Path halaman ${pageIndex + 1} harus berupa path internal yang aman.`)
+      throw new Error(`path halaman ${pageIndex + 1} harus berupa path internal yang aman.`)
     }
     if (paths.has(path)) throw new Error(`Path halaman duplikat: ${path}.`)
     paths.add(path)

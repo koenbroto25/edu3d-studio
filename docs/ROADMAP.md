@@ -554,3 +554,12 @@ At this point, Edu3D Studio has an initial universal Project Manifest contract a
 - Updated the migration output to include a valid camera, background, and empty node list while preserving the legacy `sceneType`.
 - This preserves metadata without inventing geometry that was not present in the old manifest.
 - Next CI run must verify the compatibility test and the new scene graph validation test.
+
+
+### 12.12 AI HTML draft pipeline and test correction
+
+- Added a server-side Gemini endpoint `/api/ai/generate-project` that requests JSON-only page structure and rejects invalid model output before returning a Project Manifest.
+- Added output normalization with limits for page count, section count, path safety, list lengths, and allowed section types. The HTML renderer continues to escape all text and never executes model-supplied scripts.
+- Added an HTML Studio action to request an AI draft, review its generated pages, then save or export.
+- CI #124–#125 exposed one assertion mismatch only: the test expected lowercase `path halaman`, while the validation message began with uppercase `Path halaman`. The validation message has been normalized to lowercase.
+- CI #123 previously passed all 32 tests, TypeScript typecheck, and Vite production build for the manifest-driven Three.js runtime. AI generation is not yet CI-verified; runs #126–#127 are queued/pending at this update.
