@@ -25,7 +25,9 @@ Protected AI, job, and asset endpoints accept either the server-to-server `EDU3D
 | `/api/ai/generate` | POST | Generate text with Gemini |
 | `/api/ai/tts` | POST | Generate a single narration and persist its WAV asset |
 | `/api/ai/voiceover` | POST | Parse SRT, group cues, synthesize narration, compose WAV timeline, persist output |
-| `/api/assets` | POST | Store supported media in private Blob storage |
+| `/api/assets` | POST | Store supported media in private Blob storage (maximum 3 MiB decoded binary) |
+| `/api/assets` | GET | List a page of private asset manifests |
+| `/api/assets?cursor=<opaque-cursor>` | GET | Continue asset listing using the returned cursor |
 | `/api/assets?id=<uuid>` | GET | Retrieve an asset through the authenticated function |
 | `/api/auth/login` | POST | Verify the configured administrator password and issue a signed session cookie |
 | `/api/auth/session` | GET | Check whether the current browser has an administrator session |
