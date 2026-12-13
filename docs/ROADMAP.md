@@ -2026,3 +2026,59 @@ Keep the application single-admin while closing the identity-provider and member
 7. Run CI and isolated auth UAT. Do not claim multi-user readiness or deploy until sign-in, verification, reset, logout, session expiry, admin recovery, and negative authorization tests pass.
 
 **Checkpoint status: DESIGN CONFIRMED / IMPLEMENTATION BLOCKED ON DEDICATED EDU3D NEON PROJECT.** This is not a claim that Neon Auth has been integrated or that P0 multi-user authorization is closed.
+
+
+## 13.33 Dedicated Neon project and Managed Better Auth provisioned — 13 December 2026
+
+### Provisioning result
+
+- Created a dedicated Neon project **`edu3d-studio`** in the existing Neon organization, separate from both PKE projects.
+- Project ID: `lucky-block-98939555`; region: `aws-ap-southeast-1` (Singapore); PostgreSQL: 18.
+- Created the default `main` branch: `br-silent-math-bi6f2bam`, default database `edu3d`, owner role `edu3d_owner`. Branch state is `ready`.
+- Neon Managed Better Auth provisioned on this branch using `better_auth`. The managed schema `neon_auth` now contains the Better Auth account, invitation, JWKS, member, organization, project_config, session, user, and verification tables.
+- Neon Auth base URL: `https://ep-autumn-waterfall-bi4i5s53.neonauth.c-5.ap-southeast-1.aws.neon.tech/edu3d/auth`.
+- JWKS URL: `https://ep-autumn-waterfall-bi4i5s53.neonauth.c-5.ap-southeast-1.aws.neon.tech/edu3d/auth/.well-known/jwks.json`.
+- Auth application display name set to **Edu3D Studio**.
+
+### Application database foundation created
+
+Created and verified these tables in the new `edu3d` database:
+
+- `public.workspaces`: workspace identity, slug, and lifecycle status.
+- `public.workspace_memberships`: Neon Auth user to workspace mapping, role, membership status, and inviter; references `neon_auth.user`.
+- `public.project_memberships`: per-project role and status, constrained to an existing workspace membership.
+- `public.auth_audit_events`: append-oriented authentication/authorization event record structure.
+- Created the initial `Edu3D Studio` workspace (`edu3d-studio`) with UUID `1fd74cb7-94af-4b1e-947a-34953af91f08`.
+
+### Auth configuration
+
+- Email/password sign-in enabled.
+- Email verification required; OTP verification configured; verification email enabled on sign-up and sign-in.
+- Sign-up remains enabled, but a new account has no application workspace membership by default and must be denied application API access until explicitly assigned.
+- Password-reset revokes existing sessions.
+- Neon shared email sender is currently configured. Deliverability and actual inbox verification have **not** been tested; do not treat email as live-accepted yet.
+- Trusted origins are still empty. Localhost is currently allowed by Neon Auth. Add only verified Edu3D deployment origins before browser integration/UAT; do not guess the Vercel hostname.
+- No social OAuth provider is required or configured by this step.
+
+### Operational constraints and verification
+
+- The account rejected a requested custom compute suspend interval; project creation succeeded using the account default.
+- The account maximum history retention is 21,600 seconds (6 hours); project was created at that maximum.
+- Project and branch are separate from PKE. No PKE schema, data, or configuration was changed.
+- No admin user has been created or mapped yet. No existing admin password/session was changed.
+- No Vercel environment variables were modified and no deployment was triggered.
+- Branch is currently not protected; GitHub ruleset/Neon branch protection still needs a separate governance decision.
+
+### Current status and next implementation steps
+
+**Neon infrastructure: PROVISIONED. Application identity integration: NOT YET IMPLEMENTED.**
+
+1. Implement the Neon Auth React client and API token retrieval using the supported Managed Better Auth SDK.
+2. Implement server-side JWT signature/issuer/expiry verification against the exact JWKS URL above. Keep the HMAC admin login available as recovery until cutover acceptance.
+3. Resolve verified Neon user IDs to active workspace membership and project capability. A verified login without membership must not grant access.
+4. Create and explicitly assign the existing administrator identity only after the user confirms the email address to bootstrap; do not infer the account from email or automatically grant the first registrant owner rights.
+5. Configure verified trusted origins and verify OTP delivery, sign-in, reset, session revocation, logout, and session expiry.
+6. Backfill existing Blob project/job/asset ownership into the new workspace only after an inventory and dry-run; the new database is not yet connected to legacy Blob resources.
+7. Add two-user route-level IDOR tests, then run CI. Do not claim multi-user release readiness or deploy before these gates pass.
+
+**Checkpoint status: DEDICATED DATABASE + NEON AUTH PROVISIONED; CLIENT/SERVER INTEGRATION AND LIVE EMAIL UAT REMAIN OPEN.**
