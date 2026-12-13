@@ -2218,3 +2218,61 @@ Read-only verification results:
 8. Only after all tests and user acceptance: prepare Vercel environment variables and production trusted origin. Deployment remains a separate, explicit approval step.
 
 **Status: IDENTITY DESIGN CONFIRMED / USER ACCOUNT NOT YET REGISTERED / APPLICATION INTEGRATION BLOCKED ON REPRODUCIBLE SDK INSTALL AND LOCKFILE GENERATION.** No Vercel deployment was run and no additional Neon branch was created.
+
+
+
+## 13.38 Latest progress audit and next-stage execution gate — 13 December 2026
+
+### Repository and CI re-check
+
+Audit performed against the existing GitHub `main` branch after checkpoint 13.37.
+
+- Latest repository commit at audit time: `1b25e6c4f778c7983bb517b39746227fa5f7c96d` — `docs(roadmap): verify trial Super Admin and auth integration blockers`.
+- Latest GitHub Actions run: **Edu3D CI #373**, commit `1b25e6c4f778c7983bb517b39746227fa5f7c96d`, completed with conclusion **success**.
+- The consecutive roadmap/provisioning runs #366–#373 were all completed successfully on `main`.
+- CI workflow currently executes `npm ci`, dependency audit reporting, API helper tests, TypeScript typecheck, production build, and Playwright browser smoke tests. A successful run proves only those automated scopes; it does not prove Neon Auth integration, OTP delivery, live Blob/Gemini operations, or deployment.
+- `package.json` still has no `@neon/auth` dependency or direct PostgreSQL driver. `package-lock.json` contains no `@neon/auth` entry.
+- `src/App.tsx` still restores the legacy admin session and presents the administrator-password login. `api/auth/login.ts` still issues the legacy HMAC session; `api/auth/session.ts` still validates that session. `api/_lib/authorization.ts` still resolves the single-admin/service-token principals and does not validate Neon JWTs or query workspace memberships.
+- Latest read-only Neon check: designated admin account count **0**, membership count **0**. No privilege was assigned.
+- Neon branch inventory: exactly one branch, `main` / `br-silent-math-bi6f2bam`, ready and default. No additional branch was created.
+- Auth configuration remains email/password sign-up with mandatory OTP verification; `allow_localhost=true`; no trusted origins are configured; shared sender delivery has not been live-tested.
+- No Vercel deployment, promotion, environment-variable mutation, or production-domain assumption was made.
+
+### Updated status matrix
+
+| Gate | Current status | Evidence / remaining condition |
+|---|---|---|
+| Main-branch roadmap and CI baseline | **PASS** | Latest CI #373 success. |
+| Neon single-branch governance | **PASS (inventory)** | One branch only; policy remains mandatory. Repository-wide implicit-branch-creation scan is still required. |
+| Dedicated Neon Auth infrastructure | **PROVISIONED** | Auth endpoint and JWKS configured; localhost allowed. |
+| Designated Super Admin account | **BLOCKED / WAITING FOR USER SIGN-UP** | No matching Neon user and no workspace membership. |
+| Browser Neon Auth sign-up/sign-in/OTP/session | **NOT IMPLEMENTED** | UI still uses HMAC admin password. |
+| API JWT/JWKS verification | **NOT IMPLEMENTED** | No Neon bearer-token validation. |
+| Database-backed membership authorization | **NOT IMPLEMENTED** | No runtime DB connection or membership resolver in application. |
+| Cross-user / cross-workspace IDOR | **NOT ACCEPTED** | Requires a second verified identity and route-level denial/allow tests. |
+| Legacy Blob ownership backfill | **NOT STARTED** | Inventory and dry-run required before migration. |
+| Live OTP email delivery | **NOT VERIFIED** | Must be tested using the actual signup flow. |
+| Vercel deployment | **INTENTIONALLY DEFERRED** | Trial mode; explicit user approval required later. |
+
+### Next-stage work order (do not bypass gates)
+
+1. Complete a repository-wide read-only scan of source, scripts, CI, and documentation for Neon branch-creation APIs/commands. Record exact findings. Do not invoke any branch-creation tool or workflow.
+2. Resolve the reproducible dependency-install constraint. The prior npm registry request timed out; do not hand-edit `package-lock.json`. Use a network-enabled package-manager environment to add the maintained `@neon/auth` package and a supported direct server-side database driver, then regenerate the lockfile with `npm install` and validate with `npm ci`.
+3. Implement the browser auth flow with explicit pending, OTP-required, success, and error states. Do not claim registration or login succeeded until the provider confirms it.
+4. Implement API-side JWT verification (signature, issuer, expiry, audience where applicable) using the exact Managed Auth JWKS endpoint; never trust client-supplied user IDs, workspace IDs, or roles.
+5. Implement server-only database access and fail-closed active-membership lookup. A valid JWT without active membership must be denied.
+6. Keep the HMAC administrator login as a controlled recovery path until the Neon Auth flow passes its acceptance matrix. Do not let the legacy single-admin workspace fallback authorize a newly introduced non-admin principal.
+7. Inventory Blob projects, assets, and jobs; produce an ownership backfill dry-run with counts and collision/orphan reporting. Do not mutate legacy ownership until the dry-run is reviewed and idempotency is proven.
+8. Add automated tests for missing/invalid/expired JWT, unknown user, no membership, inactive membership, cross-workspace resource access, method/origin rules, service-token scope, and legacy recovery.
+9. After the designated account has completed OTP verification, map its exact Neon user UUID to the existing workspace through an explicit, auditable, idempotent bootstrap. Never grant owner/admin on first registration.
+10. Run full CI and the live trial acceptance matrix. Mark each gate PASS only with direct evidence. Production origin, Vercel variables, deployment, and promotion remain separate future approvals.
+
+### Execution safety controls
+
+- GitHub: existing `main` only; no new Git branches.
+- Neon: project `lucky-block-98939555`, database `edu3d`, branch `br-silent-math-bi6f2bam` only. No migration-preparation, query-tuning, or other workflow that creates a temporary Neon branch may be used.
+- Database changes, if later needed, must be reviewed and applied directly to the existing branch with explicit user authorization, transaction safety, and post-change verification.
+- Vercel: read-only status inspection only; do not deploy, promote, or change project/environment configuration.
+- Never expose database connection strings, passwords, signing secrets, or OTP values in source control or reports.
+
+**Checkpoint status: CI BASELINE PASS / NEON AUTH APPLICATION INTEGRATION STILL BLOCKED / TRIAL DEPLOYMENT DEFERRED.** The next implementation gate is a reproducible dependency installation followed by the browser auth and server authorization work. A green CI run alone does not close these blockers.
