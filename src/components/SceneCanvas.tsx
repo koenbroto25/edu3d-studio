@@ -77,9 +77,7 @@ export default function SceneCanvas() {
     const observer = new ResizeObserver(resize)
     observer.observe(el)
 
-    let raf = 0
     const animate = () => {
-      raf = requestAnimationFrame(animate)
       frame += 0.006
       const a = frame + rotation
       planet.position.set(Math.cos(a) * 3.1, 0, Math.sin(a) * 3.1)
@@ -91,15 +89,29 @@ export default function SceneCanvas() {
       sun.rotation.y += 0.002
       renderer.render(scene, camera)
     }
-    animate()
+    renderer.setAnimationLoop(animate)
 
     return () => {
-      cancelAnimationFrame(raf)
+      renderer.setAnimationLoop(null)
       observer.disconnect()
       renderer.domElement.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointermove', onMove)
       renderer.domElement.removeEventListener('wheel', onWheel)
+      scene.traverse(object => {
+        const mesh = object as THREE.Mesh
+        if (!mesh.isMesh) return
+        mesh.geometry.dispose()
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+        materials.forEach(material => {
+          Object.values(material).forEach(value => {
+            if (value && typeof value === 'object' && 'isTexture' in value && value.isTexture) {
+              ;(value as THREE.Texture).dispose()
+            }
+          })
+          material.dispose()
+        })
+      })
       renderer.dispose()
       el.removeChild(renderer.domElement)
     }
