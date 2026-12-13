@@ -77,7 +77,9 @@ export const MathUtils={clamp:(value,min,max)=>Math.max(min,Math.min(max,value))
     await route.fulfill({
       status: 200,
       contentType: "text/javascript",
-      body: url.endsWith("three.module.js") ? threeStub : "export class GLTFLoader {}"
+      body: url.endsWith("three.module.js") ? threeStub
+        : url.endsWith("GLTFLoader.js") ? "export class GLTFLoader {}"
+        : "MIT License\\nCopyright OpenJS Foundation and contributors."
     })
   })
 }
@@ -135,6 +137,7 @@ test("exports a portable website and opens its bundled Three.js viewer without i
   expect(entries["scene/viewer.html"]?.toString()).toContain("../vendor/three.module.js")
   expect(entries["vendor/three.module.js"]?.toString()).toContain("Three.js")
   expect(entries["vendor/GLTFLoader.js"]?.toString()).toContain("GLTFLoader")
+  expect(entries["vendor/THREE-LICENSE.txt"]?.toString()).toContain("MIT License")
 
   const root = await mkdtemp(join(tmpdir(), "edu3d-export-"))
   let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
