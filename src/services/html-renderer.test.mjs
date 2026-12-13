@@ -342,7 +342,7 @@ test('rejects malformed GLB chunk boundaries, ordering, duplicate JSON and missi
 test('enforces per-file and aggregate GLB limits while accepting exact supported boundaries', async () => {
   const perFileLimit = 25 * 1024 * 1024
   const aggregateLimit = 45 * 1024 * 1024
-  const makeScene = (ids: string[]) => ({
+  const makeScene = (ids) => ({
     id: 'scene-limits', title: 'Limits', sceneType: 'test', background: '#101827',
     camera: { position: [0, 0, 8], fov: 45 }, assetIds: ids,
     nodes: ids.map((assetId, index) => ({ id: `node-${index}`, name: assetId, type: 'gltf-model', assetId }))
