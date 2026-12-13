@@ -248,4 +248,18 @@ test('rejects GLB assets that reference external buffers or images', async () =>
   bytes.set(json, 20)
   await assert.rejects(() => buildSceneAssetPackage(scene, async () => new Response(bytes)), /file eksternal/)
 })
+test('creates a root landing page when the first configured route is nested', () => {
+  const manifest = createProjectManifest({ title: 'Nested site', brief: 'A site without a configured root page.' })
+  manifest.threejs.enabled = true
+  manifest.threejs.scenes = [{
+    id: 'scene-1', title: 'Scene', sceneType: 'generic', assetIds: [], background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 }, nodes: []
+  }]
+  manifest.content.pages = [{ id: 'about', title: 'About', path: '/about', sections: [] }]
+  const files = renderProjectSiteFiles(manifest)
+  assert.match(files['index.html'], /Nested site/)
+  assert.match(files['index.html'], /about\/index\.html/)
+  assert.match(files['index.html'], /scene\/viewer\.html/)
+  assert.match(files['README.txt'], /localhost:8000/)
+})
 
