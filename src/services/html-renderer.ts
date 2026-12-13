@@ -165,11 +165,32 @@ function bytesToHex(buffer: ArrayBuffer): string {
 }
 
 function validateGlbBytes(bytes: Uint8Array, assetId: string): void {
-  if (bytes.byteLength < 12) throw new Error(`Aset GLB ${assetId} terlalu kecil atau rusak.`)
+  if (bytes.byteLength < 20) throw new Error(`Aset GLB ${assetId} terlalu kecil atau rusak.`)
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   if (view.getUint32(0, true) !== 0x46546c67 || view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== bytes.byteLength) {
     throw new Error(`Aset ${assetId} bukan GLB 2.0 yang valid.`)
   }
+  let offset = 12
+  let json: Record<string, unknown> | null = null
+  while (offset + 8 <= bytes.byteLength) {
+    const length = view.getUint32(offset, true)
+    const type = view.getUint32(offset + 4, true)
+    const start = offset + 8
+    const end = start + length
+    if (end > bytes.byteLength) throw new Error(`Chunk GLB ${assetId} melewati batas file.`)
+    if (type === 0x4e4f534a) {
+      try { json = JSON.parse(new TextDecoder().decode(bytes.subarray(start, end)).replace(/[\\u0000\\s]+$/g, "")) as Record<string, unknown> }
+      catch { throw new Error(`Metadata JSON GLB ${assetId} tidak valid.`) }
+      break
+    }
+    offset = end
+  }
+  if (!json) throw new Error(`Metadata JSON GLB ${assetId} tidak ditemukan.`)
+  const externalUris = [
+    ...((json.buffers as Array<{ uri?: string }> | undefined) ?? []).map(item => item.uri),
+    ...((json.images as Array<{ uri?: string }> | undefined) ?? []).map(item => item.uri)
+  ].filter((uri): uri is string => Boolean(uri && !uri.startsWith("data:")))
+  if (externalUris.length) throw new Error(`GLB ${assetId} memiliki file eksternal yang belum dikemas: ${externalUris.join(", ")}.`)
 }
 
 /** Fetch only referenced GLB assets, validate their binary headers, and package checksummed relative paths. */
