@@ -157,10 +157,10 @@ export function jsonError(res: ApiResponse, status: number, message: string): vo
 // while missing numbers do not prevent later keys from being used.
 export function getGeminiApiKeys(): string[] {
   return Object.entries(process.env)
-    .filter(([name, value]) => /^GOOGLE_API_KEY(?:_\\d+)?$/.test(name) && typeof value === "string" && value.trim().length > 0)
+    .filter(([name, value]) => /^GOOGLE_API_KEY(?:_\d+)?$/.test(name) && typeof value === "string" && value.trim().length > 0)
     .sort(([a], [b]) => {
       const number = (name: string) => {
-        const match = name.match(/^GOOGLE_API_KEY(?:_(\\d+))?$/);
+        const match = name.match(/^GOOGLE_API_KEY(?:_(\d+))?$/);
         return match?.[1] ? Number(match[1]) : 0;
       };
       return number(a) - number(b);
