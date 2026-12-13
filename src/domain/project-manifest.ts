@@ -216,6 +216,7 @@ export function validateProjectManifest(value: unknown): string[] {
       errors.push(`threejs.scenes[${index}] tidak valid.`)
       return
     }
+    const registeredAssetIds = scene.assetIds as string[]
     const nodeIds = new Set<string>()
     const parentById = new Map<string, string>()
     scene.nodes.forEach((node, nodeIndex) => {
@@ -235,7 +236,7 @@ export function validateProjectManifest(value: unknown): string[] {
       for (const colorField of ["color", "emissive"]) {
         if (node[colorField] !== undefined && !hexColor(node[colorField])) errors.push(`threejs node ${node.id}: ${colorField} harus hex color.`)
       }
-      if (node.type === "gltf-model" && (!nonEmpty(node.assetId) || !scene.assetIds.includes(node.assetId))) errors.push(`threejs node ${node.id}: assetId GLB wajib terdaftar pada scene.`)
+      if (node.type === "gltf-model" && (!nonEmpty(node.assetId) || !registeredAssetIds.includes(node.assetId))) errors.push(`threejs node ${node.id}: assetId GLB wajib terdaftar pada scene.`)
       if (node.type !== "gltf-model" && node.assetId !== undefined) errors.push(`threejs node ${node.id}: assetId hanya berlaku untuk gltf-model.`)
       if (node.intensity !== undefined && (typeof node.intensity !== "number" || !Number.isFinite(node.intensity) || node.intensity < 0)) errors.push(`threejs node ${node.id}: intensity tidak valid.`)
       for (const materialField of ["roughness", "metalness"]) if (node[materialField] !== undefined && (typeof node[materialField] !== "number" || !Number.isFinite(node[materialField]) || node[materialField] < 0 || node[materialField] > 1)) errors.push(`threejs node ${node.id}: ${materialField} harus di antara 0 dan 1.`)
