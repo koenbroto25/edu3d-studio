@@ -782,3 +782,48 @@ At the start of this execution plan:
 - No production deployment is part of this execution and no external credentials are assumed to exist.
 
 **Completion policy:** update this section after each work package with commit SHA, CI run, named tests, external smoke-test evidence, and remaining blockers. Never change a blocker to closed solely because an implementation file or UI control exists.
+
+## 12.21 Marathon execution log — 13 December 2026
+
+This log records actual repository changes after the 12.20 plan. It does not close blockers unless the stated evidence gate is met.
+
+### Completed code changes
+
+- Roadmap execution plan committed as `e046ad31bd6ed43fb185592f49b4156da751ff8e`; CI #184 passed (run `49101227207`).
+- ZIP writer now accepts `string | Uint8Array` entries and copies binary payloads without text re-encoding. Commit `a10ea7d3ffd7f3979f487e5fd2b2b69af3d3b025`; CI #185 passed (run `49101300417`).
+- Added a binary-preservation test for non-UTF8 bytes in ZIP output. Commit `de7f4b713a77a42739be16d47b42d915e4f73ea8`; CI #186 passed (run `49101314217`).
+- Added `@playwright/test`, a Chromium Playwright configuration, and a protected-login-shell browser smoke test. Commits: `e616ed6eb996caf61425fce481b309391a6fa6d8`, `145907541c25a6e78d96227bf1324fd128aa44f4`, `c31d32ae7093fd734c9d91988466056fc57df2b6`.
+- CI workflow now has a separate Chromium browser E2E job. Commit `8f99a350163ccaef476348486022866b548c08b1`; workflow run `49101361080` was queued at the time this log was written. Do not mark browser E2E tested until this run completes successfully.
+
+### Blocker status after these changes
+
+| Blocker | Updated status | What remains |
+|---|---|---|
+| B-01 | Implemented, not live verified | Authenticated Blob CRUD/revision and migration dry-run/live smoke test |
+| B-02 | Implemented, not live verified | Gemini provider smoke tests for all three generation endpoints |
+| B-03 | Partial implementation | Binary ZIP primitive is ready and tested; collect/authorize assets, rewrite references, dependency/attribution report and offline browser test remain |
+| B-05 | Open | TransformControls direct manipulation and browser tests not implemented |
+| B-06 | Implemented in runtime code, not browser/device tested | Real context loss/restore and device/fallback tests |
+| B-07 | Open / external infrastructure | Durable worker, queue, encoder and playable MP4 output |
+| B-08 | Blocked external | OAuth app, consent and authorized YouTube test channel |
+| B-09 | Blocked external | Canva developer API access and credentials |
+| B-10 | Open / architecture and security work | Workspace identity, role enforcement and cross-tenant tests |
+| B-11 | Partial implementation | Initial Chromium smoke test added; core editor workflows and authenticated test fixtures remain |
+| B-13 | Partial implementation | Teacher authoring exists; student player, durable attempts, scoring and feedback remain |
+
+### Important verification boundary
+
+CI #184–#186 passed the existing API helper tests, TypeScript typecheck and Vite build, including the new ZIP binary test. They did not verify real Blob/Gemini credentials, browser behavior, GLB/WebGL, MP4 rendering, YouTube, Canva, or multi-user authorization. The Playwright workflow is a new gate and its result must be recorded separately.
+
+### Next execution order
+
+1. Confirm CI #187–#190 and correct any Playwright workflow/configuration failures.
+2. Expand Playwright coverage to editor and export workflows using deterministic authenticated test fixtures; do not weaken production authentication for tests.
+3. Implement manifest asset registry/asset packaging and safe relative URL rewriting.
+4. Implement scene selection and TransformControls with manifest synchronization.
+5. Implement student player and scoring/attempt model.
+6. Define worker deployment contract and build media worker separately from short-lived API handlers.
+7. Complete provider adapters only when authorized external credentials are supplied; otherwise keep them visibly blocked.
+8. Implement workspace/role authorization only with a complete cross-endpoint access matrix.
+
+All future status changes must include commit SHA and a passing test or live smoke-test reference. No Vercel deployment has been initiated.
