@@ -1286,3 +1286,16 @@ regressions. Do not infer a failure or success from the pending state.
 - This closes the missing test implementation for the offline ZIP journey;
   it is not considered passed until the new CI run succeeds.
 - No Vercel deployment or live external provider/storage operation was run.
+
+
+### 13.14 Offline ZIP browser-test correction — 13 December 2026
+
+- CI #227 passed API helper tests, TypeScript typecheck and production build.
+- Browser E2E exposed a strict-locator ambiguity in the new offline ZIP test:
+  the generated document correctly contains both a page `h1` and a header
+  `h2` with the project title. The archive download and HTML extraction
+  reached the browser assertion; the failure was in the test selector, not
+  in ZIP generation or HTML rendering.
+- Correct the assertion to target the page-level `h1` specifically, then
+  rerun the full current-head CI before treating offline browser acceptance
+  as closed.
