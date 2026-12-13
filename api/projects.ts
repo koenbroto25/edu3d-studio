@@ -1,7 +1,7 @@
 import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
-import { belongsToWorkspace, resolvePrincipal } from "./_lib/authorization";
+import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest";
 
 const PREFIX = "edu3d/projects/";
@@ -56,8 +56,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const checked = validateIncoming(body?.manifest);
     if (!checked.manifest) return jsonError(res, 400, "Project Manifest tidak valid: " + checked.errors.join(" "));
     const manifest = checked.manifest;
-    manifest.project.ownerId = principal.id;
-    manifest.project.workspaceId = principal.workspaceId;
+    manifest.project = stampOwnership(manifest.project, principal);
     if (!/^[0-9a-f-]{36}$/i.test(manifest.project.id) || manifest.revision !== 1) {
       return jsonError(res, 400, "Project baru harus menggunakan UUID dan revision 1.");
     }
