@@ -106,7 +106,9 @@ export async function sessionAuthorized(req: ApiRequest, now = Date.now()): Prom
     const key = await crypto.subtle.importKey(
       "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
     );
-    const valid = await crypto.subtle.verify("HMAC", key, signature, new TextEncoder().encode(parts[0]));
+    const signatureBuffer = signature.slice().buffer as ArrayBuffer;
+    const signedPayload = new TextEncoder().encode(parts[0]);
+    const valid = await crypto.subtle.verify("HMAC", key, signatureBuffer, signedPayload.buffer as ArrayBuffer);
     if (!valid) return false;
     const payload = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
       role?: string; issuedAt?: number; expiresAt?: number;
