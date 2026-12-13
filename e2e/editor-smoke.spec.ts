@@ -74,7 +74,7 @@ export class Clock {}
 export const MathUtils={clamp:(value,min,max)=>Math.max(min,Math.min(max,value))}
 `
   const threeModule = useRealRuntime ? await readFile(new URL("../node_modules/three/build/three.module.js", import.meta.url)) : threeStub
-  const threeCore = useRealRuntime ? await readFile(new URL("../node_modules/three/build/three.core.js", import.meta.url)) : "/* Three.js core */ export {}"
+  const threeCore = useRealRuntime ? await readFile(new URL("../node_modules/three/build/three.core.js", import.meta.url)) : '/* Three.js core */ export const REVISION = "182"'
   const loaderModule = useRealRuntime ? await readFile(new URL("../node_modules/three/examples/jsm/loaders/GLTFLoader.js", import.meta.url)) : "export class GLTFLoader {}"
   const bufferGeometryUtils = useRealRuntime
     ? await readFile(new URL("../node_modules/three/examples/jsm/utils/BufferGeometryUtils.js", import.meta.url))
