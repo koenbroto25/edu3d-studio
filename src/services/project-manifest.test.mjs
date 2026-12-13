@@ -176,6 +176,14 @@ test('normalizes a structured learning artifact and rejects invalid answer keys'
           correctAnswer: 'B',
           explanation: 'B matches the explanation.'
         }]
+      }, {
+        type: 'worksheet',
+        title: 'Practice sheet',
+        content: 'Complete the practice tasks.'
+      }, {
+        type: 'game',
+        title: 'Review game',
+        content: 'Match each term with its definition.'
       }]
     }],
     assessment: [{
