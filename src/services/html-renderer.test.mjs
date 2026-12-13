@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createProjectManifest } from '../domain/project-manifest.ts'
-import { renderProjectHtml } from './html-renderer.ts'
+import { renderProjectHtml, renderProjectSiteFiles } from './html-renderer.ts'
 
 test('renders a standalone responsive HTML document from a project manifest', () => {
   const manifest = createProjectManifest({
@@ -76,10 +76,6 @@ test('rejects unsafe route path segments before packaging', () => {
   assert.throws(() => renderProjectSiteFiles(manifest), /path internal/)
 })
 
-import { renderProjectSiteFiles } from './html-renderer.ts'
-
-test('builds a portable multi-file website with relative route navigation', () => {
-  const manifest = createProjectManifest({ title: 'Site', brief: 'Portable site' })
   manifest.content.pages = [
     { id: 'home', title: 'Home', path: '/', sections: [{ id: 'welcome', type: 'hero', title: 'Welcome' }] },
     { id: 'about', title: 'About', path: '/about', sections: [{ id: 'story', type: 'paragraph', body: 'Our story.' }] },
