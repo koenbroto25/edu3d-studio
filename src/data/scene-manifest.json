@@ -1,0 +1,22 @@
+{
+  "id": "demo-sistem-tata-surya",
+  "title": "Mengenal Tata Surya",
+  "subject": "IPA",
+  "grade": "Kelas 6",
+  "language": "id",
+  "learningObjectives": [
+    "Mengidentifikasi Matahari sebagai pusat tata surya.",
+    "Menjelaskan bahwa planet bergerak mengelilingi Matahari."
+  ],
+  "scene": { "type": "solar-system-demo", "animation": "orbit", "interactive": true },
+  "narration": { "provider": "pending-cadas-audio-import", "assetId": null },
+  "video": { "youtubeUrl": null, "status": "not-uploaded" },
+  "assessment": [
+    {
+      "id": "q1",
+      "question": "Apa yang menjadi pusat tata surya?",
+      "options": ["Bumi", "Matahari", "Bulan"],
+      "answer": "Matahari"
+    }
+  ]
+}
