@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  applySceneNodeTransform,
   createProjectManifest,
   migrateLegacySceneManifest,
   validateProjectManifest
@@ -356,3 +357,30 @@ test('rejects duplicate source, scene, asset, activity and learning-question ide
   assert.ok(errors.some(error => error.includes('learning activity ID duplikat')))
   assert.ok(errors.some(error => error.includes('learning question ID duplikat')))
 })
+
+test('persists gizmo transforms immutably on the selected scene node only', () => {
+  const manifest = createProjectManifest({ title: 'Transform', brief: 'Transform persistence' })
+  const scene = {
+    id: 'scene-1', title: 'Scene', sceneType: 'generic', assetIds: [], background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 },
+    nodes: [
+      { id: 'node-a', name: 'A', type: 'box', position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
+      { id: 'node-b', name: 'B', type: 'sphere', position: [1, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }
+    ]
+  }
+  manifest.threejs.scenes = [scene]
+  const before = structuredClone(scene)
+  const updated = applySceneNodeTransform(scene, 'node-b', {
+    position: [3, 4, 5], rotation: [0.1, 0.2, 0.3], scale: [2, 2, 2]
+  })
+  assert.deepEqual(scene, before)
+  assert.deepEqual(updated.nodes[0], scene.nodes[0])
+  assert.deepEqual(updated.nodes[1].position, [3, 4, 5])
+  assert.deepEqual(updated.nodes[1].rotation, [0.1, 0.2, 0.3])
+  assert.deepEqual(updated.nodes[1].scale, [2, 2, 2])
+  assert.notEqual(updated, scene)
+  assert.equal(applySceneNodeTransform(scene, 'missing', {
+    position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1]
+  }), scene)
+})
+
