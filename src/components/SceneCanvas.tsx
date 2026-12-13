@@ -1,7 +1,41 @@
-import { useEffect, useRef } from 'react'
-import * as THREE from 'three'
+import { useEffect, useRef } from "react"
+import * as THREE from "three"
+import type { ProjectScene, ProjectSceneNode } from "../domain/project-manifest"
+import { demoThreeScene } from "../data/demo-three-scene"
 
-export default function SceneCanvas() {
+function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
+  if (node.type === "group") return new THREE.Group()
+  if (node.type === "ambient-light") return new THREE.AmbientLight(node.color ?? "#ffffff", node.intensity ?? 1)
+  if (node.type === "point-light") return new THREE.PointLight(node.color ?? "#ffffff", node.intensity ?? 1)
+  if (node.type === "directional-light") return new THREE.DirectionalLight(node.color ?? "#ffffff", node.intensity ?? 1)
+
+  let geometry: THREE.BufferGeometry
+  switch (node.type) {
+    case "sphere":
+      geometry = new THREE.SphereGeometry(node.radius ?? 0.5, 32, 24)
+      break
+    case "box":
+      geometry = new THREE.BoxGeometry(node.width ?? 1, node.height ?? 1, node.depth ?? 1)
+      break
+    case "torus":
+      geometry = new THREE.TorusGeometry(node.majorRadius ?? 1, node.minorRadius ?? 0.05, 12, 96)
+      break
+    case "plane":
+      geometry = new THREE.PlaneGeometry(node.width ?? 1, node.height ?? 1)
+      break
+    default:
+      geometry = new THREE.SphereGeometry(0.5, 24, 16)
+  }
+  const material = new THREE.MeshStandardMaterial({
+    color: node.color ?? "#94a3b8",
+    emissive: node.emissive ?? "#000000",
+    roughness: 0.72,
+    metalness: 0.08
+  })
+  return new THREE.Mesh(geometry, material)
+}
+
+export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?: ProjectScene }) {
   const host = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -9,95 +43,87 @@ export default function SceneCanvas() {
     if (!el) return
 
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color('#0b1220')
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100)
-    camera.position.set(0, 4.8, 11)
+    scene.background = new THREE.Color(sceneSpec.background)
+    const camera = new THREE.PerspectiveCamera(sceneSpec.camera.fov, 1, 0.1, 200)
+    camera.position.fromArray(sceneSpec.camera.position)
+    camera.lookAt(0, 0, 0)
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+    } catch {
+      el.textContent = "WebGL tidak tersedia pada browser ini."
+      return () => { el.textContent = "" }
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.domElement.style.touchAction = "none"
     el.appendChild(renderer.domElement)
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.3))
-    const key = new THREE.PointLight(0xffffff, 80)
-    key.position.set(0, 4, 0)
-    scene.add(key)
+    const world = new THREE.Group()
+    scene.add(world)
+    const objects = new Map<string, THREE.Object3D>()
+    for (const node of sceneSpec.nodes) objects.set(node.id, createSceneObject(node))
+    for (const node of sceneSpec.nodes) {
+      const object = objects.get(node.id)
+      if (!object) continue
+      object.name = node.name
+      if (node.position) object.position.fromArray(node.position)
+      if (node.rotation) object.rotation.set(...node.rotation)
+      if (node.scale) object.scale.fromArray(node.scale)
+      const parent = node.parentId ? objects.get(node.parentId) : world
+      ;(parent ?? world).add(object)
+    }
 
-    const sun = new THREE.Mesh(
-      new THREE.SphereGeometry(0.85, 40, 32),
-      new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#f59e0b', emissiveIntensity: 0.8 })
-    )
-    scene.add(sun)
-
-    const orbit = new THREE.Mesh(
-      new THREE.TorusGeometry(3.1, 0.018, 8, 120),
-      new THREE.MeshBasicMaterial({ color: '#64748b' })
-    )
-    orbit.rotation.x = Math.PI / 2
-    scene.add(orbit)
-
-    const planet = new THREE.Mesh(
-      new THREE.SphereGeometry(0.34, 32, 24),
-      new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.7 })
-    )
-    scene.add(planet)
-
-    const moon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 20, 16),
-      new THREE.MeshStandardMaterial({ color: '#e2e8f0' })
-    )
-    scene.add(moon)
-
-    let frame = 0
     let dragging = false
     let lastX = 0
-    let rotation = 0
-    const onDown = (e: PointerEvent) => { dragging = true; lastX = e.clientX }
+    const onDown = (event: PointerEvent) => { dragging = true; lastX = event.clientX }
     const onUp = () => { dragging = false }
-    const onMove = (e: PointerEvent) => {
+    const onMove = (event: PointerEvent) => {
       if (!dragging) return
-      rotation += (e.clientX - lastX) * 0.008
-      lastX = e.clientX
+      world.rotation.y += (event.clientX - lastX) * 0.008
+      lastX = event.clientX
     }
-    const onWheel = (e: WheelEvent) => {
-      camera.position.z = THREE.MathUtils.clamp(camera.position.z + e.deltaY * 0.008, 6, 17)
+    const onWheel = (event: WheelEvent) => {
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z + event.deltaY * 0.008, 3, 40)
     }
-    renderer.domElement.addEventListener('pointerdown', onDown)
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointermove', onMove)
-    renderer.domElement.addEventListener('wheel', onWheel, { passive: true })
+    renderer.domElement.addEventListener("pointerdown", onDown)
+    window.addEventListener("pointerup", onUp)
+    window.addEventListener("pointermove", onMove)
+    renderer.domElement.addEventListener("wheel", onWheel, { passive: true })
 
     const resize = () => {
-      const w = el.clientWidth || 640
-      const h = el.clientHeight || 420
-      camera.aspect = w / h
+      const width = el.clientWidth || 640
+      const height = el.clientHeight || 420
+      camera.aspect = width / height
       camera.updateProjectionMatrix()
-      renderer.setSize(w, h)
+      renderer.setSize(width, height)
     }
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(el)
 
-    const animate = () => {
-      frame += 0.006
-      const a = frame + rotation
-      planet.position.set(Math.cos(a) * 3.1, 0, Math.sin(a) * 3.1)
-      moon.position.set(
-        planet.position.x + Math.cos(frame * 3) * 0.62,
-        0,
-        planet.position.z + Math.sin(frame * 3) * 0.62
-      )
-      sun.rotation.y += 0.002
+    const clock = new THREE.Clock()
+    const animatedNodes = sceneSpec.nodes.filter(node => node.rotationSpeed)
+    renderer.setAnimationLoop(() => {
+      const delta = Math.min(clock.getDelta(), 0.05)
+      for (const node of animatedNodes) {
+        const object = objects.get(node.id)
+        const speed = node.rotationSpeed
+        if (!object || !speed) continue
+        object.rotation.x += speed[0] * delta
+        object.rotation.y += speed[1] * delta
+        object.rotation.z += speed[2] * delta
+      }
       renderer.render(scene, camera)
-    }
-    renderer.setAnimationLoop(animate)
+    })
 
     return () => {
       renderer.setAnimationLoop(null)
       observer.disconnect()
-      renderer.domElement.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointermove', onMove)
-      renderer.domElement.removeEventListener('wheel', onWheel)
+      renderer.domElement.removeEventListener("pointerdown", onDown)
+      window.removeEventListener("pointerup", onUp)
+      window.removeEventListener("pointermove", onMove)
+      renderer.domElement.removeEventListener("wheel", onWheel)
       scene.traverse(object => {
         const mesh = object as THREE.Mesh
         if (!mesh.isMesh) return
@@ -105,7 +131,7 @@ export default function SceneCanvas() {
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
         materials.forEach(material => {
           Object.values(material).forEach(value => {
-            if (value && typeof value === 'object' && 'isTexture' in value && value.isTexture) {
+            if (value && typeof value === "object" && "isTexture" in value && value.isTexture) {
               ;(value as THREE.Texture).dispose()
             }
           })
@@ -113,9 +139,9 @@ export default function SceneCanvas() {
         })
       })
       renderer.dispose()
-      el.removeChild(renderer.domElement)
+      renderer.domElement.remove()
     }
-  }, [])
+  }, [sceneSpec])
 
-  return <div className="scene-canvas" ref={host} aria-label="Simulasi orbit planet; geser untuk memutar dan scroll untuk zoom" />
+  return <div className="scene-canvas" ref={host} aria-label="Scene 3D interaktif; geser untuk memutar dan scroll untuk zoom" />
 }
