@@ -48,9 +48,9 @@ export function belongsToWorkspace(
   return workspaceId === principal.workspaceId;
 }
 
-export function stampOwnership<T extends Record<string, unknown>>(
+export function stampOwnership<T extends object>(
   resource: T,
   principal: Principal
 ): T & { ownerId: string; workspaceId: string } {
-  return { ...resource, ownerId: principal.id, workspaceId: principal.workspaceId };
+  return { ...resource, ownerId: principal.id, workspaceId: principal.workspaceId } as T & { ownerId: string; workspaceId: string };
 }
