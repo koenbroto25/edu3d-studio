@@ -24,6 +24,7 @@ export default function App() {
   const [authState, setAuthState] = useState<AuthState>('checking')
   const [sceneSpec, setSceneSpec] = useState<ProjectScene>(demoThreeScene)
   const [sceneTransformMode, setSceneTransformMode] = useState<"translate" | "rotate" | "scale">("translate")
+  const [selectedSceneNodeId, setSelectedSceneNodeId] = useState(demoThreeScene.nodes[0]?.id ?? "")
   const [sceneReady, setSceneReady] = useState(false)
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
@@ -243,8 +244,8 @@ export default function App() {
         <section className="panel preview">
           <div className="panel-heading"><span>02 / THREE.JS SCENE PREVIEW</span><span className="live">● LIVE RENDER</span></div>
           <div className="scene-title"><div><h2>{manifest.title}</h2><p>Simulasi orbit sederhana · drag untuk memutar · scroll untuk zoom</p></div><span className="tag">INTERACTIVE</span></div>
-          <SceneCanvas sceneSpec={sceneSpec} transformMode={sceneTransformMode} onSceneChange={setSceneSpec} />
-          <SceneStudioPanel scene={sceneSpec} onChange={setSceneSpec} transformMode={sceneTransformMode} onTransformModeChange={setSceneTransformMode} />
+          <SceneCanvas sceneSpec={sceneSpec} transformMode={sceneTransformMode} onSceneChange={setSceneSpec} onSelectionChange={setSelectedSceneNodeId} />
+          <SceneStudioPanel scene={sceneSpec} onChange={setSceneSpec} transformMode={sceneTransformMode} onTransformModeChange={setSceneTransformMode} selectedId={selectedSceneNodeId} onSelectedIdChange={setSelectedSceneNodeId} />
           <div className="scene-legend"><span><i className="sun"/> Matahari</span><span><i className="planet"/> Planet</span><span><i className="moon"/> Satelit</span></div>
         </section>
       </section>
