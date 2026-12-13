@@ -1,6 +1,7 @@
 import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http";
-import { authorized, jsonError, methodNotAllowed } from "./_lib/http";
+import { jsonError, methodNotAllowed } from "./_lib/http";
+import { resolvePrincipal } from "./_lib/authorization";
 import { migrateLegacySceneManifest, validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest";
 
 const JOB_PREFIX = "edu3d/jobs/";
@@ -33,7 +34,8 @@ async function writeMigrated(manifest: ProjectManifest): Promise<void> {
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
-  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  const principal = await resolvePrincipal(req);
+  if (!principal) return jsonError(res, 401, "Unauthorized.");
   const body = isRecord(req.body) ? req.body : {};
   const cursor = typeof body.cursor === "string" ? body.cursor : "";
   if (cursor.length > 2048) return jsonError(res, 400, "Cursor migrasi tidak valid.");
@@ -50,6 +52,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       const now = new Date().toISOString();
       const manifest = migrateLegacySceneManifest(job.metadata.sceneManifest, now);
       manifest.project.id = id;
+      manifest.project.ownerId = principal.id;
+      manifest.project.workspaceId = principal.workspaceId;
       if (typeof job.title === "string" && job.title.trim()) manifest.project.title = job.title.trim().slice(0, 120);
       manifest.project.createdAt = typeof job.createdAt === "string" && Number.isFinite(Date.parse(job.createdAt)) ? job.createdAt : now;
       manifest.project.updatedAt = typeof job.updatedAt === "string" && Number.isFinite(Date.parse(job.updatedAt)) ? job.updatedAt : now;
