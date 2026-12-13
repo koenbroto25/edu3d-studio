@@ -362,7 +362,7 @@ test('enforces per-file and aggregate GLB limits while accepting exact supported
     const value = String(url)
     if (value.startsWith('/api/assets')) {
       const id = new URL(value, 'http://localhost').searchParams.get('id')
-      return new Response(boundaryAssets.get(id)!, { headers: { 'content-type': 'model/gltf-binary' } })
+      return new Response(boundaryAssets.get(id), { headers: { 'content-type': 'model/gltf-binary' } })
     }
     return runtimeFetch(url)
   })
@@ -382,7 +382,7 @@ test('enforces per-file and aggregate GLB limits while accepting exact supported
     const value = String(url)
     if (value.startsWith('/api/assets')) {
       const id = new URL(value, 'http://localhost').searchParams.get('id')!
-      return new Response(overAggregate.get(id)!, { headers: { 'content-type': 'model/gltf-binary' } })
+      return new Response(overAggregate.get(id), { headers: { 'content-type': 'model/gltf-binary' } })
     }
     return runtimeFetch(url)
   }), /batas ekspor 45 MiB/)
