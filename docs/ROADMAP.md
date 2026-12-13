@@ -879,3 +879,298 @@ All future status changes must include commit SHA and a passing test or live smo
 | B-11 | Playwright login, authenticated editor, preview, and transform-mode selector checks pass. Full save/reopen, private asset, export-download, and learning workflows remain to be added. |
 
 **Do not close B-03, B-05, or B-11 completely until the remaining acceptance evidence above is produced.** The current verified commits are code/CI evidence only; no Vercel deployment, live Blob operation, Gemini provider smoke test, MP4 render, YouTube/Canva connection, or multi-user test was performed.
+
+
+## 13. Full audit reconciliation and marathon execution plan — 13 December 2026
+
+This section records the repository audit performed against `main` at commit
+`25b6c7e3ebdd2f65dc4cdf0c20ae22637c1ec033`. It supplements sections 12.20–12.23
+and preserves the historical execution log. It does not retroactively upgrade
+older implementation claims to live-verified status.
+
+### 13.1 Audit baseline and evidence
+
+- Canonical branch: `main`; no new branch is part of this execution.
+- Latest inspected source commit: `25b6c7e3ebdd2f65dc4cdf0c20ae22637c1ec033`.
+- CI #202 (run `49102358395`) completed successfully. Both `validate` and
+  `browser-e2e` jobs passed for the roadmap checkpoint.
+- CI #199 and #200 also passed. Their browser coverage verifies login shell,
+  authenticated editor/preview smoke path, and translate/rotate/scale mode
+  selection. It does not establish actual pointer drag, persisted transform
+  after reload, GLB offline execution, or device WebGL recovery.
+- Repository status inspection reported a failing Vercel status context with
+  a build-rate-limit upgrade URL. GitHub Actions success and Vercel deployment
+  status are distinct. No Vercel deployment is authorized in this plan.
+- No open pull request or open issue was returned by the audit query.
+- Audited code/documentation includes README, ARCHITECTURE, ROADMAP,
+  AI_GATEWAY, Project Manifest and AI normalizers, HTML renderer, ZIP writer,
+  scene components, project/assets/jobs/auth APIs, AI/TTS endpoints, package
+  scripts, Playwright configuration/specs, and GitHub Actions workflow.
+
+### 13.2 Reconciled product capability matrix
+
+Use the evidence labels defined in section 5. The following is the audit state,
+not an assertion of production readiness.
+
+| Capability | Audit status | Verified evidence | Remaining gap |
+|---|---|---|---|
+| Project Manifest v1 | Implemented / tested | Typed structure and validation tests | Schema evolution, provenance, asset/output lifecycle and migration compatibility |
+| HTML renderer | Implemented / tested | Safe text escaping, standalone HTML and multi-file route tests | Rich component registry, forms/interactions, responsive QA, accessibility, browser-opened export |
+| HTML Studio | Implemented / partially tested | Page/section editing, reorder, draft recovery/undo per roadmap, browser smoke | Full create/edit/save/reopen/download journey, richer visual controls and route UX |
+| ZIP writer | Implemented / tested | ZIP structure, path rejection, binary byte-preservation tests | Full project asset/dependency inclusion and extracted offline open |
+| Private GLB packaging | Implemented / partially tested | Authenticated asset fetch path and binary packaging code | Live private asset fetch and offline scene load verification |
+| Three.js Scene Studio | Implemented / partially tested | Scene editor and gizmo-mode UI checks | Actual pointer selection/drag, transform persistence/reopen, GLB lifecycle and device testing |
+| WebGL lifecycle | Implemented / unverified | Runtime context status/recovery code recorded in prior audit | Context loss/restore and fallback browser/device tests |
+| Project persistence | Implemented / unverified | Private Blob API and revision/ETag code | Authenticated live create/read/update/history, race/idempotency, recovery and operational smoke |
+| Asset persistence | Implemented / unverified | Private Blob APIs and binary upload path | Live access control, integrity, limits, ownership and expiry/retention tests |
+| Gemini generation | Implemented / unverified | Protected endpoints and strict normalizers | Live provider tests, output-quality fixtures, quotas, usage and retry behavior |
+| TTS/voiceover | Implemented / unverified | WAV/SRT helpers and protected endpoints | Live generation, persisted playable asset, long-job behavior and subtitle sync |
+| Learning authoring | Implemented / tested | Learning artifact schema/normalizer and teacher-facing authoring | Specialized activity experiences, curriculum/source quality and student-safe delivery |
+| Student player | Not complete | Learning HTML export exists | Dedicated learner UI/API, answer-key separation, scoring, attempts and progress |
+| Video rendering | Not implemented as durable pipeline | Storyboard/voiceover authoring | Queue, dedicated worker, encoder, resumability, valid MP4 and A/V QA |
+| Multi-user | Not implemented | Single-administrator session | Workspace, memberships, roles, ownership and cross-tenant enforcement |
+| YouTube | External / not implemented | Roadmap target only | OAuth, channel identity, resumable upload, processing and remote verification |
+| Canva | External / not implemented | Roadmap target only | Confirmed API capability matrix, app authorization and live operation |
+| Production deployment | Not verified | No deployment performed in this audit | Vercel rate-limit resolution and deployment acceptance |
+
+### 13.3 Additional audit findings and engineering controls
+
+1. **Legacy and canonical scene models:** `src/services/manifest.ts`
+   validates a legacy learning/scene manifest while
+   `src/domain/project-manifest.ts` defines the current project contract.
+   Keep the legacy validator only for import/migration compatibility. New
+   features, APIs, and editors must use Project Manifest v1. Add explicit
+   adapter tests; do not silently mutate or remove legacy records.
+
+2. **Single-admin versus multi-user boundary:** current authenticated project,
+   asset, job, and AI APIs are administrator-scoped. This is not tenant
+   authorization. Do not add a role selector or UI-only workspace switch as
+   a substitute. Model workspace and ownership, then enforce them on every
+   resource endpoint before enabling real multi-user access.
+
+3. **Learning answer-key exposure:** the teacher artifact contains
+   `correctAnswer` and explanation values. Student delivery must be generated
+   by an explicit server-side projection that strips keys before submission.
+   Grading must happen server-side against the authoritative artifact.
+   Add tests that inspect API responses and generated student HTML for answer
+   leakage, including nested activity questions.
+
+4. **HTML execution boundary:** the current static renderer escapes project
+   text and emits script-free HTML. Preserve this safe baseline. Interactive
+   components require a reviewed component registry and isolated preview;
+   never concatenate model-generated executable JavaScript into the host app.
+   Add CSP/preview-origin tests before accepting arbitrary scripts or embeds.
+
+5. **ZIP offline completeness:** binary ZIP support and GLB packaging are
+   source-level milestones, not proof of an offline-complete project. The
+   package builder must resolve referenced assets through an allowlisted asset
+   registry, verify returned bytes against recorded checksums, rewrite only
+   known local references, include license/attribution and dependency reports,
+   and reject path traversal, unsupported schemes, oversized payloads and
+   untrusted redirects. Extract and open the package in a browser without an
+   authenticated app session.
+
+6. **Revision and artifact provenance:** each artifact must name the exact
+   manifest revision and input checksums. Saving a revision must not leave
+   a current pointer referencing partially written revision data. Add
+   failure-injection/race tests around revision write, current-pointer update,
+   and ETag conflict. Never run an unreviewed legacy migration against live
+   user data.
+
+7. **Provider operations:** mock contract tests are separate from live smoke
+   tests. Record provider, model, operation, timestamp, request correlation,
+   outcome, persisted asset/job identity and sanitized error classification.
+   Secrets and tokens must remain server-side. Do not expose provider keys or
+   tokens in `VITE_*`, generated HTML, browser storage or logs.
+
+8. **Rendering infrastructure:** do not run long MP4 encoding inside short-lived
+   API routes. API submits a version-pinned idempotent job; a separate durable
+   worker acquires a lease, heartbeats progress, checkpoints/retries safely,
+   handles cancellation, and writes validated artifacts to private storage.
+
+9. **CI reliability:** keep unit/contract/typecheck/build and browser E2E as
+   separate jobs. Use deterministic fixtures; do not weaken production
+   authentication to make Playwright pass. Add artifact retention for useful
+   screenshots/traces on failure, but do not store secrets or personal data.
+
+### 13.4 New cross-product blocker B-12
+
+B-12 is the **Universal Product Acceptance Matrix**. It is a cross-cutting
+release blocker, not a replacement for B-01–B-11 or B-13.
+
+Scope:
+- Five web/product families: website/landing page, portfolio/catalog,
+  dashboard/report, documentation/interactive article, and learning module.
+- Six distinct 3D scene families across multiple domains, as specified in
+  section 2.3.
+- At least two languages and unrelated subject/audience fixtures for learning.
+- Generate, validate, edit, preview, persist, reopen, export and independently
+  open representative artifacts.
+- Negative cases: malformed AI JSON, unsupported asset references, unsafe
+  URLs, missing assets, stale revisions, failed providers and offline mode.
+
+Exit evidence: a committed fixture matrix, named automated tests, browser traces
+for core journeys, and a result report mapped to each family. A generic build
+pass or one solar-system demo does not close B-12.
+
+### 13.5 Revised work packages and dependency order
+
+The WP-00–WP-07 plan is the execution baseline for the next marathon. It
+reorders work around contracts and usable end-to-end capability.
+
+| WP | Workstream | Blockers | Parallel policy | Exit gate |
+|---|---|---|---|---|
+| WP-00 | Audit reconciliation, contracts, security/test baseline | B-01, B-10, B-11, B-12 | First; shared contracts serialized | Current-head baseline, API/resource matrix, risk register and tests recorded |
+| WP-01 | Universal HTML, preview, ZIP and asset pipeline | B-03, B-04, B-11, B-12 | Parallel with WP-02 after manifest contract freeze | Five output families generate/edit/save/reopen/export/open offline |
+| WP-02 | Project/asset persistence and Gemini/TTS verification | B-01, B-02 | Parallel with WP-01; provider live tests separately gated | CRUD/revision/race and live provider smoke evidence |
+| WP-03 | Three.js scene authoring and WebGL QA | B-05, B-06 | After manifest/asset contract freeze | Select/drag/transform/save/reopen/GLB/fallback acceptance |
+| WP-04 | Teacher-to-student learning runtime | B-13, B-12 | Parallel after learning contract is frozen | Student-safe delivery, deterministic score, feedback and persisted attempts |
+| WP-05 | Durable MP4 worker and media pipeline | B-07 | Worker contract may start early; storyboard integration after schema freeze | Playable MP4 with validated audio/captions/duration/metadata |
+| WP-06 | Multi-user workspace and tenant isolation | B-10 | Threat model early; implementation serialized with identity/resource contracts | Cross-tenant authorization matrix and IDOR tests pass |
+| WP-07 | YouTube/Canva adapters and release operations | B-08, B-09 | Adapter-first; never blocks core product | Authorized provider operation verified or explicitly blocked external |
+
+#### WP-00 — Immediate baseline tasks
+
+- Add a checked-in API inventory with method, authentication, resource,
+  owner/workspace scope, input validation, side effects and test reference.
+- Add a security matrix for project, revision, asset, job, AI, and provider
+  operations.
+- Freeze current Project Manifest v1 shape; make schema evolution an explicit
+  later migration instead of changing the version in-place.
+- Define a learner-safe projection contract without changing teacher artifact
+  persistence.
+- Add deterministic representative fixtures and explicit mock/live test tags.
+- Capture current CI status for the exact head commit before source changes.
+
+#### WP-01 — HTML/export vertical slice
+
+- Extend the existing typed section/component registry incrementally.
+- Add contract fixtures for five unrelated project families.
+- Test HTML text escaping, metadata, keyboard/navigation structure and empty
+  or malformed content.
+- Build route files, dependency report, asset map and attribution manifest.
+- Verify local asset checksums and preserve binary bytes.
+- Add extraction plus offline browser test; do not call export complete from
+  ZIP-header tests alone.
+- Ensure generated package never requires the admin cookie.
+
+#### WP-02 — Persistence/AI vertical slice
+
+- Test unauthenticated requests (401), invalid input (400), duplicate create
+  (409), missing record (404), stale revision (409), and provider failure.
+- Test ETag conflict and the case where revision storage succeeds but current
+  pointer update fails; provide reconciliation/cleanup semantics.
+- Verify private asset ownership and project linkage before cross-user access
+  exists.
+- Add isolated live-smoke scripts that are opt-in and never part of secretless
+  pull-request CI.
+- Verify each endpoint separately: project generation, learning generation,
+  section regeneration, TTS and voiceover.
+
+#### WP-03 — Three.js vertical slice
+
+- Use real browser pointer interactions, not only select-option assertions.
+- Assert transform values change, save, reopen, and remain stable within a
+  numerical tolerance.
+- Verify object selection, deselection, hierarchy, parent references and
+  transform controls cleanup/disposal.
+- Exercise GLB upload, download, package inclusion and independent browser load.
+- Test WebGL context loss/restore and fallback without WebGL support.
+
+#### WP-04 — Student learning vertical slice
+
+- Define learner payload types that do not contain answer keys or teacher-only
+  explanations.
+- Implement a student-facing renderer for explanation, practice, quiz,
+  worksheet and game activity types incrementally.
+- Submit responses to a server-side grading path; never accept client-reported
+  scores as authoritative.
+- Persist attempt ID, learner/workspace/project/revision, responses, score,
+  feedback, completion and timestamps.
+- Label short-answer/manual-review items until reliable rubric-based grading
+  exists.
+- Test answer leakage in HTML source, API JSON, browser DOM and downloadable
+  student packages.
+
+#### WP-05 — Video vertical slice
+
+- Freeze a render-job contract with manifest revision, storyboard revision,
+  input asset checksums and output profile.
+- Implement durable enqueue/status/cancel/retry APIs only after queue selection.
+- Implement worker lease/heartbeat, idempotency, backoff, checkpointing and
+  failure recovery.
+- Render deterministic test frames, compose audio/captions, encode MP4 and
+  validate with independent media inspection/playback.
+- Keep worker deployment separate from Vercel API hosting.
+
+#### WP-06 — Multi-user security vertical slice
+
+- Define workspace, user membership and role capabilities before migrations.
+- Enforce workspace ownership in every project/revision/asset/job endpoint.
+- Add deny-by-default policies and cross-tenant IDOR tests.
+- Keep existing admin usable while an explicit migration plan is prepared.
+- Do not enable multi-user UI until server authorization passes.
+
+#### WP-07 — Provider/release vertical slice
+
+- Verify current YouTube/Canva approved API capabilities and scopes before
+  implementing interfaces.
+- Use OAuth state/PKCE where applicable, secure server-side token handling,
+  revocation and audit.
+- Use a private/sandbox channel and verify remote processing before success.
+- Record Canva limitations honestly if the desired import/export operation is
+  not supported by authorized APIs.
+- Production deployment remains a separate approved gate and is not part of
+  this execution plan.
+
+### 13.6 Parallel execution and repository safety rules
+
+- Continue on `main` only; do not create feature branches or PRs for this
+  work unless the owner later changes this instruction.
+- Refresh the exact branch head and the target file blob SHA before every
+  write. Never overwrite a newer file version.
+- Serialize writes to shared files, particularly Project Manifest,
+  architecture, roadmap, and CI workflow.
+- Keep workstream changes small enough to identify the failing check and
+  revert safely.
+- Every code commit must include the tests for its behavior or explicitly
+  explain why the behavior is externally blocked.
+- Do not run Vercel deployment or promote any environment.
+- Do not perform destructive database/storage migration or delete stored data.
+- Do not run live provider operations without configured credentials and a
+  safe test account.
+- Never mark external-blocked work as done to make a progress dashboard appear
+  complete.
+
+### 13.7 Definition of done and reporting format
+
+Every blocker closure must record:
+1. Exact commit SHA.
+2. GitHub Actions run URL and conclusion for that commit.
+3. Test names and scope (unit, API contract, browser, device, live provider).
+4. For live operations: provider, timestamp, sanitized result and persisted
+   operation/asset/job identity.
+5. Remaining limitations and any user-side dependency.
+
+Every marathon update must report:
+- Completed work and commit evidence.
+- CI workflow and job-level status.
+- New blockers discovered and severity.
+- Next immediately executable tasks.
+- External dependencies that cannot be simulated honestly.
+
+A successful CI validates only its declared tests. It is not a substitute for
+live storage/provider, actual GPU/device, media-playback or production
+deployment evidence.
+
+### 13.8 Execution checkpoints
+
+- **Checkpoint A — WP-00:** API/resource inventory, security matrix, baseline
+  fixtures and manifest compatibility tests.
+- **Checkpoint B — WP-01/WP-02:** HTML export and persistence/AI vertical
+  slices with reproducible tests.
+- **Checkpoint C — WP-03/WP-04:** real 3D interaction and learner-safe player.
+- **Checkpoint D — WP-05/WP-06:** worker/media and multi-tenant security.
+- **Checkpoint E — WP-07:** provider verification and approved release review.
+
+Do not skip a checkpoint because another parallel workstream reports progress.
