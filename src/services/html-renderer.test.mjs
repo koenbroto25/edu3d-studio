@@ -276,7 +276,7 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
   const glb = createGlb()
   const packaged = await buildSceneAssetPackage(scene, async (url) => {
     if (String(url).includes("three.module.js")) return new Response("/* Three.js */ export const Scene = class {}")
-    if (String(url).includes("three.core.js")) return new Response("/* Three.js core */ export {}")
+    if (String(url).includes("three.core.js")) return new Response('/* Three.js core */ export const REVISION = "182"')
     if (String(url).includes("GLTFLoader.js")) return new Response("export class GLTFLoader {}")
     if (String(url).includes("BufferGeometryUtils.js")) return new Response("/* BufferGeometryUtils */ export function toCreasedNormals() {}")
     if (String(url).endsWith("LICENSE")) return new Response("MIT License\\nCopyright OpenJS Foundation and contributors.")
@@ -354,7 +354,7 @@ test('enforces per-file and aggregate GLB limits while accepting exact supported
   const runtimeFetch = async (url) => {
     const value = String(url)
     if (value.includes('three.module.js')) return new Response('/* Three.js */ export const Scene = class {}')
-    if (value.includes('three.core.js')) return new Response('/* Three.js core */ export {}')
+    if (value.includes('three.core.js')) return new Response('/* Three.js core */ export const REVISION = "182"')
     if (value.includes('GLTFLoader.js')) return new Response('export class GLTFLoader {}')
     if (value.includes('BufferGeometryUtils.js')) return new Response('/* BufferGeometryUtils */ export function toCreasedNormals() {}')
     if (value.endsWith('/LICENSE')) return new Response('MIT License\\nCopyright OpenJS Foundation and contributors.')
