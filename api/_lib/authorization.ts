@@ -1,3 +1,5 @@
+declare const process: { env: Record<string, string | undefined> };
+
 import type { ApiRequest } from "./http";
 import { header, secureEqual, sessionAuthorized, isSameOrigin } from "./http";
 
@@ -20,7 +22,7 @@ export type Principal = {
 export async function resolvePrincipal(req: ApiRequest): Promise<Principal | null> {
   const expected = process.env.EDU3D_API_TOKEN ?? "";
   if (expected.length >= 32) {
-    const bearer = header(req, "authorization").replace(/^Bearer\\s+/i, "");
+    const bearer = header(req, "authorization").replace(/^Bearer\s+/i, "");
     const supplied = header(req, "x-edu3d-api-token") || bearer;
     if (secureEqual(supplied, expected)) {
       return { id: SERVICE_PRINCIPAL_ID, role: "service", workspaceId: DEFAULT_WORKSPACE_ID };
