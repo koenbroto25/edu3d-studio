@@ -1,5 +1,6 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { authorized, fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { resolvePrincipal } from "../_lib/authorization";
 import { normalizeGeneratedLearning } from "../../src/domain/ai-project-output";
 import { createProjectManifest, validateProjectManifest } from "../../src/domain/project-manifest";
 
@@ -7,7 +8,8 @@ type GeminiResponse = { candidates?: Array<{ content?: { parts?: Array<{ text?: 
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
-  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  const principal = await resolvePrincipal(req);
+  if (!principal) return jsonError(res, 401, "Unauthorized.");
   const body = readBody(req);
   if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
   const title = typeof body.title === "string" ? body.title.trim().slice(0, 120) : "";
