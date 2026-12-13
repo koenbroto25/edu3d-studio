@@ -26,7 +26,7 @@ async function readJob(id: string): Promise<Job | null> {
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  if (!authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
   if (req.method === "POST") {
     const body = readBody(req);
     const title = typeof body?.title === "string" ? body.title.trim() : "";
