@@ -68,7 +68,7 @@ export default function App() {
           {checked && <p className={answer===manifest.assessment[0].answer?'feedback good':'feedback'}>{answer===manifest.assessment[0].answer?'Benar! Matahari menjadi pusat tata surya.':'Belum tepat. Coba perhatikan kembali scene 3D.'}</p>}
         </article>
       </section>
-      <footer><span>EDU3D STUDIO · INDEPENDENT PROTOTYPE</span><span>Audio adapter: awaiting CADAS Voice Studio ZIP</span></footer>
+      <footer><span>EDU3D STUDIO · INDEPENDENT PROTOTYPE</span><span>Audio adapter: server API added · live Gemini test pending</span></footer>
     </main>
   )
 }
