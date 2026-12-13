@@ -174,7 +174,7 @@ export function validateProjectManifest(value: unknown): string[] {
         errors.push(`content.pages[${index}] tidak valid.`)
         return
       }
-      if (!page.path.startsWith("/") || page.path.includes("..")) errors.push(`content.pages[${index}].path harus berupa path internal.`)
+      if (!/^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?\/?$/.test(page.path) || page.path.includes("..")) errors.push(`content.pages[${index}].path harus berupa path internal yang aman.`)
       if (pageIds.has(page.id)) errors.push(`content.pages[${index}].id duplikat.`)
       if (pagePaths.has(page.path)) errors.push(`content.pages[${index}].path duplikat.`)
       pageIds.add(page.id)

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { createProjectManifest, type ProjectKind, type ProjectPage } from "../domain/project-manifest"
-import { renderProjectHtml } from "../services/html-renderer"
+import { renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
+import { createStoredZip } from "../services/zip-export"
 import { generateProjectDraft, getProjectManifest, listProjectManifests, listProjectRevisions, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
@@ -231,6 +232,27 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     }
   }
 
+  function downloadSiteZip() {
+    if (!title.trim() || !brief.trim()) {
+      setError("Isi judul dan brief terlebih dahulu.")
+      return
+    }
+    try {
+      const files = renderProjectSiteFiles(buildManifest())
+      const archive = createStoredZip(files)
+      const url = URL.createObjectURL(new Blob([archive], { type: "application/zip" }))
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = `${title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "edu3d-site"}.zip`
+      anchor.click()
+      URL.revokeObjectURL(url)
+      setError("")
+      setSavedMessage(`Paket website dibuat · ${Object.keys(files).length} file`)
+    } catch (exportError) {
+      setError(exportError instanceof Error ? exportError.message : "Paket website gagal dibuat.")
+    }
+  }
+
   function downloadHtml() {
     if (!html) {
       setError("Isi judul dan brief terlebih dahulu.")
@@ -313,6 +335,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
         <button className="secondary" onClick={generateDraft} disabled={generating || !title.trim() || !brief.trim()}>{generating ? "AI sedang menyusun…" : "Buat draft dengan AI"} ✦</button>
         <button className="primary" onClick={saveProject} disabled={saving || !title.trim() || !brief.trim()}>{saving ? "Menyimpan…" : revision ? "Simpan revisi proyek" : "Simpan proyek privat"} ↗</button>
         <button className="secondary" onClick={downloadHtml} disabled={!html}>Ekspor HTML mandiri ↗</button>
+        <button className="secondary" onClick={downloadSiteZip} disabled={!title.trim() || !brief.trim()}>Ekspor website ZIP ↗</button>
         {savedMessage && <span className="feedback good" role="status">{savedMessage}</span>}
         {error && <span className="auth-error" role="alert">{error}</span>}
       </div>

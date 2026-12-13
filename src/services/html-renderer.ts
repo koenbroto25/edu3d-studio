@@ -51,3 +51,53 @@ main{width:min(920px,calc(100% - 32px));margin:48px auto}.page-nav{display:flex;
 <body><main>${navigation}${pages}</main><footer>Created with Edu3D Studio</footer></body>
 </html>`
 }
+
+function routeFilePath(route: string): string {
+  const segments = route.split("/").filter(Boolean)
+  return segments.length ? segments.join("/") + "/index.html" : "index.html"
+}
+
+function relativeRoute(fromRoute: string, toRoute: string): string {
+  const from = fromRoute.split("/").filter(Boolean)
+  const to = toRoute.split("/").filter(Boolean)
+  from.pop()
+  let common = 0
+  while (common < from.length && common < to.length && from[common] === to[common]) common += 1
+  const relative = [...Array(from.length - common).fill(".."), ...to.slice(common), "index.html"].join("/")
+  return relative || "index.html"
+}
+
+/** Build a portable static website file map. All routes share the same safe renderer and design tokens. */
+export function renderProjectSiteFiles(manifest: ProjectManifest): Record<string, string> {
+  const errors = validateProjectManifest(manifest)
+  if (errors.length) throw new Error(`Project Manifest tidak valid: ${errors.join(" ")}`)
+  const pages = manifest.content.pages.length ? manifest.content.pages : [{
+    id: "home", title: manifest.project.title, path: "/", sections: [
+      { id: "intro", type: "hero" as const, title: manifest.project.title, body: manifest.project.brief }
+    ]
+  }]
+  const files: Record<string, string> = {}
+  for (const page of pages) {
+    const pageManifest: ProjectManifest = {
+      ...manifest,
+      content: { ...manifest.content, pages: [page] }
+    }
+    let html = renderProjectHtml(pageManifest)
+    if (pages.length > 1) {
+      const links = pages.map(target => `<a href="${escapeHtml(relativeRoute(page.path, target.path))}">${escapeHtml(target.title)}</a>`).join("")
+      html = html.replace("<main>", `<main><nav class="page-nav" aria-label="Navigasi halaman">${links}</nav>`)
+    }
+    const outputPath = routeFilePath(page.path)
+    if (files[outputPath]) throw new Error("Dua halaman menghasilkan path file yang sama.")
+    files[outputPath] = html
+  }
+  files["README.txt"] = [
+    manifest.project.title,
+    "Static website exported by Edu3D Studio.",
+    "",
+    "Open index.html to view the website.",
+    "Each route is stored as an index.html file in its route folder.",
+    "All page navigation is relative and works when the folder is hosted as a static site."
+  ].join("\n")
+  return files
+}
