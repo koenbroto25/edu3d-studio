@@ -1479,3 +1479,33 @@ For each representative project, export the material and open it in a fresh brow
 - No production data migration or user data mutation was performed.
 - A full secure exam, student account, LMS, server-side grading, MP4 worker, YouTube, and Canva are outside the current core product direction.
 - The standalone single-file HTML export does not embed the separate Three.js viewer or GLB files; use the complete ZIP export for a project containing 3D assets.
+
+## 13.19 Regression found during P0 continuation — 13 December 2026
+
+### Self-practice unanswered-question grading correction
+
+- Re-audited the exported learning-practice script after the 13.18 checkpoint and found that its radio-input lookup fell back to the first radio option when no option was selected. A skipped multiple-choice question could therefore be counted as correct if the first option matched the answer key.
+- Corrected the lookup to use only a checked radio input, or the dedicated text input for short-answer questions. An unanswered multiple-choice question now resolves to an empty response and is graded incorrect.
+- Added a regression test that executes the generated practice script with a DOM fixture representing an unanswered radio group. The fixture deliberately models the browser behavior where a generic radio selector returns the first option, ensuring the previous bug would fail the test.
+- Implementation commit: `ecef0db893628e46935e478d319b285294c2ddae`.
+- Regression-test commit: `e71ffaf90d7a428e27b3f35076a167a13c580ebd`.
+- CI #272 passed on the implementation commit: API helper/unit tests, TypeScript typecheck, production build, and browser E2E.
+- CI #273 passed on the regression-test commit: both `validate` and `browser-e2e` jobs succeeded. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49112446288
+
+### Updated P0 continuation status
+
+| Item | State | Remaining evidence |
+|---|---|---|
+| Exported self-practice skipped-question handling | Implemented and tested | Add a browser-level interaction check against a generated learning artifact |
+| ZIP + bundled Three.js runtime | Implemented and CI-tested | Test with representative real GLB models and verify actual WebGL rendering |
+| Gizmo translate/rotate/scale persistence | Implemented and domain-tested | Actual pointer drag, save/reopen and real WebGL browser/device acceptance |
+| Offline export with no authoring session/API | Automated browser acceptance passed | Physical browser/device confirmation remains outside CI |
+
+### Next execution order
+
+1. Add a browser-level test that exercises the exported learning practice UI, including unanswered and answered questions, using deterministic learning fixtures.
+2. Expand GLB package boundary tests for malformed JSON/chunks, exact per-file/total size limits, and checksum consistency; keep tests bounded and synthetic.
+3. Add a real-browser WebGL acceptance procedure and capture the exact device/browser/model evidence when a physical browser session is available. Do not claim this gate from the current WebGL-unavailable stub.
+4. Keep MP4 worker, YouTube, Canva, student identity/LMS, and multi-user workspace outside the current P0 completion path, as specified in section 13.17.
+
+No deployment, live provider operation, database migration, or production data mutation was performed in this continuation.
