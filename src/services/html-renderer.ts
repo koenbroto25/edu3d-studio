@@ -136,6 +136,13 @@ export function renderProjectSiteFiles(manifest: ProjectManifest): Record<string
     if (files[outputPath]) throw new Error("Dua halaman menghasilkan path file yang sama.")
     files[outputPath] = html
   }
+  if (!files["index.html"]) {
+    const links = pages.map(page => `<li><a href="${escapeHtml(routeFilePath(page.path))}">${escapeHtml(page.title)}</a></li>`).join("")
+    const viewer = manifest.threejs.enabled && manifest.threejs.scenes.length
+      ? '<p><a href="scene/viewer.html">Buka visualisasi 3D ↗</a></p>'
+      : ""
+    files["index.html"] = `<!doctype html><html lang="${escapeHtml(manifest.project.language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(manifest.project.title)}</title></head><body><main><h1>${escapeHtml(manifest.project.title)}</h1><p>${escapeHtml(manifest.project.brief)}</p><nav aria-label="Halaman proyek"><ul>${links}</ul></nav>${viewer}</main></body></html>`
+  }
   files["README.txt"] = [
     manifest.project.title,
     "Static website exported by Edu3D Studio.",
