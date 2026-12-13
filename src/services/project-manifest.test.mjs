@@ -188,6 +188,9 @@ test('normalizes a structured learning artifact and rejects invalid answer keys'
   assert.equal(artifact.lessons.length, 1)
   assert.equal(artifact.lessons[0].activities[0].questions[0].correctAnswer, 'B')
   assert.equal(artifact.assessment[0].type, 'true-false')
+  const manifest = createProjectManifest({ title: 'Learning', brief: 'Generated learning artifact', kind: 'learning', outputs: ['learning'] })
+  manifest.learning = artifact
+  assert.deepEqual(validateProjectManifest(manifest), [])
   assert.throws(() => normalizeGeneratedLearning({
     subject: 'Science', grade: 'Grade 8', objectives: ['Objective'],
     lessons: [{ title: 'Lesson', content: 'Content', objectives: [], activities: [] }],
