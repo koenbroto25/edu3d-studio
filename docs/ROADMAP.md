@@ -487,7 +487,7 @@ Do not mark the new manifest, project persistence, or HTML renderer as Tested un
 | B-01 | Private Project Manifest create/read/list/update, revision history retrieval, and HTML Studio browse/reopen/save-revision UI are implemented, but migration of existing jobs and live Blob verification are incomplete. | Project lifecycle exists in code; persistent runtime behavior has not yet been tested against the configured Blob store. | Verify private storage with authenticated requests, test concurrent revision conflicts, and migrate compatible job metadata. | Application/backend |
 | B-02 | Structured Gemini page generation is implemented and wired into HTML Studio, but a live call with production Gemini credentials and iterative targeted regeneration are not verified. | Users can request a draft in code; provider availability, output quality, and actual API quota behavior remain unproven. | Run an authorized live generation smoke test, add retry/usage telemetry, and implement section-level regeneration/editing. | AI gateway + provider credentials |
 | B-03 | Multi-page manifests now render with in-document anchor navigation; there is still no separate file-per-route build or ZIP asset package. | Multi-page content can be previewed/exported as one HTML document, but complex sites are not yet portable as a full site bundle. | Implement route-aware multi-file output, asset resolution, ZIP export, dependency manifest, and export integrity tests. | HTML compiler |
-| B-04 | No visual HTML page/component editor or durable preview project workflow. | Users can create/download the starter output but cannot yet perform full studio editing/versioning. | Add page tree, section/component inspector, editing operations, autosave, revision history, and browser tests. | Frontend + project persistence |
+| B-04 | A first visual page/section editor is now implemented: add/remove pages, edit page title/path, add/remove sections, edit section type/title/body/list items, and preview/export through the manifest. Autosave, reorder/drag-drop, richer component controls, and browser acceptance remain incomplete. | The core content is editable, but the full authoring workflow and browser usability are not yet proven. | Add reorder/undo, autosave or explicit draft recovery, richer page tree/component inspector, and browser tests for edit → save → reopen → preview/export. | Frontend + project persistence |
 | B-05 | Generic Three.js scene schema and renderer now support scene graphs, groups, sphere/box/torus/plane primitives, ambient/point/directional lights, transforms, rotation animation, and camera/background configuration. | Universal 3D authoring is only at runtime-foundation level; no editor/gizmos, asset import, advanced materials, or persistence UI. | Add scene editor, GLTF/GLB asset pipeline, material/lighting inspector, manifest editor integration, and browser/device validation. | Three.js engine |
 | B-06 | Three.js lifecycle change has not yet been verified on actual browser/device combinations. | Resource cleanup and mobile/WebGL fallback are not yet evidenced end-to-end. | Add browser tests, context-loss/fallback handling, geometry/material/texture disposal tests, and mobile profiling. | Browser QA |
 | B-07 | No durable MP4 render worker/queue. | Full video generation is not available. | Select worker/queue/storage architecture, then implement durable jobs, deterministic rendering, encoding, retry/resume/cancel, and media validation. | Infrastructure decision |
@@ -495,7 +495,7 @@ Do not mark the new manifest, project persistence, or HTML renderer as Tested un
 | B-09 | Canva connector is not implemented or live-verified. | Canva workflows unavailable. | Confirm current API eligibility/scopes and exact supported operations, then implement and test adapter. | Canva application access |
 | B-10 | Workspace roles and project sharing are not implemented; current authentication is single-admin. | No multi-user/collaborative workspace. | Define permission matrix, persistent identity/workspace model, server-side authorization, and negative isolation tests. | Identity/data architecture |
 | B-11 | No automated browser/E2E test currently proves HTML preview/download and project creation. | CI success alone would not prove the new UI journey works in a real browser. | Add Playwright/browser tests for brief → preview → download and sandbox isolation. | Browser CI |
-| B-12 | The latest CI run #129 passed all gates: 35/35 tests, TypeScript typecheck, and Vite production build. Earlier failures #124–#127 were corrected (validation wording, legacy scene schema, and project ID state typing). | The current source through commit `8b93978` is CI-verified; browser and live-provider behavior remain separate gates. | Keep CI green as further editor, video, and integration work is added; add browser/E2E and provider smoke tests. | GitHub Actions |
+| B-12 | CI #131 passed the page/section editor implementation (API helper tests, TypeScript typecheck, and Vite build). Runs #132 and #133 are follow-up validation for a list-editor newline correction and editor styling; their outcomes must be checked before calling the latest main head CI-verified. | Editor behavior is covered by typecheck/build, but no browser/E2E proof exists yet. | Confirm #132/#133, keep CI green, and add browser/E2E plus provider smoke tests. | GitHub Actions |
 
 ### 12.4 Updated execution order
 
@@ -583,3 +583,20 @@ At this point, Edu3D Studio has an initial universal Project Manifest contract a
 - Vite production build: **PASS**.
 - Verified commit: `8b93978982a56990fadabdde841da267eda6ebb1`.
 - This is source/CI verification only. No Vercel deployment, browser-session acceptance test, or live Gemini API call is claimed.
+
+### 12.15 HTML Studio editor milestone — 13 December 2026
+
+- Added a first visual page and section editor directly to HTML Studio.
+- Page operations: add page, select page, edit title and internal path, and remove a page while retaining at least one page.
+- Section operations: add/remove section; edit section type (hero, heading, paragraph, callout, list), title, body, and list items (one per line).
+- Editor state remains in the canonical Project Manifest page structure; the existing save/revision, sandbox preview, and standalone HTML export paths consume the same page data.
+- Added responsive styling for the page toolbar, page fields, section cards, and section controls.
+- CI #131 passed for the main editor implementation: dependency installation, API helper tests, TypeScript typecheck, and Vite build.
+- A follow-up correction normalizes list editor newline parsing, and a styling-only commit follows it. CI runs #132 and #133 were still pending/in progress when this checkpoint was written; verify them before asserting the latest main head is green.
+- B-04 is narrowed, not closed: drag/drop ordering, undo/autosave or draft recovery, richer component controls, and browser workflow verification remain open.
+- No deployment, live Blob storage test, live Gemini call, MP4 rendering, YouTube publishing, or Canva operation is claimed.
+
+**Editor commits**
+- `6bf9ac3cc7686ff3fb56014273181a0346f059d3` — page and section editor.
+- `d3b78a7d5f06d2d1d6607eb38ff7d987dfccaf4a` — list-editor newline correction.
+- `6d61e52819f73e70dd04d6d801cbc4ad9bde964f` — page/section editor styling.
