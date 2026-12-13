@@ -191,7 +191,7 @@ function validateGlbBytes(bytes: Uint8Array, assetId: string): void {
     const end = start + length
     if (end > bytes.byteLength) throw new Error(`Chunk GLB ${assetId} melewati batas file.`)
     if (type === 0x4e4f534a) {
-      try { json = JSON.parse(new TextDecoder().decode(bytes.subarray(start, end)).replace(/[\\u0000\\s]+$/g, "")) as Record<string, unknown> }
+      try { json = JSON.parse(new TextDecoder().decode(bytes.subarray(start, end)).trim()) as Record<string, unknown> }
       catch { throw new Error(`Metadata JSON GLB ${assetId} tidak valid.`) }
       break
     }
