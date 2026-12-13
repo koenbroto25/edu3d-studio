@@ -47,12 +47,15 @@ export async function logoutAdmin(): Promise<void> {
   await readJson<{ authenticated: boolean }>(response)
 }
 
-export async function createProductionJob(title: string): Promise<ProductionJob> {
+export async function createProductionJob(
+  title: string,
+  metadata: Record<string, unknown> = {}
+): Promise<ProductionJob> {
   const response = await fetch('/api/jobs', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, metadata: { source: 'edu3d-workspace' } })
+    body: JSON.stringify({ title, metadata: { source: 'edu3d-workspace', ...metadata } })
   })
   const payload = await readJson<JobResponse>(response)
   return payload.job
