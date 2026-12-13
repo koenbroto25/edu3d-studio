@@ -5,6 +5,32 @@ import { createProjectManifest } from '../domain/project-manifest.ts'
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from './html-renderer.ts'
 import { validateProjectManifest as validateProjectManifestForTest } from '../domain/project-manifest.ts'
 
+function createGlb(jsonValue = { asset: { version: '2.0' } }, totalBytes?: number): Uint8Array {
+  const json = new TextEncoder().encode(JSON.stringify(jsonValue))
+  const jsonLength = Math.ceil(json.byteLength / 4) * 4
+  const minimumLength = 20 + jsonLength
+  const length = totalBytes ?? minimumLength
+  if (length < minimumLength || (length - minimumLength !== 0 && length - minimumLength < 8) || length % 4 !== 0) {
+    throw new Error('Invalid synthetic GLB size')
+  }
+  const hasBinaryChunk = length > minimumLength
+  const bytes = new Uint8Array(length)
+  const view = new DataView(bytes.buffer)
+  view.setUint32(0, 0x46546c67, true)
+  view.setUint32(4, 2, true)
+  view.setUint32(8, length, true)
+  view.setUint32(12, jsonLength, true)
+  view.setUint32(16, 0x4e4f534a, true)
+  bytes.set(json, 20)
+  bytes.fill(0x20, 20 + json.byteLength, 20 + jsonLength)
+  if (hasBinaryChunk) {
+    const binaryHeader = 20 + jsonLength
+    view.setUint32(binaryHeader, length - minimumLength - 8, true)
+    view.setUint32(binaryHeader + 4, 0x004e4942, true)
+  }
+  return bytes
+}
+
 test('renders a standalone responsive HTML document from a project manifest', () => {
   const manifest = createProjectManifest({ title: 'Portfolio', brief: 'Showcase selected work', now: '2026-12-13T00:00:00.000Z' })
   const html = renderProjectHtml(manifest)
@@ -247,14 +273,7 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
     nodes: [{ id: 'model-1', name: 'Model', type: 'gltf-model', assetId: 'asset-1' }]
   }
   manifest.threejs.scenes = [scene]
-  const glb = new Uint8Array(24)
-  const view = new DataView(glb.buffer)
-  view.setUint32(0, 0x46546c67, true)
-  view.setUint32(4, 2, true)
-  view.setUint32(8, 24, true)
-  view.setUint32(12, 4, true)
-  view.setUint32(16, 0x4e4f534a, true)
-  glb.set([0x7b, 0x7d, 0x20, 0x20], 20)
+  const glb = createGlb()
   const packaged = await buildSceneAssetPackage(scene, async (url) => {
     if (String(url).includes("three.module.js")) return new Response("/* Three.js */ export const Scene = class {}")
     if (String(url).includes("GLTFLoader.js")) return new Response("export class GLTFLoader {}")
@@ -263,7 +282,7 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
   })
   assert.deepEqual([...packaged.files['scene/assets/asset-1.glb']], [...glb])
   assert.equal(packaged.assets.length, 1)
-  assert.equal(packaged.assets[0].sizeBytes, 24)
+  assert.equal(packaged.assets[0].sizeBytes, glb.byteLength)
   assert.match(packaged.assets[0].sha256, /^[a-f0-9]{64}$/)
   const sceneJson = JSON.parse(packaged.files['scene/scene-manifest.json'])
   assert.equal(sceneJson.nodes[0].assetUri, 'assets/asset-1.glb')
@@ -292,16 +311,83 @@ test('rejects GLB assets that reference external buffers or images', async () =>
     camera: { position: [0, 0, 8], fov: 45 }, assetIds: ['asset-1'],
     nodes: [{ id: 'model-1', name: 'Model', type: 'gltf-model', assetId: 'asset-1' }]
   }
-  const json = new TextEncoder().encode(JSON.stringify({ asset: { version: '2.0' }, buffers: [{ uri: 'external.bin' }] }))
-  const paddedLength = Math.ceil(json.length / 4) * 4
-  const bytes = new Uint8Array(20 + paddedLength)
-  const view = new DataView(bytes.buffer)
-  view.setUint32(0, 0x46546c67, true); view.setUint32(4, 2, true); view.setUint32(8, bytes.length, true)
-  view.setUint32(12, paddedLength, true); view.setUint32(16, 0x4e4f534a, true)
-  bytes.set(json, 20)
-  bytes.fill(0x20, 20 + json.length)
+  const bytes = createGlb({ asset: { version: '2.0' }, buffers: [{ uri: 'external.bin' }] })
   await assert.rejects(() => buildSceneAssetPackage(scene, async () => new Response(bytes)), /file eksternal/)
 })
+
+test('rejects malformed GLB chunk boundaries, ordering, duplicate JSON and missing asset version', async () => {
+  const scene = {
+    id: 'scene-1', title: 'Scene', sceneType: 'test', background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 }, assetIds: ['asset-1'],
+    nodes: [{ id: 'model-1', name: 'Model', type: 'gltf-model', assetId: 'asset-1' }]
+  }
+  const malformedLength = createGlb()
+  new DataView(malformedLength.buffer).setUint32(12, 3, true)
+  const wrongOrder = createGlb()
+  new DataView(wrongOrder.buffer).setUint32(16, 0x004e4942, true)
+  const duplicateJson = createGlb()
+  const duplicate = new Uint8Array(duplicateJson.byteLength + 8 + 4)
+  duplicate.set(duplicateJson)
+  const duplicateView = new DataView(duplicate.buffer)
+  duplicateView.setUint32(8, duplicate.byteLength, true)
+  duplicateView.setUint32(duplicateJson.byteLength, 4, true)
+  duplicateView.setUint32(duplicateJson.byteLength + 4, 0x4e4f534a, true)
+  duplicate.set([0x7b, 0x7d, 0x20, 0x20], duplicateJson.byteLength + 8)
+  const missingVersion = createGlb({ asset: { version: '1.0' } })
+  for (const bytes of [malformedLength, wrongOrder, duplicate, missingVersion]) {
+    await assert.rejects(() => buildSceneAssetPackage(scene, async () => new Response(bytes)))
+  }
+})
+
+test('enforces per-file and aggregate GLB limits while accepting exact supported boundaries', async () => {
+  const perFileLimit = 25 * 1024 * 1024
+  const aggregateLimit = 45 * 1024 * 1024
+  const makeScene = (ids: string[]) => ({
+    id: 'scene-limits', title: 'Limits', sceneType: 'test', background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 }, assetIds: ids,
+    nodes: ids.map((assetId, index) => ({ id: `node-${index}`, name: assetId, type: 'gltf-model', assetId }))
+  })
+  const runtimeFetch = async (url: RequestInfo | URL) => {
+    const value = String(url)
+    if (value.includes('three.module.js')) return new Response('/* Three.js */ export const Scene = class {}')
+    if (value.includes('GLTFLoader.js')) return new Response('export class GLTFLoader {}')
+    if (value.endsWith('/LICENSE')) return new Response('MIT License\\nCopyright OpenJS Foundation and contributors.')
+    throw new Error('Unexpected asset fetch in runtime fixture')
+  }
+  const boundaryAssets = new Map([
+    ['asset-a', createGlb({ asset: { version: '2.0' } }, perFileLimit)],
+    ['asset-b', createGlb({ asset: { version: '2.0' } }, aggregateLimit - perFileLimit)]
+  ])
+  const accepted = await buildSceneAssetPackage(makeScene([...boundaryAssets.keys()]), async (url, init) => {
+    const value = String(url)
+    if (value.startsWith('/api/assets')) {
+      const id = new URL(value, 'http://localhost').searchParams.get('id')!
+      return new Response(boundaryAssets.get(id)!)
+    }
+    return runtimeFetch(url)
+  })
+  assert.equal(accepted.assets.reduce((sum, asset) => sum + asset.sizeBytes, 0), aggregateLimit)
+  assert.equal(accepted.assets[0].sizeBytes, perFileLimit)
+
+  const tooLargeSingle = createGlb({ asset: { version: '2.0' } }, perFileLimit + 4)
+  await assert.rejects(() => buildSceneAssetPackage(makeScene(['asset-a']), async (url) =>
+    String(url).startsWith('/api/assets') ? new Response(tooLargeSingle) : runtimeFetch(url)
+  ), /maksimal 25 MiB per aset/)
+
+  const overAggregate = new Map([
+    ['asset-a', createGlb({ asset: { version: '2.0' } }, perFileLimit)],
+    ['asset-b', createGlb({ asset: { version: '2.0' } }, aggregateLimit - perFileLimit + 4)]
+  ])
+  await assert.rejects(() => buildSceneAssetPackage(makeScene([...overAggregate.keys()]), async (url) => {
+    const value = String(url)
+    if (value.startsWith('/api/assets')) {
+      const id = new URL(value, 'http://localhost').searchParams.get('id')!
+      return new Response(overAggregate.get(id)!)
+    }
+    return runtimeFetch(url)
+  }), /batas ekspor 45 MiB/)
+})
+
 test('creates a root landing page when the first configured route is nested', () => {
   const manifest = createProjectManifest({ title: 'Nested site', brief: 'A site without a configured root page.' })
   manifest.threejs.enabled = true
