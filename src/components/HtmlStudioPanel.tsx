@@ -137,6 +137,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       setAudience(manifest.audience.description)
       setKind(manifest.project.kind)
       setPages(manifest.content.pages)
+      undoStack.current = []
+      setUndoCount(0)
       setShots(manifest.storyboard.shots)
       if (manifest.threejs.scenes[0]) onSceneChange(manifest.threejs.scenes[0])
       setSelectedPageId(manifest.content.pages[0]?.id ?? "")
@@ -195,6 +197,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     manifest.project.createdAt = createdAt
     manifest.project.updatedAt = now
     manifest.revision = revision + 1
+    manifest.outputs = ["html", "threejs", ...(kind === "learning" ? ["learning" as const] : []), ...(shots.length ? ["video" as const] : [])]
     manifest.threejs.enabled = true
     manifest.threejs.scenes = [sceneSpec]
     manifest.storyboard.shots = shots
@@ -220,6 +223,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setSavedMessage("")
     try {
       const generated = await generateProjectDraft({ title, brief, kind, audience, language: "id" })
+      checkpointPages()
       setPages(generated.content.pages)
       setSelectedPageId(generated.content.pages[0]?.id ?? "")
       setSavedMessage(`AI membuat ${generated.content.pages.length} halaman. Periksa hasil sebelum menyimpan.`)
