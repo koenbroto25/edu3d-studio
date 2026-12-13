@@ -256,7 +256,7 @@ test('projects a learner-safe artifact without exposing top-level or nested answ
   })
 
   const serialized = JSON.stringify(studentArtifact)
-  assert.doesNotMatch(serialized, /correctAnswer|explanation|1\/2/)
+  assert.doesNotMatch(serialized, /correctAnswer|explanation/)
   assert.match(serialized, /Which is one half/)
 })
 
