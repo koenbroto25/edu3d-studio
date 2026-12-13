@@ -1,82 +1,72 @@
-# Edu3D AI Gateway
-
-## Purpose
-
-The AI Gateway is a server-side boundary between Edu3D orchestration and Google Gemini. It keeps provider credentials out of React, browser storage, generated HTML, and student-facing assets.
+# Edu3D AI Gateway and Storage
 
 ## Runtime
 
-The project uses Vite for its browser application and Vercel Node Functions under `api/`. The API functions are separate from the Vite client bundle.
+The browser app is Vite + React + Three.js. Protected Vercel Node Functions live under `api/`. Provider credentials and the machine token must remain server-side.
 
-## Environment variables
+## Deployment environment
 
-Configure these in the Edu3D Vercel project (not in GitHub):
+- `EDU3D_API_TOKEN`: required server-to-server token (at least 32 characters). A sensitive Vercel environment variable has been provisioned for all environments.
+- `GEMINI_API_KEY`: Google AI Studio key; not yet supplied/configured.
+- `BLOB_READ_WRITE_TOKEN`: Vercel automatically provisioned this when the private Blob store was connected to the project.
+- Optional legacy fallback: `GOOGLE_API_KEY_1`.
 
-- `EDU3D_API_TOKEN`: required machine-to-machine bearer token, minimum 32 characters.
-- `GEMINI_API_KEY`: Google AI Studio API key. For compatibility with the imported CADAS configuration, `GOOGLE_API_KEY_1` is accepted as a fallback.
-- No actual key or token belongs in `.env`, source control, browser code, or logs.
+Never put any of these values in Vite-prefixed variables, browser bundles, generated HTML, source control, or logs.
 
-## Endpoints
+## Protected endpoints
 
-### GET /api/health
+All endpoints below require `Authorization: Bearer <EDU3D_API_TOKEN>` or `x-edu3d-api-token`.
 
-Returns a minimal service health response. It does not reveal key presence, model configuration, or secrets.
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/api/ai/models` | GET | Read the configured Google project's model catalog |
+| `/api/ai/generate` | POST | Generate text with Gemini |
+| `/api/ai/tts` | POST | Generate a single narration and persist its WAV asset |
+| `/api/ai/voiceover` | POST | Parse SRT, group cues, synthesize narration, compose WAV timeline, persist output |
+| `/api/assets` | POST | Store supported media in private Blob storage |
+| `/api/assets?id=<uuid>` | GET | Retrieve an asset through the authenticated function |
+| `/api/jobs` | POST | Create a durable production job |
+| `/api/jobs?id=<uuid>` | GET | Read a durable job |
+| `/api/jobs` | PATCH | Update a job stage/progress with conditional write |
 
-
-### GET /api/ai/models
-
-Requires the same machine token. Reads the authenticated Google project's available model list and returns model IDs, display names, supported generation methods, and token limits. Use this endpoint to avoid hardcoding a stale text model name. The endpoint does not return the API key.
-
-### POST /api/ai/generate
-
-Requires `Authorization: Bearer <EDU3D_API_TOKEN>` or `x-edu3d-api-token`.
-
-Request:
-
-```json
-{
-  "model": "MODEL_ID_CONFIGURED_FOR_THE_PROJECT",
-  "systemInstruction": "You are an instructional design assistant.",
-  "prompt": "Create a grade 6 science lesson outline about the solar system.",
-  "temperature": 0.4,
-  "maxOutputTokens": 2048
-}
-```
-
-The model ID is explicit so the backend does not silently bind the project to an outdated model name. The server validates the model identifier format and sends the request to Gemini `generateContent`.
-
-### POST /api/ai/tts
-
-Requires the same machine token.
-
-Request:
+### Voiceover request
 
 ```json
 {
-  "text": "Selamat datang di pembelajaran tata surya.",
+  "srtText": "1\\n00:00:00,000 --> 00:00:05,000\\nHalo siswa.",
   "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Charon",
-  "style": "Warm, clear teacher narration."
+  "voice": "Charon"
 }
 ```
 
-Returns base64 audio and metadata. The TTS model and voice are allowlisted from the imported CADAS Voice Studio source. Availability must still be verified with the configured Google project before production use.
+The endpoint preserves absolute cue positions and pauses. It refuses overlapping narration or narration that exceeds its subtitle window; it never silently cuts words. To fit the Vercel Hobby function window, one request is limited to three narration groups and 48 seconds of processing time. Longer SRT files must be divided into smaller jobs.
 
-## Security boundaries
+## Private asset storage
 
-- Both AI endpoints reject requests without the machine token.
-- API key is read only inside the server function.
-- Prompt and narration payloads have hard character limits.
-- Model and voice inputs are validated.
-- Responses are marked `Cache-Control: no-store`.
-- No automatic key rotation or fallback across multiple Google projects is implemented.
-- Serverless in-memory rate limiting is intentionally not claimed. Add Vercel Firewall/rate limits or a persistent shared limiter before opening these endpoints to external callers.
-- Use an authenticated backend caller. Never ship `EDU3D_API_TOKEN` to the browser or student HTML.
+The Vercel Blob store `edu3d-private-assets` is private, in Singapore (`sin1`), and connected to this project. Assets are stored with UUID-based paths. A JSON manifest records asset ID, filename, MIME type, size, SHA-256, timestamp, and generation metadata. Reads are authenticated by the function; private Blob URLs are never exposed as public download links.
 
-## Current limitations
+Allowed upload types: WAV, MP3, PNG, JPEG, WebP, MP4. The generic asset endpoint has a 12 MB request limit.
 
-- No persistent audio object storage or asset registry yet.
-- No job queue, retries, billing ledger, usage metering, or admin model registry.
-- TTS response returns audio as base64 JSON; conversion to stored WAV assets belongs to the next asset-storage milestone.
-- The imported source's SRT timeline composition and WAV utilities have not yet been ported.
-- Real API calls are not verified until a valid key is configured in Vercel and a controlled smoke test succeeds.
+## Persistent jobs
+
+Job state is stored as private JSON objects with revision numbers. Updates use ETag conditional writes to reject concurrent stale writes. This is durable job-state storage, not yet a background worker/queue: no asynchronous rendering worker has been deployed.
+
+## Gemini model availability
+
+The TTS model/voice allowlist was taken from the supplied CADAS Voice Studio source. The Google project must confirm that those models are available. No live Gemini request has passed until `GEMINI_API_KEY` is configured and smoke tests are run.
+
+## External integrations not yet active
+
+- Canva Connect: requires an app/client registration and OAuth authorization.
+- MP4 rendering: requires a separately deployed rendering worker; Vercel Hobby functions are not used as a long-running video renderer.
+- YouTube upload: requires OAuth client credentials and explicit authorization of the publishing channel.
+- Browser/admin session authentication: current endpoints are machine-token protected. The machine token is never exposed to the browser. A user-facing session/auth layer must be added before connecting the browser UI directly to these APIs.
+
+## Operational safety
+
+- No secret is sent to the client.
+- No unauthenticated asset or job reads.
+- No public Blob storage.
+- AI endpoints have request limits and execution deadlines.
+- Serverless in-memory rate limiting is not claimed; add a shared limiter before allowing broad external access.
+- Test and CI results are separate from live provider verification.
