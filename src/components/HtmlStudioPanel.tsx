@@ -177,6 +177,27 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     if (selectedPageId === pageId) setSelectedPageId(remaining[0]?.id ?? "")
   }
 
+  function movePage(pageId: string, offset: -1 | 1) {
+    setPages(current => {
+      const index = current.findIndex(page => page.id === pageId)
+      const target = index + offset
+      if (index < 0 || target < 0 || target >= current.length) return current
+      const next = [...current]
+      ;[next[index], next[target]] = [next[target], next[index]]
+      return next
+    })
+  }
+
+  function moveSection(sectionId: string, offset: -1 | 1) {
+    if (!selectedPage) return
+    const index = selectedPage.sections.findIndex(section => section.id === sectionId)
+    const target = index + offset
+    if (index < 0 || target < 0 || target >= selectedPage.sections.length) return
+    const sections = [...selectedPage.sections]
+    ;[sections[index], sections[target]] = [sections[target], sections[index]]
+    updatePage(selectedPage.id, { sections })
+  }
+
   function addSection() {
     if (!selectedPage) return
     const id = crypto.randomUUID()
@@ -257,7 +278,11 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
             </select>
           </label>
           <button className="secondary" type="button" onClick={addPage}>+ Tambah halaman</button>
-          {selectedPage && <button className="text-button danger-text" type="button" onClick={() => removePage(selectedPage.id)} disabled={pages.length <= 1}>Hapus halaman</button>}
+          {selectedPage && <>
+            <button className="text-button" type="button" onClick={() => movePage(selectedPage.id, -1)} disabled={pages.findIndex(page => page.id === selectedPage.id) <= 0}>Naikkan</button>
+            <button className="text-button" type="button" onClick={() => movePage(selectedPage.id, 1)} disabled={pages.findIndex(page => page.id === selectedPage.id) >= pages.length - 1}>Turunkan</button>
+            <button className="text-button danger-text" type="button" onClick={() => removePage(selectedPage.id)} disabled={pages.length <= 1}>Hapus halaman</button>
+          </>}
         </div>
         {selectedPage ? <>
           <div className="html-studio-form page-fields">
@@ -266,7 +291,11 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
           </div>
           <div className="section-editor-list">
             {selectedPage.sections.map((section, index) => <article className="section-editor-card" key={section.id}>
-              <div className="section-editor-heading"><b>Section {index + 1}</b><button className="text-button danger-text" type="button" onClick={() => removeSection(section.id)}>Hapus</button></div>
+              <div className="section-editor-heading"><b>Section {index + 1}</b><div className="section-editor-actions">
+                <button className="text-button" type="button" onClick={() => moveSection(section.id, -1)} disabled={index === 0}>Naik</button>
+                <button className="text-button" type="button" onClick={() => moveSection(section.id, 1)} disabled={index === selectedPage.sections.length - 1}>Turun</button>
+                <button className="text-button danger-text" type="button" onClick={() => removeSection(section.id)}>Hapus</button>
+              </div></div>
               <div className="html-studio-form section-fields">
                 <label>Jenis section<select value={section.type} onChange={event => updateSection(selectedPage.id, section.id, { type: event.target.value as ProjectPage["sections"][number]["type"], ...(event.target.value === "list" && !section.items?.length ? { items: ["Item pertama"] } : {}) })}>
                   <option value="hero">Hero</option><option value="heading">Heading</option><option value="paragraph">Paragraf</option><option value="callout">Callout</option><option value="list">Daftar</option>
