@@ -23,6 +23,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [audience, setAudience] = useState("")
   const [kind, setKind] = useState<ProjectKind>("website")
   const [pages, setPages] = useState<ProjectPage[]>([])
+  const [shots, setShots] = useState<Array<{ id: string; title: string; durationMs: number; sceneId?: string; narration?: string }>>([])
   const [selectedPageId, setSelectedPageId] = useState("")
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState("")
@@ -45,13 +46,14 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     try {
       const raw = localStorage.getItem("edu3d:html-studio:draft:v1")
       if (raw) {
-        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
+        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
         if (typeof draft.title === "string" && typeof draft.brief === "string" && Array.isArray(draft.pages)) {
           setTitle(draft.title)
           setBrief(draft.brief)
           setAudience(typeof draft.audience === "string" ? draft.audience : "")
           if (kinds.some(item => item.value === draft.kind)) setKind(draft.kind as ProjectKind)
           setPages(draft.pages as ProjectPage[])
+          if (Array.isArray(draft.shots)) setShots(draft.shots as typeof shots)
           setSelectedPageId((draft.pages as ProjectPage[])[0]?.id ?? "")
           if (typeof draft.projectId === "string") setProjectId(draft.projectId)
           if (typeof draft.createdAt === "string") setCreatedAt(draft.createdAt)
@@ -71,7 +73,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     const timer = window.setTimeout(() => {
       try {
         localStorage.setItem("edu3d:html-studio:draft:v1", JSON.stringify({
-          title, brief, audience, kind, pages, projectId, createdAt, revision
+          title, brief, audience, kind, pages, shots, projectId, createdAt, revision
         }))
       } catch {
         setError("Penyimpanan draft lokal gagal. Simpan revisi proyek ke penyimpanan privat.")
@@ -109,6 +111,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       setAudience(manifest.audience.description)
       setKind(manifest.project.kind)
       setPages(manifest.content.pages)
+      setShots(manifest.storyboard.shots)
       if (manifest.threejs.scenes[0]) onSceneChange(manifest.threejs.scenes[0])
       setSelectedPageId(manifest.content.pages[0]?.id ?? "")
       setHistory(await listProjectRevisions(id))
@@ -129,6 +132,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setAudience("")
     setKind("website")
     setPages([])
+    setShots([])
     undoStack.current = []
     setUndoCount(0)
     setSelectedPageId("")
@@ -167,6 +171,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     manifest.revision = revision + 1
     manifest.threejs.enabled = true
     manifest.threejs.scenes = [sceneSpec]
+    manifest.storyboard.shots = shots
     manifest.content.pages = pages.length ? pages : [{
       id: "home",
       title,
@@ -278,6 +283,35 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   function removeSection(sectionId: string) {
     if (!selectedPage) return
     updatePage(selectedPage.id, { sections: selectedPage.sections.filter(section => section.id !== sectionId) })
+  }
+
+  function addShot() {
+    setShots(current => [...current, {
+      id: crypto.randomUUID(),
+      title: `Shot ${current.length + 1}`,
+      durationMs: 5000,
+      sceneId: sceneSpec.id,
+      narration: ""
+    }])
+  }
+
+  function updateShot(id: string, patch: Partial<(typeof shots)[number]>) {
+    setShots(current => current.map(shot => shot.id === id ? { ...shot, ...patch } : shot))
+  }
+
+  function removeShot(id: string) {
+    setShots(current => current.filter(shot => shot.id !== id))
+  }
+
+  function moveShot(id: string, offset: -1 | 1) {
+    setShots(current => {
+      const index = current.findIndex(shot => shot.id === id)
+      const target = index + offset
+      if (index < 0 || target < 0 || target >= current.length) return current
+      const next = [...current]
+      ;[next[index], next[target]] = [next[target], next[index]]
+      return next
+    })
   }
 
   async function regenerateSection(sectionId: string) {
@@ -430,6 +464,40 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           <button className="secondary" type="button" onClick={addSection}>+ Tambah section</button>
         </> : <p className="muted">Belum ada halaman. Tambahkan halaman atau buat draft dengan AI.</p>}
       </div>
+      <section className="storyboard-editor">
+        <div className="panel-heading"><span>VIDEO STUDIO / STORYBOARD TIMELINE</span><span className="tag">{shots.length} shot · {(shots.reduce((sum, shot) => sum + shot.durationMs, 0) / 1000).toFixed(1)} detik</span></div>
+        <p className="muted">Susun urutan shot, durasi, scene, dan narasi. Ini adalah timeline produksi; rendering MP4 masih memerlukan worker video terpisah.</p>
+        <div className="storyboard-toolbar">
+          <button className="secondary" type="button" onClick={addShot}>+ Tambah shot</button>
+          <button className="text-button" type="button" onClick={() => {
+            const blob = new Blob([JSON.stringify({ shots }, null, 2)], { type: "application/json" })
+            const url = URL.createObjectURL(blob)
+            const anchor = document.createElement("a")
+            anchor.href = url
+            anchor.download = "edu3d-storyboard.json"
+            anchor.click()
+            URL.revokeObjectURL(url)
+          }} disabled={!shots.length}>Ekspor storyboard JSON</button>
+        </div>
+        {shots.length === 0 && <p className="muted">Belum ada shot. Tambahkan shot untuk menyusun video.</p>}
+        <div className="storyboard-list">
+          {shots.map((shot, index) => <article className="storyboard-card" key={shot.id}>
+            <div className="storyboard-card-head"><b>{String(index + 1).padStart(2, "0")} / {shot.title}</b><div>
+              <button className="text-button" type="button" onClick={() => moveShot(shot.id, -1)} disabled={index === 0}>Naik</button>
+              <button className="text-button" type="button" onClick={() => moveShot(shot.id, 1)} disabled={index === shots.length - 1}>Turun</button>
+              <button className="text-button danger-text" type="button" onClick={() => removeShot(shot.id)}>Hapus</button>
+            </div></div>
+            <div className="html-studio-form storyboard-fields">
+              <label>Judul shot<input value={shot.title} maxLength={160} onChange={event => updateShot(shot.id, { title: event.target.value })} /></label>
+              <label>Durasi (detik)<input type="number" min="1" max="3600" step="1" value={shot.durationMs / 1000} onChange={event => updateShot(shot.id, { durationMs: Math.min(3600000, Math.max(1000, Math.round(Number(event.target.value) * 1000))) })} /></label>
+              <label>Scene<select value={shot.sceneId ?? ""} onChange={event => updateShot(shot.id, { sceneId: event.target.value || undefined })}>
+                <option value="">Tanpa scene</option><option value={sceneSpec.id}>{sceneSpec.title}</option>
+              </select></label>
+              <label className="brief-field">Narasi<textarea rows={2} maxLength={4000} value={shot.narration ?? ""} onChange={event => updateShot(shot.id, { narration: event.target.value })} placeholder="Teks narasi untuk shot ini…" /></label>
+            </div>
+          </article>)}
+        </div>
+      </section>
       <div className="manifest-actions">
         <button className="secondary" onClick={generateDraft} disabled={generating || !title.trim() || !brief.trim()}>{generating ? "AI sedang menyusun…" : "Buat draft dengan AI"} ✦</button>
         <button className="primary" onClick={saveProject} disabled={saving || !title.trim() || !brief.trim()}>{saving ? "Menyimpan…" : revision ? "Simpan revisi proyek" : "Simpan proyek privat"} ↗</button>
