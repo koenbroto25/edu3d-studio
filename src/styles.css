@@ -91,3 +91,6 @@ footer{display:flex;justify-content:space-between;padding:28px 0 34px;margin-top
 .section-fields{margin:10px 0 0}
 .section-fields textarea{resize:vertical;line-height:1.5}
 .page-editor .muted{margin-top:12px}
+
+.section-editor-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.page-editor-toolbar button:disabled,.section-editor-actions button:disabled{opacity:.35;cursor:not-allowed}
