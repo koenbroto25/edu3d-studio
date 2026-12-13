@@ -436,7 +436,7 @@ test("drags the rotate gizmo and persists the resulting scene transform", async 
   await page.goto("/")
   await page.getByLabel("Mode gizmo").selectOption("rotate")
   await page.getByLabel("Objek aktif").selectOption("sun")
-  const rotationZ = page.getByLabel("Rotasi Z")
+  const rotationZ = page.getByRole("spinbutton", { name: "Rotasi Z", exact: true })
   await expect(rotationZ).toHaveValue("0")
   const canvas = page.locator(".scene-canvas canvas")
   await expect(canvas).toBeVisible()
@@ -474,7 +474,7 @@ test("drags the rotate gizmo and persists the resulting scene transform", async 
 
   await page.reload()
   await page.getByLabel("Objek aktif").selectOption("sun")
-  await expect(page.getByLabel("Rotasi Z")).not.toHaveValue("0")
+  await expect(page.getByRole("spinbutton", { name: "Rotasi Z", exact: true })).not.toHaveValue("0")
   const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
   expect(Math.abs(reloaded?.nodes?.find((node: { id: string }) => node.id === "sun")?.rotation?.[2] ?? 0)).toBeGreaterThan(0.1)
 })
