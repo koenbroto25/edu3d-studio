@@ -46,7 +46,9 @@ function renderLearningPractice(manifest: ProjectManifest): string {
     let correct=0;
     const cards=Array.from(form.querySelectorAll(".practice-question"));
     cards.forEach(function(card,index){
-      const chosen=form.querySelector('[name="q-'+index+'"]:checked')||form.querySelector('[name="q-'+index+'"]');
+      const checked=form.querySelector('[name="q-'+index+'"]:checked');
+      const textInput=form.querySelector('input[name="q-'+index+'"][type="text"]');
+      const chosen=checked||textInput;
       const value=chosen?String(chosen.value||"").trim().toLocaleLowerCase():"";
       const answer=String(card.dataset.answer||"").trim().toLocaleLowerCase();
       const passed=value!==""&&value===answer;
