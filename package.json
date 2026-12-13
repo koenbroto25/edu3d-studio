@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "latest",
+    "@vitejs/plugin-react": "^5.1.1",
     "three": "^0.182.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
