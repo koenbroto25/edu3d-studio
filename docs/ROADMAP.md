@@ -2147,3 +2147,26 @@ This is a hard project constraint, not a preference or temporary guideline:
 - Neon branch policy remains absolute: all future DB operations must target only project `lucky-block-98939555`, branch `br-silent-math-bi6f2bam` (`main`). Never create a Neon branch for any purpose.
 
 **Checkpoint status: PREFLIGHT COMPLETE / APPLICATION INTEGRATION NOT YET IMPLEMENTED.** The missing administrator email and verified app origin are user inputs; the package/connection dependencies and code integration remain implementation work. Do not label Neon Auth as integrated until the acceptance gates above pass.
+
+
+## 13.36 Trial identity and deployment constraints — user confirmation — 13 December 2026
+
+### Confirmed by user
+
+- Designated Edu3D Studio Super Admin email: `koenbroto@gmail.com`.
+- The application has no production/custom domain yet and remains in trial.
+- Use localhost for trial development where supported by the existing Neon Auth configuration. Do not invent or register a Vercel deployment URL as a trusted origin.
+- Vercel deployment is explicitly deferred until the application and integration are mature. Do not trigger Vercel deployment/build promotion as part of this work; avoid consuming deployment quota.
+- Keep all implementation and documentation changes on the existing GitHub `main` branch.
+
+### Consequences for the implementation
+
+1. Treat `koenbroto@gmail.com` as the explicitly designated Super Admin identity, but grant the privileged role only after Neon Auth has verified that exact account identity. Do not grant privilege merely because an incoming registration claims this email.
+2. If the account does not yet exist, the user must complete Neon Auth sign-up and email OTP verification first. Then an operator-controlled, idempotent bootstrap action may map the verified Neon user UUID to the existing `edu3d-studio` workspace as owner/admin.
+3. Keep trusted origins restricted to supported localhost trial origins for now; no guessed Vercel origin and no wildcard origin.
+4. Do not change Vercel environment variables, deployment settings, or trigger a deployment. Record all required future production variables and trusted-origin configuration in this roadmap.
+5. The no-additional-Neon-branch rule in section 13.34 remains absolute. All checks and database changes must target only the existing Neon `main` branch.
+
+### Current status
+
+**USER INPUTS RECEIVED / TRIAL MODE CONFIRMED.** Super Admin email is designated, but account existence, OTP delivery, and verified user UUID must be checked before privileged membership is assigned. Production domain and Vercel deployment remain intentionally deferred.
