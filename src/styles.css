@@ -10,3 +10,20 @@ button,input{font:inherit}.shell{max-width:1440px;margin:auto;padding:0 44px}
 footer{display:flex;justify-content:space-between;padding:28px 0 34px;margin-top:14px;border-top:1px solid #263246;font-size:9px}
 @media(max-width:900px){.shell{padding:0 20px}.workspace{grid-template-columns:1fr}.lower-grid{grid-template-columns:1fr}.hero{padding-top:38px}.hero-stat{display:none}.scene-canvas{height:320px}}
 @media(max-width:520px){.shell{padding:0 13px}.topbar{height:70px}.topbar small{max-width:200px;font-size:9px}.hero h1{font-size:39px}.panel{padding:16px}.scene-title{display:block}.scene-title .tag{display:inline-block;margin-bottom:12px}.scene-canvas{height:270px}.scene-legend{gap:12px;font-size:10px}footer{display:block;line-height:2.2}}
+.auth-shell{min-height:calc(100vh - 150px);display:grid;place-items:center;padding:42px 0}
+.auth-card{width:min(100%,460px);padding:30px}
+.auth-card h1{font:600 30px/1.1 'Space Grotesk';margin:12px 0}
+.auth-card label{display:block;font-size:12px;color:#9ba9bc;margin:22px 0 8px}
+.auth-card input{width:100%;background:#09111d;border:1px solid #35445b;border-radius:7px;color:#edf2f9;padding:13px;outline:none}
+.auth-card input:focus{border-color:#d6f36a}
+.auth-card .primary{margin-top:14px}
+.auth-error{color:#ffb4a8;font-size:12px;line-height:1.5;margin:12px 0 0}
+.logout{margin-left:8px;border:1px solid #43516a;background:#111c2c;color:#dce5f1;border-radius:6px;padding:8px 11px;font-size:11px;cursor:pointer}
+.job-history{margin-top:22px}
+.job-history .panel-heading{padding:10px 0;border-top:1px solid #253246}
+.text-button{border:0;background:transparent;color:#d6f36a;font:10px 'DM Mono';cursor:pointer}
+.job-history-item{padding:9px 0;border-bottom:1px solid #202d40}
+.job-history-item b,.job-history-item small{display:block}
+.job-history-item b{font-size:11px;color:#dce5f1;overflow-wrap:anywhere}
+.job-history-item small{font-size:9px;color:#8795a9;margin-top:4px}
+@media(max-width:520px){.auth-card{padding:22px}.topbar .logout{padding:7px 8px}}
