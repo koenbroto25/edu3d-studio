@@ -205,3 +205,91 @@ test('normalizes a structured learning artifact and rejects invalid answer keys'
     assessment: [{ type: 'multiple-choice', prompt: 'Question', options: ['A', 'B'], correctAnswer: 'C' }]
   }), /jawaban benar pilihan ganda/)
 })
+
+
+import { projectLearningForStudent } from '../domain/project-manifest.ts'
+
+test('projects a learner-safe artifact without exposing top-level or nested answer keys', () => {
+  const teacherArtifact = normalizeGeneratedLearning({
+    subject: 'Mathematics',
+    grade: 'Grade 7',
+    curriculum: '',
+    language: 'id',
+    objectives: ['Understand fractions.'],
+    lessons: [{
+      title: 'Fractions',
+      content: 'A fraction represents part of a whole.',
+      objectives: ['Identify numerator and denominator.'],
+      activities: [{
+        type: 'quiz',
+        title: 'Quick check',
+        content: 'Choose the answer.',
+        questions: [{
+          type: 'multiple-choice',
+          prompt: 'Which is one half?',
+          options: ['1/2', '1/3'],
+          correctAnswer: '1/2',
+          explanation: 'The numerator is half the denominator.'
+        }]
+      }]
+    }],
+    assessment: [{
+      type: 'true-false',
+      prompt: 'A fraction can represent part of a whole.',
+      correctAnswer: 'Benar',
+      explanation: 'A fraction describes equal parts of a whole.'
+    }]
+  })
+
+  const studentArtifact = projectLearningForStudent(teacherArtifact)
+  assert.equal(studentArtifact.subject, 'Mathematics')
+  assert.deepEqual(studentArtifact.assessment[0], {
+    id: teacherArtifact.assessment[0].id,
+    type: 'true-false',
+    prompt: 'A fraction can represent part of a whole.'
+  })
+  assert.deepEqual(studentArtifact.lessons[0].activities[0].questions[0], {
+    id: teacherArtifact.lessons[0].activities[0].questions[0].id,
+    type: 'multiple-choice',
+    prompt: 'Which is one half?',
+    options: ['1/2', '1/3']
+  })
+
+  const serialized = JSON.stringify(studentArtifact)
+  assert.doesNotMatch(serialized, /correctAnswer|explanation|1\/2/)
+  assert.match(serialized, /Which is one half/)
+})
+
+test('does not mutate the teacher artifact while creating learner payloads', () => {
+  const teacherArtifact = normalizeGeneratedLearning({
+    subject: 'Science',
+    grade: 'Grade 8',
+    curriculum: '',
+    language: 'id',
+    objectives: ['Describe matter.'],
+    lessons: [{
+      title: 'Matter',
+      content: 'Matter has properties.',
+      objectives: ['Identify properties.'],
+      activities: [{
+        type: 'practice',
+        title: 'Practice',
+        content: 'Answer the question.',
+        questions: [{
+          type: 'short-answer',
+          prompt: 'Name one property.',
+          correctAnswer: 'Mass',
+          explanation: 'Mass is a property of matter.'
+        }]
+      }]
+    }],
+    assessment: [{
+      type: 'short-answer',
+      prompt: 'What occupies space?',
+      correctAnswer: 'Matter'
+    }]
+  })
+  const before = structuredClone(teacherArtifact)
+  projectLearningForStudent(teacherArtifact)
+  assert.deepEqual(teacherArtifact, before)
+})
