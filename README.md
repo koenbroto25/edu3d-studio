@@ -1,23 +1,30 @@
-# Edu3D Studio — Independent Prototype
+# Edu3D Studio
 
-Edu3D is an independent prototype for comparing a Canva + Three.js learning-production workflow with the existing CADAS production workflow. Existing CADAS repositories remain untouched.
+Edu3D Studio is an AI-assisted production studio for generating **HTML/web experiences, learning materials, interactive 3D experiences, and videos** from natural-language briefs and source materials. It is a multi-purpose creator platform—not a subject-specific learning app and not a one-file HTML utility.
 
-## Current implementation
+## Product direction
 
+- **Universal HTML Generator:** websites, landing pages, microsites, portfolios, catalogs, dashboards, documentation, interactive reports, and web apps.
+- **Learning Content Generator:** lessons, worksheets, question banks, quizzes, activities, simulations, vocabulary practice, learning games, and teacher/student experiences across subjects and curricula.
+- **Three.js 3D Engine:** manifest-driven scenes, procedural/imported assets, geometry, materials, lighting, cameras, animations, interactions, and responsive optimization.
+- **Video Generator:** storyboard-driven video with scene animation, camera movement, narration, audio, subtitles, transitions, and MP4 rendering.
+- **Publishing & integrations:** YouTube OAuth/upload, Canva where supported by its APIs, AI providers, private storage, and extensible tool adapters.
+
+One canonical, versioned Project Manifest is intended to drive HTML, 3D, and video outputs so they stay consistent.
+
+## Current repository baseline
+
+The present codebase is an early prototype with:
 - React + Vite + TypeScript frontend.
-- Three.js interactive lesson scene, lesson preview, and quiz.
-- Signed single-administrator browser login using an HttpOnly, Secure, SameSite=Strict cookie.
-- Frontend production-job creation and job history connected to protected server APIs.
-- Private asset library with upload/list/download and a 3 MiB JSON upload cap.
-- Editable Scene Manifest JSON with structural validation before a job is created.
-- Protected Vercel Node APIs for Gemini text and TTS.
-- SRT parsing, cue grouping, transcript splitting, PCM/WAV conversion, and absolute timeline composition.
-- Private Vercel Blob storage in Singapore with UUID asset paths and SHA-256 manifests.
-- Protected asset upload/retrieval endpoints (3 MiB binary limit on JSON uploads to stay below Vercel's 4.5 MB function payload ceiling).
-- Durable job records stored as private JSON objects with conditional ETag updates and cursor pagination.
-- GitHub Actions validation pipeline.
+- Basic hardcoded Three.js solar-system demonstration (not a generic manifest-driven engine).
+- Sample lesson manifest and structural validation.
+- Protected server-side Gemini text/TTS/model routes and bounded WAV voiceover composition.
+- Private Blob-backed asset APIs and durable job records.
+- Single-administrator session authentication.
 
-## Run and validate
+Product targets not yet demonstrated as complete include universal HTML compilation/export, generic AI learning-content workflows, visual storyboard/editor, manifest-driven Three.js scene construction, dedicated MP4 render workers, YouTube OAuth/upload, Canva authorization, and multi-role workspaces. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Development
 
 ```bash
 npm install
@@ -27,22 +34,19 @@ npm run typecheck
 npm run build
 ```
 
-Vercel API functions can be run locally with the Vercel CLI and server-only environment variables. Never expose `EDU3D_API_TOKEN`, `EDU3D_SESSION_SECRET`, `EDU3D_ADMIN_PASSWORD`, all `GOOGLE_API_KEY_*` variables, or `BLOB_READ_WRITE_TOKEN` to the browser.
+Keep API keys, session secrets, admin passwords, OAuth refresh tokens, and storage credentials server-side. Never expose them through `VITE_*` variables or generated public assets.
 
-## Vercel
+## Hosting and repository
 
-Project: `edu3d-studio`  
-Repository: `koenbroto25/edu3d-studio`  
-Production branch: `main`  
-Private Blob store: `edu3d-private-assets` (Singapore)
+- Repository: [koenbroto25/edu3d-studio](https://github.com/koenbroto25/edu3d-studio)
+- Production source branch: `main`
+- Hosting: Vercel project `edu3d-studio`
+- Private object storage: Vercel Blob (Singapore)
 
-## Remaining external dependencies and product work
+## Documentation
 
-- Set a unique `EDU3D_ADMIN_PASSWORD` (at least 16 characters) in Vercel to enable administrator login. The session signing secret is provisioned separately.
-- At least one valid `GOOGLE_API_KEY_*` value is required. The server discovers all numbered keys and rotates/fails over across them for authentication, quota, and transient provider failures. Live text/TTS smoke tests are still required before claiming AI integration is operational.
-- Multi-role permissions, visual storyboard timeline editor, and a standalone interactive HTML exporter remain to be implemented.
-- Canva Connect requires app registration and OAuth.
-- MP4 rendering requires a separately deployed worker.
-- YouTube publishing requires OAuth credentials and explicit channel authorization.
+- [Product & delivery roadmap](docs/ROADMAP.md)
+- [Target architecture](docs/ARCHITECTURE.md)
+- [AI gateway and integration operations](docs/AI_GATEWAY.md)
 
-See [docs/AI_GATEWAY.md](docs/AI_GATEWAY.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+Existing CADAS repositories are separate and must remain untouched.
