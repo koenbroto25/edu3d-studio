@@ -30,7 +30,8 @@
 
 ## P2 — Learning content pipeline
 - [ ] Curriculum evidence schema and source citations
-- [ ] Storyboard editor and Scene Manifest validator
+- [x] Scene Manifest JSON editor and structural validator
+- [ ] Visual storyboard editor with scene/timeline controls
 - [ ] Canva Connect OAuth and import/export
 - [ ] Self-contained interactive HTML exporter
 - [ ] Mobile and accessibility acceptance
