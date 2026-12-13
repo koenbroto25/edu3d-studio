@@ -152,10 +152,10 @@ export function jsonError(res: ApiResponse, status: number, message: string): vo
   res.status(status).json({ error: message });
 }
 
+// The deployed Vercel Production environment uses GOOGLE_API_KEY_1 as
+// the canonical Google Gemini API key variable. Keep this name consistent.
 export function getGeminiApiKey(): string {
-  return process.env.GEMINI_API_KEY?.trim()
-    || process.env.GOOGLE_API_KEY_1?.trim()
-    || "";
+  return process.env.GOOGLE_API_KEY_1?.trim() ?? "";
 }
 
 export function isSafeModelName(model: string): boolean {
