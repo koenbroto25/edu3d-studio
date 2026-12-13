@@ -1737,3 +1737,12 @@ No Vercel deployment, database migration, production data mutation, or live prov
 - CI #314 is green; automated CI gates are currently healthy.
 - Product/device acceptance and deterministic-install acceptance remain conditional until the evidence above is committed and verified.
 - No Vercel deployment, database migration, production data mutation, external provider operation, or GitHub Actions write-permission expansion was performed.
+
+## 13.27 Deterministic install and full CI backtest — 13 December 2026
+
+- Recovered the exact runner-generated npm lockfile from successful CI #311 artifact; SHA-256: `62a45ab66668be93f33deaf4c721c29b4ff9b7498fc8216ad106a7e158308c47`.
+- The lockfile passed SHA-256 verification, npm lockfile v3 validation, and `npm ci`.
+- The one-time recovery session passed dependency security audit, API/unit tests, TypeScript typecheck, production build, and Chromium browser E2E including offline ZIP/export and software-WebGL coverage.
+- The lockfile is ready for the normal CI workflow to switch both install steps to `npm ci`; that workflow change and its follow-up CI run are tracked separately.
+- The temporary workflow is a one-time bootstrap; it will be deleted after the lockfile and CI configuration have been committed and verified.
+- Pointer-driven gizmo drag, representative real GLB end-to-end, and physical GPU/device acceptance remain separate gates and are not claimed as completed by CI.
