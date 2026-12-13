@@ -5,8 +5,11 @@ import {
   createProductionJob,
   getAdminSession,
   listProductionJobs,
+  listProductionAssets,
+  uploadProductionAsset,
   loginAdmin,
   logoutAdmin,
+  type AssetRecord,
   type ProductionJob
 } from './services/orchestrator'
 
@@ -19,6 +22,9 @@ export default function App() {
   const [topic, setTopic] = useState(manifest.title)
   const [job, setJob] = useState<ProductionJob | null>(null)
   const [jobs, setJobs] = useState<ProductionJob[]>([])
+  const [assets, setAssets] = useState<AssetRecord[]>([])
+  const [assetError, setAssetError] = useState('')
+  const [uploadingAsset, setUploadingAsset] = useState(false)
   const [jobError, setJobError] = useState('')
   const [loadingJobs, setLoadingJobs] = useState(false)
   const [answer, setAnswer] = useState('')
@@ -45,8 +51,21 @@ export default function App() {
     }
   }
 
+  async function refreshAssets() {
+    try {
+      const result = await listProductionAssets()
+      setAssets(result.assets)
+      setAssetError('')
+    } catch (error) {
+      setAssetError(error instanceof Error ? error.message : 'Daftar aset gagal dimuat.')
+    }
+  }
+
   useEffect(() => {
-    if (authState === 'signed-in') void refreshJobs()
+    if (authState === 'signed-in') {
+      void refreshJobs()
+      void refreshAssets()
+    }
   }, [authState])
 
   async function submitLogin(event: FormEvent<HTMLFormElement>) {
@@ -66,9 +85,27 @@ export default function App() {
       await logoutAdmin()
       setAuthState('signed-out')
       setJobs([])
+      setAssets([])
       setJob(null)
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Logout gagal.')
+    }
+  }
+
+  async function uploadAsset(event: FormEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    setUploadingAsset(true)
+    setAssetError('')
+    try {
+      await uploadProductionAsset(file)
+      await refreshAssets()
+    } catch (error) {
+      setAssetError(error instanceof Error ? error.message : 'Upload aset gagal.')
+    } finally {
+      setUploadingAsset(false)
+      input.value = ''
     }
   }
 
@@ -186,6 +223,23 @@ export default function App() {
           <button className="secondary" disabled={!answer} onClick={()=>setChecked(true)}>Periksa jawaban</button>
           {checked && <p className={answer===manifest.assessment[0].answer?'feedback good':'feedback'}>{answer===manifest.assessment[0].answer?'Benar! Matahari menjadi pusat tata surya.':'Belum tepat. Coba perhatikan kembali scene 3D.'}</p>}
         </article>
+      </section>
+      <section className="panel asset-library">
+        <div className="panel-heading"><span>05 / PRIVATE ASSET LIBRARY</span><button className="text-button" onClick={refreshAssets}>Muat ulang</button></div>
+        <div className="asset-library-head">
+          <div><h2>Aset produksi</h2><p className="muted">Audio, gambar, dan video tersimpan privat. Upload JSON/Base64 dibatasi 3 MiB per file.</p></div>
+          <label className="asset-upload">{uploadingAsset ? 'Mengunggah…' : 'Tambah aset'}<input type="file" accept="audio/wav,audio/mpeg,image/png,image/jpeg,image/webp,video/mp4" disabled={uploadingAsset} onChange={uploadAsset}/></label>
+        </div>
+        {assetError && <p className="auth-error" role="alert">{assetError}</p>}
+        {assets.length === 0 && <p className="muted">Belum ada aset tersimpan.</p>}
+        <div className="asset-list">
+          {assets.slice(0, 8).map(asset => (
+            <div className="asset-item" key={asset.id}>
+              <div><b>{asset.filename}</b><small>{asset.contentType} · {(asset.sizeBytes / 1024).toFixed(1)} KB · {asset.sha256.slice(0, 12)}…</small></div>
+              <a href={`/api/assets?id=${encodeURIComponent(asset.id)}`}>Unduh</a>
+            </div>
+          ))}
+        </div>
       </section>
       <footer><span>EDU3D STUDIO · ADMIN WORKSPACE</span><span>Job records are stored in private Blob storage</span></footer>
     </main>
