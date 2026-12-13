@@ -191,6 +191,9 @@ export interface ProjectManifest {
     language: string
     createdAt: string
     updatedAt: string
+    /** Server-owned scope metadata; never accept client values at API boundaries. */
+    ownerId?: string
+    workspaceId?: string
   }
   audience: {
     description: string
@@ -267,6 +270,8 @@ export function validateProjectManifest(value: unknown): string[] {
     }
     if (!projectKinds.has(value.project.kind as ProjectKind)) errors.push("project.kind tidak didukung.")
     if (!validDate(value.project.createdAt) || !validDate(value.project.updatedAt)) errors.push("Tanggal project tidak valid.")
+    if (value.project.ownerId !== undefined && !nonEmpty(value.project.ownerId)) errors.push("project.ownerId tidak valid.")
+    if (value.project.workspaceId !== undefined && !nonEmpty(value.project.workspaceId)) errors.push("project.workspaceId tidak valid.")
   }
 
   if (!record(value.audience)) errors.push("audience wajib berupa object.")
