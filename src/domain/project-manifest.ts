@@ -104,7 +104,7 @@ export interface ProjectManifest {
 const projectKinds = new Set<ProjectKind>(["website", "landing-page", "portfolio", "catalog", "dashboard", "report", "learning", "interactive", "presentation", "custom"])
 const outputTargets = new Set<OutputTarget>(["html", "learning", "threejs", "video", "youtube"])
 const sectionTypes = new Set(["hero", "heading", "paragraph", "list", "callout"])
-const sceneNodeTypes = new Set<SceneNodeType>(["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"])
+const sceneNodeTypes = new Set<SceneNodeType>(["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light", "gltf-model"])
 
 function vector3(value: unknown): value is Vector3Tuple {
   return Array.isArray(value) && value.length === 3 && value.every(item => typeof item === "number" && Number.isFinite(item))
