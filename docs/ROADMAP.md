@@ -1716,3 +1716,24 @@ No Vercel deployment, database migration, production data mutation, or live prov
 4. **Physical device/GPU acceptance:** cannot be certified by GitHub Actions software rendering. Record a real browser/OS/GPU/driver session and evidence before declaring physical acceptance complete.
 
 No Vercel deployment, database migration, production data mutation, or live provider operation was performed.
+
+## 13.26 Latest verified CI and closure status — 13 December 2026
+
+### CI verification
+
+- CI #314 completed successfully on commit `23c2bc34a10e71423762b5d48953bde367f19b99`. Both `validate` and `browser-e2e` jobs passed. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49119578500
+- This is documentation/roadmap verification; it does not change the open release gates below.
+- CI #312 and #313 also completed successfully, with both jobs passing in each run.
+
+### Remaining gates — still open
+
+1. **Reproducible dependency install:** the verified npm lockfile artifact (SHA-256 `62a45ab66668be93f33deaf4c721c29b4ff9b7498fc8216ad106a7e158308c47`) is available outside the repository, but is not tracked on `main`. Both CI jobs still use `npm install`. Commit the exact artifact, verify its hash from GitHub, change both jobs to `npm ci`, and require both jobs to pass. Do not fabricate or regenerate dependency metadata from an unverified environment.
+2. **Pointer-driven TransformControls:** existing E2E verifies inspector transform persistence, but there is no passing evidence yet for actual pointer dragging of translate, rotate, and scale gizmos.
+3. **Real GLB end-to-end acceptance:** parser fixtures are covered, but a representative real GLB still needs import, edit, save/reopen, ZIP export, and offline render verification.
+4. **Physical browser/device acceptance:** software WebGL in CI is not physical GPU certification. Record browser, OS, GPU/driver, model checksum, screenshots, and console/network evidence from a real device session.
+
+### Scope and release decision
+
+- CI #314 is green; automated CI gates are currently healthy.
+- Product/device acceptance and deterministic-install acceptance remain conditional until the evidence above is committed and verified.
+- No Vercel deployment, database migration, production data mutation, external provider operation, or GitHub Actions write-permission expansion was performed.
