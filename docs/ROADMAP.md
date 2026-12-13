@@ -495,7 +495,8 @@ Do not mark the new manifest, project persistence, or HTML renderer as Tested un
 | B-09 | Canva connector is not implemented or live-verified. | Canva workflows unavailable. | Confirm current API eligibility/scopes and exact supported operations, then implement and test adapter. | Canva application access |
 | B-10 | Workspace roles and project sharing are not implemented; current authentication is single-admin. | No multi-user/collaborative workspace. | Define permission matrix, persistent identity/workspace model, server-side authorization, and negative isolation tests. | Identity/data architecture |
 | B-11 | No automated browser/E2E test currently proves HTML editing, ZIP download, GLB import, project persistence, or storyboard workflows. | CI typecheck/build and pure-function tests do not prove browser interactions, downloads, WebGL, or private API flows. | Add browser CI for HTML edit/save/export, sandbox isolation, WebGL fallback, and GLB upload/load. | Browser CI + deployed test environment |
-| B-12 | CI #158 passed API helper tests, TypeScript typecheck, and Vite build for ZIP archive extraction and storyboard reference validation. CI #159 and #160 passed the legacy migration API and client service. Runs #161–#165 were queued/pending at the time of this roadmap edit. | Recent source milestones are CI-verified, but the latest main head still requires its queued runs to complete; browser and live-provider behavior remain separate gates. | Confirm all queued main runs, keep CI green, and add browser/E2E plus provider smoke tests. | GitHub Actions |
+| B-12 | CI #175 passed the learning normalizer test import correction; #176 passed the lesson-to-HTML export integration; #170–#172 passed the learning generator endpoint, service, and UI. Runs #177–#181 are queued/pending at this update. | Learning features have passed several CI gates, but the latest main head still needs its queued tests/typecheck/build to complete. Browser and live-provider behavior remain separate gates. | Confirm all queued main runs, keep CI green, and add browser/E2E plus provider smoke tests. | GitHub Actions |
+| B-13 | Structured learning artifact generation is implemented for objectives, lessons, activities (explanation, example, practice, reflection, quiz, worksheet, question-bank, simulation, game), and assessment questions. Learning content can be saved in the Project Manifest, exported as JSON, and rendered into HTML pages without exposing answer keys. | The core teacher-facing artifact pipeline exists in code; dedicated worksheet layouts, interactive student player, automatic marking/feedback, adaptive practice, and cross-curriculum quality evaluation are not complete. | Add activity-specific layouts and question-bank/worksheet formats, student runtime and scoring/feedback, and curriculum/grade test suites; verify Gemini live. | Learning product + AI gateway + browser QA |
 
 ### 12.4 Updated execution order
 
@@ -648,3 +649,29 @@ At this point, Edu3D Studio has an initial universal Project Manifest contract a
 - `8bfa004817a7b87b866d4365d1bfed957c6b8fa4` — README capability/verification refresh.
 
 **Release statement:** The repository now has substantially more authoring functionality, but it is not a production-complete universal content/video platform. Only features with successful CI are CI-verified; no live provider, Blob, browser, or deployment verification is claimed.
+### 12.18 Structured learning generator milestone — 13 December 2026
+
+- Added an optional structured `learning` artifact to Project Manifest v1: subject, grade, curriculum, language, objectives, lessons, activities, and assessment questions.
+- Added bounded AI output normalization for multiple-choice, short-answer, and true/false questions. Multiple-choice answer keys must match one of the supplied options; true/false answers are constrained to Benar/Salah.
+- Added authenticated `/api/ai/generate-learning` and a frontend service. The endpoint asks Gemini for JSON-only output and validates the result before returning it.
+- Added Learning Content Architect UI fields for subject, grade, curriculum, and audience; teachers can generate, inspect, and export the learning artifact as JSON.
+- Added activity types for explanations, examples, practice, reflection, quizzes, worksheets, question banks, simple simulations, and learning games.
+- Generated lessons and assessment prompts are converted into HTML pages for standalone HTML/ZIP export. Correct answers and explanations remain in the teacher-facing learning artifact and are not included in learner-facing HTML pages.
+- Learning artifacts are included in local draft recovery and Project Manifest saves/revisions.
+- CI #168 passed the new manifest schema; #169 passed learning output normalization; #170 passed the authenticated generator endpoint; #171 passed the client service; #172 passed the UI; #175 passed the normalizer test import correction; #176 passed learning-to-HTML export. CI #173/#174 failed because the new test referenced an unimported normalizer; #175 corrected the import.
+- CI #177–#181 were queued/pending at the time of this update and must be checked before marking the latest main head green.
+
+**Learning scope still open**
+- This is a teacher-facing lesson/activity/assessment artifact pipeline, not a complete LMS or interactive student player.
+- Worksheet/question-bank/game activity types currently share a bounded generic activity content structure; specialized printable layouts, interactive game mechanics, question bank filters, automatic scoring, rubrics, and adaptive feedback remain to be implemented.
+- No live Gemini call or curriculum-specific quality evaluation is claimed.
+
+**Relevant learning commits**
+- `ac9aa1024683f911d51455e004abdf914bb9aa64` — Project Manifest learning artifact schema.
+- `16c4f329192128c6b3c55953e9dfd582ecc0c429` — learning output normalizer.
+- `ea14c7818cdb4640522224cb05ba487ce430a878` — authenticated learning generator endpoint.
+- `531b784287aae2a69cf64ebe72923635367b5e10` — Learning Content Architect UI.
+- `922a5b247492a04c93d4d8bcd35f42fb20ae9386` — learning-to-HTML rendering.
+- `e7f0824232de541201d6aae85216cb9f2f21071a` — worksheet, question-bank, simulation, and game activity types.
+
+**Release statement:** Edu3D Studio now includes a structured learning artifact generator in source, in addition to HTML, 3D scene, and storyboard authoring. Production readiness remains blocked by live provider/storage verification, browser E2E, MP4 rendering infrastructure, publishing integrations, and multi-user identity.
