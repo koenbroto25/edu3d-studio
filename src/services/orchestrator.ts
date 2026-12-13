@@ -182,3 +182,21 @@ export async function generateProjectDraft(input: {
   const payload = await readJson<{ manifest: ProjectManifest; model: string }>(response)
   return payload.manifest
 }
+
+export async function regenerateProjectSection(input: {
+  projectTitle: string
+  brief: string
+  audience?: string
+  pageTitle: string
+  section: ProjectManifest["content"]["pages"][number]["sections"][number]
+  instruction?: string
+}): Promise<ProjectManifest["content"]["pages"][number]["sections"][number]> {
+  const response = await fetch('/api/ai/regenerate-section', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+  const payload = await readJson<{ section: ProjectManifest["content"]["pages"][number]["sections"][number] }>(response)
+  return payload.section
+}
