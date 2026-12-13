@@ -84,3 +84,35 @@ test('validates generic Three.js scene graph nodes and rejects parent cycles', (
   const errors = validateProjectManifest(manifest)
   assert.ok(errors.some(error => error.includes('parent cycle')))
 })
+
+import { normalizeGeneratedPages } from '../domain/ai-project-output.ts'
+
+test('normalizes structured AI page output into safe manifest pages', () => {
+  const pages = normalizeGeneratedPages({
+    pages: [{
+      title: 'Portfolio',
+      path: '/',
+      sections: [
+        { type: 'hero', title: 'Hello', body: 'A portfolio introduction.' },
+        { type: 'list', title: 'Projects', items: ['Project one', 'Project two'] }
+      ]
+    }]
+  })
+  assert.equal(pages[0].id, 'page-1')
+  assert.equal(pages[0].sections[1].items.length, 2)
+})
+
+test('rejects unsafe paths, duplicate routes, and unsupported AI section types', () => {
+  assert.throws(() => normalizeGeneratedPages({
+    pages: [{ title: 'Unsafe', path: '/../admin', sections: [{ type: 'paragraph', body: 'x' }] }]
+  }), /path halaman/)
+  assert.throws(() => normalizeGeneratedPages({
+    pages: [
+      { title: 'One', path: '/', sections: [{ type: 'paragraph', body: 'one' }] },
+      { title: 'Two', path: '/', sections: [{ type: 'paragraph', body: 'two' }] }
+    ]
+  }), /duplikat/)
+  assert.throws(() => normalizeGeneratedPages({
+    pages: [{ title: 'Unsupported', path: '/', sections: [{ type: 'script', body: 'no' }] }]
+  }), /tidak didukung/)
+})
