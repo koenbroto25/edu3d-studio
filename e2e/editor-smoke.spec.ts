@@ -97,7 +97,7 @@ test("downloads the website ZIP and opens its extracted HTML without network acc
   const failedRequests: string[] = []
   page.on("requestfailed", request => failedRequests.push(request.url()))
   await page.setContent(entries["index.html"])
-  await expect(page.getByRole("heading", { name: "Offline ZIP Acceptance" })).toBeVisible()
+  await expect(page.locator("h1", { hasText: "Offline ZIP Acceptance" })).toBeVisible()
   expect(failedRequests).toEqual([])
   expect(entries["index.html"]).not.toMatch(/<script(?:\\s|>)/i)
 })
