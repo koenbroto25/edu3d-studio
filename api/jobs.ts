@@ -1,4 +1,4 @@
-import { get, head, put } from "@vercel/blob";
+import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http";
 import { authorized, jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
 
@@ -53,14 +53,25 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   if (req.method === "GET") {
     const id = queryParam(req, "id");
-    if (!id) return jsonError(res, 400, "Parameter id wajib diisi.");
     try {
-      const job = await readJob(id);
-      if (!job) return jsonError(res, 404, "Job tidak ditemukan.");
+      if (id) {
+        const job = await readJob(id);
+        if (!job) return jsonError(res, 404, "Job tidak ditemukan.");
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(200).json({ job });
+      }
+      const page = await list({ prefix: PREFIX, limit: 100 });
+      const paths = page.blobs.map((blob) => blob.pathname)
+        .filter((path) => path.endsWith(".json"))
+        .map((path) => path.slice(PREFIX.length, -5))
+        .filter((value) => /^[0-9a-f-]{36}$/i.test(value));
+      const jobs = (await Promise.all(paths.map(readJob)))
+        .filter((job): job is Job => job !== null)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       res.setHeader("Cache-Control", "no-store");
-      return res.status(200).json({ job });
+      return res.status(200).json({ jobs, cursor: page.cursor ?? null, hasMore: Boolean(page.hasMore) });
     } catch {
-      return jsonError(res, 502, "Job gagal dibaca dari private storage.");
+      return jsonError(res, 502, "Daftar job gagal dibaca dari private storage.");
     }
   }
 
