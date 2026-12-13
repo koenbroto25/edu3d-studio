@@ -1,6 +1,7 @@
 import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http";
-import { authorized, jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
+import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
+import { belongsToWorkspace, resolvePrincipal } from "./_lib/authorization";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest";
 
 const PREFIX = "edu3d/projects/";
@@ -47,13 +48,16 @@ async function saveCurrent(manifest: ProjectManifest, etag?: string): Promise<vo
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  const principal = await resolvePrincipal(req);
+  if (!principal) return jsonError(res, 401, "Unauthorized.");
 
   if (req.method === "POST") {
     const body = readBody(req);
     const checked = validateIncoming(body?.manifest);
     if (!checked.manifest) return jsonError(res, 400, "Project Manifest tidak valid: " + checked.errors.join(" "));
     const manifest = checked.manifest;
+    manifest.project.ownerId = principal.id;
+    manifest.project.workspaceId = principal.workspaceId;
     if (!/^[0-9a-f-]{36}$/i.test(manifest.project.id) || manifest.revision !== 1) {
       return jsonError(res, 400, "Project baru harus menggunakan UUID dan revision 1.");
     }
@@ -86,13 +90,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             ...(historyCursor ? { cursor: historyCursor } : {})
           });
           const revisions = (await Promise.all(historyPage.blobs.map(blob => readJsonBlob(blob.pathname))))
-            .filter((item): item is ProjectManifest => item !== null)
+            .filter((item): item is ProjectManifest => item !== null && belongsToWorkspace(item.project, principal))
             .sort((a, b) => b.revision - a.revision);
           res.setHeader("Cache-Control", "no-store");
           return res.status(200).json({ revisions, cursor: historyPage.cursor ?? null, hasMore: Boolean(historyPage.hasMore) });
         }
         const manifest = await readJsonBlob(currentPath(id));
-        if (!manifest) return jsonError(res, 404, "Project tidak ditemukan.");
+        if (!manifest || !belongsToWorkspace(manifest.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).json({ manifest });
       } catch {
@@ -109,7 +113,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         .map(path => path.slice(PREFIX.length, -"/current.json".length))
         .filter(id => ID_PATTERN.test(id)))];
       const projects = (await Promise.all(ids.map(id => readJsonBlob(currentPath(id)))))
-        .filter((item): item is ProjectManifest => item !== null)
+        .filter((item): item is ProjectManifest => item !== null && belongsToWorkspace(item.project, principal))
         .sort((a, b) => b.project.updatedAt.localeCompare(a.project.updatedAt));
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ projects, cursor: page.cursor ?? null, hasMore: Boolean(page.hasMore) });
@@ -132,7 +136,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     try {
       const path = currentPath(body.id);
       const current = await readJsonBlob(path);
-      if (!current) return jsonError(res, 404, "Project tidak ditemukan.");
+      if (!current || !belongsToWorkspace(current.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
+      manifest.project.ownerId = current.project.ownerId ?? principal.id;
+      manifest.project.workspaceId = current.project.workspaceId ?? principal.workspaceId;
       if (current.revision !== body.expectedRevision) {
         return jsonError(res, 409, "Project memiliki revision lebih baru. Muat ulang sebelum menyimpan.");
       }
