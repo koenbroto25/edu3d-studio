@@ -215,3 +215,22 @@ export async function migrateLegacyProjects(cursor?: string): Promise<{
   })
   return readJson(response)
 }
+
+export async function generateLearningDraft(input: {
+  title: string
+  brief: string
+  subject: string
+  grade: string
+  curriculum?: string
+  audience?: string
+  language?: string
+}): Promise<NonNullable<ProjectManifest["learning"]>> {
+  const response = await fetch('/api/ai/generate-learning', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+  const payload = await readJson<{ learning: NonNullable<ProjectManifest["learning"]> }>(response)
+  return payload.learning
+}
