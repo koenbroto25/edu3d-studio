@@ -1,12 +1,7 @@
-# Audio adapter placeholder
+# Audio service
 
-Folder ini disiapkan untuk integrasi source CADAS Voice Studio setelah ZIP diunggah.
+The first server-side Gemini TTS adapter is available at `POST /api/ai/tts`. It is adapted from the uploaded CADAS Voice Studio source and protected by the Edu3D machine token.
 
-Sebelum integrasi:
-1. Audit struktur dan lisensi dependensi.
-2. Pastikan .env, token, API key, kredensial, dan data produksi tidak ikut diunggah.
-3. Periksa provider/model dan endpoint yang aktif.
-4. Tetapkan interface: generate narration, retrieve WAV, inspect metadata, retry, dan register asset.
-5. Tambahkan pengujian mock; jangan menganggap mock sebagai suara produksi.
+See [AI Gateway documentation](../../../docs/AI_GATEWAY.md).
 
-Belum ada kode CADAS Voice Studio yang disalin dalam starter ini.
+The browser must not receive `EDU3D_API_TOKEN` or `GEMINI_API_KEY`. Persistent audio storage, asset registration, SRT voiceover timeline composition, and UI integration remain future work.
