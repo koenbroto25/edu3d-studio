@@ -1,24 +1,133 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import SceneCanvas from './components/SceneCanvas'
 import manifest from './data/scene-manifest.json'
-import { createPrototypeJob, type ProductionJob } from './services/orchestrator'
+import {
+  createProductionJob,
+  getAdminSession,
+  listProductionJobs,
+  loginAdmin,
+  logoutAdmin,
+  type ProductionJob
+} from './services/orchestrator'
+
+type AuthState = 'checking' | 'signed-out' | 'signed-in'
 
 export default function App() {
+  const [authState, setAuthState] = useState<AuthState>('checking')
+  const [password, setPassword] = useState('')
+  const [authError, setAuthError] = useState('')
   const [topic, setTopic] = useState(manifest.title)
   const [job, setJob] = useState<ProductionJob | null>(null)
+  const [jobs, setJobs] = useState<ProductionJob[]>([])
+  const [jobError, setJobError] = useState('')
+  const [loadingJobs, setLoadingJobs] = useState(false)
   const [answer, setAnswer] = useState('')
   const [checked, setChecked] = useState(false)
 
+  useEffect(() => {
+    let active = true
+    getAdminSession()
+      .then(authenticated => { if (active) setAuthState(authenticated ? 'signed-in' : 'signed-out') })
+      .catch(() => { if (active) setAuthState('signed-out') })
+    return () => { active = false }
+  }, [])
+
+  async function refreshJobs() {
+    setLoadingJobs(true)
+    try {
+      const result = await listProductionJobs()
+      setJobs(result.jobs)
+      setJobError('')
+    } catch (error) {
+      setJobError(error instanceof Error ? error.message : 'Daftar pekerjaan gagal dimuat.')
+    } finally {
+      setLoadingJobs(false)
+    }
+  }
+
+  useEffect(() => {
+    if (authState === 'signed-in') void refreshJobs()
+  }, [authState])
+
+  async function submitLogin(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setAuthError('')
+    try {
+      await loginAdmin(password)
+      setPassword('')
+      setAuthState('signed-in')
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Login gagal.')
+    }
+  }
+
+  async function signOut() {
+    try {
+      await logoutAdmin()
+      setAuthState('signed-out')
+      setJobs([])
+      setJob(null)
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Logout gagal.')
+    }
+  }
+
   async function startJob() {
-    setJob(await createPrototypeJob(topic.trim() || 'Materi baru'))
+    setJobError('')
+    try {
+      const created = await createProductionJob(topic.trim() || 'Materi baru')
+      setJob(created)
+      await refreshJobs()
+    } catch (error) {
+      setJobError(error instanceof Error ? error.message : 'Job gagal dibuat.')
+    }
+  }
+
+  if (authState !== 'signed-in') {
+    return (
+      <main className="shell">
+        <header className="topbar">
+          <div className="brand-mark">E3D</div>
+          <div><strong>Edu3D Studio</strong><small>Learning production workspace</small></div>
+          <span className="status">{authState === 'checking' ? 'CHECKING SESSION' : 'ADMIN LOGIN'}</span>
+        </header>
+        <section className="auth-shell">
+          <form className="panel auth-card" onSubmit={submitLogin}>
+            <p className="eyebrow">SECURE WORKSPACE</p>
+            <h1>Masuk ke Edu3D Studio</h1>
+            <p className="intro">Gunakan kata sandi administrator yang disimpan sebagai environment variable di Vercel. Kata sandi tidak dikirim ke penyimpanan browser.</p>
+            {authState === 'checking' ? (
+              <p className="muted">Memeriksa sesi administrator…</p>
+            ) : (
+              <>
+                <label htmlFor="admin-password">Kata sandi administrator</label>
+                <input
+                  id="admin-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={event => setPassword(event.target.value)}
+                  required
+                  minLength={16}
+                />
+                <button className="primary" type="submit" disabled={!password}>Masuk <span>↗</span></button>
+                {authError && <p className="auth-error" role="alert">{authError}</p>}
+              </>
+            )}
+          </form>
+        </section>
+        <footer><span>EDU3D STUDIO · ADMIN ACCESS</span><span>Session protected · HttpOnly cookie</span></footer>
+      </main>
+    )
   }
 
   return (
     <main className="shell">
       <header className="topbar">
         <div className="brand-mark">E3D</div>
-        <div><strong>Edu3D Studio</strong><small>Prototype · ChatGPT-orchestrated learning production</small></div>
-        <span className="status">PROTOTYPE</span>
+        <div><strong>Edu3D Studio</strong><small>Learning production workspace</small></div>
+        <span className="status">ADMIN SESSION</span>
+        <button className="logout" onClick={signOut}>Keluar</button>
       </header>
       <section className="hero">
         <div>
@@ -33,16 +142,26 @@ export default function App() {
           <div className="panel-heading"><span>01 / PRODUCTION BRIEF</span><span className="dot"/></div>
           <h2>Mulai materi</h2>
           <label htmlFor="topic">Topik pembelajaran</label>
-          <input id="topic" value={topic} onChange={e => setTopic(e.target.value)} />
+          <input id="topic" value={topic} onChange={event => setTopic(event.target.value)} />
           <div className="meta-grid">
             <div><small>MATA PELAJARAN</small><b>{manifest.subject}</b></div>
             <div><small>JENJANG</small><b>{manifest.grade}</b></div>
           </div>
-          <button className="primary" onClick={startJob}>Buat draft produksi <span>↗</span></button>
-          {job && <div className="job-card"><small>DEMO JOB · {job.id}</small><b>{job.title}</b><div className="progress"><i style={{width:`${job.progress}%`}}/></div><small>{job.progress}% · {job.stage} · belum tersimpan ke server</small></div>}
+          <button className="primary" onClick={startJob}>Simpan job produksi <span>↗</span></button>
+          {job && <div className="job-card"><small>JOB TERSIMPAN · {job.id.slice(0, 8)}</small><b>{job.title}</b><div className="progress"><i style={{width:`${job.progress}%`}}/></div><small>{job.progress}% · {job.stage} · private storage</small></div>}
+          {jobError && <p className="auth-error" role="alert">{jobError}</p>}
           <div className="pipeline">
             <span>PIPELINE</span>
-            {['Materi & referensi','Storyboard','Scene 3D','Audio narasi','HTML interaktif','Video animasi','QA & YouTube'].map((s,i)=><div className="pipeline-step" key={s}><i>{String(i+1).padStart(2,'0')}</i>{s}<b>{i===0?'●':'○'}</b></div>)}
+            {['Materi & referensi','Storyboard','Scene 3D','Audio narasi','HTML interaktif','Video animasi','QA & YouTube'].map((step,index)=><div className="pipeline-step" key={step}><i>{String(index+1).padStart(2,'0')}</i>{step}<b>{index===0?'●':'○'}</b></div>)}
+          </div>
+          <div className="job-history">
+            <div className="panel-heading"><span>JOB TERSIMPAN</span><button className="text-button" onClick={refreshJobs}>{loadingJobs ? 'Memuat…' : 'Muat ulang'}</button></div>
+            {jobs.length === 0 && <p className="muted">Belum ada job tersimpan.</p>}
+            {jobs.slice(0, 6).map(item => (
+              <div className="job-history-item" key={item.id}>
+                <b>{item.title}</b><small>{item.stage} · {item.progress}% · {new Date(item.updatedAt).toLocaleString('id-ID')}</small>
+              </div>
+            ))}
           </div>
         </aside>
         <section className="panel preview">
@@ -68,7 +187,7 @@ export default function App() {
           {checked && <p className={answer===manifest.assessment[0].answer?'feedback good':'feedback'}>{answer===manifest.assessment[0].answer?'Benar! Matahari menjadi pusat tata surya.':'Belum tepat. Coba perhatikan kembali scene 3D.'}</p>}
         </article>
       </section>
-      <footer><span>EDU3D STUDIO · INDEPENDENT PROTOTYPE</span><span>Audio adapter: server API added · live Gemini test pending</span></footer>
+      <footer><span>EDU3D STUDIO · ADMIN WORKSPACE</span><span>Job records are stored in private Blob storage</span></footer>
     </main>
   )
 }
