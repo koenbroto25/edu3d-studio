@@ -57,6 +57,8 @@ jobs:
           npm view @vercel/oidc@3.8.10 dependencies --json || true
           npm view @vercel/oidc@4.0.6 dependencies --json || true
           npm view @vercel/oidc version || true
+          npm view @vercel/cli-config@0.3.1 dependencies --json || true
+          npm view @vercel/cli-config@0.3.6 dependencies --json || true
           npm view @vercel/cli-config@0.3.6 version || true
           npm view @vercel/cli-config version || true
           npm view zod@4.6.6 version || true
