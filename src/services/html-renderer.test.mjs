@@ -153,3 +153,37 @@ test('exports representative product families to an extractable offline ZIP pack
     assert.ok(files['index.html'].includes(fixture.page.title))
   }
 })
+
+test('exports interactive self-practice with local answer checking and no server dependency', () => {
+  const manifest = createProjectManifest({ title: 'Practice', brief: 'Practice material' })
+  manifest.learning = {
+    subject: 'Science', grade: 'Grade 7', curriculum: '', language: 'en',
+    objectives: ['Understand matter.'],
+    lessons: [{
+      id: 'lesson-1', title: 'Matter', objectives: ['Describe matter.'], content: 'Matter has properties.',
+      activities: [{
+        id: 'activity-1', type: 'quiz', title: 'Quick quiz', content: 'Choose the answer.',
+        questions: [{
+          id: 'question-1', type: 'multiple-choice', prompt: 'Which is matter?',
+          options: ['Air', 'An idea'], correctAnswer: 'Air', explanation: '<img src=x onerror=alert(1)>'
+        }]
+      }]
+    }],
+    assessment: [{
+      id: 'question-2', type: 'true-false', prompt: 'Matter occupies space.',
+      correctAnswer: 'Benar', explanation: 'Matter occupies space.'
+    }]
+  }
+  const html = renderProjectHtml(manifest)
+  assert.match(html, /LATIHAN MANDIRI/)
+  assert.match(html, /Which is matter\?/)
+  assert.match(html, /type="radio"/)
+  assert.match(html, /name="q-1"/)
+  assert.match(html, /Periksa jawaban/)
+  assert.match(html, /addEventListener\("submit"/)
+  assert.match(html, /localStorage|Hasil ini hanya tersimpan di sesi browser/)
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
+  assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/)
+  assert.doesNotMatch(html, /fetch\(|/api\//)
+})
+
