@@ -8,6 +8,8 @@ The browser app is Vite + React + Three.js. Protected Vercel Node Functions live
 
 - `EDU3D_API_TOKEN`: required server-to-server token (at least 32 characters). A sensitive Vercel environment variable is provisioned for Production, Preview, and Development.
 - `GEMINI_API_KEY`: preferred Google AI Studio key name.
+- `EDU3D_ADMIN_PASSWORD`: administrator password for the browser login; configure a unique value of at least 16 characters in Vercel.
+- `EDU3D_SESSION_SECRET`: HMAC signing secret for browser sessions; configure a random value of at least 32 characters. Never reuse the machine token.
 - `GOOGLE_API_KEY_1`: optional legacy fallback read by the server when `GEMINI_API_KEY` is absent. Vercel's environment inventory contains a sensitive Production entry with this name; its value was not read or exposed during the audit.
 - `BLOB_READ_WRITE_TOKEN`: Vercel-managed token for the connected private Blob store.
 
@@ -15,7 +17,7 @@ Never put any of these values in Vite-prefixed variables, browser bundles, gener
 
 ## Protected endpoints
 
-All current protected endpoints require `Authorization: Bearer <EDU3D_API_TOKEN>` or `x-edu3d-api-token`. This is machine-to-machine authentication only. Do not send the token from a browser.
+Protected AI, job, and asset endpoints accept either the server-to-server `EDU3D_API_TOKEN` or a signed administrator session cookie. The machine token must never be sent from a browser. The login endpoint issues an HttpOnly, Secure, SameSite=Strict cookie with an eight-hour lifetime; state-changing session requests require a same-origin Origin header. The current account model is a single administrator, not a multi-role user system.
 
 | Endpoint | Method | Purpose |
 |---|---|---|
@@ -25,6 +27,9 @@ All current protected endpoints require `Authorization: Bearer <EDU3D_API_TOKEN>
 | `/api/ai/voiceover` | POST | Parse SRT, group cues, synthesize narration, compose WAV timeline, persist output |
 | `/api/assets` | POST | Store supported media in private Blob storage |
 | `/api/assets?id=<uuid>` | GET | Retrieve an asset through the authenticated function |
+| `/api/auth/login` | POST | Verify the configured administrator password and issue a signed session cookie |
+| `/api/auth/session` | GET | Check whether the current browser has an administrator session |
+| `/api/auth/logout` | POST | Clear the administrator session cookie |
 | `/api/jobs` | POST | Create a durable production job |
 | `/api/jobs` | GET | List a page of up to 100 recently listed job records |
 | `/api/jobs?cursor=<opaque-cursor>` | GET | Continue job listing using the returned cursor |
@@ -64,8 +69,8 @@ The TTS model/voice allowlist was taken from the supplied CADAS Voice Studio sou
 - Canva Connect: requires an app/client registration and OAuth authorization.
 - MP4 rendering: requires a separately deployed rendering worker; Vercel Functions are not used as a long-running video renderer.
 - YouTube upload: requires OAuth client credentials and explicit authorization of the publishing channel.
-- Browser/admin session authentication: current endpoints are machine-token protected. The machine token is never exposed to the browser. A user-facing session/auth layer must be implemented before connecting the browser UI directly to these APIs.
-- The current frontend's production-job creation remains a local demo; it does not yet call the protected job API.
+- Multi-role authentication and permissions: only the single-administrator session is implemented. Teacher, editor, and student roles still require a role model and authorization tests.
+- Asset browsing UI: private asset APIs exist, but a user-facing asset library remains to be built.
 
 ## Operational safety
 
