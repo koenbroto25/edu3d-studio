@@ -62,7 +62,7 @@ function renderLearningPractice(manifest: ProjectManifest): string {
 }
 
 /** Render validated project data to a self-contained, with locally-authored practice interactions HTML document. */
-export function renderProjectHtml(manifest: ProjectManifest): string {
+export function renderProjectHtml(manifest: ProjectManifest, options: { includeSceneViewer?: boolean } = {}): string {
   const errors = validateProjectManifest(manifest)
   if (errors.length) throw new Error(`Project Manifest tidak valid: ${errors.join(" ")}`)
 
@@ -71,6 +71,9 @@ export function renderProjectHtml(manifest: ProjectManifest): string {
     ? `<nav class="page-nav" aria-label="Navigasi halaman">${manifest.content.pages.map(page => `<a href="#${escapeHtml(page.id)}">${escapeHtml(page.title)}</a>`).join("")}</nav>`
     : ""
   const practice = renderLearningPractice(manifest)
+  const sceneViewerLink = options.includeSceneViewer && manifest.threejs.enabled && manifest.threejs.scenes.length
+    ? '<aside class="scene-viewer-link"><strong>Visualisasi 3D</strong><p>Buka scene interaktif yang ikut dikemas bersama proyek ini.</p><a href="scene/viewer.html">Buka visualisasi 3D ↗</a></aside>'
+    : ""
   const pages = manifest.content.pages.length
     ? manifest.content.pages.map(page => `<article id="${escapeHtml(page.id)}" data-path="${escapeHtml(page.path)}"><h1>${escapeHtml(page.title)}</h1>${page.sections.map(renderSection).join("\n")}</article>`).join("\n")
     : `<article><header class="hero"><p class="eyebrow">${escapeHtml(manifest.project.kind.toUpperCase())}</p><h1>${title}</h1><p>${escapeHtml(manifest.project.brief)}</p></header></article>`
@@ -87,11 +90,11 @@ export function renderProjectHtml(manifest: ProjectManifest): string {
 <style>
 :root{color-scheme:${theme};--accent:${color};font-family:Inter,ui-sans-serif,system-ui,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:${theme === "dark" ? "#101827" : "#f5f7fb"};color:${theme === "dark" ? "#f8fafc" : "#172033"};line-height:1.65}
-main{width:min(920px,calc(100% - 32px));margin:48px auto}.page-nav{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}.page-nav a{display:inline-block;padding:9px 14px;border:1px solid ${theme === "dark" ? "#475569" : "#dbe3ef"};border-radius:999px;text-decoration:none;font-size:.9rem}.page-nav a:hover{background:var(--accent);color:#fff}.practice-module,.practice-question{padding:clamp(18px,4vw,32px);margin:0 0 18px;border-radius:18px;background:${theme === "dark" ? "#1e293b" : "#fff"}}.practice-option{display:flex;gap:10px;align-items:center;padding:8px 0}.practice-answer input{display:block;width:100%;max-width:480px;padding:12px;margin-top:6px}.practice-question fieldset{border:0;padding:0;margin:12px 0}.practice-question button,.practice-module button{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:white;font-weight:700}.practice-feedback{font-weight:600}.practice-question[data-result="correct"]{outline:2px solid #16a34a}.practice-question[data-result="incorrect"]{outline:2px solid #d97706}.hero,.content-section,.callout{padding:clamp(22px,5vw,44px);margin:0 0 20px;border-radius:22px;background:${theme === "dark" ? "#1e293b" : "#fff"};box-shadow:0 8px 32px #0f172a0d}
+main{width:min(920px,calc(100% - 32px));margin:48px auto}.page-nav{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}.page-nav a{display:inline-block;padding:9px 14px;border:1px solid ${theme === "dark" ? "#475569" : "#dbe3ef"};border-radius:999px;text-decoration:none;font-size:.9rem}.page-nav a:hover{background:var(--accent);color:#fff}.scene-viewer-link{padding:22px;margin:0 0 20px;border:1px solid var(--accent);border-radius:18px;background:${theme === "dark" ? "#1e293b" : "#fff"}}.practice-module,.practice-question{padding:clamp(18px,4vw,32px);margin:0 0 18px;border-radius:18px;background:${theme === "dark" ? "#1e293b" : "#fff"}}.practice-option{display:flex;gap:10px;align-items:center;padding:8px 0}.practice-answer input{display:block;width:100%;max-width:480px;padding:12px;margin-top:6px}.practice-question fieldset{border:0;padding:0;margin:12px 0}.practice-question button,.practice-module button{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:white;font-weight:700}.practice-feedback{font-weight:600}.practice-question[data-result="correct"]{outline:2px solid #16a34a}.practice-question[data-result="incorrect"]{outline:2px solid #d97706}.hero,.content-section,.callout{padding:clamp(22px,5vw,44px);margin:0 0 20px;border-radius:22px;background:${theme === "dark" ? "#1e293b" : "#fff"};box-shadow:0 8px 32px #0f172a0d}
 .hero{border-top:5px solid var(--accent)}h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.1;margin:.2em 0 .45em}h2{font-size:1.35rem;margin-top:0}.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase}a{color:var(--accent)}footer{opacity:.65;text-align:center;padding:24px;font-size:.85rem}
 </style>
 </head>
-<body><main>${navigation}${pages}${practice}</main><footer>Created with Edu3D Studio</footer></body>
+<body><main>${navigation}${pages}${sceneViewerLink}${practice}</main><footer>Created with Edu3D Studio</footer></body>
 </html>`
 }
 
@@ -124,7 +127,7 @@ export function renderProjectSiteFiles(manifest: ProjectManifest): Record<string
       ...manifest,
       content: { ...manifest.content, pages: [page] }
     }
-    let html = renderProjectHtml(pageManifest)
+    let html = renderProjectHtml(pageManifest, { includeSceneViewer: page.path === "/" })
     if (pages.length > 1) {
       const links = pages.map(target => `<a href="${escapeHtml(relativeRoute(page.path, target.path))}">${escapeHtml(target.title)}</a>`).join("")
       html = html.replace("<main>", `<main><nav class="page-nav" aria-label="Navigasi halaman">${links}</nav>`)
@@ -204,6 +207,20 @@ export async function buildSceneAssetPackage(
       ? { ...node, assetUri: `assets/${node.assetId}.glb` }
       : node)
   }
+  const viewerHtml = "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Edu3D Scene Viewer</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e2e8f0;font:15px system-ui,sans-serif}header{padding:16px 20px;background:#111c30;display:flex;gap:16px;align-items:center;justify-content:space-between}a{color:#7dd3fc}#viewport{height:calc(100vh - 62px);min-height:360px;position:relative}canvas{display:block;width:100%;height:100%;touch-action:none}#status{position:absolute;left:16px;bottom:16px;padding:10px 14px;border-radius:10px;background:#17243a}button{padding:8px 12px;border:1px solid #475569;border-radius:8px;background:#1e293b;color:white}\n</style>\n<script type=\"importmap\">{\"imports\":{\"three\":\"../vendor/three.module.js\"}}</script>\n</head>\n<body>\n<header><strong id=\"scene-title\">Edu3D Scene</strong><div><a href=\"../index.html\">Kembali ke materi</a> · <button id=\"reset-camera\" type=\"button\">Reset tampilan</button></div></header>\n<div id=\"viewport\"><div id=\"status\" role=\"status\">Memuat scene…</div></div>\n<script type=\"module\">\nimport * as THREE from \"../vendor/three.module.js\";\nimport { GLTFLoader } from \"../vendor/GLTFLoader.js\";\nconst status=document.getElementById(\"status\");\nconst host=document.getElementById(\"viewport\");\nlet renderer,scene,camera,world;\ntry{\n const response=await fetch(\"./scene-manifest.json\");\n if(!response.ok)throw new Error(\"Scene manifest tidak ditemukan.\");\n const spec=await response.json();\n document.getElementById(\"scene-title\").textContent=spec.title||\"Edu3D Scene\";\n scene=new THREE.Scene();scene.background=new THREE.Color(spec.background||\"#101827\");\n camera=new THREE.PerspectiveCamera(spec.camera?.fov||45,1,.1,500);\n const initialPosition=spec.camera?.position||[0,3,8];camera.position.fromArray(initialPosition);camera.lookAt(0,0,0);\n renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));host.appendChild(renderer.domElement);\n world=new THREE.Group();scene.add(world);\n const objects=new Map();\n function make(node){\n  if(node.type===\"group\"||node.type===\"gltf-model\")return new THREE.Group();\n  if(node.type===\"ambient-light\")return new THREE.AmbientLight(node.color||\"#fff\",node.intensity??1);\n  if(node.type===\"point-light\")return new THREE.PointLight(node.color||\"#fff\",node.intensity??1);\n  if(node.type===\"directional-light\")return new THREE.DirectionalLight(node.color||\"#fff\",node.intensity??1);\n  let geometry;\n  if(node.type===\"box\")geometry=new THREE.BoxGeometry(node.width??1,node.height??1,node.depth??1);\n  else if(node.type===\"torus\")geometry=new THREE.TorusGeometry(node.majorRadius??1,node.minorRadius??.05,12,96);\n  else if(node.type===\"plane\")geometry=new THREE.PlaneGeometry(node.width??1,node.height??1);\n  else geometry=new THREE.SphereGeometry(node.radius??.5,32,24);\n  return new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:node.color||\"#94a3b8\",emissive:node.emissive||\"#000\",emissiveIntensity:node.emissiveIntensity??1,roughness:node.roughness??.72,metalness:node.metalness??.08}));\n }\n for(const node of spec.nodes||[])objects.set(node.id,make(node));\n for(const node of spec.nodes||[]){\n  const object=objects.get(node.id);object.name=node.name||node.id;\n  if(node.position)object.position.fromArray(node.position);\n  if(node.rotation)object.rotation.set(...node.rotation);\n  if(node.scale)object.scale.fromArray(node.scale);\n  (objects.get(node.parentId)||world).add(object);\n  if(node.type===\"gltf-model\"&&node.assetUri){\n   const bytes=await (await fetch(node.assetUri)).arrayBuffer();\n   const gltf=await new Promise((resolve,reject)=>new GLTFLoader().parse(bytes,\"\",resolve,reject));\n   object.add(gltf.scene);\n  }\n }\n if(!(spec.nodes||[]).some(node=>node.type.includes(\"light\")))scene.add(new THREE.HemisphereLight(0xffffff,0x334155,2));\n function resize(){const w=host.clientWidth||640,h=host.clientHeight||420;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}\n resize();const observer=new ResizeObserver(resize);observer.observe(host);\n let down=false,lastX=0,lastY=0;\n renderer.domElement.addEventListener(\"pointerdown\",event=>{down=true;lastX=event.clientX;lastY=event.clientY;renderer.domElement.setPointerCapture(event.pointerId)});\n renderer.domElement.addEventListener(\"pointerup\",()=>down=false);\n renderer.domElement.addEventListener(\"pointermove\",event=>{if(!down)return;world.rotation.y+=(event.clientX-lastX)*.008;world.rotation.x+=(event.clientY-lastY)*.005;lastX=event.clientX;lastY=event.clientY});\n renderer.domElement.addEventListener(\"wheel\",event=>{camera.position.z=THREE.MathUtils.clamp(camera.position.z+event.deltaY*.008,2,60)},{passive:true});\n document.getElementById(\"reset-camera\").addEventListener(\"click\",()=>{camera.position.fromArray(initialPosition);camera.lookAt(0,0,0);world.rotation.set(0,0,0)});\n const clock=new THREE.Clock();renderer.setAnimationLoop(()=>{const delta=Math.min(clock.getDelta(),.05);for(const node of spec.nodes||[]){const speed=node.rotationSpeed;const object=objects.get(node.id);if(speed&&object){object.rotation.x+=speed[0]*delta;object.rotation.y+=speed[1]*delta;object.rotation.z+=speed[2]*delta}}renderer.render(scene,camera)});\n status.textContent=\"Scene siap · geser untuk memutar, scroll untuk zoom.\";\n}catch(error){status.textContent=error instanceof Error?error.message:\"Scene gagal dimuat.\"}\n</script>\n</body></html>"
+  files["scene/viewer.html"] = viewerHtml
+  const vendorUrls = {
+    "vendor/three.module.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+    "vendor/GLTFLoader.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/loaders/GLTFLoader.js"
+  }
+  for (const [path, url] of Object.entries(vendorUrls)) {
+    const response = await fetchAsset(url)
+    if (!response.ok) throw new Error(`Library Three.js gagal diunduh untuk ekspor (HTTP ${response.status}).`)
+    const source = await response.text()
+    if (!source.includes("Three.js") && !source.includes("GLTFLoader")) throw new Error(`Library runtime ${path} tidak valid.`)
+    if (source.length > 8 * 1024 * 1024) throw new Error(`Library runtime ${path} melewati batas ukuran.`)
+    files[path] = source
+  }
   files["scene/scene-manifest.json"] = JSON.stringify(exportedScene, null, 2)
   files["scene/assets-manifest.json"] = JSON.stringify({ formatVersion: 1, sceneId: scene.id, assets }, null, 2)
   files["scene/ASSETS.txt"] = [
@@ -211,6 +228,8 @@ export async function buildSceneAssetPackage(
     "Scene manifest: scene-manifest.json.",
     "Asset paths are relative to the scene directory.",
     "SHA-256 checksums are recorded in assets-manifest.json.",
+    "Offline 3D viewer: scene/viewer.html (serve this folder over localhost; no internet is needed after export).",
+    "Three.js runtime files are bundled in ../vendor/.",
     ...(assets.length ? assets.map(asset => `${asset.path} · ${asset.sizeBytes} bytes · SHA-256 ${asset.sha256}`) : ["No external GLB assets are referenced by this scene."])
   ].join("\n")
   return { files, assets }
