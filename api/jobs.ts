@@ -66,12 +66,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   if (req.method === "PATCH") {
     const body = readBody(req);
-    const id = typeof body?.id === "string" ? body.id : "";
+    if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
+    const id = typeof body.id === "string" ? body.id : "";
     if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return jsonError(res, 400, "ID job tidak valid.");
     try {
       const current = await readJob(id);
       if (!current) return jsonError(res, 404, "Job tidak ditemukan.");
-      const currentHead = await head(PREFIX + id + ".json", { access: "private" });
+      const currentHead = await head(PREFIX + id + ".json");
       if (!currentHead) return jsonError(res, 404, "Job tidak ditemukan.");
       const nextStage = typeof body.stage === "string" ? body.stage : current.stage;
       if (!STAGES.includes(nextStage as Stage)) return jsonError(res, 400, "Tahap job tidak valid.");
