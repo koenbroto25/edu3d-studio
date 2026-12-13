@@ -1592,3 +1592,12 @@ Automated tests do not exercise actual GPU rendering or physical pointer-driven 
 - CI #296: `validate` passed (including 65/65 tests, typecheck, build, and clean dependency audit); `browser-e2e` was still in progress at the time of this roadmap update. Do not mark the software WebGL test passed until the completed run and captured diagnostics confirm it.
 - Next action: inspect the browser diagnostic output, fix the module/import-map or runtime initialization cause, and rerun. If SwiftShader is unsupported on the runner, keep this check as an explicitly unsupported environment rather than weakening the assertion.
 - The existing offline ZIP test with WebGL deliberately unavailable remains a separate graceful-fallback test and must continue to pass.
+
+### Follow-up diagnosis and packaging correction
+
+- CI #296 completed with `validate` passing and `browser-e2e` failing only on the new real-runtime WebGL case; the other four browser tests passed.
+- Captured diagnostics identify the exact missing relative imports: `/vendor/three.core.js` (imported by Three.js core) and `/utils/BufferGeometryUtils.js` (imported by GLTFLoader). The viewer remained at `Memuat scene…` because these files were absent from the ZIP.
+- Corrected `buildSceneAssetPackage` to bundle both modules at the relative paths expected by Three.js 0.182.0 and include their sizes/SHA-256 digests in `scene/runtime-manifest.json`. The runtime signature validator now checks the core revision marker and GLTF utility export.
+- Updated package unit fixtures and Playwright's real-runtime route to supply both dependencies. The browser ZIP acceptance also asserts their presence.
+- Implementation commits: `616e06f1124520ff185f9d4ea276694183b85adb`, `4946eb4104b1be93b2fb46fd4baf6d337ff0eeb0`, `557ef990c6017d589d42dc074cb137b823577e64`, and `987ed12efb6eebc3aad4d9333571fb5262b718c9`.
+- CI #301 for the corrected package was queued/pending at the time of this update. Its result is not yet known; the software WebGL test remains unverified until that run completes.
