@@ -25,7 +25,8 @@
 - [x] Private asset upload/read API and SHA-256 manifests
 - [x] Persistent production-job records with conditional updates
 - [ ] End-to-end Gemini voiceover test after API key configuration
-- [ ] Add asset/job list and admin session UI
+- [x] Admin login UI and persistent job list UI
+- [ ] Asset library UI
 
 ## P2 — Learning content pipeline
 - [ ] Curriculum evidence schema and source citations
@@ -44,7 +45,8 @@
 ## P4 — Orchestration
 - [x] Durable job state primitive
 - [ ] Background queue/worker, retries, and resume
-- [ ] Browser session authentication and role permissions
+- [x] Single-admin signed browser session with same-origin mutation checks
+- [ ] Multi-role permissions for Admin, Editor, Teacher, and Student
 - [ ] Audit log and usage metering
 - [ ] Rate limiting and quota controls
 
