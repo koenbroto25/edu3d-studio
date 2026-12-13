@@ -26,6 +26,39 @@ export interface ProjectPage {
   }>
 }
 
+export type SceneNodeType = "group" | "sphere" | "box" | "torus" | "plane" | "ambient-light" | "point-light" | "directional-light"
+export type Vector3Tuple = [number, number, number]
+
+export interface ProjectSceneNode {
+  id: string
+  name: string
+  type: SceneNodeType
+  parentId?: string
+  position?: Vector3Tuple
+  rotation?: Vector3Tuple
+  scale?: Vector3Tuple
+  rotationSpeed?: Vector3Tuple
+  color?: string
+  emissive?: string
+  intensity?: number
+  radius?: number
+  width?: number
+  height?: number
+  depth?: number
+  majorRadius?: number
+  minorRadius?: number
+}
+
+export interface ProjectScene {
+  id: string
+  title: string
+  sceneType: string
+  assetIds: string[]
+  background: string
+  camera: { position: Vector3Tuple; fov: number }
+  nodes: ProjectSceneNode[]
+}
+
 export interface ProjectManifest {
   schemaVersion: typeof PROJECT_MANIFEST_VERSION
   project: {
@@ -55,7 +88,7 @@ export interface ProjectManifest {
   }
   threejs: {
     enabled: boolean
-    scenes: Array<{ id: string; title: string; sceneType: string; assetIds: string[] }>
+    scenes: ProjectScene[]
   }
   storyboard: {
     shots: Array<{ id: string; title: string; durationMs: number; sceneId?: string; narration?: string }>
@@ -67,6 +100,14 @@ export interface ProjectManifest {
 const projectKinds = new Set<ProjectKind>(["website", "landing-page", "portfolio", "catalog", "dashboard", "report", "learning", "interactive", "presentation", "custom"])
 const outputTargets = new Set<OutputTarget>(["html", "learning", "threejs", "video", "youtube"])
 const sectionTypes = new Set(["hero", "heading", "paragraph", "list", "callout"])
+const sceneNodeTypes = new Set<SceneNodeType>(["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"])
+
+function vector3(value: unknown): value is Vector3Tuple {
+  return Array.isArray(value) && value.length === 3 && value.every(item => typeof item === "number" && Number.isFinite(item))
+}
+function hexColor(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
+}
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -164,8 +205,49 @@ export function validateProjectManifest(value: unknown): string[] {
   if (!record(value.threejs) || typeof value.threejs.enabled !== "boolean" || !Array.isArray(value.threejs.scenes)) {
     errors.push("threejs tidak valid.")
   } else value.threejs.scenes.forEach((scene, index) => {
-    if (!record(scene) || !nonEmpty(scene.id) || !nonEmpty(scene.title) || !nonEmpty(scene.sceneType) || !stringArray(scene.assetIds)) {
+    if (!record(scene) || !nonEmpty(scene.id) || !nonEmpty(scene.title) || !nonEmpty(scene.sceneType)
+      || !stringArray(scene.assetIds) || !hexColor(scene.background) || !record(scene.camera)
+      || !vector3(scene.camera.position) || typeof scene.camera.fov !== "number"
+      || scene.camera.fov < 10 || scene.camera.fov > 120 || !Array.isArray(scene.nodes)) {
       errors.push(`threejs.scenes[${index}] tidak valid.`)
+      return
+    }
+    const nodeIds = new Set<string>()
+    const parentById = new Map<string, string>()
+    scene.nodes.forEach((node, nodeIndex) => {
+      if (!record(node) || !nonEmpty(node.id) || !nonEmpty(node.name) || !sceneNodeTypes.has(node.type as SceneNodeType)) {
+        errors.push(`threejs.scenes[${index}].nodes[${nodeIndex}] tidak valid.`)
+        return
+      }
+      if (nodeIds.has(node.id)) errors.push(`threejs node ID duplikat: ${node.id}.`)
+      nodeIds.add(node.id)
+      if (node.parentId !== undefined) {
+        if (typeof node.parentId !== "string" || node.parentId === node.id) errors.push(`threejs node parent tidak valid: ${node.id}.`)
+        else parentById.set(node.id, node.parentId)
+      }
+      for (const vectorField of ["position", "rotation", "scale", "rotationSpeed"]) {
+        if (node[vectorField] !== undefined && !vector3(node[vectorField])) errors.push(`threejs node ${node.id}: ${vectorField} harus berupa Vector3.`)
+      }
+      for (const colorField of ["color", "emissive"]) {
+        if (node[colorField] !== undefined && !hexColor(node[colorField])) errors.push(`threejs node ${node.id}: ${colorField} harus hex color.`)
+      }
+      if (node.intensity !== undefined && (typeof node.intensity !== "number" || !Number.isFinite(node.intensity) || node.intensity < 0)) errors.push(`threejs node ${node.id}: intensity tidak valid.`)
+      for (const sizeField of ["radius", "width", "height", "depth", "majorRadius", "minorRadius"]) {
+        if (node[sizeField] !== undefined && (typeof node[sizeField] !== "number" || !Number.isFinite(node[sizeField]) || node[sizeField] <= 0)) errors.push(`threejs node ${node.id}: ${sizeField} harus positif.`)
+      }
+    })
+    for (const [nodeId, parentId] of parentById) {
+      if (!nodeIds.has(parentId)) errors.push(`threejs node ${nodeId}: parent ${parentId} tidak ditemukan.`)
+      const seen = new Set([nodeId])
+      let cursor: string | undefined = parentId
+      while (cursor) {
+        if (seen.has(cursor)) {
+          errors.push(`threejs scene mengandung parent cycle pada node ${nodeId}.`)
+          break
+        }
+        seen.add(cursor)
+        cursor = parentById.get(cursor)
+      }
     }
   })
 
