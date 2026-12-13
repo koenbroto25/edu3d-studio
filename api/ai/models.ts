@@ -1,5 +1,6 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { authorized, fetchGemini, jsonError, methodNotAllowed } from "../_lib/http";
+import { fetchGemini, jsonError, methodNotAllowed } from "../_lib/http";
+import { resolvePrincipal } from "../_lib/authorization";
 
 type GeminiModel = {
   name?: string;
@@ -12,7 +13,8 @@ type GeminiModel = {
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "GET") return methodNotAllowed(res, "GET");
-  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  const principal = await resolvePrincipal(req);
+  if (!principal) return jsonError(res, 401, "Unauthorized.");
   try {
     const response = await fetchGemini("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", {
       method: "GET",
