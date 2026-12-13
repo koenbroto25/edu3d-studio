@@ -13,6 +13,31 @@ export type AssetRecord = {
 };
 
 const ASSET_PREFIX = "edu3d/assets/";
+const ASSET_TYPES = new Set(["audio/wav", "audio/mpeg", "image/png", "image/jpeg", "image/webp", "video/mp4", "model/gltf-binary"]);
+
+export function isValidPrivateAssetRecord(value: unknown, expectedId?: string): value is AssetRecord {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Partial<AssetRecord>;
+  if (typeof record.id !== "string" || !/^[0-9a-f-]{36}$/i.test(record.id)) return false;
+  if (expectedId && record.id !== expectedId) return false;
+  if (typeof record.filename !== "string" || !/^[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,99}$/.test(record.filename)
+    || record.filename === "." || record.filename === "..") return false;
+  if (record.pathname !== ASSET_PREFIX + record.id + "/" + record.filename) return false;
+  if (record.manifestPath !== ASSET_PREFIX + record.id + "/manifest.json") return false;
+  if (typeof record.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(record.sha256)) return false;
+  if (!Number.isSafeInteger(record.sizeBytes) || Number(record.sizeBytes) < 0) return false;
+  if (typeof record.contentType !== "string" || !ASSET_TYPES.has(record.contentType)) return false;
+  if (typeof record.createdAt !== "string" || !Number.isFinite(Date.parse(record.createdAt))) return false;
+  if (!record.metadata || typeof record.metadata !== "object" || Array.isArray(record.metadata)) return false;
+  return true;
+}
+
+export async function hasValidAssetChecksum(bytes: Uint8Array, record: Pick<AssetRecord, "sha256" | "sizeBytes">): Promise<boolean> {
+  if (bytes.byteLength !== record.sizeBytes || !/^[0-9a-f]{64}$/i.test(record.sha256)) return false;
+  const digest = await crypto.subtle.digest("SHA-256", bytes.slice().buffer as ArrayBuffer);
+  const actual = Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
+  return actual === record.sha256.toLowerCase();
+}
 
 export async function persistPrivateAsset(
   bytes: Uint8Array,
@@ -61,26 +86,14 @@ export async function readPrivateAssetRecord(id: string): Promise<AssetRecord | 
   if (!result || result.statusCode !== 200) return null;
   const raw = await new Response(result.stream).text();
   const record = JSON.parse(raw) as AssetRecord;
-  if (record.id !== id
-    || !record.pathname.startsWith(ASSET_PREFIX + id + "/")
-    || record.manifestPath !== ASSET_PREFIX + id + "/manifest.json"
-    || !/^[0-9a-f]{64}$/i.test(record.sha256)
-    || !Number.isInteger(record.sizeBytes) || record.sizeBytes < 0
-    || typeof record.contentType !== "string" || !record.contentType
-    || typeof record.filename !== "string" || !record.filename) return null;
+  if (!isValidPrivateAssetRecord(record, id)) return null;
   return record;
 }
 
 export async function readPrivateAssetBytes(record: AssetRecord): Promise<Uint8Array | null> {
-  if (!record.pathname.startsWith(ASSET_PREFIX + record.id + "/")) return null;
+  if (!isValidPrivateAssetRecord(record, record.id)) return null;
   const result = await get(record.pathname, { access: "private", useCache: false });
   if (!result || result.statusCode !== 200) return null;
   const bytes = new Uint8Array(await new Response(result.stream).arrayBuffer());
-  if (bytes.byteLength !== record.sizeBytes) return null;
-  const digest = await crypto.subtle.digest("SHA-256", bytes.slice().buffer as ArrayBuffer);
-  const actualSha256 = Array.from(new Uint8Array(digest))
-    .map(value => value.toString(16).padStart(2, "0"))
-    .join("");
-  if (actualSha256 !== record.sha256.toLowerCase()) return null;
-  return bytes;
+  return await hasValidAssetChecksum(bytes, record) ? bytes : null;
 }
