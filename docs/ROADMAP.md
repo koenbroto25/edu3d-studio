@@ -1691,3 +1691,28 @@ No deployment, migration, production data mutation, or live provider operation w
 4. Keep the product release qualification conditional until items 1–3 have evidence. CI success alone does not close the physical acceptance gate.
 
 No Vercel deployment, database migration, production data mutation, or live provider operation was performed.
+
+## 13.25 Closure verification — 13 December 2026
+
+### CI state after section 13.24
+
+- CI #312 passed both `validate` and `browser-e2e` after removing the temporary lockfile-artifact upload step. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49118871790
+- CI #313 passed both jobs for the section 13.24 roadmap update. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49118905632
+- The current workflow remains free of the temporary artifact-upload step. It still uses `npm install` in both jobs because the repository does not yet contain `package-lock.json`.
+
+### Verified lockfile handoff
+
+- The recovered file is present in the working session as `/mnt/data/edu3d-package-lock.json`.
+- Verified SHA-256: `62a45ab66668be93f33deaf4c721c29b4ff9b7498fc8216ad106a7e158308c47`.
+- Verified npm lockfile version 3, 163 package entries, 76,363 bytes.
+- This proves a trustworthy lockfile artifact exists. It does not prove it is committed to `main`; the repository tree and CI workflow still show no tracked lockfile and no `npm ci` gate.
+- Do not enable workflow write permissions or add an auto-committing workflow as a workaround without explicit authorization. Use a normal repository contents write with the verified file, then update both install steps to `npm ci`.
+
+### Remaining release gates — not marked complete
+
+1. **Lockfile commit and deterministic CI:** add the exact verified file above to `main`, verify its hash after fetching from GitHub, replace both `npm install` commands with `npm ci`, and pass both CI jobs.
+2. **Pointer-driven transform acceptance:** the current browser suite verifies inspector input persistence and software-WebGL rendering, but does not yet provide evidence of dragging the real TransformControls translate/rotate/scale gizmos.
+3. **Representative real GLB acceptance:** the current tests validate parser rules and runtime packaging with fixtures. A representative real GLB still needs import, edit, save/reopen, ZIP export, and offline viewer verification.
+4. **Physical device/GPU acceptance:** cannot be certified by GitHub Actions software rendering. Record a real browser/OS/GPU/driver session and evidence before declaring physical acceptance complete.
+
+No Vercel deployment, database migration, production data mutation, or live provider operation was performed.
