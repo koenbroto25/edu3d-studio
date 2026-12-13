@@ -1,7 +1,7 @@
 import { get, list } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
-import { belongsToWorkspace, resolvePrincipal } from "./_lib/authorization";
+import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization";
 import { validateProjectManifest } from "../src/domain/project-manifest";
 import { persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets";
 
@@ -39,12 +39,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       if (raw.length > MAX_BYTES) return jsonError(res, 413, "Aset melewati batas ukuran 3 MiB.");
       const bytes = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
-      const record = await persistPrivateAsset(bytes, contentType, filename, {
+      const record = await persistPrivateAsset(bytes, contentType, filename, stampOwnership({
         source: "api-upload",
-        ownerId: principal.id,
-        workspaceId: principal.workspaceId,
         ...(typeof body.projectId === "string" ? { projectId: body.projectId.slice(0, 100) } : {})
-      });
+      }, principal));
       res.setHeader("Cache-Control", "no-store");
       res.status(201).json({ asset: record });
     } catch {
