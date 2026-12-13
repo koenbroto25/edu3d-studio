@@ -77,7 +77,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         .map((pathname) => pathname.slice(ASSET_PREFIX.length).split("/")[0])
         .filter((value) => /^[0-9a-f-]{36}$/i.test(value));
       const assets = (await Promise.all(ids.map(readPrivateAssetRecord)))
-        .filter((asset) => asset !== null && belongsToWorkspace(asset.metadata, principal))
+        .filter((asset): asset is NonNullable<typeof asset> => asset !== null)
+        .filter((asset) => belongsToWorkspace(asset.metadata, principal))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       res.setHeader("Cache-Control", "no-store");
       res.status(200).json({ assets, cursor: page.cursor ?? null, hasMore: Boolean(page.hasMore) });
