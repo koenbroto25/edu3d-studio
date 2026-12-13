@@ -1203,17 +1203,25 @@ student-delivery endpoint only after the projection contract is tested.
 
 ### 13.10 WP-00 / WP-01 execution update — 13 December 2026
 
-- Learner projection tests were corrected so learner-visible answer options remain
-  intact while fields named `correctAnswer` and `explanation` are omitted.
-  Commit: `eb48dd0f1dbcf19756ac2cddeb9b6a299a78e444`.
-- Added five deterministic generic HTML family fixtures (website, portfolio,
-  catalog, dashboard, report), validating the same Project Manifest and HTML
-  renderer without subject-specific code.
-- Added a ZIP package smoke assertion for each family, including ZIP local and
-  central directory signatures and the exported entry file.
-  Commit: `f8ad32e8a58617e559c33b89e37f318b9d02b513`.
-- The added ZIP fixture check verifies archive structure and package inputs;
-  it is not yet a true extracted-browser offline-open test. B-03 and B-12
-  remain open pending that stronger evidence.
-- CI for the changes must be checked against the latest main head before
-  classifying these tests as passing.
+- Learner projection tests now assert that answer-key fields are removed while
+  learner-visible options remain intact. Commit:
+  `eb48dd0f1dbcf19756ac2cddeb9b6a299a78e444`.
+- Added deterministic generic HTML fixtures for five product families:
+  website, portfolio, catalog, dashboard, and report.
+- Added package smoke assertions per family for ZIP headers and the expected
+  root entry file. Commit:
+  `f8ad32e8a58617e559c33b89e37f318b9d02b513`.
+- **Verification correction:** CI #204 (run `49103776908`) passed for the
+  learner projection helper source commit `662607f4865fe4927e8b32243fbc8295bbb7b8ee`.
+  It does not validate the later unit-test fix or the five-family fixtures.
+- CI #205–#210 were queued/pending when this entry was added. Verify the latest
+  main-head run before calling the learner projection tests or HTML family
+  fixtures tested.
+- ZIP header assertions do not constitute an extracted browser offline-open
+  test. B-03 and B-12 remain open.
+- No Vercel deployment, live Blob operation, Gemini/TTS operation, database
+  migration, YouTube upload, or Canva operation was performed.
+
+**Next:** confirm #205–#210; correct failures with minimal commits; add a
+real ZIP extraction and local static-server Playwright test, then implement
+the student-delivery endpoint using the already-tested projection helper.
