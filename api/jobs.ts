@@ -53,14 +53,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   if (req.method === "GET") {
     const id = queryParam(req, "id");
-    try {
-      if (id) {
+    if (id) {
+      try {
         const job = await readJob(id);
         if (!job) return jsonError(res, 404, "Job tidak ditemukan.");
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).json({ job });
+      } catch {
+        return jsonError(res, 502, "Job gagal dibaca dari private storage.");
       }
-      const page = await list({ prefix: PREFIX, limit: 100 });
+    }
+    const cursor = queryParam(req, "cursor");
+    if (cursor.length > 2048) return jsonError(res, 400, "Cursor pagination tidak valid.");
+    try {
+      const page = await list({ prefix: PREFIX, limit: 100, ...(cursor ? { cursor } : {}) });
       const paths = page.blobs.map((blob) => blob.pathname)
         .filter((path) => path.endsWith(".json"))
         .map((path) => path.slice(PREFIX.length, -5))
