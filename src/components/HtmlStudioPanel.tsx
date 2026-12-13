@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
-import { renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
+import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
 import { generateProjectDraft, generateLearningDraft, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
 
@@ -494,36 +494,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setError("")
     try {
       const files: Record<string, string | Uint8Array> = renderProjectSiteFiles(buildManifest())
-      const assetRegistry: Array<{ id: string; path: string; sizeBytes: number; contentType: string }> = []
-      for (const assetId of [...new Set(sceneSpec.assetIds)]) {
-        if (!/^[a-zA-Z0-9_-]{1,128}$/.test(assetId)) throw new Error("ID aset scene tidak valid untuk ekspor.")
-        const response = await fetch(`/api/assets?id=${encodeURIComponent(assetId)}`, {
-          credentials: "same-origin",
-          cache: "no-store"
-        })
-        if (!response.ok) throw new Error(`Aset scene ${assetId} gagal diambil (HTTP ${response.status}).`)
-        const bytes = new Uint8Array(await response.arrayBuffer())
-        const path = `assets/${assetId}.glb`
-        files[`scene/${path}`] = bytes
-        assetRegistry.push({
-          id: assetId,
-          path,
-          sizeBytes: bytes.byteLength,
-          contentType: response.headers.get("content-type") || "model/gltf-binary"
-        })
-      }
-      files["scene/scene-manifest.json"] = JSON.stringify(sceneSpec, null, 2)
-      files["scene/assets-manifest.json"] = JSON.stringify({
-        formatVersion: 1,
-        sceneId: sceneSpec.id,
-        assets: assetRegistry
-      }, null, 2)
-      files["scene/ASSETS.txt"] = [
-        "GLB assets included in this Edu3D Studio export.",
-        "The scene manifest is scene-manifest.json.",
-        "Asset paths in the registry are relative to the scene directory.",
-        ...(assetRegistry.length ? assetRegistry.map(asset => `${asset.path} · ${asset.sizeBytes} bytes · ${asset.contentType}`) : ["No external GLB assets are referenced by this scene."])
-      ].join("\n")
+      const scenePackage = await buildSceneAssetPackage(sceneSpec)
+      Object.assign(files, scenePackage.files)
       const archive = createStoredZip(files)
       const url = URL.createObjectURL(new Blob([archive.buffer as ArrayBuffer], { type: "application/zip" }))
       const anchor = document.createElement("a")
@@ -531,7 +503,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       anchor.download = `${title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "edu3d-site"}.zip`
       anchor.click()
       URL.revokeObjectURL(url)
-      setSavedMessage(`Paket website dibuat · ${Object.keys(files).length} file · ${assetRegistry.length} aset GLB`)
+      setSavedMessage(`Paket website dibuat · ${Object.keys(files).length} file · ${scenePackage.assets.length} aset GLB terverifikasi SHA-256`)
     } catch (exportError) {
       setError(exportError instanceof Error ? exportError.message : "Paket website gagal dibuat.")
     } finally {
