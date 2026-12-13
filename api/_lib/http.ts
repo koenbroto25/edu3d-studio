@@ -129,7 +129,10 @@ export async function authorized(req: ApiRequest): Promise<boolean> {
     const supplied = header(req, "x-edu3d-api-token") || bearer;
     if (secureEqual(supplied, expected)) return true;
   }
-  return sessionAuthorized(req);
+  const session = await sessionAuthorized(req);
+  if (!session) return false;
+  const method = (req.method ?? "GET").toUpperCase();
+  return ["GET", "HEAD", "OPTIONS"].includes(method) || isSameOrigin(req);
 }
 
 export function methodNotAllowed(res: ApiResponse, allowed: string): void {
