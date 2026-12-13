@@ -24,10 +24,13 @@ export function createStoredZip(files: Record<string, string>, date = new Date()
   const centralParts: Uint8Array[] = []
   const stamp = dosDateTime(date)
   let localOffset = 0
+  let totalContentBytes = 0
   for (const name of names) {
     if (!name || name.startsWith("/") || name.split("/").some(part => !part || part === "." || part === "..") || name.includes("\\")) throw new Error("Path file ZIP tidak aman.")
     const nameBytes = encoder.encode(name)
     const content = encoder.encode(files[name])
+    totalContentBytes += content.length
+    if (totalContentBytes > 50 * 1024 * 1024) throw new Error("Paket website melewati batas 50 MiB.")
     if (nameBytes.length > 0xffff || content.length > 0xffffffff) throw new Error("File ZIP melewati batas format.")
     const crc = crc32(content)
     const local = new Uint8Array(30 + nameBytes.length + content.length)

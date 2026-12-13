@@ -179,10 +179,11 @@ export function validateProjectManifest(value: unknown): string[] {
         return
       }
       if (!/^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?\/?$/.test(page.path) || page.path.includes("..")) errors.push(`content.pages[${index}].path harus berupa path internal yang aman.`)
+      const canonicalPath = page.path.replace(/\/$/, "") || "/"
       if (pageIds.has(page.id)) errors.push(`content.pages[${index}].id duplikat.`)
-      if (pagePaths.has(page.path)) errors.push(`content.pages[${index}].path duplikat.`)
+      if (pagePaths.has(canonicalPath)) errors.push(`content.pages[${index}].path duplikat.`)
       pageIds.add(page.id)
-      pagePaths.add(page.path)
+      pagePaths.add(canonicalPath)
       const sectionIds = new Set<string>()
       page.sections.forEach((section, sectionIndex) => {
         if (!record(section) || !nonEmpty(section.id) || !sectionTypes.has(String(section.type))) {

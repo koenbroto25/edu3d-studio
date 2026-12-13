@@ -142,3 +142,14 @@ test('requires GLB node asset references to exist in the scene asset registry', 
   manifest.threejs.scenes[0].assetIds.push('asset-1')
   assert.deepEqual(validateProjectManifest(manifest), [])
 })
+
+test('validates storyboard shot scene references', () => {
+  const manifest = createProjectManifest({ title: 'Video', brief: 'Storyboard scene validation' })
+  manifest.storyboard.shots = [{ id: 'shot-1', title: 'Opening', durationMs: 3000, sceneId: 'missing-scene' }]
+  assert.ok(validateProjectManifest(manifest).some(error => error.includes('storyboard sceneId tidak ditemukan')))
+  manifest.threejs.scenes = [{
+    id: 'missing-scene', title: 'Scene', sceneType: 'basic', assetIds: [], background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 }, nodes: []
+  }]
+  assert.deepEqual(validateProjectManifest(manifest), [])
+})
