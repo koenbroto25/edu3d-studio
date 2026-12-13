@@ -38,7 +38,7 @@ function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
   return new THREE.Mesh(geometry, material)
 }
 
-export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode = "translate", onSceneChange, onSelectionChange }: { sceneSpec?: ProjectScene; transformMode?: "translate" | "rotate" | "scale"; onSceneChange?: (scene: ProjectScene) => void; onSelectionChange?: (nodeId: string) => void }) {
+export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode = "translate", selectedNodeId: selectedNodeIdProp = "", onSceneChange, onSelectionChange }: { sceneSpec?: ProjectScene; transformMode?: "translate" | "rotate" | "scale"; selectedNodeId?: string; onSceneChange?: (scene: ProjectScene) => void; onSelectionChange?: (nodeId: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -86,7 +86,11 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     const transformControls = new TransformControls(camera, renderer.domElement)
     transformControls.setMode(transformMode)
     scene.add(transformControls.getHelper())
-    let selectedNodeId = ""
+    let selectedNodeId = objects.has(selectedNodeIdProp) ? selectedNodeIdProp : ""
+    if (selectedNodeId) {
+      const selectedObject = objects.get(selectedNodeId)
+      if (selectedObject) transformControls.attach(selectedObject)
+    }
     let transformDragging = false
     transformControls.addEventListener("dragging-changed", event => {
       transformDragging = Boolean(event.value)
@@ -252,7 +256,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [sceneSpec, transformMode, onSelectionChange])
+  }, [sceneSpec, transformMode, selectedNodeIdProp, onSelectionChange])
 
   return <div className="scene-canvas" ref={host} aria-label="Scene 3D interaktif; geser untuk memutar dan scroll untuk zoom" />
 }
