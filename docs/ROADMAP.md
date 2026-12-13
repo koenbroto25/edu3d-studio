@@ -1,179 +1,440 @@
-# Edu3D Studio — Product & Delivery Roadmap
+# Edu3D Studio — Product Strategy & Execution Roadmap
 
-**Product definition:** Edu3D Studio is a multi-purpose AI-powered HTML, learning-content, interactive 3D, and video generation studio. It is not an IPA lesson app, a single-template lesson builder, or a one-file HTML utility.
+**Document status:** Product direction and delivery plan  
+**Last revised:** 13 December 2026  
+**Canonical branch:** `main`  
+**Product version baseline:** repository currently reports `0.3.0`; this is not a declaration that the roadmap capabilities are implemented.
 
-**Primary outcome:** A user describes or supplies source material; Edu3D analyzes the brief, proposes the right content format, generates a storyboard and structured content model, builds responsive HTML and/or 3D scenes, produces narration and video where requested, validates the output, and packages or publishes the result.
+> This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
 
-**Execution policy:** `main` is the production source branch. Existing CADAS repositories are separate and must not be changed. A feature is not complete because a UI placeholder or API endpoint exists: acceptance requires working end-to-end behavior and automated tests. Provider credentials, OAuth consent, channel permissions, deployment configuration, and quota limits are explicit external dependencies.
+## 1. Product definition
 
-## 1. Product pillars
+Edu3D Studio is a **universal AI-assisted HTML and digital-content generator** with integrated learning-content, interactive Three.js, video, and publishing workflows. It is a creative production studio, not an IPA-only lesson builder, a static HTML snippet generator, or a single-purpose 3D demo.
 
-### A. Universal HTML Generator
-Generate complete, multi-page or single-page web experiences from a natural-language brief and supplied materials. Supported output families include websites, landing pages, microsites, portfolios, product showcases, catalogs, documentation, dashboards, interactive reports, learning modules, interactive textbooks, worksheets, quizzes, flashcards, simulations, virtual labs, assessment experiences, presentations, explainers, timelines, maps, visual stories, guides, and interactive 2D/3D experiences.
+A user should be able to describe a goal, provide source material and assets, choose one or more deliverables, and work through a guided pipeline:
 
-The generator must create semantic, responsive, accessible HTML/CSS/JS, not merely return a static HTML snippet. It must support project assets, reusable components, navigation, responsive layouts, themes, interactions, preview, revisions, versioning, and export as a portable package. Users can request a standalone HTML file when suitable or a structured multi-file project. Learning formats are first-class presets, not the only supported content.
+**Brief and sources → AI planning → structured project → editable content/storyboard → HTML and optional 3D → optional narration/video → QA → export or authorized publishing.**
 
-### B. Learning Content Generator
-Create structured learning experiences for multiple subjects, grade levels, curricula, languages, and learning goals. Content families include lesson modules, lesson plans, storyboards, interactive demonstrations, question banks, worksheets, formative checks, tests, practice games, vocabulary activities, and teacher/student presentation modes.
+The platform must remain useful when a project only needs a website, document-like learning experience, interactive report, quiz, or catalog. Three.js and video are powerful optional production targets, not mandatory decoration for every project.
 
-Academic workflow:
-1. Parse subject, audience, curriculum context, learning objectives, language, and output format.
-2. Separate user-supplied source material from generated explanation. Track references and provenance when sources are supplied or required.
-3. Propose instructional structure and storyboard.
-4. Generate text, examples, diagrams, activities, questions, feedback, narration, and relevant visuals.
-5. Validate age/level appropriateness, answer consistency, objective alignment, source traceability, and accessibility.
-6. Produce editable HTML and optional video outputs.
+### Product principles
 
-Do not force subject, grade, curriculum, or a sample lesson into a new project. New projects begin with a domain-neutral brief.
+1. **Universal by default.** No forced subject, school grade, curriculum, or sample topic in a new project.
+2. **One project, multiple outputs.** HTML, 3D, narration, and video derive from compatible revisions of one canonical project model.
+3. **Structured generation.** AI produces typed data and assets that application renderers validate; it should not be trusted to inject unrestricted executable code.
+4. **Editability and portability.** Users can revise individual parts, retain versions, preview, and export a usable project with its required assets.
+5. **Provider honesty.** A connected account, configured variable, or implemented API route is not proof of a successful provider operation.
+6. **Evidence-based release.** Implementation, automated test, deployment, and live provider verification are separate states.
+7. **Progressive complexity.** A simple HTML project must be quick; advanced scene, timeline, and publishing tools appear when needed.
 
-### C. Three.js 3D Generation Engine
-Three.js is a programmable visual engine, not a single demo canvas. It must be orchestrated automatically from a typed scene specification and shared scene graph. Use 3D when it improves explanation, exploration, product visualization, spatial understanding, or storytelling; do not force 3D into every page.
+## 2. Product pillars and capability scope
 
-Target capabilities:
-- Procedural primitives, parametric geometry, text, curves, paths, particles, instancing, glTF/GLB assets, and reusable object libraries.
-- Scene composition: hierarchy, grouping, transforms, environment, backgrounds, lighting, shadows, fog, camera rigs, and camera paths.
-- PBR materials, textures, UVs, decals, transparency, shader effects, environment maps, and controlled post-processing.
-- Keyframes, skeletal animation where supported, object transforms, morph targets, camera moves, easing, transitions, and synchronized narration cues.
-- Orbit/pan/zoom, hotspots, object selection, tooltips, labels, measurement, explode/assemble, step sequencing, guided tours, controls, and event-driven interaction.
-- Domain adapters for science, mathematics, geography, history, architecture, engineering, biology, chemistry, physics, product design, data visualization, and abstract storytelling.
-- Asset import/validation/optimization/compression/caching, attribution, and packaging.
-- Responsive quality tiers, capability checks, frame budgeting, lazy loading, instancing, compressed assets, graceful WebGL fallback, reduced motion, and deterministic cleanup.
+### 2.1 Universal HTML / web generator — core product
 
-AI should infer scene structure, objects, visual metaphors, camera, materials, motion, interactions, and accessibility metadata from the brief. Users can regenerate or refine elements without writing Three.js code. Generated scene descriptions must be validated data, never arbitrary executable code.
+Generate complete, responsive web experiences from a natural-language brief and user-provided materials.
 
-### D. Video Generator
-Generate narrated and non-narrated video from the same project model used by HTML and interactive 3D:
-- Storyboard-to-shot planning, shot duration, camera path, transitions, overlays, typography, captions, and pacing.
-- Three.js scene rendering through a dedicated worker or deterministic frame renderer.
-- Narration, audio tracks, subtitle tracks, timing, voice selection, and pronunciation review.
-- Landscape, portrait, square, and educational render profiles with configurable resolution, frame rate, and duration.
-- Preview, durable render queue, progress, cancellation, retries, resumability, artifact storage, and final QA.
-- MP4 and required sidecar exports with playback and synchronization validation.
+**Output families**
+- Websites, landing pages, microsites, portfolios, product showcases, catalogs, and campaign pages.
+- Dashboards, internal tools, documentation, reports, interactive articles, and data stories.
+- Learning modules, digital textbooks, worksheets, quizzes, assessments, simulations, and learning games.
+- Interactive explainers, timelines, maps, presentations, guides, and visual stories.
+- 2D/3D interactive experiences when spatial or visual interaction adds value.
 
-Vercel request functions must not be treated as long-running render workers. Use queue and worker infrastructure designed for sustained media rendering.
+**Required capabilities**
+- Single-page and multi-page project structure, routes, navigation, semantic HTML, responsive layouts, themes, reusable components, forms, and interactions.
+- Design tokens, component registry, asset management, and explicit external dependency inventory.
+- Preview at common viewport sizes, content editing, targeted regeneration, revision history, and comparison.
+- Export as a self-contained HTML file where feasible, or a portable ZIP/project when assets or multiple files are required.
+- Safe rendering and preview isolation; sanitize untrusted content and apply an explicit policy for scripts, embeds, and external resources.
+- Accessibility, keyboard navigation, readable typography, metadata, and graceful behavior without WebGL.
 
-### E. Connected Publishing & Tool Integrations
-- YouTube: OAuth connection, channel selection, upload, title/description/tags/category/thumbnail, privacy and scheduling options supported by the API, upload progress, processing polling, and verification of the actual video ID/URL before attaching it to project HTML.
-- Canva: authorized import/export for supported design assets and layouts; Canva complements rather than replaces HTML and Three.js.
-- AI providers: adapter-based model registry for text, structured output, image, speech, and other capabilities; provider health, model discovery, quota/error visibility, and server-side key rotation.
-- Storage: private assets and generated artifacts with checksum, metadata, provenance, rights, retention, and access controls.
-- GitHub: optional source export/version synchronization.
-- Other tools: integration registry with OAuth/token vault, scopes, connection status, test connection, disconnect/revoke, audit log, and capability adapters. Never promise an integration until API access, scopes, and operations are verified.
+**Acceptance:** at least five materially different website/application families can be generated, previewed, edited, exported, and opened independently. No subject-specific code change may be needed to support a new family.
 
-## 2. Product UX — target information architecture
+### 2.2 Learning-content generator — first-class vertical, not product boundary
 
-The application should feel like a creative production studio, not a fixed lesson dashboard.
+Support subjects, grade bands, curricula, languages, and teaching contexts through configurable metadata and templates.
 
-1. **Home / Project Dashboard** — projects, create new, presets, statuses, usage, reusable assets.
-2. **Create Project** — natural-language brief, source uploads/URLs, output goal, audience, language, style, delivery channels, and preferences. Defaults are neutral; no preselected IPA or grade.
-3. **AI Studio / Content Architect** — brief understanding, format recommendation, outline, learning design, and generation plan.
-4. **Storyboard** — editable pages/scenes/shots, ordering, duration, narration, objectives, visual direction, and transitions.
-5. **HTML Studio** — page tree, component/layout editor, source view, responsive preview, interaction inspector, asset panel, and export/package actions.
-6. **3D Scene Studio** — scene graph, viewport, object/asset library, properties, materials, camera, animation timeline, interaction editor, and performance indicators. Natural-language editing is first-class.
-7. **Video Studio** — shot timeline, narration/audio, subtitle tracks, transitions, render settings, preview, and render queue.
-8. **Asset Library** — uploads, generated assets, 3D models, images, fonts, audio, video, licences, attribution, and reuse.
-9. **Integrations** — YouTube, Canva, AI providers, storage, GitHub, and future tools; show real connection state and required scopes.
-10. **QA & Publish** — content, visual, accessibility, link, mobile, audio, render, licensing, and provider checks.
-11. **Settings / Administration** — workspace, roles, permissions, usage, quotas, secrets status (never secret values), audit, and retention.
+**Content types:** lesson modules, lesson plans, worksheets, question banks, quizzes, formative checks, tests, flashcards, vocabulary practice, simulations, labs, learning games, presentations, teacher guides, and student-facing experiences.
 
-Users can start with any output family and add other output targets later. HTML, interactive 3D, and video are related production targets, not isolated products.
+**Learning workflow**
+1. Identify the audience, subject, level, language, curriculum (if supplied), learning goal, and chosen deliverable.
+2. Ingest source material and distinguish source-derived facts from generated explanation.
+3. Propose objectives, content structure, activities, assessment plan, and storyboard.
+4. Generate editable content, examples, diagrams, questions, feedback, narration, and visual assets.
+5. Validate factual consistency, source traceability, objective alignment, answer keys, accessibility, and audience suitability.
+6. Preview and export the selected format; optionally create a narrated or video version.
 
-## 3. Canonical project model and generation pipeline
+Do not invent curriculum alignment or citations. If required source details are missing, expose that limitation rather than silently filling it.
 
-A single versioned Project Manifest is the source of truth. It contains project metadata, brief, audience, language, source provenance and rights; content outline/objectives/pages/sections/activities/assessments/translations; storyboard scenes/shots/timing/narration/subtitles/transitions; HTML routes/pages/components/interactions; 3D scene graph/assets/geometry/materials/environment/camera/animations/interactions; audio/video tracks/render profiles; output artifacts; QA results, approvals, revisions, and audit data.
+**Acceptance:** tests cover multiple unrelated subjects, grade ranges, languages, and curriculum contexts using the same content engine.
 
-The existing `scene-manifest.json` is a small demonstration only. Evolve it through explicit versioned schemas and migrations; do not let a solar-system-specific demo define the platform contract.
+### 2.3 Three.js engine — automatic, data-driven 3D
 
-Pipeline:
-1. **Ingest** — briefs, documents, URLs, images, audio, existing HTML, and assets.
-2. **Understand** — classify intent/output family and extract constraints/evidence.
-3. **Plan** — propose outline, pages, scenes, shots, asset needs, and output targets.
-4. **Generate** — create structured content and design tokens.
-5. **Build** — render HTML and assemble Three.js scenes from the manifest.
-6. **Narrate** — create voiceover/subtitles and align cues.
-7. **Render** — render video through worker infrastructure from the shared timeline.
-8. **Validate** — schema, content, accessibility, links, responsive, performance, visual, media, and rights checks.
-9. **Revise** — update specific nodes and invalidate only dependent outputs.
-10. **Release** — package HTML/assets; publish video to an authorized YouTube channel; verify remote state and persist final URLs.
+Three.js is the interactive 3D runtime and authoring foundation. Scene creation should be driven by a typed scene specification and scene graph rather than hand-coded topic-specific demos.
 
-## 4. Delivery sequence and acceptance gates
+**Scene capabilities**
+- Procedural and parametric geometry, primitives, curves, text, particles, instancing, reusable object libraries, and imported glTF/GLB assets.
+- Scene hierarchy, transforms, environment, background, lighting, shadows, cameras, camera paths, and composition.
+- PBR materials, textures, transparency, shader effects, environment maps, and controlled post-processing.
+- Object, camera, skeletal, and morph animation where supported; keyframes, easing, transitions, and event cues.
+- Orbit/pan/zoom, object selection, labels, hotspots, tooltips, guided tours, measurement, sequencing, and guided interactions.
+- Domain adapters for science, mathematics, geography, history, architecture, engineering, biology, chemistry, physics, product visualization, data visualization, and storytelling.
+- Asset validation, attribution, optimization, compression, caching, and portable packaging.
+- Responsive quality levels, GPU capability checks, frame budgets, lazy loading, instancing, reduced motion, cleanup/disposal, and graceful fallback.
 
-### Phase 0 — Product contract and UX foundation
-- [ ] Replace subject-specific demo framing with universal studio navigation and neutral project creation.
-- [ ] Establish design system, workspace layout, AI assistant surface, and responsive behavior.
-- [ ] Define output families and capability registry (HTML, learning, 3D, video, publishing).
-- [ ] Define versioned Project Manifest schemas, compatibility, and migrations.
-- [ ] Record architecture decisions for rendering, storage, queues, auth, and integrations.
-**Exit:** no IPA-specific default or hardcoded lesson data in generic creation; UX and architecture agree.
+**Automatic scene workflow:** infer whether 3D is appropriate; propose scene concepts; generate a typed scene graph; validate node types, references, asset sources, and interaction definitions; render; allow natural-language and direct-manipulation edits.
 
-### Phase 1 — Universal HTML generation
-- [ ] Typed content/page/component schema and structured generation.
-- [ ] Component registry, themes/design tokens, semantic page renderer, routing, interactions, and safe assets.
-- [ ] Preview, responsive viewport, editing/revisions, project versioning, and export package.
-- [ ] Standalone HTML when feasible; otherwise portable ZIP/project.
-- [ ] Sanitization, CSP strategy, dependency/license inventory, and isolated preview.
-**Exit:** unrelated content types export and run independently of admin session with browser tests.
+**Safety boundary:** generated scene specifications are data. Do not execute arbitrary AI-generated JavaScript in the main application context. Any code sandbox must be isolated, permission-limited, resource-limited, and treated as untrusted.
 
-### Phase 2 — Learning content engine
-- [ ] Subject/grade/curriculum-agnostic taxonomy and templates.
-- [ ] Source ingestion, citations/provenance, objective mapping, and validation.
-- [ ] Lessons, worksheets, question sets, quizzes, activities, games, and teacher/student views.
-- [ ] Assessment feedback and versioned answer keys.
-- [ ] Test multiple subjects, grades, languages, and curricula.
-**Exit:** varied learning deliverables generated and validated without hardcoded IPA assumptions.
+**Acceptance:** at least six distinct scene families across different domains are generated from structured briefs and pass visual, interaction, mobile, fallback, performance, and cleanup tests.
 
-### Phase 3 — Three.js scene engine
-- [ ] Replace hardcoded SceneCanvas with manifest-driven runtime.
-- [ ] Typed scene graph, node registry, geometry/material/light/camera/environment factories, and safe asset loading.
-- [ ] AI scene planner translating project/storyboard intent into scene manifests.
-- [ ] Animation timeline, camera tracks, interactions, hotspots, and synchronized cue events.
-- [ ] Import/export supported glTF/GLB and procedural asset generation.
-- [ ] Optimization, WebGL fallback, mobile profiles, reduced motion, and resource disposal.
-- [ ] Scene editor with natural-language operations and direct controls.
-**Exit:** at least six distinct scene families across domains generated from structured prompts; runtime/mobile/performance tests pass.
+### 2.4 Storyboard, narration, and video generator
 
-### Phase 4 — Unified storyboard and video
-- [ ] Unified storyboard/shot timeline links content, scene nodes, narration, subtitles, and timing.
-- [ ] TTS adapter and audio timeline QA beyond isolated WAV generation.
-- [ ] Dedicated asynchronous render queue and worker with progress, retries, cancellation, and resume.
-- [ ] Render from shared Three.js scene/storyboard state, not divergent scene descriptions.
-- [ ] Compose audio, captions, overlays, transitions; validate duration, playback, and sync.
-- [ ] Multiple aspect ratios and quality profiles.
-**Exit:** repeatable MP4 from manifest with verified playback, audio, subtitles, timing, and persisted artifacts.
+A single editable storyboard/timeline should connect page content, 3D scene states, shot framing, narration, subtitles, transitions, and timing.
 
-### Phase 5 — YouTube and external tools
-- [ ] Secure OAuth lifecycle and encrypted token storage.
-- [ ] YouTube channel selection, metadata, resumable upload, processing polling, privacy checks, retry/resume.
-- [ ] Persist verified video ID, URL, channel, visibility, and publication state.
-- [ ] Attach verified URL to HTML only after remote verification.
-- [ ] Canva connector within approved APIs/scopes.
-- [ ] Integration registry/adapter and additional providers.
-**Exit:** authorized test upload reaches verified remote state; OAuth scopes, refresh, disconnect, and recovery tested.
+**Capabilities**
+- Storyboard-to-shot plan, duration, camera movement, overlays, titles, transitions, pacing, and shot order.
+- Three.js frame rendering from the same scene/project revision.
+- TTS and user-supplied audio, voice selection, pronunciation review, cue alignment, and subtitle tracks.
+- Landscape, portrait, and square output profiles, configurable resolution, frame rate, and duration.
+- Preview, render job state, progress, cancellation, retry, resumability, artifact storage, and final QA.
+- MP4 export plus required sidecar files; validate playability, dimensions, duration, audio, captions, and synchronization.
 
-### Phase 6 — Workspace, security, collaboration, operations
-- [ ] Replace single-admin-only model with role-based workspace access.
-- [ ] Project sharing, audit, quota/usage, and retention.
-- [ ] Transactional database for project/version/job state as needed; private storage for artifacts.
-- [ ] Worker observability, dead-letter handling, idempotency, concurrency, and cost controls.
-- [ ] Shared rate limiting; serverless in-memory rate limiting is not global.
-- [ ] Security, accessibility, mobile, load, backup/restore, and recovery checks.
-**Exit:** role/tenant isolation, lifecycle, reliability, cost guardrails, and runbooks pass.
+**Infrastructure constraint:** sustained media rendering belongs in a dedicated worker/queue with durable job state. Do not treat short-lived Vercel request functions as a long-running render process. Keep job submission/status APIs separate from worker execution.
 
-## 5. Cross-cutting acceptance matrix
+**Acceptance:** generate a repeatable MP4 from a versioned project, verify playback and synchronization, and persist the result with checksums and metadata.
 
-Every release candidate demonstrates:
-- **Breadth:** unrelated website, learning experience, interactive tool, 3D visualization, and video brief created without code changes or hardcoded subject.
-- **Manifest consistency:** HTML, 3D, and video use compatible revisions of one canonical Project Manifest.
-- **Editing:** revise a specific page, scene, asset, or shot with retained history.
-- **Portability:** package contains or correctly references required assets and documents external dependencies.
-- **3D quality:** geometry, camera, materials, animation, interaction, performance, fallback, and disposal.
-- **Media quality:** playable MP4, correct dimensions/duration, synchronized audio/subtitles.
-- **Publishing integrity:** YouTube URL stored only after verified remote state and visibility.
-- **Security:** secrets server-side; OAuth least privilege; no private credentials in public output.
-- **Evidence:** CI, browser, worker, provider smoke, and deployment checks reported separately.
+### 2.5 YouTube and external integrations
 
-## 6. Current implementation baseline (not product completion)
+**YouTube target**
+- OAuth connect/disconnect and token refresh with least-privilege scopes.
+- Show the authorized channel identity and let the user select the destination channel where supported.
+- Configure metadata and visibility; support resumable upload and upload progress.
+- Poll processing status and verify the remote video ID, URL, channel, visibility, and final state before recording success.
+- Handle revoked consent, expired tokens, quota limits, upload interruptions, and retry without duplicate publishing.
 
-Repository inspection showed a React/Vite workspace, a basic hardcoded solar-system Three.js demonstration that does not consume the editable manifest, a sample manifest with structural validation, protected Gemini text/TTS/model adapters, WAV voiceover composition, private Blob-backed assets, durable JSON job records, and single-admin session authentication.
+Do not attach a YouTube URL to generated project HTML until the remote upload has been independently verified.
 
-It did not demonstrate a universal HTML exporter, manifest-driven generic Three.js engine/editor, MP4 rendering worker, YouTube OAuth/upload, Canva OAuth, or multi-role workspace. Re-audit before marking items complete. Configured environment-variable names do not prove credential validity. Distinguish implemented code, tested behavior, deployed service, and verified live provider operation.
+**Canva target**
+- Build only against currently authorized APIs and scopes.
+- Define the exact supported import/export operations before presenting them as available.
+- Treat Canva as a connected asset/design workflow, not as a replacement for the native HTML/Three.js editor.
+
+**Additional providers**
+- AI model registry for text, structured output, image, speech, and future media generation.
+- Adapter-based integrations for storage, GitHub/source export, and other approved tools.
+- Integration registry with real connection status, scope explanation, test, disconnect/revoke, audit history, and capability-level availability.
+- Store tokens securely server-side; never expose provider secrets in generated HTML or browser bundles.
+
+**Acceptance:** each provider capability has a documented API/scope dependency, automated adapter tests, and a successful authorized live smoke test before it is labeled live/verified.
+
+## 3. Target user experience and information architecture
+
+The application should present a unified creative studio:
+
+1. **Home / Project Dashboard** — recent projects, create action, templates, output status, asset shortcuts, and usage.
+2. **Create Project** — natural-language brief, source uploads/URLs, intended audience, language, optional curriculum, output goals, style, and publishing preferences. Start domain-neutral.
+3. **AI Studio / Content Architect** — interpreted brief, clarifying constraints, recommended formats, outline, generation plan, and source/provenance view.
+4. **Storyboard** — editable sections, pages, scenes, shots, narration, subtitles, timing, transitions, and objectives.
+5. **HTML Studio** — page/route tree, layout and component editing, source view, responsive preview, interaction inspector, and export.
+6. **3D Scene Studio** — scene viewport, hierarchy, asset browser, properties, materials, lighting, camera, animation timeline, interaction editor, and performance indicators.
+7. **Video Studio** — shot timeline, audio/narration, subtitles, preview, render settings, and render queue.
+8. **Asset Library** — images, models, fonts, audio/video, generated assets, licence/attribution metadata, and reuse.
+9. **Integrations** — AI providers, YouTube, Canva, storage, GitHub, and other adapters with genuine state and scopes.
+10. **QA & Publish** — content, links, accessibility, responsive, performance, media, licence, package, and provider checks.
+11. **Settings / Workspace Admin** — users/roles when implemented, permissions, usage, quotas, audit, security, and retention.
+
+**UX rules**
+- The first task is creating a project, not navigating an administrator dashboard.
+- Do not hardcode IPA, grade 6, or a solar-system demonstration into generic project creation.
+- Let users choose one output first and add more later.
+- Hide advanced controls until the corresponding output is selected, without removing expert access.
+- Keep project state, generation progress, failures, and required user actions visible.
+- Never show a green/success state merely because a request was sent; wait for a verified result.
+
+## 4. Canonical Project Manifest and system architecture
+
+### 4.1 One canonical data contract
+
+Create a versioned **Project Manifest** as the source of truth. It should model:
+
+- Identity: project ID, schema version, title, brief, owner/workspace, timestamps, locale.
+- Audience and constraints: audience, level, language, optional curriculum, objectives, style, output targets.
+- Sources: uploads/URLs, provenance, extracted claims, citation references, rights, attribution, and processing state.
+- Content: outline, pages, sections, components, activities, assessment items, answer keys, feedback, and translations.
+- HTML: routes, page tree, design tokens, reusable components, interactions, and referenced assets.
+- 3D: scene graph, node types, transforms, geometry, materials, lights, cameras, animations, interactions, and asset references.
+- Storyboard/video: scenes, shots, timing, camera tracks, narration cues, subtitle tracks, audio, transitions, and render profiles.
+- Artifacts: file references, format, checksums, revision, storage state, and export metadata.
+- Lifecycle: generation jobs, validation results, approvals, version history, publication records, and audit events.
+
+Use explicit schema versions, validation, compatibility rules, and migrations. Do not treat the current solar-system `scene-manifest.json` as the platform contract.
+
+### 4.2 Pipeline and artifact dependencies
+
+1. **Ingest:** validate briefs, files, URLs, and assets; apply limits and provenance.
+2. **Understand:** classify intent, constraints, audience, source facts, and output family.
+3. **Plan:** produce the outline, page tree, storyboard, scene proposals, asset needs, and output graph.
+4. **Generate:** create structured content, design tokens, scene data, and metadata.
+5. **Build:** render semantic HTML and assemble 3D scenes from validated manifest data.
+6. **Narrate:** generate or ingest audio and align captions/cues.
+7. **Render:** create video from the same project/timeline revision via worker.
+8. **Validate:** schema, content, links, accessibility, responsive behavior, runtime, media sync, performance, and rights.
+9. **Revise:** update targeted nodes; invalidate and rebuild only dependent outputs.
+10. **Release:** package outputs; publish only through authorized integrations; verify remote state and persist results.
+
+Every generated artifact must identify the manifest revision it was built from. Stale artifacts should be marked and rebuilt when dependencies change.
+
+### 4.3 Suggested logical boundaries
+
+- **Web application:** project workspace, editor surfaces, preview, and user actions.
+- **Application API:** authentication, project/version operations, generation orchestration, assets, integration connections, and job status.
+- **AI orchestration:** provider adapters, structured response validation, prompt/version tracking, retries, quotas, and usage accounting.
+- **Render/runtime layer:** HTML renderer, Three.js runtime, asset pipeline, and isolated previews.
+- **Media worker:** durable asynchronous video rendering, composition, and artifact persistence.
+- **Persistence:** relational project/version/job metadata plus private object storage for binary assets/artifacts.
+- **Integration adapters:** YouTube, Canva where permitted, AI services, and future tools.
+
+These are logical boundaries; do not introduce infrastructure or packages until repository fit, operational cost, security, and deployment limits are assessed.
+
+## 5. Existing code baseline and evidence policy
+
+The last repository baseline inspection recorded:
+- React 19, Vite 7, TypeScript, and Three.js `^0.182.0`.
+- A hardcoded solar-system Three.js canvas that did not yet consume the editable manifest.
+- A small sample manifest and structural JSON validation.
+- Protected Gemini text, model-discovery, and TTS routes.
+- Voiceover composition to WAV, private Blob-backed assets, and durable Blob-backed JSON job records.
+- Single-admin session authentication.
+- No demonstrated universal HTML export/package pipeline, generic manifest-driven scene editor/runtime, durable MP4 worker, YouTube OAuth/upload, Canva integration, or multi-role workspace in that inspected baseline.
+
+This baseline must be re-audited against `main` before each implementation phase. It is a snapshot, not a statement about future commits.
+
+### Required status labels
+
+Every capability in project tracking and release notes must use one of these evidence levels:
+
+| Status | Meaning | Minimum evidence |
+|---|---|---|
+| Planned | Described in roadmap/design | No implementation claim |
+| Implemented | Code path exists | Code review and type/build checks |
+| Tested | Behavior covered and passing | Automated tests with named scope |
+| Deployed | Specific commit is running in target environment | Deployment ID/URL and commit |
+| Live verified | Real end-to-end external operation succeeded | Timestamped provider result and persisted state |
+
+A configured environment variable, mock response, unit test, UI button, or successful HTTP request alone does not imply live verification. Report blockers explicitly.
+
+## 6. Delivery roadmap and dependency order
+
+The sequence below prioritizes a usable HTML product before advanced media. Parallelize only workstreams with stable contracts; avoid building video and publishing on top of an unversioned project model.
+
+### Phase 0 — Re-audit and product foundation
+
+**Work**
+- Re-audit `main`, existing API routes, data contracts, storage, authentication, tests, and current CI.
+- Record a capability inventory using the status labels above.
+- Define user journeys and domain-neutral project creation.
+- Define Project Manifest schema v1, validation, revision identifiers, and migration policy.
+- Define output-family registry and acceptance fixtures.
+- Establish UX shell, responsive layout, design tokens, and navigation.
+- Record decisions for persistence, previews, job orchestration, asset rights, and security.
+
+**Exit gate**
+- No generic flow defaults to IPA/grade 6 or solar system.
+- Manifest schema and test fixtures are versioned.
+- Architecture and UX use the same project/output concepts.
+- Baseline build, typecheck, and test results are recorded.
+
+### Phase 1 — Usable universal HTML MVP
+
+**Work**
+- Create and persist projects and revisions.
+- Implement typed page/component schema, component registry, and design tokens.
+- Implement multi-page and single-page HTML rendering with safe interactions.
+- Add source ingestion for the supported initial file/URL types.
+- Add preview, responsive viewports, focused editing, undo/revision history as feasible.
+- Add portable HTML/ZIP export with assets and dependency report.
+- Add content sanitization, preview isolation, CSP strategy, and dependency/licence inventory.
+
+**Exit gate**
+- Generate, edit, preview, export, download, and independently open at least five varied project types.
+- Automated browser tests cover navigation, responsive layout, key interactions, and export integrity.
+- A failure or unsupported feature is shown clearly and does not produce a false success state.
+
+### Phase 2 — Learning engine
+
+**Work**
+- Add configurable educational metadata and template registry without hardcoded subject assumptions.
+- Add source provenance and citations where supported by supplied sources.
+- Add objective mapping, lesson structure, question/answer/feedback schemas, and answer validation.
+- Add worksheet, quiz, question bank, learning game, and teacher/student output presets.
+- Add bilingual/multilingual content handling and level-appropriateness checks.
+
+**Exit gate**
+- Multiple subjects, levels, and language combinations pass content and answer-key validation.
+- Source-based generation shows which claims are supported by the supplied source.
+- Generic HTML generation remains unaffected.
+
+### Phase 3 — Manifest-driven Three.js engine
+
+**Work**
+- Replace the hardcoded canvas with manifest-driven scene loading.
+- Add typed node registry and factories for geometry, materials, lights, cameras, environment, animation, and interactions.
+- Add AI scene planning and schema validation.
+- Add GLB/glTF import, asset validation, optimization, and attribution.
+- Add timeline, camera animation, hotspots, selection, and guided interactions.
+- Add editor operations (natural-language and direct controls).
+- Add mobile quality tiers, WebGL capability checks/fallback, performance budgets, reduced motion, and resource disposal.
+
+**Exit gate**
+- Six or more scene families in different domains generated from structured briefs.
+- Scene round-trip (edit → save → reopen) preserves supported data.
+- Tests cover core interactions, mobile fallback, performance limits, and resource cleanup.
+- AI output cannot run unrestricted code in the application.
+
+### Phase 4 — Unified storyboard and MP4 rendering
+
+**Work**
+- Implement storyboard/shot schema linked to content and scene revisions.
+- Connect narration, audio cues, subtitles, camera tracks, and shot timing.
+- Establish durable render queue and dedicated worker execution.
+- Add frame rendering, composition, MP4 encoding, retry, cancellation, resume, and artifact checksums.
+- Add preview and configurable quality/aspect-ratio profiles.
+- Add render observability, concurrency limits, and cost controls.
+
+**Exit gate**
+- Repeatable MP4 generated from a known manifest revision.
+- Automated media tests validate codec/container, dimensions, duration, audio presence, subtitle timing, and playback.
+- Worker restart/retry does not corrupt or duplicate project artifacts.
+
+### Phase 5 — YouTube and external publishing
+
+**Work**
+- Implement OAuth lifecycle, token encryption, refresh, disconnect/revoke, and least privilege.
+- Add account/channel identity and destination selection.
+- Add resumable upload, metadata, visibility, progress, processing status, and recovery.
+- Verify remote video state before marking upload complete or attaching URL to HTML.
+- Evaluate Canva's supported authorization and operations before enabling its connector.
+- Add integration adapter contracts and provider status UI.
+
+**Exit gate**
+- Authorized test upload is verified remotely and stored with video ID, URL, channel, and visibility.
+- Revocation, expiry, interruption, quota/error, and retry paths are tested.
+- Canva is labeled available only for operations proven against its current API/scope.
+
+### Phase 6 — Workspace, collaboration, and production hardening
+
+**Work**
+- Introduce workspace and role-based access only with a clear permission matrix.
+- Add project sharing, audit history, usage/quota tracking, and retention controls.
+- Harden relational persistence, private storage, backup/restore, and lifecycle cleanup.
+- Add global rate limits, idempotency, job concurrency, dead-letter handling, and observability.
+- Complete security, accessibility, mobile, load, recovery, and operational runbooks.
+
+**Exit gate**
+- Workspace isolation and role permissions pass negative as well as positive tests.
+- Restore/recovery and job lifecycle are demonstrated.
+- Operational cost, quota, retention, and failure behavior are visible and documented.
+
+## 7. Release gates and regression matrix
+
+Each release candidate must pass the relevant checks below; report each category separately.
+
+| Area | Required evidence |
+|---|---|
+| Build and types | Clean production build and TypeScript checks |
+| Unit/contract | Manifest schema, validation, API contracts, adapters |
+| Browser E2E | Create → generate → edit → preview → export workflows |
+| Breadth | Unrelated website, report, learning activity, and interactive experience |
+| Manifest integrity | All artifacts identify compatible manifest revision |
+| HTML safety | Sanitization, preview isolation, CSP, external dependency checks |
+| Learning quality | Objective alignment, source traceability, assessment/answer consistency |
+| 3D | Scene loading, interaction, mobile fallback, performance, disposal |
+| Video | MP4 playback, duration, dimensions, audio/subtitle sync, retry/resume |
+| Integrations | OAuth lifecycle, provider response, remote-state verification |
+| Security | Authorization, secret handling, storage access, tenant isolation |
+| Deployment | Commit-to-deployment mapping and environment smoke test |
+| Live state | Verified provider-side result, never inferred from local tests |
+
+Do not claim 100% completion based on unit tests alone. Publish the exact tested scope, skipped checks, and unresolved blockers.
+
+## 8. OSS and dependency adoption policy
+
+Open-source editors and libraries are candidates, not automatic dependencies. Evaluate each by:
+- License and obligations for hosted/commercial use, including dependencies and editor components.
+- Maintenance, release cadence, security history, and maturity.
+- Compatibility with React/Vite and the pinned Three.js version.
+- Scene/asset formats, import/export fidelity, and ability to map to the canonical Project Manifest.
+- Bundle size, performance, accessibility, mobile behavior, and browser support.
+- Isolation model for scripts/plugins and data imported from untrusted sources.
+- Whether it can be embedded as a library/component or is only a standalone application.
+
+Prefer small interoperable building blocks over adopting an entire editor that creates a separate project format. Pin versions and run compatibility tests before integration. Do not adopt proof-of-concept or restrictive-license software into the core without explicit review.
+
+Three.js evolves frequently; maintain a deliberate upgrade policy, inspect migration notes, and test the app before changing the pinned version. Do not update the dependency simply because a newer release exists.
+
+## 9. Risks, dependencies, and mitigations
+
+| Risk / dependency | Impact | Mitigation / release rule |
+|---|---|---|
+| Project model changes late | HTML, 3D, and video diverge | Stabilize versioned manifest and migrations before parallel output work |
+| AI returns malformed or unsafe output | Broken project or code execution | Structured output, schema validation, escaping, sandboxing, bounded retries |
+| Large assets and media exceed server limits | Failed uploads/renders | Direct/private object storage and worker processing; enforce size/type limits |
+| Long video render exceeds request lifetime | Partial or lost output | Durable queue and independent worker |
+| Provider OAuth, scopes, quota, consent | Publishing cannot complete | Treat as external dependency; show connection state and actionable errors |
+| Licensing and attribution unclear | Legal/product risk | Asset provenance and licence checks before export/publish |
+| WebGL/device variation | 3D failures on mobile/older devices | Capability detection, quality profiles, fallback, device tests |
+| API keys share provider quota | Rotation does not multiply quota | Track provider/project quota; rate-limit and expose usage |
+| Scope grows before MVP | No usable end-to-end product | Complete universal HTML vertical slice before advanced 3D/video integrations |
+| False completion status | Users trust non-working features | Evidence-level status labels and separate test/deploy/live verification |
+
+## 10. Immediate execution backlog
+
+The next implementation pass should begin with an evidence-based re-audit, not a broad rewrite or dependency installation.
+
+| Priority | Work item | Deliverable | Blocking dependency |
+|---|---|---|---|
+| P0 | Re-audit current `main` | Current file/API/test/capability inventory and CI state | Repository access |
+| P0 | Project Manifest v1 | Typed schema, validator, fixtures, version strategy | None |
+| P0 | Domain-neutral project flow | Create project and choose output family | Manifest basics |
+| P1 | Universal HTML vertical slice | Generate → edit → preview → export | Manifest + renderer |
+| P1 | Project persistence/revisions | Save/reopen and artifact lineage | Data model/storage decision |
+| P1 | Secure preview and export | Sanitization, isolation, dependency report | Renderer |
+| P2 | Learning content adapters | Learning schemas and validated templates | Manifest/content model |
+| P2 | Scene runtime proof | One manifest-driven 3D scene, edit/save/reopen | Scene schema |
+| P3 | Storyboard and narration alignment | One timeline across content and audio | Stable project revision model |
+| P3 | Video worker proof | Small repeatable MP4 render with durable status | Worker infrastructure |
+| P4 | YouTube publishing proof | OAuth → resumable upload → remote verification | Authorized credentials/scopes |
+| P4 | Canva/integration evaluation | API/scope/licence feasibility report | Provider access |
+
+### First vertical slice definition
+
+The first usable release is deliberately narrower than the final vision:
+1. Create a neutral project from a brief.
+2. Choose a website, report, or learning-content output.
+3. Generate a structured manifest and validate it.
+4. Render semantic responsive HTML.
+5. Edit text/sections and regenerate a targeted portion.
+6. Preview safely at desktop and mobile sizes.
+7. Export an independent HTML file or ZIP with assets.
+8. Reopen the project and preserve its revision/artifact references.
+
+This vertical slice proves the platform's core promise before adding expensive video and publishing infrastructure.
+
+## 11. Definition of done
+
+A feature is done only when:
+- The user journey is implemented, not a placeholder.
+- Inputs and outputs are typed, validated, and version-aware.
+- Authorization and data access are enforced server-side.
+- Failure, retry, and empty states are handled honestly.
+- Unit/contract tests and appropriate browser or integration tests pass.
+- Documentation and operational notes match the implementation.
+- Its evidence status is recorded (Implemented, Tested, Deployed, Live verified).
+- The feature does not break existing project formats or unrelated output families.
+
+A phase is not complete until its exit gate is supported by reproducible evidence. Unknowns remain explicit blockers; they are not silently marked complete.
+
+---
+
+**Roadmap ownership rule:** update this file whenever product scope, phase order, acceptance criteria, or a material dependency changes. Keep this as the canonical roadmap; add supporting documents only when a concrete implementation or operations need requires them.
