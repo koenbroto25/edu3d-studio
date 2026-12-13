@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { ProjectScene, ProjectSceneNode, SceneNodeType, Vector3Tuple } from "../domain/project-manifest"
 
 const nodeTypes: SceneNodeType[] = ["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"]
@@ -6,6 +6,10 @@ const nodeTypes: SceneNodeType[] = ["group", "sphere", "box", "torus", "plane", 
 export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectScene; onChange: (scene: ProjectScene) => void }) {
   const [selectedId, setSelectedId] = useState(scene.nodes[0]?.id ?? "")
   const selected = scene.nodes.find(node => node.id === selectedId)
+
+  useEffect(() => {
+    if (!scene.nodes.some(node => node.id === selectedId)) setSelectedId(scene.nodes[0]?.id ?? "")
+  }, [scene.nodes, selectedId])
 
   function patchScene(patch: Partial<ProjectScene>) { onChange({ ...scene, ...patch }) }
   function patchNode(id: string, patch: Partial<ProjectSceneNode>) {
@@ -78,7 +82,13 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
       </>}
     </div>}
     {selected && <div className="scene-editor-actions"><button className="text-button" type="button" onClick={() => {
-      const nodes = scene.nodes.filter(node => node.id !== selected.id && node.parentId !== selected.id)
+      const removed = new Set([selected.id])
+      let changed = true
+      while (changed) {
+        changed = false
+        for (const node of scene.nodes) if (node.parentId && removed.has(node.parentId) && !removed.has(node.id)) { removed.add(node.id); changed = true }
+      }
+      const nodes = scene.nodes.filter(node => !removed.has(node.id))
       patchScene({ nodes })
       setSelectedId(nodes[0]?.id ?? "")
     }}>Hapus objek terpilih</button></div>}
