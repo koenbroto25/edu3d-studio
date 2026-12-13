@@ -1,51 +1,58 @@
 # Roadmap
 
-## P0 — Local demonstrator
-- [x] React/Vite shell
-- [x] Three.js orbit scene
-- [x] Sample learning checkpoint
+## P0 — Demonstrator
+- [x] React/Vite shell and Three.js scene
+- [x] Lesson preview and quiz
 - [x] Shared scene manifest example
-- [x] Audio integration placeholder
-- [x] API helper unit tests (Node test runner)
-- [x] SRT parsing and subtitle cue grouping port
-- [x] Transcript splitting utility port
+- [x] Node test runner and API helper tests
 - [ ] Browser interaction and accessibility tests
 
 ## P0.5 — Protected AI gateway
-- [x] Server-side Gemini text generation endpoint
-- [x] Server-side TTS adapter based on CADAS Voice Studio source
-- [x] Server-side model discovery endpoint
-- [x] Machine-token authorization and request limits
-- [x] Environment variable template without credentials
-- [ ] Configure encrypted deployment environment variables
-- [ ] Verify live Gemini text and TTS calls against the configured project
-- [ ] Add shared rate limiting and usage metering
+- [x] Gemini text generation endpoint
+- [x] Gemini TTS endpoint
+- [x] Google model discovery endpoint
+- [x] Server-side token authorization
+- [x] Sensitive API token provisioned in Vercel
+- [ ] Configure Google Gemini API key
+- [ ] Verify live text and TTS requests against the Google project
 
-## P1 — Content pipeline
-- [ ] Curriculum evidence schema
-- [ ] Storyboard editor and scene manifest validator
-- [ ] Canva asset import/export contract
-- [ ] Port and test WAV parsing, conversion, and timed composition
-- [ ] Implement protected SRT-to-voiceover timeline endpoint
-- [ ] Export self-contained HTML package
+## P1 — Narration and persistent assets
+- [x] Port SRT parsing and cue grouping
+- [x] Port transcript splitting
+- [x] Port PCM/WAV conversion and timed WAV composition
+- [x] Protected SRT-to-voiceover endpoint
+- [x] Private Vercel Blob store in Singapore
+- [x] Private asset upload/read API and SHA-256 manifests
+- [x] Persistent production-job records with conditional updates
+- [ ] End-to-end Gemini voiceover test after API key configuration
+- [ ] Add asset/job list and admin session UI
 
-## P2 — Video and release
-- [ ] Persistent audio/image asset storage and registry
-- [ ] MP4 render worker
-- [ ] Audio/subtitle composition
+## P2 — Learning content pipeline
+- [ ] Curriculum evidence schema and source citations
+- [ ] Storyboard editor and Scene Manifest validator
+- [ ] Canva Connect OAuth and import/export
+- [ ] Self-contained interactive HTML exporter
+- [ ] Mobile and accessibility acceptance
+
+## P3 — Video and release
+- [ ] Deploy a separate asynchronous MP4 render worker
+- [ ] Audio/subtitle composition in the render worker
 - [ ] QA and approval workflow
-- [ ] YouTube OAuth and upload E2E
-- [ ] Inject verified YouTube URL into HTML
+- [ ] YouTube OAuth and upload
+- [ ] Verify uploaded video URL before embedding it into lesson HTML
 
-## P3 — ChatGPT orchestration
-- [ ] Persistent backend and job queue
-- [ ] Permissioned actions for create/status/approve/release
-- [ ] Audit log and retry/resume support
+## P4 — Orchestration
+- [x] Durable job state primitive
+- [ ] Background queue/worker, retries, and resume
+- [ ] Browser session authentication and role permissions
+- [ ] Audit log and usage metering
+- [ ] Rate limiting and quota controls
 
 ## Acceptance gates
 - Academic source traceability complete.
-- HTML and MP4 derive from the same manifest.
-- Audio output verified and registered in persistent storage.
+- HTML and MP4 derive from the same Scene Manifest.
+- Audio output is verified and registered in private storage.
 - Mobile playback and accessibility checks pass.
-- YouTube upload confirmed before embedding its URL.
-- No provider secret is present in browser bundles, generated HTML, or student-facing assets.
+- YouTube upload is confirmed before embedding its URL.
+- No provider secret appears in browser bundles or student-facing assets.
+- CI passes and live integrations pass independent smoke tests.
