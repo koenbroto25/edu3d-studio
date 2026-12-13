@@ -42,15 +42,24 @@ jobs:
             console.log("AUDIT SCOPE:", label)
             console.log("AUDIT TOTALS:", JSON.stringify(audit.metadata?.vulnerabilities ?? {}))
             for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
-              const via = (item.via ?? []).map(entry => typeof entry === "string"
-                ? entry
-                : `${entry.name}: ${entry.title} (${entry.range})`)
               console.log("AUDIT PACKAGE:", JSON.stringify({
                 name, severity: item.severity, isDirect: item.isDirect,
-                range: item.range, via, fixAvailable: item.fixAvailable
+                range: item.range, via: item.via, nodes: item.nodes,
+                fixAvailable: item.fixAvailable
               }))
             }
           }
+          NODE
+          npm ls @vercel/blob @vercel/oidc @vercel/cli-config zod --all || true
+          npm audit fix --dry-run --json > "$RUNNER_TEMP/npm-audit-fix-plan.json" || true
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs"
+          const plan = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/npm-audit-fix-plan.json", "utf8"))
+          console.log("AUDIT FIX DRY RUN:", JSON.stringify({
+            added: plan.added, removed: plan.removed, changed: plan.changed,
+            audited: plan.audit?.metadata?.dependencies,
+            vulnerabilities: plan.audit?.metadata?.vulnerabilities
+          }))
           NODE
       - name: API helper tests
         run: npm test
