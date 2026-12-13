@@ -23,11 +23,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   const systemInstruction = typeof body.systemInstruction === "string" ? body.systemInstruction.trim() : "";
-  const model = typeof body.model === "string" ? body.model.trim() : "";
+  const requestedModel = typeof body.model === "string" ? body.model.trim() : "";
   if (!prompt) return jsonError(res, 400, "Prompt wajib diisi.");
   if (prompt.length > MAX_PROMPT_CHARS) return jsonError(res, 413, "Prompt melewati batas 24.000 karakter.");
   if (systemInstruction.length > MAX_SYSTEM_CHARS) return jsonError(res, 413, "System instruction melewati batas 6.000 karakter.");
-  if (!isSafeModelName(model)) return jsonError(res, 400, "Nama model tidak valid.");
+  if (!isSafeModelName(requestedModel)) return jsonError(res, 400, "Nama model tidak valid.");
+  const model = requestedModel.replace(/^models\//, "");
 
   const temperature = typeof body.temperature === "number" && Number.isFinite(body.temperature)
     ? Math.min(2, Math.max(0, body.temperature)) : 0.4;
@@ -45,7 +46,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: { temperature, maxOutputTokens }
         }),
-        signal: AbortSignal.timeout(90000),
+        signal: AbortSignal.timeout(45000),
         cache: "no-store"
       }
     );
@@ -78,7 +79,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     });
   } catch (error) {
     const message = error instanceof Error && error.name === "TimeoutError"
-      ? "Permintaan Gemini melewati batas waktu 90 detik."
+      ? "Permintaan Gemini melewati batas waktu 45 detik."
       : "Koneksi ke Gemini gagal. Periksa konfigurasi server dan coba kembali.";
     jsonError(res, 502, message);
   }
