@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
 import { renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
-import { generateProjectDraft, getProjectManifest, listProjectManifests, listProjectRevisions, saveProjectManifest } from "../services/orchestrator"
+import { generateProjectDraft, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "website", label: "Website" },
@@ -37,6 +37,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [loadingProjectId, setLoadingProjectId] = useState("")
   const [draftReady, setDraftReady] = useState(false)
   const [undoCount, setUndoCount] = useState(0)
+  const [regeneratingSectionId, setRegeneratingSectionId] = useState("")
+  const [sectionPrompts, setSectionPrompts] = useState<Record<string, string>>({})
   const undoStack = useRef<ProjectPage[][]>([])
 
   useEffect(() => {
@@ -277,6 +279,30 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     updatePage(selectedPage.id, { sections: selectedPage.sections.filter(section => section.id !== sectionId) })
   }
 
+  async function regenerateSection(sectionId: string) {
+    if (!selectedPage) return
+    const section = selectedPage.sections.find(item => item.id === sectionId)
+    if (!section) return
+    setRegeneratingSectionId(sectionId)
+    setError("")
+    try {
+      const regenerated = await regenerateProjectSection({
+        projectTitle: title,
+        brief,
+        audience,
+        pageTitle: selectedPage.title,
+        section,
+        instruction: sectionPrompts[sectionId] ?? ""
+      })
+      updateSection(selectedPage.id, sectionId, regenerated)
+      setSavedMessage("Section diperbarui AI. Periksa hasil lalu simpan revisi proyek.")
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : "Regenerasi section gagal.")
+    } finally {
+      setRegeneratingSectionId("")
+    }
+  }
+
   async function saveProject() {
     if (!title.trim() || !brief.trim()) {
       setError("Isi judul dan brief sebelum menyimpan proyek.")
@@ -386,6 +412,10 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
                 <button className="text-button" type="button" onClick={() => moveSection(section.id, 1)} disabled={index === selectedPage.sections.length - 1}>Turun</button>
                 <button className="text-button danger-text" type="button" onClick={() => removeSection(section.id)}>Hapus</button>
               </div></div>
+              <div className="section-ai-tools">
+                <input aria-label="Arahan regenerasi section" value={sectionPrompts[section.id] ?? ""} maxLength={1000} placeholder="Arahan AI opsional: lebih ringkas, tambah contoh…" onChange={event => setSectionPrompts(current => ({ ...current, [section.id]: event.target.value }))} />
+                <button className="text-button" type="button" onClick={() => regenerateSection(section.id)} disabled={Boolean(regeneratingSectionId) || !title.trim() || !brief.trim()}>{regeneratingSectionId === section.id ? "AI menyunting…" : "Regenerasi dengan AI ✦"}</button>
+              </div>
               <div className="html-studio-form section-fields">
                 <label>Jenis section<select value={section.type} onChange={event => updateSection(selectedPage.id, section.id, { type: event.target.value as ProjectPage["sections"][number]["type"], ...(event.target.value === "list" && !section.items?.length ? { items: ["Item pertama"] } : {}) })}>
                   <option value="hero">Hero</option><option value="heading">Heading</option><option value="paragraph">Paragraf</option><option value="callout">Callout</option><option value="list">Daftar</option>
