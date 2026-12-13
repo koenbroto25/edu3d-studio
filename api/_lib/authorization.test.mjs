@@ -40,6 +40,10 @@ test("invalid credentials and cross-origin cookie mutations have no principal", 
     process.env.EDU3D_SESSION_SECRET = ADMIN_SECRET;
     assert.equal(await resolvePrincipal({ method: "GET", headers: {} }), null);
     const { createSessionToken } = await import("./http.ts");
+    const adminToken = await createSessionToken();
+    assert.deepEqual(await resolvePrincipal({
+      method: "GET", headers: { cookie: "edu3d_session=" + adminToken }
+    }), { id: ADMIN_PRINCIPAL_ID, role: "admin", workspaceId: DEFAULT_WORKSPACE_ID });
     const token = await createSessionToken();
     assert.equal(await resolvePrincipal({
       method: "POST",
