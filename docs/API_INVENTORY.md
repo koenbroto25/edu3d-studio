@@ -6,10 +6,10 @@
 
 ## Authentication model currently implemented
 
-- `authorized(req)` accepts a configured server-side API bearer token (or `x-edu3d-api-token`) and otherwise checks the signed administrator session.
+- Protected routes use `resolvePrincipal(req)` from `api/_lib/authorization.ts`. It resolves either the signed administrator session or the server-side API token into a server-derived principal; request payloads cannot select principal or workspace IDs.
 - Administrator session is an HMAC-signed `edu3d_session` cookie, HttpOnly, Secure, SameSite=Strict, with an eight-hour maximum lifetime.
-- Session authentication currently represents one `admin` role. It is not workspace membership or tenant isolation.
-- Mutating cookie-authenticated requests are same-origin checked. Do not treat this as tenant authorization.
+- The current deployment deliberately resolves both accepted principals into the single `workspace:single-admin` workspace. The API token is a service principal, not an end-user identity.
+- Mutating cookie-authenticated requests are same-origin checked. Resource routes enforce workspace scope, but this is still a single-workspace/single-admin boundary, not multi-user membership or tenant isolation.
 - Provider credentials and Blob access must remain server-side.
 
 ## Endpoint inventory
@@ -19,25 +19,25 @@
 | `/api/auth/login` | POST | Public entry; same-origin required | Creates administrator session | Password length/configuration, constant-time-style comparison; 401/403/503 | Rate limit, credential lifecycle, account identity and audit |
 | `/api/auth/logout` | POST | Session cookie cleared | Ends local admin session | Method restriction | Verify cookie attributes and no-store response |
 | `/api/auth/session` | GET | Session checked | Returns authenticated boolean | Method restriction | Add explicit session/role expiry test matrix |
-| `/api/projects` | GET, POST, PATCH | Admin/API token | Reads and writes private project manifests and revision records | Manifest validation, UUID, revision checks, ETag conditional write; 400/404/409/502 | No user/workspace ownership yet; revision partial-write reconciliation; live Blob tests |
-| `/api/assets` | GET, POST | Admin/API token | Lists, uploads, downloads private assets | MIME allowlist, 3 MiB limit, binary/base64 decode; 400/401/404/413/502 | Project ownership/asset association and live Blob integrity/access tests |
-| `/api/jobs` | GET, POST, PATCH | Admin/API token | Reads/writes job status JSON | UUID, title, stage, progress and ETag checks; 400/404/409/502 | No tenant owner; metadata schema/size constraints; concurrency tests |
-| `/api/ai/generate-project` | POST | Admin/API token | Calls Gemini and returns normalized project pages | Input bounds, model allowlist, JSON/schema normalization; 400/401/429/502 | Live provider and usage/quota/idempotency tests |
-| `/api/ai/generate-learning` | POST | Admin/API token | Calls Gemini and returns teacher learning artifact | Input bounds, model allowlist, normalizer and manifest validation; 400/401/429/502 | Add student-safe delivery endpoint and live quality tests |
-| `/api/ai/regenerate-section` | POST | Admin/API token | Calls Gemini for targeted section revision | Required fields, allowed section type/model, normalizer; 400/401/429/502 | Live provider, usage tracking and replay controls |
-| `/api/ai/tts` | POST | Admin/API token | Generates and stores WAV asset | Text/model/voice/style bounds; audio payload validation; 400/401/413/429/502 | Live TTS/storage playback and usage tests |
-| `/api/ai/voiceover` | POST | Admin/API token | Converts SRT cues to audio and stores WAV | SRT validation, cue/group limits and duration fit; 400/401/413/422/429/502 | Long-job worker, live audio sync and storage tests |
-| `/api/migrate-legacy-projects` | POST | Admin/API token | Copies compatible legacy job manifests into Project Manifest | Compatibility checks and duplicate-skip behavior | Dry-run evidence, migration idempotency and explicit operator confirmation |
+| `/api/projects` | GET, POST, PATCH | Resolved admin/service principal | Reads and writes private project manifests and revision records | Manifest validation, server-stamped owner/workspace, workspace-scoped list/read/history/update, UUID, revision checks, ETag conditional write; 400/404/409/502 | Single workspace only; multi-user membership, revision partial-write reconciliation, live Blob tests |
+| `/api/assets` | GET, POST | Resolved admin/service principal | Lists, uploads, downloads private assets | Server-stamped owner/workspace metadata, workspace-scoped list/read, optional project attachment verified against project workspace, MIME allowlist, 3 MiB limit; 400/401/404/413/502 | Single workspace only; explicit per-project membership/role checks after multi-user auth; live Blob integrity/access tests |
+| `/api/jobs` | GET, POST, PATCH | Resolved admin/service principal | Reads/writes job status JSON | Server-stamped owner/workspace, workspace-scoped list/read/update, UUID, title, stage, progress and ETag checks; 400/404/409/502 | Single workspace only; metadata schema/size constraints; concurrency tests |
+| `/api/ai/generate-project` | POST | Resolved admin/service principal | Calls Gemini and returns normalized project pages | Input bounds, model allowlist, JSON/schema normalization; 400/401/429/502 | Single workspace only; live provider and usage/quota/idempotency tests |
+| `/api/ai/generate-learning` | POST | Resolved admin/service principal | Calls Gemini and returns teacher learning artifact | Input bounds, model allowlist, normalizer and manifest validation; 400/401/429/502 | Single workspace only; add student-safe delivery endpoint and live quality tests |
+| `/api/ai/regenerate-section` | POST | Resolved admin/service principal | Calls Gemini for targeted section revision | Required fields, allowed section type/model, normalizer; 400/401/429/502 | Single workspace only; live provider, usage tracking and replay controls |
+| `/api/ai/tts` | POST | Resolved admin/service principal | Generates and stores WAV asset | Text/model/voice/style bounds; generated asset is stamped with server owner/workspace; audio payload validation; 400/401/413/429/502 | Single workspace only; live TTS/storage playback and usage tests |
+| `/api/ai/voiceover` | POST | Resolved admin/service principal | Converts SRT cues to audio and stores WAV | SRT validation, cue/group limits, duration fit and server-stamped asset owner/workspace; 400/401/413/422/429/502 | Single workspace only; long-job worker, live audio sync and storage tests |
+| `/api/migrate-legacy-projects` | POST | Resolved admin/service principal | Copies compatible legacy job manifests into Project Manifest | Compatibility checks, server-assigned default workspace, and duplicate-skip behavior | Dry-run evidence, migration idempotency and explicit operator confirmation |
 | `/api/health` | GET | To verify in source/test | Health response | To verify | Confirm no secrets/provider details leak |
 
 ## Resource authorization matrix — current and target
 
 | Resource | Current principal | Current scope enforcement | Target principal/scope |
 |---|---|---|---|
-| Project manifest | Admin/API token | Authentication only; no per-user owner | Workspace member with project capability |
-| Project revision | Admin/API token | Parent project ID path; no tenant owner | Inherited project/workspace access |
-| Asset record and bytes | Admin/API token | Authentication only; metadata projectId is not an authorization rule | Workspace and explicit project attachment |
-| Production job | Admin/API token | Authentication only; no tenant owner | Workspace/project authorization |
+| Project manifest | Admin/service principal | Server-stamped `ownerId` + `workspaceId`; list/read/history/update restricted to the one configured workspace | Verified workspace member with project capability |
+| Project revision | Admin/service principal | Revisions are returned only after parent current manifest is confirmed in the principal workspace | Inherited project/workspace access |
+| Asset record and bytes | Admin/service principal | Server-stamped workspace metadata; scoped list/read; optional project attachment checked against project workspace | Workspace and explicit project attachment |
+| Production job | Admin/service principal | Server-stamped workspace metadata; scoped list/read/update | Workspace/project authorization |
 | AI generation | Admin/API token | Admin-only route access | Member capability, quotas and workspace budget |
 | Provider credentials | Server environment | Not exposed intentionally to client | Encrypted connection per workspace/user |
 | Student attempt (future) | Not implemented | None | Learner identity bound to assigned activity and workspace |
@@ -87,3 +87,23 @@ Pure helper tests exercise valid and invalid metadata, expected-ID mismatch,
 path traversal, MIME rejection, malformed digest/size, correct bytes, wrong
 length and mutated bytes. These tests do not perform a live Blob read/write;
 the live storage smoke test remains outstanding.
+
+
+## Addendum — P0 authorization foundation implementation (13 December 2026)
+
+### Implemented in source
+
+- Added `api/_lib/authorization.ts` as the common principal resolver. A valid server API token resolves to a service principal; a valid signed administrator session resolves to the bootstrap administrator principal. Both are deliberately mapped to the single existing workspace.
+- Added server-owned `ownerId` and `workspaceId` metadata to newly created project manifests, jobs, uploaded assets, TTS assets, and voiceover assets. Client-supplied ownership fields are overwritten or ignored at write boundaries.
+- Project list, direct read, revision-history read, and update now verify workspace scope. A non-visible project is returned as 404 to avoid disclosing resource existence.
+- Asset list and byte retrieval now verify workspace scope. When an upload supplies `projectId`, the API verifies that the referenced project exists, validates its manifest, and belongs to the principal workspace before attaching the asset.
+- Job list, direct read, and update now verify workspace scope.
+- Legacy project records and assets without scope metadata remain accessible only through the explicitly documented single-admin fallback. This fallback must be removed or migrated before any non-admin principal is enabled.
+- TTS and SRT voiceover assets are stamped with server-derived ownership. AI generation/model routes now use the same principal resolver.
+- Added unit coverage for principal resolution, API-token service identity, same-origin cookie mutation checks, server-side ownership stamping, legacy-scope fallback, foreign-workspace rejection, and Project Manifest scope metadata validation.
+
+### P0 boundary and remaining blockers
+
+This closes the **single-admin resource-scope foundation**, not multi-user authorization. The repository still has no verified end-user identity provider, persisted workspace membership, role/capability matrix, or project-level membership model. The API token is a trusted server service identity and must never be exposed to browser code. Do not onboard ordinary users or claim tenant isolation until verified identity and membership are implemented and cross-workspace IDOR tests exercise every protected resource route and HTTP method.
+
+Live Vercel Blob tests and GitHub branch protection/ruleset verification are also not established by unit tests or source review. The branch-protection settings require repository administration access and remain an operational verification item.
