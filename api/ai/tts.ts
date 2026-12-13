@@ -1,5 +1,7 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
 import { authorized, getGeminiApiKey, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { persistPrivateAsset } from "../_lib/assets";
+import { base64ToBytes, pcmBase64ToWav, wavDurationMs } from "../_lib/wav";
 
 const TTS_MODELS = new Set(["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]);
 const TTS_VOICES = new Set([
@@ -54,7 +56,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         response_format: { type: "audio" },
         generation_config: { speech_config: [{ voice }] }
       }),
-      signal: AbortSignal.timeout(120000),
+      signal: AbortSignal.timeout(45000),
       cache: "no-store"
     });
 
@@ -72,26 +74,33 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const audio = result.output_audio?.data ? result.output_audio : fallback;
     if (!audio?.data) return jsonError(res, 502, "Gemini tidak mengembalikan payload audio.");
 
-    const mimeType = audio.mime_type ?? audio.mimeType ?? "audio/wav";
-    if (!/^(audio\/wav|audio\/x-wav|audio\/l16|audio\/pcm)$/i.test(mimeType)) {
+    const mimeType = (audio.mime_type ?? audio.mimeType ?? "audio/wav").toLowerCase();
+    if (!/^(audio\/wav|audio\/x-wav|audio\/l16|audio\/pcm)$/.test(mimeType)) {
       return jsonError(res, 502, "Format audio Gemini tidak didukung: " + mimeType);
     }
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(audio.data)) {
       return jsonError(res, 502, "Payload audio Gemini bukan base64 yang valid.");
     }
-
-    res.setHeader("Cache-Control", "no-store");
-    res.status(200).json({
-      audioBase64: audio.data,
-      mimeType,
+    const raw = base64ToBytes(audio.data);
+    const wav = raw.length >= 44 && String.fromCharCode(...raw.subarray(0,4)) === "RIFF"
+      ? raw
+      : (mimeType.includes("l16") || mimeType.includes("pcm"))
+        ? pcmBase64ToWav(audio.data, 24000, 1, 16)
+        : null;
+    if (!wav) return jsonError(res, 502, "Audio Gemini bukan WAV atau PCM yang didukung.");
+    const asset = await persistPrivateAsset(wav, "audio/wav", "edu3d-tts-" + Date.now() + ".wav", {
+      source: "gemini-tts",
       model,
       voice,
-      provider: "gemini"
+      durationMs: Math.round(wavDurationMs(wav)),
+      textCharacters: text.length
     });
+    res.setHeader("Cache-Control", "no-store");
+    res.status(201).json({ asset, mimeType: "audio/wav", model, voice, provider: "gemini" });
   } catch (error) {
     const message = error instanceof Error && error.name === "TimeoutError"
-      ? "Produksi audio melewati batas waktu 120 detik."
-      : "Produksi audio gagal. Periksa konfigurasi server dan coba kembali.";
+      ? "Produksi audio melewati batas waktu 45 detik."
+      : "Produksi audio atau penyimpanan gagal. Periksa konfigurasi server dan coba kembali.";
     jsonError(res, 502, message);
   }
 }
