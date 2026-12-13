@@ -234,11 +234,13 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     let suffix = 2
     while (pages.some(page => page.path === path)) path = `/${base}-${suffix++}`
     const page: ProjectPage = { id, title: `Halaman ${index}`, path, sections: [] }
+    checkpointPages()
     setPages(current => [...current, page])
     setSelectedPageId(id)
   }
 
   function removePage(pageId: string) {
+    checkpointPages()
     const remaining = pages.filter(page => page.id !== pageId)
     setPages(remaining)
     if (selectedPageId === pageId) setSelectedPageId(remaining[0]?.id ?? "")
@@ -262,7 +264,6 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     const index = selectedPage.sections.findIndex(section => section.id === sectionId)
     const target = index + offset
     if (index < 0 || target < 0 || target >= selectedPage.sections.length) return
-    checkpointPages()
     const sections = [...selectedPage.sections]
     ;[sections[index], sections[target]] = [sections[target], sections[index]]
     updatePage(selectedPage.id, { sections })
