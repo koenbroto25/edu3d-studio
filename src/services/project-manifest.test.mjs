@@ -384,3 +384,16 @@ test('persists gizmo transforms immutably on the selected scene node only', () =
   }), scene)
 })
 
+
+
+test('accepts valid server-owned project scope metadata and rejects malformed values', () => {
+  const manifest = createProjectManifest({ title: 'Scoped', brief: 'Workspace ownership validation' })
+  manifest.project.ownerId = 'principal:admin-bootstrap'
+  manifest.project.workspaceId = 'workspace:single-admin'
+  assert.deepEqual(validateProjectManifest(manifest), [])
+  manifest.project.workspaceId = ''
+  assert.ok(validateProjectManifest(manifest).some(error => error.includes('project.workspaceId')))
+  manifest.project.workspaceId = 'workspace:single-admin'
+  manifest.project.ownerId = ''
+  assert.ok(validateProjectManifest(manifest).some(error => error.includes('project.ownerId')))
+})
