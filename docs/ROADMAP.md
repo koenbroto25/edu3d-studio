@@ -1776,7 +1776,7 @@ No Vercel deployment, database migration, production data mutation, or live prov
 
 ### Remaining acceptance gates
 
-1. **Representative real GLB:** parser boundary/format tests and runtime packaging integrity are covered, but a representative real-world GLB still needs import, edit, save/reopen, ZIP export, and offline render verification. The current automated GLB fixtures are not claimed as representative real-model acceptance.
+1. **Representative real-world GLB:** the generated GLB 2.0 fixture now passes import, edit, save-state, ZIP export, and offline rendering (section 13.29). A representative external model with typical geometry/material/texture complexity remains open.
 2. **Physical device/GPU:** the browser pointer and rendering tests run in GitHub Actions Chromium with software WebGL. They do not certify physical GPU drivers, touch input, or a real target device. Record browser, OS, GPU/driver, model checksum, screenshots, and console/network evidence from a physical device session.
 
 ### Release status
