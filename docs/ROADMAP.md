@@ -1203,25 +1203,29 @@ student-delivery endpoint only after the projection contract is tested.
 
 ### 13.10 WP-00 / WP-01 execution update — 13 December 2026
 
-- Learner projection tests now assert that answer-key fields are removed while
-  learner-visible options remain intact. Commit:
+- Learner-safe projection is implemented and has a passing source/type/build
+  checkpoint on commit `662607f4865fe4927e8b32243fbc8295bbb7b8ee` (CI #204).
+- The first learner projection test run failed because its assertion treated
+  a valid learner option value as a leaked answer key. The assertion now checks
+  only forbidden property names; fix commit
   `eb48dd0f1dbcf19756ac2cddeb9b6a299a78e444`.
-- Added deterministic generic HTML fixtures for five product families:
-  website, portfolio, catalog, dashboard, and report.
-- Added package smoke assertions per family for ZIP headers and the expected
-  root entry file. Commit:
+- Five generic product-family fixtures (website, portfolio, catalog,
+  dashboard, report) were added to the HTML renderer tests in commit
   `f8ad32e8a58617e559c33b89e37f318b9d02b513`.
-- **Verification correction:** CI #204 (run `49103776908`) passed for the
-  learner projection helper source commit `662607f4865fe4927e8b32243fbc8295bbb7b8ee`.
-  It does not validate the later unit-test fix or the five-family fixtures.
-- CI #205–#210 were queued/pending when this entry was added. Verify the latest
-  main-head run before calling the learner projection tests or HTML family
-  fixtures tested.
-- ZIP header assertions do not constitute an extracted browser offline-open
-  test. B-03 and B-12 remain open.
+- The first fixture used an over-escaped script-tag detection regex. It was
+  corrected to match actual script tags in commit
+  `c49fca4ca522d83d92450052d281ee3e45272c4e`.
+- CI #205 exposed the learner assertion failure and is superseded by the fix.
+  CI #208–#212 were pending/queued at the time of this update. Do not infer
+  their outcome from earlier commits; verify the latest head.
+- The five-family ZIP smoke test currently checks archive signatures and the
+  presence of generated HTML entries. It is not yet an actual extraction plus
+  browser-open test. B-03 and B-12 remain open.
 - No Vercel deployment, live Blob operation, Gemini/TTS operation, database
   migration, YouTube upload, or Canva operation was performed.
 
-**Next:** confirm #205–#210; correct failures with minimal commits; add a
-real ZIP extraction and local static-server Playwright test, then implement
-the student-delivery endpoint using the already-tested projection helper.
+**Immediate next actions:** confirm CI #212 and all jobs for its head, then add
+a deterministic archive reader/extraction test and browser open using a local
+static server. After that, wire the learner projection to a dedicated
+student-delivery API only after an authoritative teacher-artifact read path
+and server-side grading design have been established.
