@@ -152,10 +152,47 @@ export function jsonError(res: ApiResponse, status: number, message: string): vo
   res.status(status).json({ error: message });
 }
 
-// The deployed Vercel Production environment uses GOOGLE_API_KEY_1 as
-// the canonical Google Gemini API key variable. Keep this name consistent.
-export function getGeminiApiKey(): string {
-  return process.env.GOOGLE_API_KEY_1?.trim() ?? "";
+// Collect every configured Google API key without exposing values to callers.
+// Numeric suffixes are sorted so GOOGLE_API_KEY_2 follows GOOGLE_API_KEY_1,
+// while missing numbers do not prevent later keys from being used.
+export function getGeminiApiKeys(): string[] {
+  return Object.entries(process.env)
+    .filter(([name, value]) => /^GOOGLE_API_KEY(?:_\\d+)?$/.test(name) && typeof value === "string" && value.trim().length > 0)
+    .sort(([a], [b]) => {
+      const number = (name: string) => {
+        const match = name.match(/^GOOGLE_API_KEY(?:_(\\d+))?$/);
+        return match?.[1] ? Number(match[1]) : 0;
+      };
+      return number(a) - number(b);
+    })
+    .map(([, value]) => (value ?? "").trim());
+}
+
+let geminiKeyCursor = 0;
+
+// Rotate keys between requests and retry another key only for authentication,
+// quota, transient provider, or network failures. Client/request errors are not retried.
+export async function fetchGemini(input: string, init: RequestInit = {}): Promise<Response> {
+  const keys = getGeminiApiKeys();
+  if (keys.length === 0) throw new Error("No Google API keys are configured.");
+  const start = geminiKeyCursor % keys.length;
+  geminiKeyCursor = (start + 1) % keys.length;
+  let lastResponse: Response | undefined;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < keys.length; attempt += 1) {
+    const apiKey = keys[(start + attempt) % keys.length];
+    const headers = new Headers(init.headers);
+    headers.set("x-goog-api-key", apiKey);
+    try {
+      const response = await fetch(input, { ...init, headers });
+      if (![401, 403, 429, 500, 502, 503, 504].includes(response.status)) return response;
+      lastResponse = response;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (lastResponse) return lastResponse;
+  throw lastError instanceof Error ? lastError : new Error("All configured Google API keys failed.");
 }
 
 export function isSafeModelName(model: string): boolean {
