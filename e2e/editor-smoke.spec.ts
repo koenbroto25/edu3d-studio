@@ -104,6 +104,9 @@ async function mockWorkspaceApi(page: import("@playwright/test").Page) {
               questions: [{
                 id: "question-1", type: "multiple-choice", prompt: "Which is matter?",
                 options: ["Air", "An idea"], correctAnswer: "Air", explanation: "Air has mass and occupies space."
+              }, {
+                id: "question-1b", type: "short-answer", prompt: "What is matter?",
+                correctAnswer: "Matter", explanation: "Matter has mass and occupies space."
               }]
             }]
           }],
@@ -171,13 +174,18 @@ test("exports learning practice and grades answered versus skipped questions loc
     })
     await page.goto(`${server.origin}/index.html`)
     const questions = page.locator(".practice-question")
-    await expect(questions).toHaveCount(2)
-    // Leave the multiple-choice item unanswered; answer only the true/false item.
+    await expect(questions).toHaveCount(3)
+    // Leave the multiple-choice item unanswered; answer short-answer and true/false items.
+    await page.locator('input[name="q-1"]').fill("Matter")
     await page.getByRole("radio", { name: "Benar" }).check()
     await page.getByRole("button", { name: "Periksa jawaban" }).click()
     await expect(questions.nth(0).locator(".practice-feedback")).toContainText("Belum tepat.")
     await expect(questions.nth(1).locator(".practice-feedback")).toContainText("Benar.")
-    await expect(page.getByRole("status")).toContainText("1 dari 2")
+    await expect(questions.nth(2).locator(".practice-feedback")).toContainText("Benar.")
+    await expect(page.getByRole("status")).toContainText("2 dari 3")
+    await page.setViewportSize({ width: 375, height: 812 })
+    await expect(questions.first()).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     expect(externalRequests).toEqual([])
   } finally {
     if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
