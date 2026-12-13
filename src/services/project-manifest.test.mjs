@@ -129,3 +129,16 @@ test('rejects out-of-range physically based material parameters', () => {
   assert.ok(errors.some(error => error.includes('roughness')))
   assert.ok(errors.some(error => error.includes('metalness')))
 })
+
+test('requires GLB node asset references to exist in the scene asset registry', () => {
+  const manifest = createProjectManifest({ title: 'GLB', brief: 'GLB scene' })
+  manifest.threejs.enabled = true
+  manifest.threejs.scenes = [{
+    id: 'scene', title: 'Scene', sceneType: 'imported', assetIds: [], background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 },
+    nodes: [{ id: 'model', name: 'Model', type: 'gltf-model', assetId: 'asset-1' }]
+  }]
+  assert.ok(validateProjectManifest(manifest).some(error => error.includes('assetId GLB')))
+  manifest.threejs.scenes[0].assetIds.push('asset-1')
+  assert.deepEqual(validateProjectManifest(manifest), [])
+})

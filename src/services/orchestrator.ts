@@ -94,7 +94,7 @@ export async function listProductionAssets(cursor?: string): Promise<AssetsRespo
 }
 
 export async function uploadProductionAsset(file: File): Promise<AssetRecord> {
-  const allowed = ['audio/wav', 'audio/mpeg', 'image/png', 'image/jpeg', 'image/webp', 'video/mp4']
+  const allowed = ['audio/wav', 'audio/mpeg', 'image/png', 'image/jpeg', 'image/webp', 'video/mp4', 'model/gltf-binary']
   if (!allowed.includes(file.type)) throw new Error('Format file tidak didukung.')
   if (file.size === 0 || file.size > 3 * 1024 * 1024) throw new Error('Ukuran file harus lebih dari 0 dan maksimal 3 MiB.')
   const bytes = new Uint8Array(await file.arrayBuffer())

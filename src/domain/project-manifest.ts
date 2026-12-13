@@ -26,7 +26,7 @@ export interface ProjectPage {
   }>
 }
 
-export type SceneNodeType = "group" | "sphere" | "box" | "torus" | "plane" | "ambient-light" | "point-light" | "directional-light"
+export type SceneNodeType = "group" | "sphere" | "box" | "torus" | "plane" | "ambient-light" | "point-light" | "directional-light" | "gltf-model"
 export type Vector3Tuple = [number, number, number]
 
 export interface ProjectSceneNode {
@@ -34,6 +34,7 @@ export interface ProjectSceneNode {
   name: string
   type: SceneNodeType
   parentId?: string
+  assetId?: string
   position?: Vector3Tuple
   rotation?: Vector3Tuple
   scale?: Vector3Tuple
@@ -234,6 +235,8 @@ export function validateProjectManifest(value: unknown): string[] {
       for (const colorField of ["color", "emissive"]) {
         if (node[colorField] !== undefined && !hexColor(node[colorField])) errors.push(`threejs node ${node.id}: ${colorField} harus hex color.`)
       }
+      if (node.type === "gltf-model" && (!nonEmpty(node.assetId) || !scene.assetIds.includes(node.assetId))) errors.push(`threejs node ${node.id}: assetId GLB wajib terdaftar pada scene.`)
+      if (node.type !== "gltf-model" && node.assetId !== undefined) errors.push(`threejs node ${node.id}: assetId hanya berlaku untuk gltf-model.`)
       if (node.intensity !== undefined && (typeof node.intensity !== "number" || !Number.isFinite(node.intensity) || node.intensity < 0)) errors.push(`threejs node ${node.id}: intensity tidak valid.`)
       for (const materialField of ["roughness", "metalness"]) if (node[materialField] !== undefined && (typeof node[materialField] !== "number" || !Number.isFinite(node[materialField]) || node[materialField] < 0 || node[materialField] > 1)) errors.push(`threejs node ${node.id}: ${materialField} harus di antara 0 dan 1.`)
       if (node.emissiveIntensity !== undefined && (typeof node.emissiveIntensity !== "number" || !Number.isFinite(node.emissiveIntensity) || node.emissiveIntensity < 0 || node.emissiveIntensity > 100)) errors.push(`threejs node ${node.id}: emissiveIntensity tidak valid.`)

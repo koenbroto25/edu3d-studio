@@ -1,15 +1,41 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ChangeEvent } from "react"
+import { uploadProductionAsset } from "../services/orchestrator"
 import type { ProjectScene, ProjectSceneNode, SceneNodeType, Vector3Tuple } from "../domain/project-manifest"
 
 const nodeTypes: SceneNodeType[] = ["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"]
 
 export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectScene; onChange: (scene: ProjectScene) => void }) {
   const [selectedId, setSelectedId] = useState(scene.nodes[0]?.id ?? "")
+  const [uploadingModel, setUploadingModel] = useState(false)
+  const [modelError, setModelError] = useState("")
   const selected = scene.nodes.find(node => node.id === selectedId)
 
   useEffect(() => {
     if (!scene.nodes.some(node => node.id === selectedId)) setSelectedId(scene.nodes[0]?.id ?? "")
   }, [scene.nodes, selectedId])
+
+  async function uploadModel(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    setUploadingModel(true)
+    setModelError("")
+    try {
+      if (!file.name.toLowerCase().endsWith(".glb") || file.type !== "model/gltf-binary") {
+        throw new Error("Gunakan file GLB dengan MIME model/gltf-binary.")
+      }
+      const asset = await uploadProductionAsset(file)
+      const id = crypto.randomUUID()
+      const node: ProjectSceneNode = { id, name: file.name.slice(0, 80), type: "gltf-model", assetId: asset.id, position: [0, 0, 0], scale: [1, 1, 1] }
+      onChange({ ...scene, assetIds: [...new Set([...scene.assetIds, asset.id])], nodes: [...scene.nodes, node] })
+      setSelectedId(id)
+    } catch (error) {
+      setModelError(error instanceof Error ? error.message : "Upload GLB gagal.")
+    } finally {
+      setUploadingModel(false)
+      input.value = ""
+    }
+  }
 
   function patchScene(patch: Partial<ProjectScene>) { onChange({ ...scene, ...patch }) }
   function patchNode(id: string, patch: Partial<ProjectSceneNode>) {
@@ -55,6 +81,7 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
           {scene.nodes.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}
         </select>
       </label>
+      <label className="text-button scene-model-upload"> {uploadingModel ? "Mengunggah GLB…" : "Impor model GLB"}<input type="file" accept=".glb,model/gltf-binary" disabled={uploadingModel} onChange={uploadModel} /></label>
       <button className="text-button" type="button" onClick={() => {
         const blob = new Blob([JSON.stringify(scene, null, 2)], { type: "application/json" })
         const url = URL.createObjectURL(blob)
@@ -65,6 +92,7 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
         URL.revokeObjectURL(url)
       }}>Ekspor scene JSON</button>
     </div>
+    {modelError && <p className="auth-error" role="alert">{modelError}</p>}
     <div className="scene-node-list">
       {scene.nodes.map(node => <button key={node.id} type="button" className={`scene-node-pill ${selectedId === node.id ? "active" : ""}`} onClick={() => setSelectedId(node.id)}>{node.name}</button>)}
     </div>
@@ -96,7 +124,8 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
         for (const node of scene.nodes) if (node.parentId && removed.has(node.parentId) && !removed.has(node.id)) { removed.add(node.id); changed = true }
       }
       const nodes = scene.nodes.filter(node => !removed.has(node.id))
-      patchScene({ nodes })
+      const stillUsedAssets = nodes.flatMap(node => node.assetId ? [node.assetId] : [])
+      patchScene({ nodes, assetIds: scene.assetIds.filter(assetId => stillUsedAssets.includes(assetId)) })
       setSelectedId(nodes[0]?.id ?? "")
     }}>Hapus objek terpilih</button></div>}
   </section>

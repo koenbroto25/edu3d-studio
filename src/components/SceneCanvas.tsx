@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react"
 import * as THREE from "three"
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import type { ProjectScene, ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
 
 function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
-  if (node.type === "group") return new THREE.Group()
+  if (node.type === "group" || node.type === "gltf-model") return new THREE.Group()
   if (node.type === "ambient-light") return new THREE.AmbientLight(node.color ?? "#ffffff", node.intensity ?? 1)
   if (node.type === "point-light") return new THREE.PointLight(node.color ?? "#ffffff", node.intensity ?? 1)
   if (node.type === "directional-light") return new THREE.DirectionalLight(node.color ?? "#ffffff", node.intensity ?? 1)
@@ -80,6 +81,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?
     scene.add(world)
     const objects = new Map<string, THREE.Object3D>()
     for (const node of sceneSpec.nodes) objects.set(node.id, createSceneObject(node))
+    let active = true
     for (const node of sceneSpec.nodes) {
       const object = objects.get(node.id)
       if (!object) continue
@@ -89,6 +91,35 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?
       if (node.scale) object.scale.fromArray(node.scale)
       const parent = node.parentId ? objects.get(node.parentId) : world
       ;(parent ?? world).add(object)
+      if (node.type === "gltf-model" && node.assetId) {
+        void fetch("/api/assets?id=" + encodeURIComponent(node.assetId), { credentials: "same-origin", cache: "no-store" })
+          .then(response => {
+            if (!response.ok) throw new Error("Aset GLB tidak dapat dimuat.")
+            return response.arrayBuffer()
+          })
+          .then(bytes => new GLTFLoader().parse(bytes, "", gltf => {
+            if (!active) {
+              gltf.scene.traverse(child => {
+                const mesh = child as THREE.Mesh
+                if (!mesh.isMesh) return
+                mesh.geometry.dispose()
+                const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+                materials.forEach(material => material.dispose())
+              })
+              return
+            }
+            object.add(gltf.scene)
+          }, () => {
+            status.textContent = "File GLB gagal diproses."
+            status.hidden = false
+          }))
+          .catch(() => {
+            if (active) {
+              status.textContent = "Aset GLB tidak tersedia. Periksa koneksi dan izin aset."
+              status.hidden = false
+            }
+          })
+      }
     }
 
     let dragging = false
@@ -135,6 +166,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?
     })
 
     return () => {
+      active = false
       renderer.setAnimationLoop(null)
       observer.disconnect()
       renderer.domElement.removeEventListener("pointerdown", onDown)

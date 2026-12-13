@@ -4,7 +4,7 @@ import { authorized, jsonError, methodNotAllowed, queryParam, readBody } from ".
 import { persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets";
 
 const ASSET_PREFIX = "edu3d/assets/";
-const TYPES = new Set(["audio/wav", "audio/mpeg", "image/png", "image/jpeg", "image/webp", "video/mp4"]);
+const TYPES = new Set(["audio/wav", "audio/mpeg", "image/png", "image/jpeg", "image/webp", "video/mp4", "model/gltf-binary"]);
 // Keep base64 JSON requests below Vercel Functions' 4.5 MB request-body ceiling.
 // 3 MiB binary becomes about 4 MiB base64 plus JSON overhead.
 const MAX_BYTES = 3 * 1024 * 1024;
