@@ -89,7 +89,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     let selectedNodeId = ""
     let transformDragging = false
     transformControls.addEventListener("dragging-changed", event => {
-      transformDragging = event.value
+      transformDragging = Boolean(event.value)
       if (event.value || !selectedNodeId || !onSceneChange) return
       const selectedObject = objects.get(selectedNodeId)
       if (!selectedObject) return
