@@ -613,7 +613,7 @@ test("imports a GLB asset through the editor and loads it with the real GLTFLoad
     })
     await page.goto(`${server.origin}/index.html`)
     await page.getByRole("link", { name: /Buka visualisasi 3D/ }).click()
-    await expect(page).toHaveURL(/\\/scene\\/viewer\\.html$/)
+    await expect(page).toHaveURL(/\/scene\/viewer\.html$/)
     await expect(page.getByRole("status")).toContainText("Scene siap", { timeout: 15000 })
     await expect(page.locator("#viewport canvas")).toBeVisible()
     expect(failedRequests).toEqual([])
