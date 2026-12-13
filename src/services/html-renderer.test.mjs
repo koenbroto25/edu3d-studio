@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { runInNewContext } from 'node:vm'
 import { createProjectManifest } from '../domain/project-manifest.ts'
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from './html-renderer.ts'
 import { validateProjectManifest as validateProjectManifestForTest } from '../domain/project-manifest.ts'
@@ -185,6 +186,57 @@ test('exports interactive self-practice with local answer checking and no server
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/)
   assert.doesNotMatch(html, /fetch\(|\/api\//)
+})
+
+test('unanswered multiple-choice questions are not graded using the first radio option', () => {
+  const manifest = createProjectManifest({ title: 'Unanswered practice', brief: 'Skip a question safely.' })
+  manifest.learning = {
+    subject: 'Science', grade: 'Grade 7', curriculum: '', language: 'en',
+    objectives: ['Understand matter.'],
+    lessons: [{
+      id: 'lesson-1', title: 'Matter', objectives: [], content: 'Matter.',
+      activities: [{
+        id: 'activity-1', type: 'quiz', title: 'Quick quiz', content: '',
+        questions: [{
+          id: 'question-1', type: 'multiple-choice', prompt: 'Which is matter?',
+          options: ['Air', 'An idea'], correctAnswer: 'Air'
+        }]
+      }]
+    }],
+    assessment: []
+  }
+  const html = renderProjectHtml(manifest)
+  const script = html.match(/<script>\s*([\s\S]*?)\s*<\/script>/)?.[1]
+  assert.ok(script, 'exported practice script should exist')
+
+  const feedback = { textContent: '' }
+  const card = {
+    dataset: { answer: 'Air', explanation: '' },
+    querySelector: () => feedback
+  }
+  const score = { textContent: '' }
+  let submitHandler
+  const form = {
+    addEventListener: (event, handler) => { if (event === 'submit') submitHandler = handler },
+    querySelectorAll: () => [card],
+    querySelector: selector => {
+      if (selector.includes(':checked')) return null
+      if (selector.startsWith('input[name=') && selector.includes('[type="text"]')) return null
+      // A generic radio query returns the first option in a browser, even when none is checked.
+      if (selector === '[name="q-0"]') return { value: 'Air' }
+      return null
+    }
+  }
+  runInNewContext(script, {
+    document: {
+      getElementById: id => id === 'edu3d-practice' ? form : score
+    }
+  })
+  assert.equal(typeof submitHandler, 'function')
+  submitHandler({ preventDefault() {} })
+  assert.match(feedback.textContent, /^Belum tepat\./)
+  assert.match(score.textContent, /0 dari 1/)
+  assert.equal(card.dataset.result, 'incorrect')
 })
 
 test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 manifests', async () => {
