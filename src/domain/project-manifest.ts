@@ -264,18 +264,23 @@ export function validateProjectManifest(value: unknown): string[] {
   }
 
   if (!Array.isArray(value.sources)) errors.push("sources harus berupa array.")
-  else value.sources.forEach((source, index) => {
+  else {
+    const sourceIds = new Set<string>()
+    value.sources.forEach((source, index) => {
     if (!record(source) || !nonEmpty(source.id) || !nonEmpty(source.name) || !["file", "url", "text"].includes(String(source.kind))) {
       errors.push(`sources[${index}] tidak valid.`)
       return
     }
+    if (sourceIds.has(source.id)) errors.push(`sources[${index}].id duplikat.`)
+    sourceIds.add(source.id)
     if (source.kind === "url") {
       try {
         if (typeof source.uri !== "string" || new URL(source.uri).protocol !== "https:") errors.push(`sources[${index}].uri harus URL HTTPS.`)
       } catch { errors.push(`sources[${index}].uri harus URL HTTPS.`) }
     }
     if (source.kind === "text" && !nonEmpty(source.text)) errors.push(`sources[${index}].text wajib diisi untuk sumber teks.`)
-  })
+    })
+  }
 
   if (!Array.isArray(value.outputs) || value.outputs.length === 0 || !value.outputs.every(item => outputTargets.has(item as OutputTarget))) {
     errors.push("outputs harus berisi minimal satu target yang didukung.")
@@ -326,7 +331,10 @@ export function validateProjectManifest(value: unknown): string[] {
   if (!record(value.threejs) || typeof value.threejs.enabled !== "boolean" || !Array.isArray(value.threejs.scenes)) {
     errors.push("threejs tidak valid.")
   } else value.threejs.scenes.forEach((scene, index) => {
-    if (record(scene) && nonEmpty(scene.id)) availableSceneIds.add(scene.id)
+    if (record(scene) && nonEmpty(scene.id)) {
+      if (availableSceneIds.has(scene.id)) errors.push(`threejs.scenes[${index}].id duplikat.`)
+      availableSceneIds.add(scene.id)
+    }
     if (!record(scene) || !nonEmpty(scene.id) || !nonEmpty(scene.title) || !nonEmpty(scene.sceneType)
       || !stringArray(scene.assetIds) || !hexColor(scene.background) || !record(scene.camera)
       || !vector3(scene.camera.position) || typeof scene.camera.fov !== "number"
@@ -335,6 +343,7 @@ export function validateProjectManifest(value: unknown): string[] {
       return
     }
     const registeredAssetIds = scene.assetIds as string[]
+    if (new Set(registeredAssetIds).size !== registeredAssetIds.length) errors.push(`threejs.scenes[${index}].assetIds tidak boleh duplikat.`)
     const nodeIds = new Set<string>()
     const parentById = new Map<string, string>()
     scene.nodes.forEach((node, nodeIndex) => {
@@ -401,6 +410,8 @@ export function validateProjectManifest(value: unknown): string[] {
       errors.push("learning artifact tidak valid.")
     } else {
       const lessonIds = new Set<string>()
+      const activityIds = new Set<string>()
+      const questionIds = new Set<string>()
       learning.lessons.forEach((lesson, index) => {
         if (!record(lesson) || !nonEmpty(lesson.id) || !nonEmpty(lesson.title) || typeof lesson.content !== "string"
           || !stringArray(lesson.objectives) || !Array.isArray(lesson.activities) || lesson.activities.length > 30) {
@@ -410,14 +421,28 @@ export function validateProjectManifest(value: unknown): string[] {
         if (lessonIds.has(lesson.id)) errors.push("learning lesson ID duplikat.")
         lessonIds.add(lesson.id)
         lesson.activities.forEach((activity, activityIndex) => {
+          if (record(activity) && nonEmpty(activity.id)) {
+            if (activityIds.has(activity.id)) errors.push(`learning activity ID duplikat: ${activity.id}.`)
+            activityIds.add(activity.id)
+          }
           if (!record(activity) || !nonEmpty(activity.id) || !nonEmpty(activity.title) || typeof activity.content !== "string"
             || !["explanation", "example", "practice", "reflection", "quiz", "worksheet", "question-bank", "simulation", "game"].includes(String(activity.type))
             || (activity.questions !== undefined && (!Array.isArray(activity.questions) || activity.questions.length > 30 || !activity.questions.every(validLearningQuestion)))) {
             errors.push(`learning.lessons[${index}].activities[${activityIndex}] tidak valid.`)
           }
+          if (record(activity) && Array.isArray(activity.questions)) activity.questions.forEach(question => {
+            if (!record(question) || !nonEmpty(question.id)) return
+            if (questionIds.has(question.id)) errors.push(`learning question ID duplikat: ${question.id}.`)
+            questionIds.add(question.id)
+          })
         })
       })
       if (!learning.assessment.every(validLearningQuestion)) errors.push("learning.assessment berisi soal yang tidak valid.")
+      learning.assessment.forEach(question => {
+        if (!record(question) || !nonEmpty(question.id)) return
+        if (questionIds.has(question.id)) errors.push(`learning question ID duplikat: ${question.id}.`)
+        questionIds.add(question.id)
+      })
     }
   }
 
