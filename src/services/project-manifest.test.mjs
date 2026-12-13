@@ -116,3 +116,16 @@ test('rejects unsafe paths, duplicate routes, and unsupported AI section types',
     pages: [{ title: 'Unsupported', path: '/', sections: [{ type: 'script', body: 'no' }] }]
   }), /tidak didukung/)
 })
+
+test('rejects out-of-range physically based material parameters', () => {
+  const manifest = createProjectManifest({ title: 'Material', brief: 'Material validation' })
+  manifest.threejs.enabled = true
+  manifest.threejs.scenes = [{
+    id: 'scene', title: 'Material scene', sceneType: 'test', assetIds: [], background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 },
+    nodes: [{ id: 'mesh', name: 'Mesh', type: 'sphere', roughness: 1.5, metalness: -0.1 }]
+  }]
+  const errors = validateProjectManifest(manifest)
+  assert.ok(errors.some(error => error.includes('roughness')))
+  assert.ok(errors.some(error => error.includes('metalness')))
+})

@@ -29,8 +29,9 @@ function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
   const material = new THREE.MeshStandardMaterial({
     color: node.color ?? "#94a3b8",
     emissive: node.emissive ?? "#000000",
-    roughness: 0.72,
-    metalness: 0.08
+    emissiveIntensity: node.emissiveIntensity ?? 1,
+    roughness: node.roughness ?? 0.72,
+    metalness: node.metalness ?? 0.08
   })
   return new THREE.Mesh(geometry, material)
 }
@@ -58,6 +59,22 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.domElement.style.touchAction = "none"
     el.appendChild(renderer.domElement)
+    const status = document.createElement("div")
+    status.className = "scene-runtime-status"
+    status.hidden = true
+    el.appendChild(status)
+    const onContextLost = (event: Event) => {
+      event.preventDefault()
+      status.textContent = "Konteks WebGL terputus. Menunggu pemulihan browser…"
+      status.hidden = false
+    }
+    const onContextRestored = () => {
+      status.textContent = "WebGL pulih."
+      status.hidden = false
+      window.setTimeout(() => { status.hidden = true }, 1600)
+    }
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost)
+    renderer.domElement.addEventListener("webglcontextrestored", onContextRestored)
 
     const world = new THREE.Group()
     scene.add(world)
@@ -124,6 +141,9 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene }: { sceneSpec?
       window.removeEventListener("pointerup", onUp)
       window.removeEventListener("pointermove", onMove)
       renderer.domElement.removeEventListener("wheel", onWheel)
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost)
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored)
+      status.remove()
       scene.traverse(object => {
         const mesh = object as THREE.Mesh
         if (!mesh.isMesh) return

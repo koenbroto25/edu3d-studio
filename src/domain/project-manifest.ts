@@ -40,6 +40,9 @@ export interface ProjectSceneNode {
   rotationSpeed?: Vector3Tuple
   color?: string
   emissive?: string
+  emissiveIntensity?: number
+  roughness?: number
+  metalness?: number
   intensity?: number
   radius?: number
   width?: number
@@ -232,6 +235,8 @@ export function validateProjectManifest(value: unknown): string[] {
         if (node[colorField] !== undefined && !hexColor(node[colorField])) errors.push(`threejs node ${node.id}: ${colorField} harus hex color.`)
       }
       if (node.intensity !== undefined && (typeof node.intensity !== "number" || !Number.isFinite(node.intensity) || node.intensity < 0)) errors.push(`threejs node ${node.id}: intensity tidak valid.`)
+      for (const materialField of ["roughness", "metalness"]) if (node[materialField] !== undefined && (typeof node[materialField] !== "number" || !Number.isFinite(node[materialField]) || node[materialField] < 0 || node[materialField] > 1)) errors.push(`threejs node ${node.id}: ${materialField} harus di antara 0 dan 1.`)
+      if (node.emissiveIntensity !== undefined && (typeof node.emissiveIntensity !== "number" || !Number.isFinite(node.emissiveIntensity) || node.emissiveIntensity < 0 || node.emissiveIntensity > 100)) errors.push(`threejs node ${node.id}: emissiveIntensity tidak valid.`)
       for (const sizeField of ["radius", "width", "height", "depth", "majorRadius", "minorRadius"]) {
         if (node[sizeField] !== undefined && (typeof node[sizeField] !== "number" || !Number.isFinite(node[sizeField]) || node[sizeField] <= 0)) errors.push(`threejs node ${node.id}: ${sizeField} harus positif.`)
       }

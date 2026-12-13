@@ -20,7 +20,7 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
     const node: ProjectSceneNode = {
       id, name: type.replaceAll("-", " "), type,
       position: [0, 0, 0], scale: [1, 1, 1],
-      ...(type === "sphere" ? { radius: 0.5, color: "#38bdf8" } : {}),
+      ...(type === "sphere" ? { radius: 0.5, color: "#38bdf8", roughness: 0.55, metalness: 0.1 } : {}),
       ...(type === "box" ? { width: 1, height: 1, depth: 1, color: "#38bdf8" } : {}),
       ...(type === "torus" ? { majorRadius: 1, minorRadius: 0.08, color: "#38bdf8" } : {}),
       ...(type === "plane" ? { width: 2, height: 2, color: "#38bdf8" } : {}),
@@ -41,6 +41,8 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
   return <section className="scene-editor">
     <div className="panel-heading"><span>SCENE STUDIO / MANIFEST EDITOR</span><span className="tag">{scene.nodes.length} objek</span></div>
     <div className="scene-editor-toolbar">
+      <label className="muted">Latar scene<input type="color" value={scene.background} onChange={event => patchScene({ background: event.target.value })} /></label>
+      <label className="muted">Field of view<input type="number" min="10" max="120" value={scene.camera.fov} onChange={event => patchScene({ camera: { ...scene.camera, fov: Math.min(120, Math.max(10, Number(event.target.value))) } })} /></label>
       <label className="muted">Tambah objek
         <select value="" onChange={event => { if (event.target.value) addNode(event.target.value as SceneNodeType) }}>
           <option value="">Pilih primitive / light…</option>
@@ -70,9 +72,14 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
       <label className="wide">Nama objek<input value={selected.name} maxLength={80} onChange={event => patchNode(selected.id, { name: event.target.value })} /></label>
       <label>Jenis<select value={selected.type} onChange={event => patchNode(selected.id, { type: event.target.value as SceneNodeType })}>{nodeTypes.map(type => <option key={type} value={type}>{type}</option>)}</select></label>
       <label>Warna<input type="color" value={selected.color ?? "#94a3b8"} onChange={event => patchNode(selected.id, { color: event.target.value })} /></label>
-      <label>Intensitas<input type="number" min="0" max="1000" step="0.1" value={selected.intensity ?? 1} onChange={event => patchNode(selected.id, { intensity: Math.max(0, Number(event.target.value)) })} /></label>
+      <label>Intensitas cahaya<input type="number" min="0" max="1000" step="0.1" value={selected.intensity ?? 1} onChange={event => patchNode(selected.id, { intensity: Math.max(0, Number(event.target.value)) })} /></label>
+      <label>Roughness<input type="number" min="0" max="1" step="0.05" value={selected.roughness ?? 0.72} onChange={event => patchNode(selected.id, { roughness: Math.min(1, Math.max(0, Number(event.target.value))) })} /></label>
+      <label>Metalness<input type="number" min="0" max="1" step="0.05" value={selected.metalness ?? 0.08} onChange={event => patchNode(selected.id, { metalness: Math.min(1, Math.max(0, Number(event.target.value))) })} /></label>
+      <label>Intensitas emisi<input type="number" min="0" max="100" step="0.1" value={selected.emissiveIntensity ?? 1} onChange={event => patchNode(selected.id, { emissiveIntensity: Math.min(100, Math.max(0, Number(event.target.value))) })} /></label>
+      <label>Emissive<input type="color" value={selected.emissive ?? "#000000"} onChange={event => patchNode(selected.id, { emissive: event.target.value })} /></label>
       {vectorInput("Posisi X", "position", 0)}{vectorInput("Posisi Y", "position", 1)}{vectorInput("Posisi Z", "position", 2)}
       {vectorInput("Rotasi X", "rotation", 0)}{vectorInput("Rotasi Y", "rotation", 1)}{vectorInput("Rotasi Z", "rotation", 2)}
+      {vectorInput("Kecepatan rotasi X", "rotationSpeed", 0)}{vectorInput("Kecepatan rotasi Y", "rotationSpeed", 1)}{vectorInput("Kecepatan rotasi Z", "rotationSpeed", 2)}
       {vectorInput("Skala X", "scale", 0)}{vectorInput("Skala Y", "scale", 1)}{vectorInput("Skala Z", "scale", 2)}
       {selected.type === "sphere" && <label>Radius<input type="number" min="0.01" step="0.1" value={selected.radius ?? 0.5} onChange={event => patchNode(selected.id, { radius: Math.max(0.01, Number(event.target.value)) })} /></label>}
       {selected.type === "box" && <>
