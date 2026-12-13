@@ -164,3 +164,21 @@ export async function listProjectRevisions(id: string): Promise<ProjectManifest[
   const payload = await readJson<{ revisions: ProjectManifest[] }>(response)
   return payload.revisions
 }
+
+export async function generateProjectDraft(input: {
+  title: string
+  brief: string
+  kind: string
+  language?: string
+  audience?: string
+  model?: string
+}): Promise<ProjectManifest> {
+  const response = await fetch('/api/ai/generate-project', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+  const payload = await readJson<{ manifest: ProjectManifest; model: string }>(response)
+  return payload.manifest
+}
