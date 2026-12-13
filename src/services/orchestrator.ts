@@ -66,3 +66,48 @@ export async function listProductionJobs(cursor?: string): Promise<JobsResponse>
   })
   return readJson<JobsResponse>(response)
 }
+
+export interface AssetRecord {
+  id: string
+  filename: string
+  contentType: string
+  sizeBytes: number
+  sha256: string
+  createdAt: string
+}
+
+type AssetsResponse = { assets: AssetRecord[]; cursor: string | null; hasMore: boolean }
+type AssetResponse = { asset: AssetRecord }
+
+export async function listProductionAssets(cursor?: string): Promise<AssetsResponse> {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
+  const response = await fetch('/api/assets' + query, {
+    credentials: 'same-origin',
+    cache: 'no-store'
+  })
+  return readJson<AssetsResponse>(response)
+}
+
+export async function uploadProductionAsset(file: File): Promise<AssetRecord> {
+  const allowed = ['audio/wav', 'audio/mpeg', 'image/png', 'image/jpeg', 'image/webp', 'video/mp4']
+  if (!allowed.includes(file.type)) throw new Error('Format file tidak didukung.')
+  if (file.size === 0 || file.size > 3 * 1024 * 1024) throw new Error('Ukuran file harus lebih dari 0 dan maksimal 3 MiB.')
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let binary = ''
+  const chunkSize = 0x8000
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)))
+  }
+  const response = await fetch('/api/assets', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      filename: file.name,
+      contentType: file.type,
+      base64: btoa(binary)
+    })
+  })
+  const payload = await readJson<AssetResponse>(response)
+  return payload.asset
+}
