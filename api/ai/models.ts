@@ -12,7 +12,7 @@ type GeminiModel = {
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "GET") return methodNotAllowed(res, "GET");
-  if (!authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
   const apiKey = getGeminiApiKey();
   if (!apiKey) return jsonError(res, 503, "Gemini API key belum dikonfigurasi di server.");
 
