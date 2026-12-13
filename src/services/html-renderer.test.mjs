@@ -195,11 +195,14 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
     nodes: [{ id: 'model-1', name: 'Model', type: 'gltf-model', assetId: 'asset-1' }]
   }
   manifest.threejs.scenes = [scene]
-  const glb = new Uint8Array(12)
+  const glb = new Uint8Array(24)
   const view = new DataView(glb.buffer)
   view.setUint32(0, 0x46546c67, true)
   view.setUint32(4, 2, true)
-  view.setUint32(8, 12, true)
+  view.setUint32(8, 24, true)
+  view.setUint32(12, 4, true)
+  view.setUint32(16, 0x4e4f534a, true)
+  glb.set([0x7b, 0x7d, 0x20, 0x20], 20)
   const packaged = await buildSceneAssetPackage(scene, async (url) => {
     if (String(url).includes("three.module.js")) return new Response("/* Three.js */ export const Scene = class {}")
     if (String(url).includes("GLTFLoader.js")) return new Response("export class GLTFLoader {}")
@@ -207,7 +210,7 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
   })
   assert.deepEqual([...packaged.files['scene/assets/asset-1.glb']], [...glb])
   assert.equal(packaged.assets.length, 1)
-  assert.equal(packaged.assets[0].sizeBytes, 12)
+  assert.equal(packaged.assets[0].sizeBytes, 24)
   assert.match(packaged.assets[0].sha256, /^[a-f0-9]{64}$/)
   const sceneJson = JSON.parse(packaged.files['scene/scene-manifest.json'])
   assert.equal(sceneJson.nodes[0].assetUri, 'assets/asset-1.glb')
@@ -229,5 +232,20 @@ test('rejects invalid GLB bytes, unregistered references, and unsafe asset ids',
   await assert.rejects(() => buildSceneAssetPackage(base, async () => new Response(new Uint8Array([1, 2, 3]))), /terlalu kecil/)
   await assert.rejects(() => buildSceneAssetPackage({ ...base, assetIds: [] }), /belum terdaftar/)
   await assert.rejects(() => buildSceneAssetPackage({ ...base, nodes: [{ ...base.nodes[0], assetId: '../escape' }], assetIds: ['../escape'] }), /ID aset scene tidak valid/)
+})
+test('rejects GLB assets that reference external buffers or images', async () => {
+  const scene = {
+    id: 'scene-1', title: 'Scene', sceneType: 'test', background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 }, assetIds: ['asset-1'],
+    nodes: [{ id: 'model-1', name: 'Model', type: 'gltf-model', assetId: 'asset-1' }]
+  }
+  const json = new TextEncoder().encode(JSON.stringify({ asset: { version: '2.0' }, buffers: [{ uri: 'external.bin' }] }))
+  const paddedLength = Math.ceil(json.length / 4) * 4
+  const bytes = new Uint8Array(20 + paddedLength)
+  const view = new DataView(bytes.buffer)
+  view.setUint32(0, 0x46546c67, true); view.setUint32(4, 2, true); view.setUint32(8, bytes.length, true)
+  view.setUint32(12, paddedLength, true); view.setUint32(16, 0x4e4f534a, true)
+  bytes.set(json, 20)
+  await assert.rejects(() => buildSceneAssetPackage(scene, async () => new Response(bytes)), /file eksternal/)
 })
 
