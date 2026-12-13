@@ -276,7 +276,9 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
   const glb = createGlb()
   const packaged = await buildSceneAssetPackage(scene, async (url) => {
     if (String(url).includes("three.module.js")) return new Response("/* Three.js */ export const Scene = class {}")
+    if (String(url).includes("three.core.js")) return new Response("/* Three.js core */ export {}")
     if (String(url).includes("GLTFLoader.js")) return new Response("export class GLTFLoader {}")
+    if (String(url).includes("BufferGeometryUtils.js")) return new Response("/* BufferGeometryUtils */ export function toCreasedNormals() {}")
     if (String(url).endsWith("LICENSE")) return new Response("MIT License\\nCopyright OpenJS Foundation and contributors.")
     return new Response(glb, { status: 200, headers: { 'content-type': 'model/gltf-binary' } })
   })
@@ -292,7 +294,9 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
   assert.match(packaged.files['scene/viewer.html'], /GLTFLoader/)
   assert.match(packaged.files['scene/viewer.html'], /three.module.js/)
   assert.match(packaged.files['vendor/three.module.js'], /Three.js/)
+  assert.match(packaged.files['vendor/three.core.js'], /Three.js core/)
   assert.match(packaged.files['vendor/GLTFLoader.js'], /GLTFLoader/)
+  assert.match(packaged.files['utils/BufferGeometryUtils.js'], /BufferGeometryUtils/)
 })
 
 test('rejects invalid GLB bytes, unregistered references, and unsafe asset ids', async () => {
@@ -350,7 +354,9 @@ test('enforces per-file and aggregate GLB limits while accepting exact supported
   const runtimeFetch = async (url) => {
     const value = String(url)
     if (value.includes('three.module.js')) return new Response('/* Three.js */ export const Scene = class {}')
+    if (value.includes('three.core.js')) return new Response('/* Three.js core */ export {}')
     if (value.includes('GLTFLoader.js')) return new Response('export class GLTFLoader {}')
+    if (value.includes('BufferGeometryUtils.js')) return new Response('/* BufferGeometryUtils */ export function toCreasedNormals() {}')
     if (value.endsWith('/LICENSE')) return new Response('MIT License\\nCopyright OpenJS Foundation and contributors.')
     throw new Error('Unexpected asset fetch in runtime fixture')
   }
