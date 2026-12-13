@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createProjectManifest } from '../domain/project-manifest.ts'
-import { renderProjectHtml, renderProjectSiteFiles } from './html-renderer.ts'
+import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from './html-renderer.ts'
 import { validateProjectManifest as validateProjectManifestForTest } from '../domain/project-manifest.ts'
 
 test('renders a standalone responsive HTML document from a project manifest', () => {
@@ -185,5 +185,43 @@ test('exports interactive self-practice with local answer checking and no server
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/)
   assert.doesNotMatch(html, /fetch\(|\/api\//)
+})
+
+test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 manifests', async () => {
+  const manifest = createProjectManifest({ title: '3D package', brief: 'Package test' })
+  const scene = {
+    id: 'scene-1', title: 'Scene', sceneType: 'test', background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 }, assetIds: ['asset-1', 'unused-asset'],
+    nodes: [{ id: 'model-1', name: 'Model', type: 'gltf-model', assetId: 'asset-1' }]
+  }
+  manifest.threejs.scenes = [scene]
+  const glb = new Uint8Array(12)
+  const view = new DataView(glb.buffer)
+  view.setUint32(0, 0x46546c67, true)
+  view.setUint32(4, 2, true)
+  view.setUint32(8, 12, true)
+  const packaged = await buildSceneAssetPackage(scene, async () => new Response(glb, {
+    status: 200, headers: { 'content-type': 'model/gltf-binary' }
+  }))
+  assert.deepEqual([...packaged.files['scene/assets/asset-1.glb']], [...glb])
+  assert.equal(packaged.assets.length, 1)
+  assert.equal(packaged.assets[0].sizeBytes, 12)
+  assert.match(packaged.assets[0].sha256, /^[a-f0-9]{64}$/)
+  const sceneJson = JSON.parse(packaged.files['scene/scene-manifest.json'])
+  assert.equal(sceneJson.nodes[0].assetUri, 'assets/asset-1.glb')
+  const assetManifest = JSON.parse(packaged.files['scene/assets-manifest.json'])
+  assert.equal(assetManifest.assets[0].sha256, packaged.assets[0].sha256)
+  assert.match(packaged.files['scene/ASSETS.txt'], /SHA-256/)
+})
+
+test('rejects invalid GLB bytes, unregistered references, and unsafe asset ids', async () => {
+  const base = {
+    id: 'scene-1', title: 'Scene', sceneType: 'test', background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 }, assetIds: ['asset-1'],
+    nodes: [{ id: 'model-1', name: 'Model', type: 'gltf-model', assetId: 'asset-1' }]
+  }
+  await assert.rejects(() => buildSceneAssetPackage(base, async () => new Response(new Uint8Array([1, 2, 3]))), /terlalu kecil/)
+  await assert.rejects(() => buildSceneAssetPackage({ ...base, assetIds: [] }), /belum terdaftar/)
+  await assert.rejects(() => buildSceneAssetPackage({ ...base, nodes: [{ ...base.nodes[0], assetId: '../escape' }], assetIds: ['../escape'] }), /ID aset scene tidak valid/)
 })
 
