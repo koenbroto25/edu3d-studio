@@ -7,6 +7,50 @@
 
 > This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
 
+## Current roadmap control panel — audited 13 December 2026
+
+**Audit target:** `main`  
+**Audited source commit:** `455d0fa5ae2ed4cfa26337e232b51dea7f5b3cdc`  
+**Latest CI evidence checked:** GitHub Actions run **#338**, conclusion `success`  
+**Document rule:** this file remains the single source of truth. Historical execution notes below are retained; this control panel and the latest audit addendum govern current priority and status.
+
+### Product status at a glance
+
+| Workstream | Evidence-based status | What is actually established | Next acceptance / blocker |
+|---|---|---|---|
+| Platform foundation and CI | **TESTED** | `npm ci`, dependency audit reporting, unit/API tests, TypeScript, production build and CI validate job pass in the current pipeline; run #338 succeeded. | Keep dependency/security findings visible; confirm branch protection and required checks are enabled. |
+| Universal HTML Studio | **IMPLEMENTED / TESTED (scoped)** | Project Manifest validation/persistence APIs, HTML page/section editing, preview, standalone HTML and multi-file ZIP export are present; browser coverage exists. | Broaden acceptance across at least five materially different output families; complete a dedicated HTML preview/sanitization/CSP and accessibility review. |
+| Learning Studio | **IMPLEMENTED / TESTED (scoped)** | Structured learning generation/normalization and learner-facing HTML projection are present; browser practice/export paths are covered. | Live Gemini quality/credential test, source traceability, answer-key leakage review, and broader subject/level/language acceptance remain open. |
+| Three.js Studio | **IMPLEMENTED / TESTED (automated scope)** | Manifest-driven scene editor, transforms, GLB import, save/revision, ZIP packaging, checksum verification and offline viewer path are covered by browser tests. | Representative external GLB with realistic geometry/material/texture complexity; physical GPU/device and touch acceptance. |
+| Storyboard / narration | **IMPLEMENTED (partial)** | Storyboard editing and bounded TTS/voiceover-to-WAV APIs exist. | No durable MP4 render worker is established; job JSON persistence is not a queue/worker. |
+| YouTube / Canva | **PLANNED / NOT LIVE VERIFIED** | Roadmap and adapter targets are documented; source inspection does not establish OAuth/upload or authorized Canva operations. | Implement only after provider API/scope design; prove real authorized round-trip before exposing as available. |
+| Workspace / multi-user | **NOT READY — BLOCKED** | Current auth is a single administrator session/API-token model. | No persisted user/workspace membership or per-resource ownership enforcement; cross-tenant authorization and IDOR tests required before multi-user launch. |
+| Production / live services | **NOT LIVE VERIFIED** | CI success is verified; no deployment or live provider/storage result is inferred from it. | Live Blob project/asset/job smoke tests, live Gemini tests, production deployment evidence and operational recovery evidence. |
+
+### Evidence labels used from this revision onward
+
+- **PLANNED** — documented target only.
+- **IMPLEMENTED** — code path exists and has passed source review plus applicable build/type checks.
+- **TESTED** — named automated test scope passes; this does not imply real provider/device acceptance.
+- **LIVE VERIFIED** — real external service/device operation succeeded with traceable evidence.
+- **DEPLOYED** — exact commit is confirmed running in the named environment.
+- **BLOCKED** — a dependency, missing capability, or acceptance condition prevents closure.
+
+A workstream may carry more than one label where appropriate (for example, IMPLEMENTED / TESTED (scoped)). Never convert a unit test, mock, configured secret name, successful CI, or UI affordance into a LIVE VERIFIED or DEPLOYED claim.
+
+### Revised execution priority
+
+1. **R0 — Authorization and private-resource boundary:** close the single-admin versus resource-ownership gap before multi-user claims or launch.
+2. **R1 — Current core acceptance:** complete representative GLB and physical-device acceptance; perform live Blob and Gemini smoke tests; finish HTML security/accessibility review.
+3. **R2 — Universal HTML and Learning breadth:** validate multiple unrelated project families and educational contexts with reusable schemas and measurable quality gates.
+4. **R3 — Video worker:** design and implement durable queue/worker lifecycle before MP4 claims.
+5. **R4 — Publishing integrations:** implement YouTube and Canva only against verified current provider capabilities and real authorization.
+6. **R5 — Workspace collaboration and production operations:** after R0, implement workspace roles, isolation, audit, quotas, backup/restore and recovery.
+
+Do not start R3–R5 by treating their UI or metadata endpoints as completed backend capabilities. Parallel work is allowed only where contracts and security boundaries are stable.
+
+---
+
 ## 1. Product definition
 
 Edu3D Studio is an **AI-assisted HTML content and learning-material generator with a native Three.js interactive engine**. Its main job is to turn a brief or source material into a finished, attractive, interactive HTML experience that can be previewed, edited, exported, shared, and opened in an ordinary browser.
@@ -1809,3 +1853,81 @@ No Vercel deployment, database migration, production data mutation, or live prov
 - Deterministic npm install: `npm ci`.
 - Dependency security audit, unit/API tests, TypeScript typecheck, and production build: passing.
 - Browser E2E: 10/10 passing, including translate/rotate/scale pointer drags, transform persistence, learning practice, offline ZIP/viewer, and GLB import/edit/export/offline render.
+
+
+## 13.30 Full repository re-audit and roadmap refinement — 13 December 2026
+
+### Audit scope and method
+
+Re-read the current `main` versions of `README.md`, this roadmap, `docs/API_INVENTORY.md`, `docs/AI_GATEWAY.md`, `package.json`, `.github/workflows/ci.yml`, and the key project, asset, job, and AI-generation API handlers. The source audit is code-derived; it does not substitute for live Vercel Blob, Gemini, browser-on-physical-device, OAuth, or production deployment checks.
+
+### Confirmed implementation and test evidence
+
+- Product direction is a creator-facing universal HTML/web studio with Learning and Three.js as first-class capabilities. Exported learning content must remain independent of creator login, LMS enrollment, or a live application backend.
+- README and source establish a React 19 / Vite 7 / TypeScript / Three.js application, Project Manifest v1 validation, private Blob-backed project persistence/revision records, legacy-job migration endpoint, HTML editor/preview/export, structured Gemini project and learning generation routes, manifest-driven Three.js scene editing, GLB import, storyboard editing, and private asset/job APIs.
+- CI workflow runs `npm ci`, dependency vulnerability reporting, API/unit tests, TypeScript checks, production build, and Playwright browser E2E. GitHub Actions run #338 for the audited commit completed successfully.
+- The latest recorded browser acceptance is 10/10 Playwright tests, including pointer-driven translate/rotate/scale, learning practice, ZIP/offline viewer, and generated GLB import/edit/export/offline rendering. Treat this as automated test evidence, not physical-device acceptance.
+- `package.json` reports version `0.3.0`; it is a package version, not a declaration that all roadmap capabilities are complete.
+
+### Confirmed gaps and blockers
+
+**B-01 — Resource authorization is authentication-only (P0 / release blocker for multi-user).**
+
+The current `authorized(req)` gate verifies an administrator session or configured API token. The audited `api/projects.ts`, `api/assets.ts`, and `api/jobs.ts` handlers do not resolve a user/workspace principal and enforce ownership or membership on each resource. Project listing, project-by-ID reads/updates, asset listing/reads, and job listing/reads/updates therefore do not demonstrate tenant isolation. An asset's optional `projectId` metadata is not an authorization policy. Do not enable general multi-user access until server-derived identity, workspace membership, per-resource authorization, workspace-scoped listing, and cross-workspace IDOR tests cover every method and resource identifier. Keep the current product explicitly single-admin until then.
+
+**B-02 — Live private storage acceptance is outstanding (P1).**
+
+Private Blob helpers and integrity checks have automated coverage, but API inventory explicitly leaves live project persistence/revision and asset upload/read integrity smoke tests outstanding. Execute controlled non-production or explicitly isolated live tests; verify private access, bytes, SHA-256, ETag conflict behavior, pagination, and cleanup. Do not use real user content as test fixtures.
+
+**B-03 — Real model/device acceptance remains outstanding (P1).**
+
+The GLB fixture proves the automated import/edit/package/offline-viewer path, not compatibility with a representative external model. Obtain a lawful representative GLB with realistic geometry, PBR materials, textures, and file size; record checksum and expected behavior. Separately test a physical desktop/mobile device with actual GPU/driver and touch input. Record browser/OS/GPU, model checksum, screenshots, console/network outcomes, frame behavior, and fallback behavior.
+
+**B-04 — HTML safety and accessibility breadth needs explicit closure (P1).**
+
+Existing rendering and export tests do not by themselves certify a complete security/accessibility posture. Add a focused review and regression matrix for untrusted text/URLs, script and event-handler injection, embeds, external resource policy, preview isolation/CSP, keyboard-only navigation, semantic structure, focus management, contrast, responsive layouts, and graceful no-WebGL behavior. Do not weaken the current structured-data boundary by executing arbitrary AI-generated code.
+
+**B-05 — AI live quality and usage controls are not verified (P1/P2).**
+
+The project and learning endpoints call Gemini and normalize structured output, but source existence is not a successful live provider operation. Verify configured credentials without exposing them; test timeout, malformed JSON, refusal, quota/rate limit, retry, cost/usage accounting, and quality across unrelated briefs. Learning acceptance must check answer correctness, curriculum claims only when supplied, source traceability, age/audience suitability, and that answer keys are not exposed in student-facing output.
+
+**B-06 — Video rendering is not implemented as a durable worker (P2).**
+
+Storyboard editing, TTS/voiceover WAV composition, and job metadata storage exist. A durable MP4 render queue/worker with checkpointing, cancellation, retries, resumability, media validation, and artifact integrity is not established. Do not label job metadata persistence as background execution or advertise MP4 generation as available until end-to-end worker acceptance passes.
+
+**B-07 — YouTube and Canva are not live integrations (P2).**
+
+No verified OAuth round trip, token refresh, resumable YouTube upload, remote processing confirmation, or authorized Canva operation is evidenced by the inspected source. Confirm current provider API availability and scopes before implementation; test with an explicitly authorized account and non-public/test visibility. Persist only verified remote IDs/statuses and never fabricate success URLs.
+
+**B-08 — Branch governance and production deployment evidence (P1).**
+
+The CI workflow is configured for pushes and pull requests to `main`, but the inspected workflow file does not prove that GitHub branch protection or required status checks are enabled. Confirm repository rulesets/branch protection, require the intended validation jobs, and prevent unreviewed direct changes where practical. CI #338 success does not prove that a production deployment exists or is healthy; record deployment evidence separately.
+
+### Revised phase mapping and exit gates
+
+| Priority | Work package | Required deliverables | Exit gate |
+|---|---|---|---|
+| P0 | Authorization foundation | Explicit single-admin operating boundary; server-derived principal; workspace/project ownership model; authorization helpers; workspace-scoped queries; audit events | Positive and negative tests for project, revision, asset, job, and AI operations; cross-workspace IDOR suite passes. No multi-user claim before this gate. |
+| P1 | Core product acceptance | Live Blob smoke tests; representative GLB; physical device/GPU; HTML security/accessibility review; live Gemini quality tests | Evidence bundle recorded with exact commit, test scope, environment, checksums and results. |
+| P2 | Universal HTML + Learning breadth | Five varied web/application families; multiple subjects/levels/languages; provenance and answer-key controls; targeted regeneration and export regression | Browser acceptance and content-quality matrix pass without domain-specific code changes. |
+| P3 | Durable Video Studio | Version-linked storyboard schema; queue and worker; MP4 composition/encoding; cancellation/retry/resume; media QA and checksums | Repeatable MP4 from a fixed manifest revision, validated playback/audio/captions, and worker recovery tests. |
+| P4 | Publishing integrations | Provider capability/scope registry; YouTube OAuth/upload/remote verification; Canva only for proven API operations | Real authorized smoke test for each claimed capability; revoke/expiry/quota/retry paths pass. |
+| P5 | Workspace and production operations | Role matrix; collaboration; backup/restore; retention; rate limits; observability; incident/recovery runbooks | Isolation, recovery, load, security, and operational acceptance all pass. |
+
+P0 authorization is a gate for multi-user/workspace release, not a reason to block the currently single-admin authoring workflow if it is intentionally operated as a single-admin system. P1 acceptance items may proceed in parallel only with isolated test data and no bypass of access controls.
+
+### Immediate execution checklist
+
+1. Confirm GitHub ruleset/branch protection and required checks for `main`.
+2. Add tests that explicitly document current single-admin behavior and prevent accidental exposure of the product as multi-user; then implement the ownership model before multi-user release.
+3. Run live Blob smoke tests for project create/read/update/history and asset upload/read/list, including checksum and concurrency checks.
+4. Complete representative GLB and physical GPU/touch acceptance.
+5. Complete HTML security/accessibility review and expand the regression suite.
+6. Run live Gemini project/learning generation tests with a representative quality matrix and verified error handling.
+7. Keep MP4 worker, YouTube, Canva, and multi-user collaboration marked incomplete until their respective exit gates are met.
+8. Update this same roadmap after each evidence-backed checkpoint; do not create parallel roadmap documents or new branches solely for tracking.
+
+### Audit conclusion
+
+The current repository has meaningful automated progress: the universal HTML editing/export path, structured learning generation, and a substantial manifest-driven Three.js workflow are implemented, with CI #338 green and 10/10 recorded browser tests. It is **not yet accurate to call the whole product final or production-ready**. The highest-risk architectural gap is authentication without resource ownership/tenant authorization; the clearest remaining product acceptance gaps are live storage/provider checks, representative GLB/physical GPU testing, and HTML safety/accessibility breadth. Video rendering, YouTube/Canva publishing, and multi-user workspace remain future work rather than completed features.
+
