@@ -1979,3 +1979,50 @@ The current repository has meaningful automated progress: the universal HTML edi
 ### Next action
 
 Keep the application single-admin while closing the identity-provider and membership design. In parallel, execute live Blob smoke tests and prepare the route-level authorization test harness. Only after those gates pass may the multi-user/workspace release status change.
+
+
+## 13.32 Neon Auth integration discovery and dependency gate — 13 December 2026
+
+### User decision
+
+- The user approved Neon Auth as the identity provider for Edu3D Studio.
+- Migration requirement: preserve the existing administrator login/session as a recovery path until Neon Auth login, API token verification, administrator mapping, and resource authorization have passed end-to-end acceptance. Do not remove or silently replace the current admin login during the transition.
+- Continue operating on `main`; no Vercel deployment is authorized by this approval.
+
+### Verified repository state
+
+- The current login endpoint is `POST /api/auth/login`, which validates the server-side `EDU3D_ADMIN_PASSWORD` and issues an HMAC-signed `edu3d_session` cookie. The UI checks this session and currently presents an administrator-only login.
+- Protected API handlers resolve the existing signed administrator cookie or server API token through `api/_lib/authorization.ts`.
+- The application currently has no Neon Auth client SDK dependency or Neon Auth URL configured in the checked-in `.env.example`.
+
+### Verified Neon account state and blocker
+
+- The connected Neon account listing returned only `PKE-export-platform` and `PKE-export-platform-legacy-migration-source`; a search for `edu3d` returned no project.
+- Neither PKE project is an acceptable target for Edu3D authentication. No Neon Auth provisioning, schema creation, OAuth/email setting change, or database migration was performed.
+- Neon Auth requires a specific Neon project and branch. Without an Edu3D-owned target project, its Auth base URL/JWKS URL and branch identity cannot be safely determined. This is an external configuration dependency, not a code defect.
+
+### Integration design confirmed from Neon documentation
+
+- Use Managed Better Auth (`auth_provider: better_auth`) rather than the legacy Stack Auth integration.
+- React client obtains the Managed Better Auth session JWT and sends it to Edu3D API as a Bearer token.
+- Server verifies the JWT signature using the branch's Neon Auth JWKS endpoint and validates issuer/expiry before deriving the immutable subject. Never accept a user ID, role, or workspace from request JSON or untrusted headers.
+- Map the verified Neon Auth subject to an application user and workspace membership record. Bootstrap the existing administrator explicitly; do not infer administrator privilege solely from email text or first-user status.
+- Preserve the existing admin session during staged rollout. Disable legacy login only after an explicit cutover decision and successful recovery-path test.
+
+### Work not yet performed
+
+- Neon Auth is **NOT PROVISIONED** for Edu3D; no project/branch target exists in the connected Neon account.
+- No frontend auth SDK, server JWT/JWKS verifier, membership schema, admin identity mapping, or route-level second-principal IDOR suite has been committed as part of this discovery checkpoint.
+- No credentials, redirect domains, SMTP settings, OAuth providers, users, or database schemas were changed.
+
+### Required next action / acceptance gate
+
+1. Create or connect the dedicated Neon project for Edu3D Studio and identify its intended production branch. Do not reuse either PKE project.
+2. Once the dedicated project appears in the connected Neon account, inspect its branch and existing schema, then provision Managed Better Auth on that branch only.
+3. Configure trusted application origins and the selected sign-in method; email verification/reset must be live-tested before enabling ordinary sign-up. Social OAuth is optional and must not be treated as mandatory.
+4. Implement the React auth client, server-side JWT/JWKS verification, persistent user/workspace membership, and explicit bootstrap-admin mapping while retaining the old login as a temporary recovery path.
+5. Migrate legacy resources through an auditable, idempotent backfill; remove the legacy default-workspace fallback only after all records are accounted for.
+6. Add route-level cross-workspace IDOR tests for every project, revision, asset, job, AI, and provider-connection operation using two independently authenticated users.
+7. Run CI and isolated auth UAT. Do not claim multi-user readiness or deploy until sign-in, verification, reset, logout, session expiry, admin recovery, and negative authorization tests pass.
+
+**Checkpoint status: DESIGN CONFIRMED / IMPLEMENTATION BLOCKED ON DEDICATED EDU3D NEON PROJECT.** This is not a claim that Neon Auth has been integrated or that P0 multi-user authorization is closed.
