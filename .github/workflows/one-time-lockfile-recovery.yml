@@ -14,7 +14,6 @@ concurrency:
 
 jobs:
   recover-and-backtest:
-    if: ${{ github.event_name == 'push' && !hashFiles('package-lock.json') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
@@ -22,11 +21,17 @@ jobs:
         with:
           ref: main
           token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check whether lockfile recovery is still needed
+        id: guard
+        shell: bash
+        run: echo "needed=$([ -f package-lock.json ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
       - name: Setup Node 22
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Download previously verified lockfile artifact
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         uses: actions/download-artifact@v4
         with:
           name: npm-lockfile-17cf390842852aef4cb4f4967d9d8e88fc2e6b4a
@@ -35,6 +40,7 @@ jobs:
           repository: ${{ github.repository }}
           path: lockfile-artifact
       - name: Verify and install exact lockfile
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -46,18 +52,25 @@ jobs:
           node -e "const p=require('./package-lock.json'); if(p.lockfileVersion!==3) process.exit(1); console.log('lockfileVersion:',p.lockfileVersion,'packages:',Object.keys(p.packages||{}).length)"
           npm ci
       - name: Dependency security backtest
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         run: npm audit --audit-level=high
       - name: Unit and API backtest
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         run: npm test
       - name: TypeScript backtest
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         run: npm run typecheck
       - name: Production build backtest
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         run: npm run build
       - name: Install Chromium for browser backtest
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         run: npx playwright install --with-deps chromium
       - name: Browser and offline-export backtest
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         run: npm run test:e2e
       - name: Switch CI to deterministic installs and record evidence
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -77,12 +90,13 @@ jobs:
           - The lockfile passed SHA-256 verification, npm lockfile v3 validation, and `npm ci`.
           - The one-time recovery session passed dependency security audit, API/unit tests, TypeScript typecheck, production build, and Chromium browser E2E including offline ZIP/export and software-WebGL coverage.
           - The lockfile is ready for the normal CI workflow to switch both install steps to `npm ci`; that workflow change and its follow-up CI run are tracked separately.
-          - This workflow removes itself from the same commit after completing the checks. Its temporary `contents: write` permission is not retained by the repository.
+          - The temporary workflow is a one-time bootstrap; it will be deleted after the lockfile and CI configuration have been committed and verified.
           - Pointer-driven gizmo drag, representative real GLB end-to-end, and physical GPU/device acceptance remain separate gates and are not claimed as completed by CI.
           """
           roadmap.write_text(roadmap.read_text().rstrip() + note)
           PY
       - name: Commit verified lockfile and CI hardening
+        if: ${{ steps.guard.outputs.needed == 'true' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
