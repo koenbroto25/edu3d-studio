@@ -438,3 +438,73 @@ A phase is not complete until its exit gate is supported by reproducible evidenc
 ---
 
 **Roadmap ownership rule:** update this file whenever product scope, phase order, acceptance criteria, or a material dependency changes. Keep this as the canonical roadmap; add supporting documents only when a concrete implementation or operations need requires them.
+
+
+## 12. Execution log and blocker register — 13 December 2026
+
+This section records changes actually committed after the roadmap revision. It is an evidence snapshot, not a claim that the product phases are complete.
+
+### 12.1 Changes committed to `main`
+
+| Workstream | Change | Evidence / current status |
+|---|---|---|
+| Project Manifest | Added `src/domain/project-manifest.ts` with schema version 1.0.0, universal project metadata, audience, sources, output targets, content pages, HTML theme, Three.js scene references, storyboard, artifacts, and revision. | Implemented; CI run #111 queued at last check. |
+| Legacy compatibility | Added migration adapter from the current Scene Manifest shape into Project Manifest v1. | Implemented; automated test added, CI pending. |
+| HTML rendering | Added a typed manifest-driven, script-free HTML renderer with escaped content and a small responsive design system. | Implemented; automated security/render tests added, CI pending. |
+| HTML Studio UI | Added a first HTML Studio panel with output-family selection, project brief, sandboxed preview, and standalone HTML download. | Implemented; browser/E2E behavior not yet verified. |
+| Three.js lifecycle | Updated the existing demo to use `renderer.setAnimationLoop` and dispose scene geometries, materials, textures, and renderer on cleanup. | Implemented; runtime/device behavior not yet browser-verified. |
+| Documentation | This execution log and blockers are maintained in this canonical roadmap. | Updated with this commit. |
+
+**Relevant commits**
+- `f202463a4f8d69881b4848d259d015425d569563` — Project Manifest v1.
+- `6e9c77e1279bd540b42a346e7294e95a830d1500` — manifest migration and validation tests.
+- `6560df62f9573f2cfe66241bf1ec1a502b60385f` — HTML renderer.
+- `8aea91e4f166ba8d50cef150cc335882946d997c` — HTML renderer tests.
+- `a6aaae4417fada4847074f7fe5a79fb587e634e9` — HTML Studio UI.
+- `29e14583f429b7675c5a688b118aa19d6664f080` — integrated HTML Studio in the app.
+- `d1fc3388c04d9a62ef9a79fd7de2510948efd442` — responsive HTML Studio styles.
+- `e9f919c6bd096d5d473b811abbcebf7d6f5741e9` — Three.js animation loop and cleanup.
+- `c22efeefbe041239837640718142ebab423deaef` — HTML form typography correction.
+- `4ce493967857188398e952a301afb51c659a600b` — type-safe HTML escaping.
+
+### 12.2 CI state
+
+- Previous documentation-only commit `5bdfc1e` passed CI run #101.
+- New implementation changes triggered several runs. Runs #107–#109 were cancelled by the workflow's `cancel-in-progress` concurrency policy as subsequent commits arrived.
+- Run #110 was pending and run #111 was queued for commit `4ce4939` at the last status check.
+- Therefore, the new code changes are **not yet CI-verified** in this snapshot. Do not mark the new manifest or HTML renderer as Tested until the final run completes successfully.
+
+The current workflow intentionally cancels older runs on the same ref when newer commits arrive. Batch related edits before pushing where possible, then wait for the final `main` run to complete.
+
+### 12.3 Open blocker register
+
+| ID | Blocker / gap | Impact | Resolution required | Owner / dependency |
+|---|---|---|---|---|
+| B-01 | Project Manifest is not yet persisted as versioned project records. Existing job metadata is Blob JSON. | Users cannot reliably reopen, branch revisions, compare, or trace every artifact to a durable project revision. | Design and implement project CRUD, immutable manifest revisions, optimistic concurrency, and migration from job metadata. | Application/backend |
+| B-02 | Current HTML Studio builds a simple brief-based starter page; no AI structured page generation yet. | It is an initial renderer proof, not the full AI universal generator. | Add constrained structured generation schema, server-side provider adapter, validation, targeted regeneration, and usage/error handling. | AI gateway + manifest |
+| B-03 | HTML renderer currently exports one standalone page and does not yet package multi-page assets/dependencies. | Complex sites and asset-heavy projects are not portable yet. | Implement page routing/build graph, asset resolution, ZIP export, dependency manifest, and export integrity tests. | HTML compiler |
+| B-04 | No visual HTML page/component editor or durable preview project workflow. | Users can create/download the starter output but cannot yet perform full studio editing/versioning. | Add page tree, section/component inspector, editing operations, autosave, revision history, and browser tests. | Frontend + project persistence |
+| B-05 | Three.js canvas is still a hardcoded solar-system demo and does not load Project Manifest scenes. | Universal 3D generation remains unimplemented. | Add scene schema v1, validated node registry/factories, manifest-driven runtime, scene editor, and domain fixtures. | Three.js engine |
+| B-06 | Three.js lifecycle change has not yet been verified on actual browser/device combinations. | Resource cleanup and mobile/WebGL fallback are not yet evidenced end-to-end. | Add browser tests, context-loss/fallback handling, geometry/material/texture disposal tests, and mobile profiling. | Browser QA |
+| B-07 | No durable MP4 render worker/queue. | Full video generation is not available. | Select worker/queue/storage architecture, then implement durable jobs, deterministic rendering, encoding, retry/resume/cancel, and media validation. | Infrastructure decision |
+| B-08 | YouTube OAuth, channel selection, resumable upload, and remote verification are absent. | No real YouTube publishing. | Verify API project/consent/scopes, implement secure OAuth/token lifecycle, upload, processing poll, and authorized live smoke. | User/provider credentials + backend |
+| B-09 | Canva connector is not implemented or live-verified. | Canva workflows unavailable. | Confirm current API eligibility/scopes and exact supported operations, then implement and test adapter. | Canva application access |
+| B-10 | Workspace roles and project sharing are not implemented; current authentication is single-admin. | No multi-user/collaborative workspace. | Define permission matrix, persistent identity/workspace model, server-side authorization, and negative isolation tests. | Identity/data architecture |
+| B-11 | No automated browser/E2E test currently proves HTML preview/download and project creation. | CI success alone would not prove the new UI journey works in a real browser. | Add Playwright/browser tests for brief → preview → download and sandbox isolation. | Browser CI |
+| B-12 | New implementation CI run is still queued/pending in this snapshot. | Typecheck/build/unit status for these commits is not yet known. | Wait for run #111; inspect failing job logs and fix before marking Tested. | GitHub Actions |
+
+### 12.4 Updated execution order
+
+1. **Stabilize Phase 0:** finish CI #111, refine Project Manifest validation, add schema fixtures and explicit legacy migration tests.
+2. **Complete HTML vertical slice:** browser tests, safe preview, editable page sections, project save/reopen, multi-page export and asset packaging.
+3. **AI structured generation:** connect brief analysis and schema-constrained page generation to the existing server-side AI gateway.
+4. **Three.js v1:** scene schema, manifest-driven runtime, generic object factories, import/asset validation, and editor operations.
+5. **Storyboard and media:** unify scene/content timeline, then prove a durable worker with a small MP4.
+6. **Publishing and integrations:** YouTube OAuth/upload/verification first; Canva only after API/scope feasibility is confirmed.
+7. **Workspace and release hardening:** role-based access, audit, quotas, recovery, browser/accessibility/performance tests.
+
+Parallel work is allowed only where contracts are stable: HTML renderer tests, Three.js schema design, and provider feasibility research can proceed independently; project persistence and manifest revision rules must be settled before multiple editors write project state.
+
+### 12.5 Current release statement
+
+At this point, Edu3D Studio has an initial universal Project Manifest contract and a first script-free HTML export path in code. These are **Implemented, pending CI and browser verification**. The product is not yet a complete universal AI generator, generic 3D studio, MP4 generator, YouTube publisher, Canva-connected application, or multi-user production workspace. No Vercel deployment or live provider operation is claimed by this execution log.
