@@ -478,3 +478,94 @@ test("drags the rotate gizmo and persists the resulting scene transform", async 
   const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
   expect(Math.abs(reloaded?.nodes?.find((node: { id: string }) => node.id === "sun")?.rotation?.[2] ?? 0)).toBeGreaterThan(0.1)
 })
+
+function createMinimalGlbFixture(): Buffer {
+  const positions = Buffer.alloc(36)
+  const vertices = [-0.6, -0.5, 0, 0.6, -0.5, 0, 0, 0.7, 0]
+  vertices.forEach((value, index) => positions.writeFloatLE(value, index * 4))
+  const json = Buffer.from(JSON.stringify({
+    asset: { version: "2.0", generator: "Edu3D browser acceptance fixture" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    buffers: [{ byteLength: positions.length }],
+    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: positions.length }],
+    accessors: [{
+      bufferView: 0, componentType: 5126, count: 3, type: "VEC3",
+      min: [-0.6, -0.5, 0], max: [0.6, 0.7, 0]
+    }]
+  }), "utf8")
+  const jsonChunk = Buffer.concat([json, Buffer.alloc((4 - json.length % 4) % 4, 0x20)])
+  const totalLength = 12 + 8 + jsonChunk.length + 8 + positions.length
+  const glb = Buffer.alloc(totalLength)
+  glb.writeUInt32LE(0x46546c67, 0)
+  glb.writeUInt32LE(2, 4)
+  glb.writeUInt32LE(totalLength, 8)
+  glb.writeUInt32LE(jsonChunk.length, 12)
+  glb.writeUInt32LE(0x4e4f534a, 16)
+  jsonChunk.copy(glb, 20)
+  const binaryHeader = 20 + jsonChunk.length
+  glb.writeUInt32LE(positions.length, binaryHeader)
+  glb.writeUInt32LE(0x004e4942, binaryHeader + 4)
+  positions.copy(glb, binaryHeader + 8)
+  return glb
+}
+
+test("imports a GLB asset through the editor and loads it with the real GLTFLoader", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  const glb = createMinimalGlbFixture()
+  await page.route("**/api/assets", async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (request.method() === "POST") {
+      const body = request.postDataJSON() as { filename?: string; contentType?: string; base64?: string }
+      expect(body.filename).toBe("acceptance-triangle.glb")
+      expect(body.contentType).toBe("model/gltf-binary")
+      expect(Buffer.from(body.base64 ?? "", "base64").equals(glb)).toBe(true)
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          asset: {
+            id: "fixture-glb", filename: "acceptance-triangle.glb",
+            contentType: "model/gltf-binary", sizeBytes: glb.length,
+            sha256: "fixture-sha256", createdAt: "2026-12-13T00:00:00.000Z"
+          }
+        })
+      })
+      return
+    }
+    if (request.method() === "GET" && url.searchParams.get("id") === "fixture-glb") {
+      await route.fulfill({
+        status: 200,
+        contentType: "model/gltf-binary",
+        headers: { "x-asset-id": "fixture-glb" },
+        body: glb
+      })
+      return
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets: [], cursor: null, hasMore: false }) })
+  })
+
+  await page.goto("/")
+  const glbLoaded = page.waitForResponse(response => {
+    const url = new URL(response.url())
+    return response.request().method() === "GET" && url.pathname === "/api/assets" && url.searchParams.get("id") === "fixture-glb"
+  })
+  await page.getByLabel(/Impor model GLB/).setInputFiles({
+    name: "acceptance-triangle.glb",
+    mimeType: "model/gltf-binary",
+    buffer: glb
+  })
+  const response = await glbLoaded
+  expect(response.ok()).toBe(true)
+  await expect(page.getByLabel("Objek aktif")).toContainText("acceptance-triangle.glb")
+  await page.waitForTimeout(300)
+  await expect(page.locator(".scene-runtime-status")).toHaveText("")
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
+  const imported = saved?.nodes?.find((node: { name: string }) => node.name === "acceptance-triangle.glb")
+  expect(imported?.type).toBe("gltf-model")
+  expect(imported?.assetId).toBe("fixture-glb")
+  expect(saved.assetIds).toContain("fixture-glb")
+})
