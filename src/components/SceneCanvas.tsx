@@ -138,8 +138,9 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
               return
             }
             object.add(gltf.scene)
-          }, () => {
-            status.textContent = "File GLB gagal diproses."
+          }, error => {
+            const detail = error instanceof Error ? error.message : String(error)
+            status.textContent = `File GLB gagal diproses: ${detail}`
             status.hidden = false
           }))
           .catch(() => {
