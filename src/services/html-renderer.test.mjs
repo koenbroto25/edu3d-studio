@@ -312,7 +312,7 @@ test('rejects GLB assets that reference external buffers or images', async () =>
     nodes: [{ id: 'model-1', name: 'Model', type: 'gltf-model', assetId: 'asset-1' }]
   }
   const bytes = createGlb({ asset: { version: '2.0' }, buffers: [{ uri: 'external.bin' }] })
-  await assert.rejects(() => buildSceneAssetPackage(scene, async () => new Response(bytes)), /file eksternal/)
+  await assert.rejects(() => buildSceneAssetPackage(scene, async () => new Response(bytes, { headers: { 'content-type': 'model/gltf-binary' } })), /file eksternal/)
 })
 
 test('rejects malformed GLB chunk boundaries, ordering, duplicate JSON and missing asset version', async () => {
@@ -335,7 +335,7 @@ test('rejects malformed GLB chunk boundaries, ordering, duplicate JSON and missi
   duplicate.set([0x7b, 0x7d, 0x20, 0x20], duplicateJson.byteLength + 8)
   const missingVersion = createGlb({ asset: { version: '1.0' } })
   for (const bytes of [malformedLength, wrongOrder, duplicate, missingVersion]) {
-    await assert.rejects(() => buildSceneAssetPackage(scene, async () => new Response(bytes)))
+    await assert.rejects(() => buildSceneAssetPackage(scene, async () => new Response(bytes, { headers: { 'content-type': 'model/gltf-binary' } })))
   }
 })
 
@@ -362,7 +362,7 @@ test('enforces per-file and aggregate GLB limits while accepting exact supported
     const value = String(url)
     if (value.startsWith('/api/assets')) {
       const id = new URL(value, 'http://localhost').searchParams.get('id')!
-      return new Response(boundaryAssets.get(id)!)
+      return new Response(boundaryAssets.get(id)!, { headers: { 'content-type': 'model/gltf-binary' } })
     }
     return runtimeFetch(url)
   })
@@ -371,7 +371,7 @@ test('enforces per-file and aggregate GLB limits while accepting exact supported
 
   const tooLargeSingle = createGlb({ asset: { version: '2.0' } }, perFileLimit + 4)
   await assert.rejects(() => buildSceneAssetPackage(makeScene(['asset-a']), async (url) =>
-    String(url).startsWith('/api/assets') ? new Response(tooLargeSingle) : runtimeFetch(url)
+    String(url).startsWith('/api/assets') ? new Response(tooLargeSingle, { headers: { 'content-type': 'model/gltf-binary' } }) : runtimeFetch(url)
   ), /maksimal 25 MiB per aset/)
 
   const overAggregate = new Map([
@@ -382,7 +382,7 @@ test('enforces per-file and aggregate GLB limits while accepting exact supported
     const value = String(url)
     if (value.startsWith('/api/assets')) {
       const id = new URL(value, 'http://localhost').searchParams.get('id')!
-      return new Response(overAggregate.get(id)!)
+      return new Response(overAggregate.get(id)!, { headers: { 'content-type': 'model/gltf-binary' } })
     }
     return runtimeFetch(url)
   }), /batas ekspor 45 MiB/)
