@@ -1509,3 +1509,39 @@ For each representative project, export the material and open it in a fresh brow
 4. Keep MP4 worker, YouTube, Canva, student identity/LMS, and multi-user workspace outside the current P0 completion path, as specified in section 13.17.
 
 No deployment, live provider operation, database migration, or production data mutation was performed in this continuation.
+
+## 13.20 Browser acceptance for exported learning practice — 13 December 2026
+
+### Browser finding and correction
+
+- Added a Playwright journey that creates a learning artifact through a deterministic mocked AI endpoint, downloads the standalone HTML, opens it from an isolated local static server, answers one true/false question, leaves one multiple-choice question unanswered, and verifies local feedback/score with no external requests.
+- CI #275 exposed a real product defect: the HTML preview/export useMemo constructed a Project Manifest without copying `learningArtifact` into `manifest.learning`. The authoring panel displayed the learning artifact, but the exported HTML therefore omitted the practice module.
+- Fixed the preview/export manifest construction to include `manifest.learning = learningArtifact` whenever an artifact exists.
+- The browser test now verifies the actual exported HTML behavior, rather than only inspecting generated markup.
+- Browser test commit: `57e8d2646ba0284a3b1fa315cd75fc32cc42a3e4` (CI #275 failed at the expected missing-practice assertion; run `49112671163`).
+- Correction commit: `79cc09353740c8a9e512cab82bd097d1fc1fd2a2`.
+- CI #276 passed on the correction commit. Both `validate` and `browser-e2e` jobs completed successfully. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49112809198
+
+### Updated P0 evidence
+
+| Item | State | Remaining evidence |
+|---|---|---|
+| Self-practice skipped-question grading | Implemented; unit regression passed | Browser journey now verifies skipped and answered questions |
+| Learning artifact → standalone HTML export | Implemented; browser E2E passed in CI #276 | Add short-answer interaction case and mobile viewport check |
+| ZIP + bundled Three.js runtime | Implemented; offline package browser test passed in prior CI | Representative real GLB files and actual WebGL render |
+| Scene gizmo transform persistence | Implemented; domain helper and selector tests passed | Pointer-driven drag, saved/reopened transforms, representative GLB |
+| Offline exported HTML without creator session/API | Browser E2E passed | Physical browser/device confirmation remains |
+
+### Additional CI observation
+
+- The CI dependency-install step reported **4 high-severity npm audit findings**. This is an unresolved dependency-security review item, not evidence that the application is exploitable and not a reason to run a blind `npm audit fix`.
+- Next audit action: retrieve the full advisory/package paths, identify direct versus transitive dependencies and available patched versions, then apply only compatible updates with regression coverage. Keep this work separate from the P0 learning/export behavior.
+
+### Next execution order
+
+1. Add a short-answer practice interaction and a narrow/mobile viewport assertion to the learning export browser journey.
+2. Triage the four npm audit findings from the exact lockfile; patch only after confirming compatible versions and affected code paths.
+3. Expand GLB malformed-chunk and exact size-boundary tests.
+4. Record real-browser/device evidence for WebGL rendering, gizmo dragging, GLB loading and save/reopen when an actual GPU/browser session is available.
+
+No Vercel deployment, live provider operation, database migration, or production data mutation was performed in this continuation.
