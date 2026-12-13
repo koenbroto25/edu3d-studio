@@ -143,3 +143,75 @@ export function renderProjectSiteFiles(manifest: ProjectManifest): Record<string
   ].join("\n")
   return files
 }
+
+export interface PackagedSceneAsset {
+  id: string
+  path: string
+  sizeBytes: number
+  contentType: string
+  sha256: string
+}
+
+export interface SceneAssetPackage {
+  files: Record<string, Uint8Array | string>
+  assets: PackagedSceneAsset[]
+}
+
+function bytesToHex(buffer: ArrayBuffer): string {
+  return Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, "0")).join("")
+}
+
+function validateGlbBytes(bytes: Uint8Array, assetId: string): void {
+  if (bytes.byteLength < 12) throw new Error(`Aset GLB ${assetId} terlalu kecil atau rusak.`)
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (view.getUint32(0, true) !== 0x46546c67 || view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== bytes.byteLength) {
+    throw new Error(`Aset ${assetId} bukan GLB 2.0 yang valid.`)
+  }
+}
+
+/** Fetch only referenced GLB assets, validate their binary headers, and package checksummed relative paths. */
+export async function buildSceneAssetPackage(
+  scene: ProjectManifest["threejs"]["scenes"][number],
+  fetchAsset: typeof fetch = fetch
+): Promise<SceneAssetPackage> {
+  const referenced = [...new Set(scene.nodes.flatMap(node => node.type === "gltf-model" && node.assetId ? [node.assetId] : []))]
+  const files: Record<string, Uint8Array | string> = {}
+  const assets: PackagedSceneAsset[] = []
+  let totalBytes = 0
+  for (const assetId of referenced) {
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(assetId)) throw new Error("ID aset scene tidak valid untuk ekspor.")
+    if (!scene.assetIds.includes(assetId)) throw new Error(`Aset ${assetId} belum terdaftar pada scene.`)
+    const response = await fetchAsset(`/api/assets?id=${encodeURIComponent(assetId)}`, { credentials: "same-origin", cache: "no-store" })
+    if (!response.ok) throw new Error(`Aset scene ${assetId} gagal diambil (HTTP ${response.status}).`)
+    const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase()
+    if (contentType && !["model/gltf-binary", "application/octet-stream"].includes(contentType)) {
+      throw new Error(`Tipe konten aset ${assetId} tidak didukung: ${contentType}.`)
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    validateGlbBytes(bytes, assetId)
+    totalBytes += bytes.byteLength
+    if (bytes.byteLength > 25 * 1024 * 1024 || totalBytes > 50 * 1024 * 1024) {
+      throw new Error("Total aset GLB melewati batas ekspor 50 MiB (maksimal 25 MiB per aset).")
+    }
+    const sha256 = bytesToHex(await crypto.subtle.digest("SHA-256", bytes))
+    const path = `assets/${assetId}.glb`
+    files[`scene/${path}`] = bytes
+    assets.push({ id: assetId, path, sizeBytes: bytes.byteLength, contentType: contentType || "model/gltf-binary", sha256 })
+  }
+  const exportedScene = {
+    ...scene,
+    nodes: scene.nodes.map(node => node.type === "gltf-model" && node.assetId
+      ? { ...node, assetUri: `assets/${node.assetId}.glb` }
+      : node)
+  }
+  files["scene/scene-manifest.json"] = JSON.stringify(exportedScene, null, 2)
+  files["scene/assets-manifest.json"] = JSON.stringify({ formatVersion: 1, sceneId: scene.id, assets }, null, 2)
+  files["scene/ASSETS.txt"] = [
+    "GLB assets included in this Edu3D Studio export.",
+    "Scene manifest: scene-manifest.json.",
+    "Asset paths are relative to the scene directory.",
+    "SHA-256 checksums are recorded in assets-manifest.json.",
+    ...(assets.length ? assets.map(asset => `${asset.path} · ${asset.sizeBytes} bytes · SHA-256 ${asset.sha256}`) : ["No external GLB assets are referenced by this scene."])
+  ].join("\n")
+  return { files, assets }
+}
