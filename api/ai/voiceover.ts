@@ -1,5 +1,5 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { authorized, getGeminiApiKey, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { authorized, fetchGemini, jsonError, methodNotAllowed, readBody } from "../_lib/http";
 import { persistPrivateAsset } from "../_lib/assets";
 import { parseSrt, groupSrtCues } from "../_lib/srt";
 import { base64ToBytes, composeTimedWavFiles, pcmBase64ToWav, wavDurationMs } from "../_lib/wav";
@@ -10,12 +10,12 @@ const VOICES = new Set(["Kore","Zephyr","Puck","Charon","Fenrir","Leda","Orus","
 type AudioPart = { type?: string; data?: string; mime_type?: string; mimeType?: string };
 type InteractionsResponse = { output_audio?: AudioPart; steps?: Array<{ type?: string; content?: AudioPart[] }> };
 
-async function synthesize(text: string, apiKey: string, model: string, voice: string, deadline: number): Promise<Uint8Array> {
+async function synthesize(text: string, model: string, voice: string, deadline: number): Promise<Uint8Array> {
   const remaining = deadline - Date.now();
   if (remaining < 1500) throw new Error("Batas waktu produksi voiceover hampir habis. Pecah job menjadi bagian lebih kecil.");
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+  const response = await fetchGemini("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
       input: [{ type: "user_input", content: [{ type: "text", text,
@@ -46,8 +46,6 @@ async function synthesize(text: string, apiKey: string, model: string, voice: st
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
   if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) return jsonError(res, 503, "Gemini API key belum dikonfigurasi di server.");
   const body = readBody(req);
   if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
   const srtText = typeof body.srtText === "string" ? body.srtText : "";
@@ -69,7 +67,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const clips: Array<{ startMs: number; wav: Uint8Array }> = [];
   try {
     for (const group of groups) {
-      const wav = await synthesize(group.text, apiKey, model, voice, deadline);
+      const wav = await synthesize(group.text, model, voice, deadline);
       const duration = wavDurationMs(wav);
       const available = group.endMs - group.startMs - 150;
       if (duration > available) {
