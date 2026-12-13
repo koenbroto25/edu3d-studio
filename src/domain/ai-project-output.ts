@@ -1,4 +1,4 @@
-import type { ProjectPage } from "./project-manifest"
+import type { LearningArtifact, LearningQuestion, ProjectPage } from "./project-manifest"
 
 type GeneratedSection = {
   type: "hero" | "heading" | "paragraph" | "list" | "callout"
@@ -67,4 +67,78 @@ export function normalizeGeneratedPages(value: unknown): ProjectPage[] {
     })
     return { id: `page-${pageIndex + 1}`, title, path, sections }
   })
+}
+
+function normalizeLearningQuestion(value: unknown, fallbackId: string): LearningQuestion {
+  if (!isRecord(value)) throw new Error("Soal pembelajaran AI tidak valid.")
+  const type = value.type
+  if (!["multiple-choice", "short-answer", "true-false"].includes(String(type))) throw new Error("Tipe soal AI tidak didukung.")
+  const prompt = text(value.prompt, 1200)
+  const correctAnswer = text(value.correctAnswer, 500)
+  const explanation = value.explanation === undefined ? undefined : text(value.explanation, 1200)
+  if (!prompt || !correctAnswer || (value.explanation !== undefined && !explanation)) throw new Error("Prompt, jawaban, atau pembahasan soal AI tidak valid.")
+  let options: string[] | undefined
+  if (type === "multiple-choice") {
+    if (!Array.isArray(value.options) || value.options.length < 2 || value.options.length > 6) throw new Error("Pilihan ganda harus memiliki 2 sampai 6 opsi.")
+    options = value.options.map(item => text(item, 300)).filter((item): item is string => item !== null)
+    if (options.length !== value.options.length || !options.includes(correctAnswer)) throw new Error("Opsi atau jawaban benar pilihan ganda tidak valid.")
+  } else if (type === "true-false") {
+    if (correctAnswer !== "Benar" && correctAnswer !== "Salah") throw new Error("Jawaban benar/salah harus Benar atau Salah.")
+  } else if (value.options !== undefined) {
+    throw new Error("Soal jawaban singkat tidak boleh memiliki opsi.")
+  }
+  return {
+    id: fallbackId,
+    type: type as LearningQuestion["type"],
+    prompt,
+    correctAnswer,
+    ...(options ? { options } : {}),
+    ...(explanation ? { explanation } : {})
+  }
+}
+
+/** Normalize model-authored lesson plans and assessment items into a bounded learning artifact. */
+export function normalizeGeneratedLearning(value: unknown): LearningArtifact {
+  if (!isRecord(value)) throw new Error("Output pembelajaran AI tidak valid.")
+  const subject = text(value.subject, 120)
+  const grade = text(value.grade, 120)
+  const curriculum = typeof value.curriculum === "string" ? value.curriculum.trim().slice(0, 120) : ""
+  const language = typeof value.language === "string" ? value.language.trim().slice(0, 20) : "id"
+  if (!subject || !grade || !Array.isArray(value.objectives) || value.objectives.length < 1 || value.objectives.length > 30
+    || !Array.isArray(value.lessons) || value.lessons.length < 1 || value.lessons.length > 20
+    || !Array.isArray(value.assessment) || value.assessment.length > 100) {
+    throw new Error("Subject, grade, objectives, lessons, atau assessment tidak memenuhi batas.")
+  }
+  const objectives = value.objectives.map(item => text(item, 500)).filter((item): item is string => item !== null)
+  if (objectives.length !== value.objectives.length) throw new Error("Tujuan pembelajaran AI tidak valid.")
+  const lessons = value.lessons.map((lesson, index) => {
+    if (!isRecord(lesson)) throw new Error(`Lesson AI ${index + 1} tidak valid.`)
+    const title = text(lesson.title, 160)
+    const content = text(lesson.content, 5000)
+    if (!title || !content || !Array.isArray(lesson.objectives) || lesson.objectives.length > 15
+      || !Array.isArray(lesson.activities) || lesson.activities.length > 30) throw new Error(`Struktur lesson AI ${index + 1} tidak valid.`)
+    const lessonObjectives = lesson.objectives.map(item => text(item, 500)).filter((item): item is string => item !== null)
+    if (lessonObjectives.length !== lesson.objectives.length) throw new Error("Tujuan lesson AI tidak valid.")
+    const activities = lesson.activities.map((activity, activityIndex) => {
+      if (!isRecord(activity) || !["explanation", "example", "practice", "reflection", "quiz"].includes(String(activity.type))) {
+        throw new Error("Tipe aktivitas pembelajaran AI tidak didukung.")
+      }
+      const activityTitle = text(activity.title, 160)
+      const activityContent = text(activity.content, 4000)
+      if (!activityTitle || !activityContent) throw new Error("Judul atau isi aktivitas AI tidak valid.")
+      if (activity.questions !== undefined && (!Array.isArray(activity.questions) || activity.questions.length > 30)) {
+        throw new Error("Jumlah soal aktivitas AI tidak valid.")
+      }
+      return {
+        id: `lesson-${index + 1}-activity-${activityIndex + 1}`,
+        type: activity.type as LearningArtifact["lessons"][number]["activities"][number]["type"],
+        title: activityTitle,
+        content: activityContent,
+        ...(Array.isArray(activity.questions) ? { questions: activity.questions.map((question, questionIndex) => normalizeLearningQuestion(question, `lesson-${index + 1}-question-${questionIndex + 1}`)) } : {})
+      }
+    })
+    return { id: `lesson-${index + 1}`, title, content, objectives: lessonObjectives, activities }
+  })
+  const assessment = value.assessment.map((question, index) => normalizeLearningQuestion(question, `assessment-${index + 1}`))
+  return { subject, grade, curriculum, language, objectives, lessons, assessment }
 }
