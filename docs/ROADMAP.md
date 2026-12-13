@@ -1199,3 +1199,21 @@ Do not skip a checkpoint because another parallel workstream reports progress.
 **Next tasks:** run current CI; if green, add deterministic cross-family HTML
 fixtures and export-package offline tests. Then implement a dedicated
 student-delivery endpoint only after the projection contract is tested.
+
+
+### 13.10 WP-00 / WP-01 execution update — 13 December 2026
+
+- Learner projection tests were corrected so learner-visible answer options remain
+  intact while fields named `correctAnswer` and `explanation` are omitted.
+  Commit: `eb48dd0f1dbcf19756ac2cddeb9b6a299a78e444`.
+- Added five deterministic generic HTML family fixtures (website, portfolio,
+  catalog, dashboard, report), validating the same Project Manifest and HTML
+  renderer without subject-specific code.
+- Added a ZIP package smoke assertion for each family, including ZIP local and
+  central directory signatures and the exported entry file.
+  Commit: `f8ad32e8a58617e559c33b89e37f318b9d02b513`.
+- The added ZIP fixture check verifies archive structure and package inputs;
+  it is not yet a true extracted-browser offline-open test. B-03 and B-12
+  remain open pending that stronger evidence.
+- CI for the changes must be checked against the latest main head before
+  classifying these tests as passing.
