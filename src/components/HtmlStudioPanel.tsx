@@ -503,8 +503,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         })
         if (!response.ok) throw new Error(`Aset scene ${assetId} gagal diambil (HTTP ${response.status}).`)
         const bytes = new Uint8Array(await response.arrayBuffer())
-        const path = `scene/assets/${assetId}.glb`
-        files[path] = bytes
+        const path = `assets/${assetId}.glb`
+        files[`scene/${path}`] = bytes
         assetRegistry.push({
           id: assetId,
           path,
@@ -522,7 +522,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         files["scene/ASSETS.txt"] = [
           "GLB assets included in this Edu3D Studio export.",
           "The scene manifest is scene-manifest.json.",
-          "Asset paths are relative to this directory's parent.",
+          "Asset paths in the registry are relative to the scene directory.",
           ...assetRegistry.map(asset => `${asset.path} · ${asset.sizeBytes} bytes · ${asset.contentType}`)
         ].join("\n")
       }
