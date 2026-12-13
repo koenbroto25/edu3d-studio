@@ -1419,3 +1419,61 @@ For each representative project, export the material and open it in a fresh brow
 - Fixed the previously one-way scene selection flow: the shared selected node ID now flows from the inspector into the Three.js canvas, and the transform gizmo attaches to the inspector-selected object. Canvas selection continues to update the shared state. Commits: 67883d039dfc9dfb547ffe8920d4734b54c6b4dd and e9e7f6359916aced616fac79cf5909c3eedf1623.
 - This is implemented in source; it is not marked tested until the latest GitHub Actions run completes successfully.
 - No deployment, provider operation, or production data migration was performed.
+
+## 13.18 Core vertical-slice implementation — HTML + Three.js export, practice, and browser QA
+
+**Update: 13 December 2026.** This records the implementation state after the four P0 workstreams were advanced. Evidence labels distinguish code from CI and real-device verification.
+
+### Workstream 1 — Portable HTML and asset export
+
+- The HTML renderer now emits responsive static HTML from validated Project Manifest content. It escapes project text and does not execute AI-provided JavaScript.
+- Learning practice and assessment questions are rendered as local browser interactions. Multiple-choice, true/false, and short-answer responses are checked in the exported page; feedback and score are displayed locally. No attempt or score is transmitted to a server. This is formative self-practice, not a secure exam or authoritative gradebook.
+- Multi-page ZIP output uses relative routes and always contains a root `index.html`, including when all authored routes are nested.
+- GLB export now includes only referenced assets. Each asset is checked for GLB 2.0 header/length, JSON chunk validity, unsafe IDs, allowed content type, size limits, and external buffer/image references. Assets are packaged at stable relative paths and recorded with SHA-256 checksums.
+- The ZIP includes a local Three.js 0.182.0 module, GLTFLoader, the Three.js MIT license, a runtime manifest with checksums, scene manifest, viewer page, and asset registry. The viewer imports only bundled modules and assets after export.
+- Full project/3D export is the ZIP. The single-file HTML button is deliberately labelled as content-only because separate GLB assets and module files require the ZIP package.
+- Exported module-based 3D viewer must be opened through a local static HTTP server (the README gives Windows and macOS/Linux commands). This avoids browser `file://` restrictions on ES modules. After export, runtime loading requires no CDN or application API.
+
+### Workstream 2 — Three.js editor and transform persistence
+
+- Canvas selection and inspector selection share one controlled node ID. Inspector selection attaches the transform gizmo to the corresponding object; blank-canvas selection clears it.
+- Selection changes no longer tear down and recreate the WebGL renderer. Renderer lifecycle is isolated from the controlled selected-node effect.
+- Gizmo completion now persists position, Euler rotation, and scale through the immutable `applySceneNodeTransform` domain helper. Only the selected node changes; the original scene object is not mutated.
+- Scene changes continue through the existing App state and local draft persistence path; project manifest save/reopen retains the scene contract.
+- Automated domain regression covers immutable transform persistence. Real GPU/WebGL visual interaction and a physical GLB import/edit/save/reopen cycle still require device-level acceptance.
+
+### Workstream 3 — Exported interactive runtime
+
+- Exported HTML includes local self-practice interactions for learning artifacts. Results are explicitly session/browser-local and are not represented as server-recorded grades.
+- ZIP exports include a standalone scene viewer, local Three.js/GLTFLoader modules, GLB assets, asset manifest, SHA-256 metadata, and license attribution.
+- GLB files containing external non-data buffer/image URIs are rejected rather than silently producing a broken offline package.
+- The ZIP README now documents how to serve the package locally and open the scene viewer without internet access.
+
+### Workstream 4 — Browser acceptance and regression coverage
+
+- Added a browser acceptance journey that downloads the ZIP, extracts its files, serves the extracted directory on localhost, opens the exported home page, follows the 3D viewer link, and checks that the viewer loads local modules/scene manifest without failed network requests.
+- The E2E fixture intercepts the CDN only during export to simulate obtaining the pinned runtime files. The extracted viewer then loads from the local package; the test does not fetch the CDN at runtime.
+- The headless browser fixture intentionally throws at WebGLRenderer construction after local modules are imported, to verify graceful WebGL-unavailable feedback and offline module loading. It does **not** prove actual GPU rendering.
+- Added unit coverage for local practice generation, GLB integrity/asset registry/checksum, external GLB dependency rejection, root index generation, and immutable scene transform persistence.
+- CI concurrency was changed to keep an in-progress run alive and allow the latest pending commit to run, rather than repeatedly cancelling validations during a rapid implementation sequence.
+
+### Current evidence and remaining acceptance
+
+| Capability | State at this update | Remaining gate |
+|---|---|---|
+| Safe HTML renderer and five product-family fixtures | Implemented; existing regression coverage | Latest full CI confirmation |
+| Local learning practice/feedback | Implemented; unit-tested | Browser interaction against generated learning artifact |
+| Multi-route ZIP and root index | Implemented; unit-tested | Latest full CI confirmation |
+| GLB asset package, SHA-256 and external dependency checks | Implemented; unit-tested with synthetic GLB fixtures | Test with representative real-world GLB files and maximum-size boundary |
+| Bundled Three.js/GLTFLoader/license and viewer | Implemented in source; browser acceptance added | Latest E2E result; verify pinned CDN package fetch succeeds in real export session |
+| Controlled selection and immutable gizmo transform persistence | Implemented; domain-tested | Real WebGL/GPU test for translate/rotate/scale, save/reopen, and GLB scene |
+| Exported HTML/ZIP opened without Edu3D session or runtime internet | Browser acceptance added | Latest E2E result; physical browser/device confirmation |
+
+**Do not call all four workstreams fully release-verified until the latest main-head CI run passes both `validate` and `browser-e2e`, and a real-browser/device GLB/WebGL acceptance is recorded.** The automated test's WebGL stub is a graceful-fallback test, not a visual rendering pass.
+
+### Explicitly outside this completion claim
+
+- No Vercel deployment or live provider call was performed.
+- No production data migration or user data mutation was performed.
+- A full secure exam, student account, LMS, server-side grading, MP4 worker, YouTube, and Canva are outside the current core product direction.
+- The standalone single-file HTML export does not embed the separate Three.js viewer or GLB files; use the complete ZIP export for a project containing 3D assets.
