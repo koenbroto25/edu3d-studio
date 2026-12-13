@@ -1320,3 +1320,32 @@ contract; multi-user access requires workspace membership and ownership migratio
 video needs a separately deployed durable worker; YouTube/Canva require approved
 API access and OAuth; live Blob/Gemini/TTS checks require configured credentials
 and a safe test account. Do not substitute mocks for those live acceptance gates.
+
+
+### 13.16 CI closure and 3D selection/inspector synchronization — 13 December 2026
+
+- CI run #232 passed on commit `39771dc5da226ad435302f8215cda9ff3e9da5f6`:
+  both `validate` (API helper tests, TypeScript typecheck and production build)
+  and `browser-e2e` completed successfully. Run:
+  https://github.com/koenbroto25/edu3d-studio/actions/runs/49105691324
+- Fixed a 3D editor workflow gap: selecting a rendered object in the Three.js
+  canvas now updates the shared selected-node state used by the inspector,
+  object dropdown and object list. Deselecting the canvas clears the selection;
+  adding/importing/removing objects keeps selection synchronized.
+- Relevant implementation commits: `061c352404acb81443966b2a5a3492d2874ab56a`,
+  `f00cdf0272d493ce88048d4d0f8730f6f1b28df7`,
+  `fb3277353c9f624f9febdbfb6aa44f89211d8a08`,
+  `120c441752e2f2daa16206a4ed42f9e53a1a2cf9`, and
+  `0cc3d97326b949c598c83b8f35a14489becd7549`.
+- The 3D selection synchronization change is awaiting a complete CI run on its
+  final commit. Do not treat the cancelled intermediate runs as passing.
+- This is not yet proof of pointer-driven gizmo transform persistence, GLB
+  round-trip, all six scene families, WebGL context recovery, or device/GPU
+  compatibility. Those remain WP-03 acceptance work.
+
+**Current release boundary:** offline ZIP acceptance and manifest identity
+validation have passing CI evidence. The editor selection synchronization is
+implemented but awaiting latest-head CI. Student identity/grading, workspace
+isolation, durable video rendering, provider OAuth/live operations and
+production deployment remain open; no external service or deployment was
+modified in this work.
