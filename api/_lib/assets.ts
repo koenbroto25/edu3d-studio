@@ -61,7 +61,13 @@ export async function readPrivateAssetRecord(id: string): Promise<AssetRecord | 
   if (!result || result.statusCode !== 200) return null;
   const raw = await new Response(result.stream).text();
   const record = JSON.parse(raw) as AssetRecord;
-  if (record.id !== id || !record.pathname.startsWith(ASSET_PREFIX + id + "/")) return null;
+  if (record.id !== id
+    || !record.pathname.startsWith(ASSET_PREFIX + id + "/")
+    || record.manifestPath !== ASSET_PREFIX + id + "/manifest.json"
+    || !/^[0-9a-f]{64}$/i.test(record.sha256)
+    || !Number.isInteger(record.sizeBytes) || record.sizeBytes < 0
+    || typeof record.contentType !== "string" || !record.contentType
+    || typeof record.filename !== "string" || !record.filename) return null;
   return record;
 }
 
@@ -69,5 +75,12 @@ export async function readPrivateAssetBytes(record: AssetRecord): Promise<Uint8A
   if (!record.pathname.startsWith(ASSET_PREFIX + record.id + "/")) return null;
   const result = await get(record.pathname, { access: "private", useCache: false });
   if (!result || result.statusCode !== 200) return null;
-  return new Uint8Array(await new Response(result.stream).arrayBuffer());
+  const bytes = new Uint8Array(await new Response(result.stream).arrayBuffer());
+  if (bytes.byteLength !== record.sizeBytes) return null;
+  const digest = await crypto.subtle.digest("SHA-256", bytes.slice().buffer as ArrayBuffer);
+  const actualSha256 = Array.from(new Uint8Array(digest))
+    .map(value => value.toString(16).padStart(2, "0"))
+    .join("");
+  if (actualSha256 !== record.sha256.toLowerCase()) return null;
+  return bytes;
 }
