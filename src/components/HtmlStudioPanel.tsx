@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { createProjectManifest, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
+import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
 import { renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
-import { generateProjectDraft, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
+import { generateProjectDraft, generateLearningDraft, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "website", label: "Website" },
@@ -24,6 +24,11 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [kind, setKind] = useState<ProjectKind>("website")
   const [pages, setPages] = useState<ProjectPage[]>([])
   const [shots, setShots] = useState<Array<{ id: string; title: string; durationMs: number; sceneId?: string; narration?: string }>>([])
+  const [learningArtifact, setLearningArtifact] = useState<LearningArtifact | null>(null)
+  const [learningSubject, setLearningSubject] = useState("")
+  const [learningGrade, setLearningGrade] = useState("")
+  const [learningCurriculum, setLearningCurriculum] = useState("")
+  const [generatingLearning, setGeneratingLearning] = useState(false)
   const [selectedPageId, setSelectedPageId] = useState("")
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState("")
@@ -48,7 +53,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     try {
       const raw = localStorage.getItem("edu3d:html-studio:draft:v1")
       if (raw) {
-        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
+        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; learningArtifact?: unknown; learningSubject?: unknown; learningGrade?: unknown; learningCurriculum?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
         if (typeof draft.title === "string" && typeof draft.brief === "string" && Array.isArray(draft.pages)) {
           setTitle(draft.title)
           setBrief(draft.brief)
@@ -56,6 +61,10 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           if (kinds.some(item => item.value === draft.kind)) setKind(draft.kind as ProjectKind)
           setPages(draft.pages as ProjectPage[])
           if (Array.isArray(draft.shots)) setShots(draft.shots as typeof shots)
+          if (draft.learningArtifact && typeof draft.learningArtifact === "object") setLearningArtifact(draft.learningArtifact as LearningArtifact)
+          if (typeof draft.learningSubject === "string") setLearningSubject(draft.learningSubject)
+          if (typeof draft.learningGrade === "string") setLearningGrade(draft.learningGrade)
+          if (typeof draft.learningCurriculum === "string") setLearningCurriculum(draft.learningCurriculum)
           setSelectedPageId((draft.pages as ProjectPage[])[0]?.id ?? "")
           if (typeof draft.projectId === "string") setProjectId(draft.projectId)
           if (typeof draft.createdAt === "string") setCreatedAt(draft.createdAt)
@@ -75,14 +84,14 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     const timer = window.setTimeout(() => {
       try {
         localStorage.setItem("edu3d:html-studio:draft:v1", JSON.stringify({
-          title, brief, audience, kind, pages, shots, projectId, createdAt, revision
+          title, brief, audience, kind, pages, shots, learningArtifact, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision
         }))
       } catch {
         setError("Penyimpanan draft lokal gagal. Simpan revisi proyek ke penyimpanan privat.")
       }
     }, 650)
     return () => window.clearTimeout(timer)
-  }, [draftReady, title, brief, audience, kind, pages, shots, projectId, createdAt, revision])
+  }, [draftReady, title, brief, audience, kind, pages, shots, learningArtifact, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision])
 
   async function refreshProjects() {
     setLoadingProjects(true)
@@ -140,6 +149,10 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       undoStack.current = []
       setUndoCount(0)
       setShots(manifest.storyboard.shots)
+      setLearningArtifact(manifest.learning ?? null)
+      setLearningSubject(manifest.learning?.subject ?? "")
+      setLearningGrade(manifest.learning?.grade ?? "")
+      setLearningCurriculum(manifest.learning?.curriculum ?? "")
       if (manifest.threejs.scenes[0]) onSceneChange(manifest.threejs.scenes[0])
       setSelectedPageId(manifest.content.pages[0]?.id ?? "")
       setHistory(await listProjectRevisions(id))
@@ -161,6 +174,10 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setKind("website")
     setPages([])
     setShots([])
+    setLearningArtifact(null)
+    setLearningSubject("")
+    setLearningGrade("")
+    setLearningCurriculum("")
     undoStack.current = []
     setUndoCount(0)
     setSelectedPageId("")
@@ -201,6 +218,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     manifest.threejs.enabled = true
     manifest.threejs.scenes = [sceneSpec]
     manifest.storyboard.shots = shots
+    if (learningArtifact) manifest.learning = learningArtifact
     manifest.content.pages = pages.length ? pages : [{
       id: "home",
       title,
@@ -211,6 +229,27 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       ]
     }]
     return manifest
+  }
+
+  async function generateLearning() {
+    if (!title.trim() || !brief.trim() || !learningSubject.trim() || !learningGrade.trim()) {
+      setError("Isi judul, brief, mata pelajaran, dan jenjang untuk membuat materi belajar.")
+      return
+    }
+    setGeneratingLearning(true)
+    setError("")
+    try {
+      const learning = await generateLearningDraft({
+        title, brief, subject: learningSubject, grade: learningGrade,
+        curriculum: learningCurriculum, audience, language: "id"
+      })
+      setLearningArtifact(learning)
+      setSavedMessage(`Materi belajar dibuat: ${learning.lessons.length} pelajaran, ${learning.assessment.length} soal asesmen. Periksa sebelum menyimpan.`)
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : "Generasi materi belajar gagal.")
+    } finally {
+      setGeneratingLearning(false)
+    }
   }
 
   async function generateDraft() {
@@ -450,6 +489,33 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         <label className="brief-field">Target pembaca / audience<input value={audience} onChange={event => setAudience(event.target.value)} maxLength={1000} placeholder="Contoh: calon pelanggan, siswa SMP, tim internal…" /></label>
         <label className="brief-field">Brief proyek<textarea value={brief} onChange={event => setBrief(event.target.value)} rows={4} maxLength={8000} placeholder="Jelaskan tujuan, isi, dan informasi yang harus tampil…" /></label>
       </div>
+      {kind === "learning" && <section className="learning-studio">
+        <div className="panel-heading"><span>LEARNING CONTENT ARCHITECT</span><span className="tag">LESSON + ASSESSMENT</span></div>
+        <div className="html-studio-form learning-fields">
+          <label>Mata pelajaran<input value={learningSubject} maxLength={120} onChange={event => setLearningSubject(event.target.value)} placeholder="Contoh: IPA, Matematika, Bahasa Inggris" /></label>
+          <label>Jenjang / kelas<input value={learningGrade} maxLength={120} onChange={event => setLearningGrade(event.target.value)} placeholder="Contoh: SMP Kelas 8" /></label>
+          <label className="brief-field">Kurikulum (opsional)<input value={learningCurriculum} maxLength={120} onChange={event => setLearningCurriculum(event.target.value)} placeholder="Contoh: Kurikulum Merdeka" /></label>
+        </div>
+        <button className="secondary" type="button" onClick={generateLearning} disabled={generatingLearning || !learningSubject.trim() || !learningGrade.trim()}>{generatingLearning ? "AI menyusun materi…" : "Buat materi belajar dengan AI ✦"}</button>
+        {learningArtifact && <div className="learning-artifact">
+          <div className="panel-heading"><span>{learningArtifact.subject} · {learningArtifact.grade}</span><span className="tag">{learningArtifact.lessons.length} pelajaran</span></div>
+          <p className="muted">{learningArtifact.curriculum || "Kurikulum belum ditentukan"} · {learningArtifact.objectives.length} tujuan · {learningArtifact.assessment.length} soal asesmen</p>
+          <ul>{learningArtifact.objectives.map((objective, index) => <li key={index}>{objective}</li>)}</ul>
+          {learningArtifact.lessons.map((lesson, index) => <article className="learning-lesson" key={lesson.id}>
+            <b>{index + 1}. {lesson.title}</b><p>{lesson.content}</p>
+            <small>{lesson.activities.length} aktivitas · {lesson.activities.reduce((sum, activity) => sum + (activity.questions?.length ?? 0), 0)} soal latihan</small>
+          </article>)}
+          <button className="text-button" type="button" onClick={() => {
+            const blob = new Blob([JSON.stringify(learningArtifact, null, 2)], { type: "application/json" })
+            const url = URL.createObjectURL(blob)
+            const anchor = document.createElement("a")
+            anchor.href = url
+            anchor.download = "edu3d-learning-artifact.json"
+            anchor.click()
+            URL.revokeObjectURL(url)
+          }}>Ekspor materi belajar JSON ↗</button>
+        </div>}
+      </section>}
       <div className="page-editor">
         <div className="panel-heading"><span>EDITOR HALAMAN & SECTION</span><span className="tag">{pages.length} halaman · draft lokal otomatis</span></div>
         <div className="page-editor-toolbar">
