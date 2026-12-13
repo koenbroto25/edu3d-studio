@@ -13,6 +13,9 @@ export type ApiResponse = {
   end(data?: Uint8Array | string): void;
 };
 
+export const SESSION_COOKIE_NAME = "edu3d_session";
+export const SESSION_TTL_SECONDS = 8 * 60 * 60;
+
 export function header(req: ApiRequest, name: string): string {
   const key = Object.keys(req.headers).find((item) => item.toLowerCase() === name.toLowerCase());
   if (!key) return "";
@@ -34,12 +37,99 @@ export function secureEqual(left: string, right: string): boolean {
   return difference === 0;
 }
 
-export function authorized(req: ApiRequest): boolean {
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function decodeBase64Url(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function cookieValue(req: ApiRequest, name: string): string {
+  const cookie = header(req, "cookie");
+  for (const item of cookie.split(";")) {
+    const separator = item.indexOf("=");
+    if (separator < 0) continue;
+    if (item.slice(0, separator).trim() === name) return item.slice(separator + 1).trim();
+  }
+  return "";
+}
+
+export function getAdminPassword(): string {
+  return process.env.EDU3D_ADMIN_PASSWORD ?? "";
+}
+
+function getSessionSecret(): string {
+  return process.env.EDU3D_SESSION_SECRET ?? "";
+}
+
+export function isSameOrigin(req: ApiRequest): boolean {
+  const origin = header(req, "origin");
+  const host = header(req, "x-forwarded-host") || header(req, "host");
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host.toLowerCase() === host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+export async function createSessionToken(now = Date.now()): Promise<string> {
+  const secret = getSessionSecret();
+  if (secret.length < 32) throw new Error("EDU3D_SESSION_SECRET must contain at least 32 characters.");
+  const payload = new TextEncoder().encode(JSON.stringify({
+    role: "admin",
+    issuedAt: now,
+    expiresAt: now + SESSION_TTL_SECONDS * 1000
+  }));
+  const encodedPayload = encodeBase64Url(payload);
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encodedPayload)));
+  return encodedPayload + "." + encodeBase64Url(signature);
+}
+
+export async function sessionAuthorized(req: ApiRequest, now = Date.now()): Promise<boolean> {
+  const secret = getSessionSecret();
+  if (secret.length < 32) return false;
+  const token = cookieValue(req, SESSION_COOKIE_NAME);
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return false;
+  try {
+    const payloadBytes = decodeBase64Url(parts[0]);
+    const signature = decodeBase64Url(parts[1]);
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
+    );
+    const valid = await crypto.subtle.verify("HMAC", key, signature, new TextEncoder().encode(parts[0]));
+    if (!valid) return false;
+    const payload = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
+      role?: string; issuedAt?: number; expiresAt?: number;
+    };
+    return payload.role === "admin"
+      && typeof payload.issuedAt === "number"
+      && payload.issuedAt <= now + 60_000
+      && typeof payload.expiresAt === "number"
+      && payload.expiresAt > now
+      && payload.expiresAt - payload.issuedAt <= SESSION_TTL_SECONDS * 1000;
+  } catch {
+    return false;
+  }
+}
+
+export async function authorized(req: ApiRequest): Promise<boolean> {
   const expected = process.env.EDU3D_API_TOKEN ?? "";
-  if (expected.length < 32) return false;
-  const bearer = header(req, "authorization").replace(/^Bearer\s+/i, "");
-  const supplied = header(req, "x-edu3d-api-token") || bearer;
-  return secureEqual(supplied, expected);
+  if (expected.length >= 32) {
+    const bearer = header(req, "authorization").replace(/^Bearer\s+/i, "");
+    const supplied = header(req, "x-edu3d-api-token") || bearer;
+    if (secureEqual(supplied, expected)) return true;
+  }
+  return sessionAuthorized(req);
 }
 
 export function methodNotAllowed(res: ApiResponse, allowed: string): void {
