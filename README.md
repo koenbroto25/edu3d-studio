@@ -27,7 +27,7 @@ npm run typecheck
 npm run build
 ```
 
-Vercel API functions can be run locally with the Vercel CLI and server-only environment variables. Never expose `EDU3D_API_TOKEN`, `EDU3D_SESSION_SECRET`, `EDU3D_ADMIN_PASSWORD`, `GEMINI_API_KEY`, or `BLOB_READ_WRITE_TOKEN` to the browser.
+Vercel API functions can be run locally with the Vercel CLI and server-only environment variables. Never expose `EDU3D_API_TOKEN`, `EDU3D_SESSION_SECRET`, `EDU3D_ADMIN_PASSWORD`, `GOOGLE_API_KEY_1`, or `BLOB_READ_WRITE_TOKEN` to the browser.
 
 ## Vercel
 
@@ -39,7 +39,7 @@ Private Blob store: `edu3d-private-assets` (Singapore)
 ## Remaining external dependencies and product work
 
 - Set a unique `EDU3D_ADMIN_PASSWORD` (at least 16 characters) in Vercel to enable administrator login. The session signing secret is provisioned separately.
-- A valid Google Gemini key and live text/TTS smoke tests are required before claiming AI integration is operational.
+- A valid `GOOGLE_API_KEY_1` and live text/TTS smoke tests are required before claiming AI integration is operational.
 - Multi-role permissions, visual storyboard timeline editor, and a standalone interactive HTML exporter remain to be implemented.
 - Canva Connect requires app registration and OAuth.
 - MP4 rendering requires a separately deployed worker.
