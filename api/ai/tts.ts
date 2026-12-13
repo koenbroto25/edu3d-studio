@@ -1,5 +1,5 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { authorized, getGeminiApiKey, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { authorized, fetchGemini, jsonError, methodNotAllowed, readBody } from "../_lib/http";
 import { persistPrivateAsset } from "../_lib/assets";
 import { base64ToBytes, pcmBase64ToWav, wavDurationMs } from "../_lib/wav";
 
@@ -21,9 +21,6 @@ type InteractionsResponse = {
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
   if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) return jsonError(res, 503, "Gemini API key belum dikonfigurasi di server.");
-
   const body = readBody(req);
   if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
   const text = typeof body.text === "string" ? body.text.trim() : "";
@@ -37,9 +34,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   if (style.length > 500) return jsonError(res, 400, "Instruksi gaya suara terlalu panjang.");
 
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    const response = await fetchGemini("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
         input: [{
