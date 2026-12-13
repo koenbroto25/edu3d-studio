@@ -75,3 +75,19 @@ footer{display:flex;justify-content:space-between;padding:28px 0 34px;margin-top
 .project-history-item{padding:8px 0;border-bottom:1px solid #202d40}
 .project-history-item b{font-size:11px;color:#dce5f1}
 @media(max-width:520px){.project-library-item{align-items:flex-start}.project-library-item .secondary{flex-shrink:0}}
+
+
+.page-editor{margin:22px 0;padding:16px 0;border-top:1px solid #263246;border-bottom:1px solid #263246}
+.page-editor-toolbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:16px 0}
+.page-editor-toolbar label{display:flex;flex-direction:column;gap:7px;min-width:min(100%,260px);flex:1;color:#a9b7c9;font-size:11px}
+.page-editor-toolbar select,.page-fields input,.section-fields input,.section-fields select,.section-fields textarea{width:100%;border:1px solid #34445b;border-radius:7px;background:#08111e;color:#e5edf7;padding:11px;font:inherit;font-size:12px}
+.page-editor-toolbar .secondary{margin:0}
+.page-editor-toolbar .danger-text,.section-editor-heading .danger-text{color:#ff9d91}
+.page-fields{margin:12px 0}
+.section-editor-list{display:grid;gap:12px}
+.section-editor-card{border:1px solid #29384d;border-radius:8px;background:#0b1523;padding:12px}
+.section-editor-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.section-editor-heading b{font:10px 'DM Mono';letter-spacing:1px;color:#d6f36a}
+.section-fields{margin:10px 0 0}
+.section-fields textarea{resize:vertical;line-height:1.5}
+.page-editor .muted{margin-top:12px}
