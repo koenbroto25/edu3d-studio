@@ -1,5 +1,6 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { authorized, fetchGemini, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { fetchGemini, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { resolvePrincipal } from "../_lib/authorization";
 import { persistPrivateAsset } from "../_lib/assets";
 import { parseSrt, groupSrtCues } from "../_lib/srt";
 import { base64ToBytes, composeTimedWavFiles, pcmBase64ToWav, wavDurationMs } from "../_lib/wav";
@@ -45,7 +46,8 @@ async function synthesize(text: string, model: string, voice: string, deadline: 
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
-  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  const principal = await resolvePrincipal(req);
+  if (!principal) return jsonError(res, 401, "Unauthorized.");
   const body = readBody(req);
   if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
   const srtText = typeof body.srtText === "string" ? body.srtText : "";
@@ -79,6 +81,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const wav = composeTimedWavFiles(clips, totalDurationMs);
     const asset = await persistPrivateAsset(wav, "audio/wav", "edu3d-voiceover-" + Date.now() + ".wav", {
       source: "gemini-srt-voiceover",
+      ownerId: principal.id,
+      workspaceId: principal.workspaceId,
       model, voice, cueCount: cues.length, groupCount: groups.length, durationMs: totalDurationMs
     });
     res.setHeader("Cache-Control", "no-store");
