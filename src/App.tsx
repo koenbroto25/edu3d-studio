@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import SceneCanvas from './components/SceneCanvas'
+import HtmlStudioPanel from './components/HtmlStudioPanel'
 import manifest from './data/scene-manifest.json'
 import { parseSceneManifest } from './services/manifest'
 import {
@@ -224,6 +225,7 @@ export default function App() {
           <div className="scene-legend"><span><i className="sun"/> Matahari</span><span><i className="planet"/> Planet</span><span><i className="moon"/> Satelit</span></div>
         </section>
       </section>
+      <HtmlStudioPanel initialTitle="Proyek baru" />
       <section className="lower-grid">
         <article className="panel lesson">
           <div className="panel-heading"><span>03 / STUDENT HTML PLAYER</span><span className="tag">PREVIEW</span></div>
