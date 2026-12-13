@@ -55,3 +55,15 @@ test('preserves binary asset bytes without text encoding', () => {
   assert.equal(contentLength, binary.length)
   assert.deepEqual(archive.subarray(contentStart, contentStart + contentLength), binary)
 })
+
+
+test('rejects absolute, nested traversal, backslash, and empty path segments', () => {
+  for (const path of ['/etc/passwd', 'assets/../../secret', 'assets\\\\..\\\\secret', 'assets//model.glb', './index.html']) {
+    assert.throws(() => createStoredZip({ [path]: 'x' }), /tidak aman/)
+  }
+})
+
+test('enforces archive entry-count limits before writing ZIP structures', () => {
+  const files = Object.fromEntries(Array.from({ length: 501 }, (_, index) => [`file-${index}.txt`, 'x']))
+  assert.throws(() => createStoredZip(files), /maksimal 500 file/)
+})
