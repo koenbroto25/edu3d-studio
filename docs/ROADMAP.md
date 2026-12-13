@@ -453,6 +453,7 @@ This section records changes actually committed after the roadmap revision. It i
 | Legacy compatibility | Added migration adapter from the current Scene Manifest shape into Project Manifest v1. | Implemented; automated test added, CI pending. |
 | HTML rendering | Added a typed manifest-driven, script-free HTML renderer with escaped content and a small responsive design system. | Implemented; automated security/render tests added, CI pending. |
 | HTML Studio UI | Added a first HTML Studio panel with output-family selection, project brief, sandboxed preview, and standalone HTML download. | Implemented; browser/E2E behavior not yet verified. |
+| HTML Studio AI generation | Added authenticated Gemini JSON generation endpoint, output normalization/limits, and UI action to generate and review page drafts. | Implemented; automated normalization tests and CI #128 passed. Live Gemini provider smoke test not yet performed. |
 | Three.js lifecycle | Updated the existing demo to use `renderer.setAnimationLoop` and dispose scene geometries, materials, textures, and renderer on cleanup. | Implemented; runtime/device behavior not yet browser-verified. |
 | Documentation | This execution log and blockers are maintained in this canonical roadmap. | Updated with this commit. |
 
@@ -494,7 +495,7 @@ Do not mark the new manifest, project persistence, or HTML renderer as Tested un
 | B-09 | Canva connector is not implemented or live-verified. | Canva workflows unavailable. | Confirm current API eligibility/scopes and exact supported operations, then implement and test adapter. | Canva application access |
 | B-10 | Workspace roles and project sharing are not implemented; current authentication is single-admin. | No multi-user/collaborative workspace. | Define permission matrix, persistent identity/workspace model, server-side authorization, and negative isolation tests. | Identity/data architecture |
 | B-11 | No automated browser/E2E test currently proves HTML preview/download and project creation. | CI success alone would not prove the new UI journey works in a real browser. | Add Playwright/browser tests for brief → preview → download and sandbox isolation. | Browser CI |
-| B-12 | Run #115 passed all gates (31 tests, typecheck, build). Run #116 passed all 31 tests but failed TypeScript due to inferred UUID template-literal state type in the project reopen UI. Explicit string state annotation has been applied; next CI run must verify. | Latest project-library UI commit is not yet CI-verified. | Confirm the next run passes tests, typecheck, and build; inspect any further errors. | GitHub Actions |
+| B-12 | The latest CI run #129 passed all gates: 35/35 tests, TypeScript typecheck, and Vite production build. Earlier failures #124–#127 were corrected (validation wording, legacy scene schema, and project ID state typing). | The current source through commit `8b93978` is CI-verified; browser and live-provider behavior remain separate gates. | Keep CI green as further editor, video, and integration work is added; add browser/E2E and provider smoke tests. | GitHub Actions |
 
 ### 12.4 Updated execution order
 
@@ -569,5 +570,16 @@ At this point, Edu3D Studio has an initial universal Project Manifest contract a
 
 - CI #123 passed: 32/32 tests, TypeScript typecheck, and Vite build for the generic scene graph runtime.
 - CI #128 passed: 34/34 tests, TypeScript typecheck, and Vite build for the structured AI page-output validator and Gemini generation endpoint.
+- CI #129 passed: 35/35 tests, TypeScript typecheck, and Vite build for multi-page HTML anchor navigation.
 - The AI endpoint is implemented, but no live Gemini generation has been executed through the production deployment in this work session. Do not mark provider integration as Live verified.
-- Multi-page HTML rendering now includes anchor navigation within one standalone document. This is not yet a multi-file website export or ZIP package; the next renderer test covers the navigation.
+- Multi-page HTML rendering now includes anchor navigation within one standalone document. This is not yet a multi-file website export or ZIP package.
+
+
+### 12.14 Latest CI checkpoint — 13 December 2026
+
+- Run #129: **SUCCESS**.
+- Automated tests: **35 passed, 0 failed**.
+- TypeScript: **PASS**.
+- Vite production build: **PASS**.
+- Verified commit: `8b93978982a56990fadabdde841da267eda6ebb1`.
+- This is source/CI verification only. No Vercel deployment, browser-session acceptance test, or live Gemini API call is claimed.
