@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  createProjectManifest,
+  migrateLegacySceneManifest,
+  validateProjectManifest
+} from '../domain/project-manifest.ts'
+
+test('creates a neutral HTML-first project manifest', () => {
+  const manifest = createProjectManifest({ title: 'Portfolio', brief: 'Build a personal portfolio', now: '2026-12-13T00:00:00.000Z' })
+  assert.deepEqual(validateProjectManifest(manifest), [])
+  assert.equal(manifest.project.kind, 'custom')
+  assert.deepEqual(manifest.outputs, ['html'])
+  assert.equal(manifest.threejs.enabled, false)
+  assert.equal(manifest.audience.objectives.length, 0)
+})
+
+test('rejects unsupported schema and output targets', () => {
+  const manifest = createProjectManifest({ title: 'Demo', brief: 'A demo' })
+  manifest.schemaVersion = '0.0.0'
+  manifest.outputs = ['ipa']
+  const errors = validateProjectManifest(manifest)
+  assert.ok(errors.some(error => error.includes('schemaVersion')))
+  assert.ok(errors.some(error => error.includes('outputs')))
+})
+
+test('migrates the existing solar-system sample without making it the new-project default', () => {
+  const migrated = migrateLegacySceneManifest({
+    id: 'solar-demo', title: 'Tata Surya', subject: 'IPA', grade: 'Kelas 6',
+    language: 'id', learningObjectives: ['Memahami orbit'],
+    scene: { type: 'solar-system-demo', interactive: true },
+    video: { youtubeUrl: null }
+  }, '2026-12-13T00:00:00.000Z')
+  assert.deepEqual(validateProjectManifest(migrated), [])
+  assert.equal(migrated.project.kind, 'learning')
+  assert.equal(migrated.threejs.scenes[0].sceneType, 'solar-system-demo')
+  assert.ok(migrated.content.tags.includes('migrated-legacy-scene-manifest'))
+})
