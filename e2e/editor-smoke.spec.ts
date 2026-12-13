@@ -389,3 +389,44 @@ test("drags the translate gizmo and persists the resulting scene transform", asy
   const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
   expect(reloaded?.nodes?.find((node: { id: string }) => node.id === "sun")?.position?.[0]).toBeGreaterThan(0.1)
 })
+
+test("drags the scale gizmo and persists the resulting scene transform", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await page.goto("/")
+  await page.getByLabel("Mode gizmo").selectOption("scale")
+  await page.getByLabel("Objek aktif").selectOption("sun")
+  const scaleX = page.getByLabel("Skala X")
+  await expect(scaleX).toHaveValue("1")
+  const canvas = page.locator(".scene-canvas canvas")
+  await expect(canvas).toBeVisible()
+  const bounds = await canvas.boundingBox()
+  expect(bounds).toBeTruthy()
+  const originX = bounds!.x + bounds!.width / 2
+  const originY = bounds!.y + bounds!.height / 2
+  let scale = 1
+  for (const side of [1, -1]) {
+    for (const xOffset of [14, 22, 30, 38, 46, 54]) {
+      for (const yOffset of [-20, -10, 0, 10, 20]) {
+        if (Math.abs(scale - 1) > 0.1) break
+        await page.getByLabel("Objek aktif").selectOption("sun")
+        await page.mouse.move(originX + side * xOffset, originY + yOffset)
+        await page.mouse.down()
+        await page.mouse.move(originX + side * (xOffset + 32), originY + yOffset, { steps: 6 })
+        await page.mouse.up()
+        await page.waitForTimeout(80)
+        scale = Number(await scaleX.inputValue())
+      }
+      if (Math.abs(scale - 1) > 0.1) break
+    }
+    if (Math.abs(scale - 1) > 0.1) break
+  }
+  expect(Math.abs(scale - 1), "A real pointer drag on the scale gizmo must change the selected node's X scale").toBeGreaterThan(0.1)
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
+  expect(saved?.nodes?.find((node: { id: string }) => node.id === "sun")?.scale?.[0]).not.toBe(1)
+
+  await page.reload()
+  await page.getByLabel("Objek aktif").selectOption("sun")
+  await expect(page.getByLabel("Skala X")).not.toHaveValue("1")
+  const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
+  expect(reloaded?.nodes?.find((node: { id: string }) => node.id === "sun")?.scale?.[0]).not.toBe(1)
+})
