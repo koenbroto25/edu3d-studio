@@ -4,7 +4,7 @@ import {
   authorized,
   createSessionToken,
   header,
-  getGeminiApiKey,
+  getGeminiApiKeys,
   isSafeModelName,
   isSameOrigin,
   readBody,
@@ -86,19 +86,21 @@ test("readBody accepts plain objects only", () => {
   assert.equal(readBody({ headers: {}, body: "text" }), null);
 });
 
-test("Google Gemini key uses the deployed GOOGLE_API_KEY_1 environment name", () => {
-  const googleOriginal = process.env.GOOGLE_API_KEY_1;
-  const geminiOriginal = process.env.GEMINI_API_KEY;
+test("Google Gemini key pool discovers and orders every configured numbered key", () => {
+  const originals = Object.fromEntries(["GOOGLE_API_KEY_1","GOOGLE_API_KEY_2","GOOGLE_API_KEY_10","GOOGLE_API_KEY_35","GOOGLE_API_KEY_152","GOOGLE_API_KEY_BAD","GEMINI_API_KEY"].map((key) => [key, process.env[key]]));
   try {
-    process.env.GOOGLE_API_KEY_1 = "  google-key-value  ";
-    process.env.GEMINI_API_KEY = "different-key";
-    assert.equal(getGeminiApiKey(), "google-key-value");
-    delete process.env.GOOGLE_API_KEY_1;
-    assert.equal(getGeminiApiKey(), "");
+    process.env.GOOGLE_API_KEY_1 = " key-one ";
+    process.env.GOOGLE_API_KEY_2 = "key-two";
+    process.env.GOOGLE_API_KEY_10 = "key-ten";
+    process.env.GOOGLE_API_KEY_35 = "key-thirty-five";
+    process.env.GOOGLE_API_KEY_152 = "key-one-fifty-two";
+    process.env.GOOGLE_API_KEY_BAD = "ignore-me";
+    process.env.GEMINI_API_KEY = "ignore-legacy";
+    assert.deepEqual(getGeminiApiKeys(), ["key-one","key-two","key-ten","key-thirty-five","key-one-fifty-two"]);
   } finally {
-    if (googleOriginal === undefined) delete process.env.GOOGLE_API_KEY_1;
-    else process.env.GOOGLE_API_KEY_1 = googleOriginal;
-    if (geminiOriginal === undefined) delete process.env.GEMINI_API_KEY;
-    else process.env.GEMINI_API_KEY = geminiOriginal;
+    for (const [key, value] of Object.entries(originals)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });
