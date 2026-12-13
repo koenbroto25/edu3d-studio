@@ -331,7 +331,15 @@ export function migrateLegacySceneManifest(legacy: Record<string, unknown>, now?
     html: { theme: "system", accent: "#2563eb" },
     threejs: {
       enabled: true,
-      scenes: [{ id: "legacy-scene", title, sceneType: nonEmpty(scene.type) ? scene.type : "legacy", assetIds: [] }]
+      scenes: [{
+        id: "legacy-scene",
+        title,
+        sceneType: nonEmpty(scene.type) ? scene.type : "legacy",
+        assetIds: [],
+        background: "#0b1220",
+        camera: { position: [0, 4.8, 11], fov: 45 },
+        nodes: []
+      }]
     },
     storyboard: { shots: [] },
     artifacts: [],

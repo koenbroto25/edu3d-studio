@@ -546,3 +546,11 @@ At this point, Edu3D Studio has an initial universal Project Manifest contract a
 - The runtime supports a basic typed scene graph and time-based node rotation.
 - A validator test now covers valid graph input and parent-cycle rejection.
 - CI for this scene-graph change is pending. Browser WebGL rendering, context-loss recovery, mobile performance, and import/export remain unverified.
+
+
+### 12.11 Legacy migration compatibility correction
+
+- CI #118–#120 identified that the legacy migration adapter still emitted the old minimal scene shape after the scene graph schema became stricter.
+- Updated the migration output to include a valid camera, background, and empty node list while preserving the legacy `sceneType`.
+- This preserves metadata without inventing geometry that was not present in the old manifest.
+- Next CI run must verify the compatibility test and the new scene graph validation test.
