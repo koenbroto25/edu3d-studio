@@ -1545,3 +1545,40 @@ No deployment, live provider operation, database migration, or production data m
 4. Record real-browser/device evidence for WebGL rendering, gizmo dragging, GLB loading and save/reopen when an actual GPU/browser session is available.
 
 No Vercel deployment, live provider operation, database migration, or production data mutation was performed in this continuation.
+
+## 13.21 GLB boundary hardening and dependency audit closure — 13 December 2026
+
+### GLB validation hardening
+
+- Reworked GLB validation to inspect the complete chunk stream rather than stopping at the first JSON chunk.
+- The validator now rejects truncated chunk headers, chunk lengths that are not 4-byte aligned, chunk boundaries beyond the file, non-JSON first chunks, duplicate JSON chunks, invalid JSON roots, and metadata that does not declare `asset.version: "2.0"`.
+- Buffer/image URI collections must have the expected array/object shape. External non-data URIs remain rejected because this export packages only the GLB file itself.
+- Added synthetic boundary tests for malformed chunk length, wrong chunk ordering, duplicate JSON, missing GLB asset version, exact 25 MiB single-file size, exact 45 MiB aggregate size, and over-limit rejection.
+- CI #290 passed on the test/validator commit `775a834516ceb74532e0fd87d20c6a75b9a33b6a`: 65/65 API/helper/service tests, TypeScript typecheck, production build, and browser E2E all passed. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49114329894
+
+### Dependency vulnerability remediation
+
+- CI audit isolated four high-severity findings in the production dependency tree. The dependency path was `@vercel/blob@2.9.0 → @vercel/oidc@3.8.10 → @vercel/cli-config@0.3.1 → zod@4.1.11`.
+- The Zod advisory is GHSA-mrhx-c7xc-m3w5 (CVSS 7.5, memory-exhaustion condition for oversized constrained collections): https://github.com/advisories/GHSA-mrhx-c7xc-m3w5
+- Registry metadata confirmed `@vercel/cli-config@0.3.6` uses patched `zod ^4.6.6`; `@vercel/oidc@4.0.6` also points to cli-config 0.3.6 but would require a major OIDC override.
+- Applied the narrower patch-series override `"@vercel/cli-config": "0.3.6"` in `package.json`, leaving `@vercel/blob` and `@vercel/oidc` at their existing compatible versions.
+- CI #292 verified the resulting tree as `@vercel/blob@2.9.0 → @vercel/oidc@3.8.10 → @vercel/cli-config@0.3.6 (overridden) → zod@4.6.7`.
+- Full dependency audit: 0 vulnerabilities. Production dependency audit: 0 vulnerabilities.
+- CI #292 passed on commit `8ae774fd9663a303dd1abef31af003a22ce7e118`: dependency audit, 65/65 tests, TypeScript typecheck, production build, and browser E2E all succeeded. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49114571884
+
+### Remaining real-device acceptance protocol
+
+Automated tests do not exercise actual GPU rendering or physical pointer-driven gizmo movement. The remaining device-level acceptance must record:
+
+1. Browser/version, operating system, GPU/driver, viewport size, project commit, and the SHA-256/size of each representative GLB model.
+2. Select an object from the scene hierarchy and from the canvas; verify both selections remain synchronized.
+3. Drag translate, rotate, and scale gizmos. Confirm inspector values and the canonical scene transform update after drag completion.
+4. Save the project, reload it in a fresh editor session, and verify all three transforms are unchanged.
+5. Export the project ZIP, serve it using the README local-server instructions, disconnect network access, and verify the representative GLB loads and renders in the bundled viewer.
+6. Capture screenshots and browser console/network results. Record failures as blockers; do not infer GPU success from the CI WebGL-unavailable stub.
+
+### Remaining repository-level follow-ups
+
+- `package-lock.json` is not currently tracked in `main`; CI runs `npm install` and resolves the declared ranges at run time. The audit is clean for the resolved tree, but a committed lockfile plus `npm ci` is still required for fully reproducible installs.
+- Real-device WebGL, pointer gizmo drag, representative GLB import/edit/save/reopen, and offline rendered output remain manual acceptance gates.
+- No Vercel deployment, database migration, external provider operation, or production data mutation was performed.
