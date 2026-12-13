@@ -7,6 +7,8 @@
 - [x] Shared scene manifest example
 - [x] Audio integration placeholder
 - [x] API helper unit tests (Node test runner)
+- [x] SRT parsing and subtitle cue grouping port
+- [x] Transcript splitting utility port
 - [ ] Browser interaction and accessibility tests
 
 ## P0.5 — Protected AI gateway
@@ -23,7 +25,8 @@
 - [ ] Curriculum evidence schema
 - [ ] Storyboard editor and scene manifest validator
 - [ ] Canva asset import/export contract
-- [ ] Port CADAS SRT/WAV timeline utilities into server-side modules
+- [ ] Port and test WAV parsing, conversion, and timed composition
+- [ ] Implement protected SRT-to-voiceover timeline endpoint
 - [ ] Export self-contained HTML package
 
 ## P2 — Video and release
