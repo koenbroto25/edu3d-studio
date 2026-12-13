@@ -2110,3 +2110,40 @@ This is a hard project constraint, not a preference or temporary guideline:
 5. Periodically list branches for project `lucky-block-98939555` and verify that no additional branch has appeared. Any unexpected branch is an incident to investigate, not permission to create more branches.
 
 **Status:** POLICY RECORDED / ENFORCEMENT REVIEW REQUIRED. At this checkpoint, the provisioned Neon project has one known branch, the default `main`. This note does not claim that automatic branch creation has already been technically disabled at the Neon account level.
+
+
+## 13.35 Neon Auth application integration — repository preflight — 13 December 2026
+
+### Source inspection after the database-branch policy was recorded
+
+- Re-inspected `package.json`, `package-lock.json`, `src/App.tsx`, `src/services/orchestrator.ts`, `api/auth/login.ts`, `api/auth/session.ts`, `api/_lib/http.ts`, `api/_lib/authorization.ts`, the authorization tests, and `.github/workflows/ci.yml` on `main`.
+- The browser still uses the legacy administrator-password form and the `/api/auth/login` HMAC session. The shared API principal resolver accepts only the existing admin session or server API token.
+- `package.json` does not yet declare a Neon Auth SDK or a direct PostgreSQL client. `jose` appears in the lockfile transitively but is not a direct dependency; do not rely on a transitive package for production JWT verification.
+- The new Neon workspace and membership tables exist, but the application has no configured runtime database connection or code that reads those memberships. Provisioned tables alone do not authorize an application user.
+- Targeted repository search did not surface a Neon branch-creation call. This is not a completed repository-wide scan; CI/scripts and the wider source tree still need explicit review for implicit branch creation.
+
+### Official Neon integration contract checked
+
+- Current Neon package guidance identifies `@neon/auth` as the maintained auth package; the older `@neondatabase/auth` package is deprecated. Do not introduce the deprecated package.
+- Managed Better Auth uses the SDK's email sign-in/sign-up/session methods. The browser obtains a short-lived JWT and sends it to the application API as a Bearer token.
+- The API must verify JWT signature against the exact Managed Auth JWKS endpoint and validate issuer and expiry before using the immutable `sub` as the Neon user ID.
+- The server must then query `public.workspace_memberships` and require an active membership. A verified Neon identity with no active membership must receive 403; sign-up must never automatically grant workspace access or administrator privileges.
+- References checked: Neon Auth SDK repository/package guidance (`https://github.com/neondatabase/neon-pkgs`), Managed Better Auth authentication flow (`https://neon.com/docs/auth/authentication-flow`), and Neon JWT verification guidance (`https://neon.com/docs/compute/functions/authentication`).
+
+### Inputs and technical dependencies still required
+
+1. The user must confirm the exact email address that should become the explicitly bootstrapped Edu3D Super Admin. No administrator identity is inferred from previous accounts or from the first registrant.
+2. The user must confirm the exact browser origin/domain used by Edu3D. Add only that verified origin to Neon Auth trusted domains; do not guess a Vercel URL. Localhost can be configured separately for local development if needed.
+3. Add the maintained `@neon/auth` client dependency and a supported direct server database connection dependency, with the package lock regenerated and CI validated. Do not hand-edit dependency integrity metadata.
+4. Configure encrypted runtime variables for the Auth base URL, JWKS URL, and server-only database connection. Never expose the database connection string or private credentials to the browser.
+5. Implement JWT/JWKS verification, membership resolution, explicit bootstrap-admin assignment, and role enforcement while preserving the legacy HMAC administrator login as a tested recovery path.
+6. Backfill legacy Blob resources through an auditable dry-run and idempotent execution before removing the legacy default-workspace fallback.
+7. Add route-level two-user IDOR tests across every protected resource route and method; verify OTP delivery, sign-in, sign-out, expiry, reset/revocation, and unauthorized/no-membership denial.
+
+### Work performed and boundaries
+
+- This checkpoint is source/configuration inspection and integration-contract research only. No application code, dependency manifest, Auth trusted-domain setting, user account, membership, or database schema was changed in this preflight.
+- No Vercel environment variables were changed and no deployment was triggered.
+- Neon branch policy remains absolute: all future DB operations must target only project `lucky-block-98939555`, branch `br-silent-math-bi6f2bam` (`main`). Never create a Neon branch for any purpose.
+
+**Checkpoint status: PREFLIGHT COMPLETE / APPLICATION INTEGRATION NOT YET IMPLEMENTED.** The missing administrator email and verified app origin are user inputs; the package/connection dependencies and code integration remain implementation work. Do not label Neon Auth as integrated until the acceptance gates above pass.
