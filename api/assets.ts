@@ -8,7 +8,7 @@ const TYPES = new Set(["audio/wav", "audio/mpeg", "image/png", "image/jpeg", "im
 const MAX_BYTES = 3 * 1024 * 1024;
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  if (!authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
   if (req.method === "POST") {
     const body = readBody(req);
     if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
