@@ -1240,3 +1240,30 @@ specified and covered by tests.
   `f0540513511b81c05db762140a6f82263ed7536c`.
 - These are test additions only; the latest CI result must be checked before
   marking them tested. No application data or storage was changed.
+
+
+### 13.12 CI queue and latest source checkpoint — 13 December 2026
+
+- CI #208 (run `49103889152`) passed both `validate` and `browser-e2e`
+  for learner projection assertion correction commit
+  `eb48dd0f1dbcf19756ac2cddeb9b6a299a78e444`.
+- CI #209 (run `49103906636`) passed both jobs for the five-family HTML
+  fixture commit `f8ad32e8a58617e559c33b89e37f318b9d02b513`.
+- CI #205 remains a recorded failure for its original incorrect assertion.
+  The later #208 and #209 passing runs cover the corrected learner assertion
+  and HTML family fixture independently.
+- CI #214–#223 were queued/pending in GitHub Actions at this inspection and
+  returned no job records yet. These runs cover ZIP path-safety tests,
+  learner activity nesting tests, asset integrity implementation/tests, and
+  audit documentation updates. They must not be marked PASS until job
+  conclusions are available.
+- Latest source changes include exact private-asset record/path validation
+  and byte-size/SHA-256 verification before a stored asset is returned.
+  The corresponding tests call the production validation/checksum helpers.
+- No live Blob read/write, Gemini/TTS operation, Vercel deployment, migration,
+  YouTube upload or Canva operation was performed.
+
+**CI handling:** stop expanding the source diff until the queued validation
+jobs have reported. When runners start, inspect `validate` and
+`browser-e2e` separately; fetch failed job logs and fix only evidenced
+regressions. Do not infer a failure or success from the pending state.
