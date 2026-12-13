@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import SceneCanvas from './components/SceneCanvas'
 import manifest from './data/scene-manifest.json'
 import {
@@ -49,7 +49,7 @@ export default function App() {
     if (authState === 'signed-in') void refreshJobs()
   }, [authState])
 
-  async function submitLogin(event: React.FormEvent<HTMLFormElement>) {
+  async function submitLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setAuthError('')
     try {
