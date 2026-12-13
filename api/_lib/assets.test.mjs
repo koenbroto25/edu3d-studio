@@ -27,8 +27,6 @@ test("asset manifest integrity metadata requires a SHA-256 digest and non-negati
 test("asset storage paths remain confined to the asset UUID namespace", () => {
   const id = "123e4567-e89b-12d3-a456-426614174000";
   const expectedPrefix = `edu3d/assets/${id}/`;
-  assert.equal((expectedPrefix + "model.glb").startsWith(expectedPrefix), true);
-  assert.equal(("edu3d/assets/other/model.glb").startsWith(expectedPrefix), false);
   assert.equal(("edu3d/assets/" + id + "/model.glb").startsWith(expectedPrefix), true);
   assert.equal(("edu3d/assets/other/model.glb").startsWith(expectedPrefix), false);
 })
