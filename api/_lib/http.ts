@@ -64,5 +64,5 @@ export function getGeminiApiKey(): string {
 }
 
 export function isSafeModelName(model: string): boolean {
-  return /^[a-zA-Z0-9._-]{1,100}$/.test(model);
+  return /^(?:models\/)?[a-zA-Z0-9._-]{1,100}$/.test(model);
 }
