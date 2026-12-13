@@ -139,9 +139,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     if (!title.trim() || !brief.trim()) return ""
     try {
       const manifest = createProjectManifest({ title, brief, kind, audience })
-      manifest.threejs.enabled = true
-    manifest.threejs.scenes = [sceneSpec]
-    manifest.content.pages = pages.length ? pages : [{
+      manifest.content.pages = pages.length ? pages : [{
         id: "home",
         title,
         path: "/",
@@ -165,6 +163,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     manifest.project.createdAt = createdAt
     manifest.project.updatedAt = now
     manifest.revision = revision + 1
+    manifest.threejs.enabled = true
+    manifest.threejs.scenes = [sceneSpec]
     manifest.content.pages = pages.length ? pages : [{
       id: "home",
       title,
