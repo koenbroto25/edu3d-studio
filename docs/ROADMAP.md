@@ -1783,3 +1783,29 @@ No Vercel deployment, database migration, production data mutation, or live prov
 
 - Automated dependency install, unit/API, typecheck, production build, browser E2E, offline export, software-WebGL, and translate/rotate/scale pointer-drag acceptance are green.
 - Full release/device acceptance remains conditional on the representative real GLB workflow and physical-device evidence.
+
+## 13.29 GLB import-to-offline-export backtest — 13 December 2026
+
+### End-to-end result
+
+- Added a valid embedded-buffer GLB 2.0 triangle fixture and exercised the editor upload flow through the authenticated asset API fixture.
+- The real Three.js `GLTFLoader` loaded the imported model in the editor without a GLB runtime error.
+- Changed the imported node's X position to 1.5 and verified the updated scene manifest.
+- Exported the complete website ZIP and verified:
+  - `scene/assets/fixture-glb.glb` contains the exact uploaded GLB bytes.
+  - `scene/scene-manifest.json` references the bundled relative asset URI and preserves the edited transform.
+  - `scene/assets-manifest.json` contains the matching SHA-256 checksum.
+- Extracted the ZIP into a temporary local server, disconnected the test flow from external resources, opened the offline scene viewer, and verified the viewer reported `Scene siap`, rendered a canvas, and made no failed or external network requests.
+- CI #336 passed both `validate` and `browser-e2e`; all 10 Playwright tests passed in 26.8 seconds. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49123435574
+
+### Qualification
+
+- This closes the automated GLB 2.0 import, edit, save-state, package-integrity, ZIP export, and offline viewer path for a valid generated fixture.
+- It does **not** replace acceptance with a representative real-world GLB model containing typical geometry/material/texture complexity. That remains an explicit final acceptance gate.
+- Physical GPU/device acceptance remains separate; CI uses Chromium software WebGL.
+
+### Current automated baseline
+
+- Deterministic npm install: `npm ci`.
+- Dependency security audit, unit/API tests, TypeScript typecheck, and production build: passing.
+- Browser E2E: 10/10 passing, including translate/rotate/scale pointer drags, transform persistence, learning practice, offline ZIP/viewer, and GLB import/edit/export/offline render.
