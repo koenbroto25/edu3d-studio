@@ -25,11 +25,19 @@ async function readJson<T>(response: Response): Promise<T> {
   return payload
 }
 
-export async function getAdminSession(): Promise<boolean> {
-  const response = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' })
-  const payload = await readJson<{ authenticated: boolean }>(response)
-  return payload.authenticated
+export type AuthStatus = { authenticated: boolean; role: string | null; identityVerified: boolean; membershipActive: boolean; membershipRole?: string | null; authorizationAvailable?: boolean }
+async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers)
+  const { getNeonAccessToken } = await import('./neon-auth')
+  const token = await getNeonAccessToken()
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  return fetch(input, { ...init, headers, credentials: init.credentials ?? 'same-origin' })
 }
+export async function getAuthStatus(): Promise<AuthStatus> {
+  const response = await apiFetch('/api/auth/session', { cache: 'no-store' })
+  return readJson<AuthStatus>(response)
+}
+export async function getAdminSession(): Promise<boolean> { return (await getAuthStatus()).authenticated }
 
 export async function loginAdmin(password: string): Promise<void> {
   const response = await fetch('/api/auth/login', {
@@ -53,7 +61,7 @@ export async function createProductionJob(
   title: string,
   metadata: Record<string, unknown> = {}
 ): Promise<ProductionJob> {
-  const response = await fetch('/api/jobs', {
+  const response = await apiFetch('/api/jobs', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -65,7 +73,7 @@ export async function createProductionJob(
 
 export async function listProductionJobs(cursor?: string): Promise<JobsResponse> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
-  const response = await fetch('/api/jobs' + query, {
+  const response = await apiFetch('/api/jobs' + query, {
     credentials: 'same-origin',
     cache: 'no-store'
   })
@@ -86,7 +94,7 @@ type AssetResponse = { asset: AssetRecord }
 
 export async function listProductionAssets(cursor?: string): Promise<AssetsResponse> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
-  const response = await fetch('/api/assets' + query, {
+  const response = await apiFetch('/api/assets' + query, {
     credentials: 'same-origin',
     cache: 'no-store'
   })
@@ -103,7 +111,7 @@ export async function uploadProductionAsset(file: File): Promise<AssetRecord> {
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
     binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)))
   }
-  const response = await fetch('/api/assets', {
+  const response = await apiFetch('/api/assets', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -122,7 +130,7 @@ export async function saveProjectManifest(
   expectedRevision?: number
 ): Promise<ProjectManifest> {
   const creating = expectedRevision === undefined
-  const response = await fetch('/api/projects', {
+  const response = await apiFetch('/api/projects', {
     method: creating ? 'POST' : 'PATCH',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -135,7 +143,7 @@ export async function saveProjectManifest(
 }
 
 export async function getProjectManifest(id: string): Promise<ProjectManifest> {
-  const response = await fetch('/api/projects?id=' + encodeURIComponent(id), {
+  const response = await apiFetch('/api/projects?id=' + encodeURIComponent(id), {
     credentials: 'same-origin',
     cache: 'no-store'
   })
@@ -149,7 +157,7 @@ export async function listProjectManifests(cursor?: string): Promise<{
   hasMore: boolean
 }> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
-  const response = await fetch('/api/projects' + query, {
+  const response = await apiFetch('/api/projects' + query, {
     credentials: 'same-origin',
     cache: 'no-store'
   })
@@ -157,7 +165,7 @@ export async function listProjectManifests(cursor?: string): Promise<{
 }
 
 export async function listProjectRevisions(id: string): Promise<ProjectManifest[]> {
-  const response = await fetch('/api/projects?id=' + encodeURIComponent(id) + '&history=1', {
+  const response = await apiFetch('/api/projects?id=' + encodeURIComponent(id) + '&history=1', {
     credentials: 'same-origin',
     cache: 'no-store'
   })
@@ -173,7 +181,7 @@ export async function generateProjectDraft(input: {
   audience?: string
   model?: string
 }): Promise<ProjectManifest> {
-  const response = await fetch('/api/ai/generate-project', {
+  const response = await apiFetch('/api/ai/generate-project', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -191,7 +199,7 @@ export async function regenerateProjectSection(input: {
   section: ProjectManifest["content"]["pages"][number]["sections"][number]
   instruction?: string
 }): Promise<ProjectManifest["content"]["pages"][number]["sections"][number]> {
-  const response = await fetch('/api/ai/regenerate-section', {
+  const response = await apiFetch('/api/ai/regenerate-section', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -207,7 +215,7 @@ export async function migrateLegacyProjects(cursor?: string): Promise<{
   cursor: string | null
   hasMore: boolean
 }> {
-  const response = await fetch('/api/migrate-legacy-projects', {
+  const response = await apiFetch('/api/migrate-legacy-projects', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
@@ -225,7 +233,7 @@ export async function generateLearningDraft(input: {
   audience?: string
   language?: string
 }): Promise<NonNullable<ProjectManifest["learning"]>> {
-  const response = await fetch('/api/ai/generate-learning', {
+  const response = await apiFetch('/api/ai/generate-learning', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },

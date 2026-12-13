@@ -1,5 +1,6 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { authorized, fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { resolvePrincipal } from "../_lib/authorization";
 
 const MAX_PROMPT_CHARS = 24000;
 const MAX_SYSTEM_CHARS = 6000;
@@ -14,7 +15,7 @@ type GeminiGenerateResponse = {
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
-  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  if (!await resolvePrincipal(req)) return jsonError(res, 401, "Unauthorized.");
   const body = readBody(req);
   if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
 

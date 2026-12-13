@@ -15,7 +15,7 @@ A versioned Project Manifest is the canonical source for page content, 3D scenes
 ## Current implementation snapshot
 
 The main branch currently includes:
-- React + Vite + TypeScript application with single-administrator session authentication.
+- React + Vite + TypeScript application with Neon Auth email/password + OTP verification, server-verified JWTs, and database-backed workspace membership checks; the legacy HMAC administrator session remains recovery-only.
 - Project Manifest v1 validation, private Blob project persistence, revision history, and an authenticated legacy-job migration endpoint.
 - HTML Studio page/section editing, ordering, local draft recovery, undo, sandbox preview, standalone HTML export, and a multi-file static website ZIP exporter.
 - Server-side Gemini structured page generation, targeted section regeneration, and a structured learning-artifact generator for lessons, learning activities, and assessment questions. Live provider operation is not assumed from source code alone.
@@ -60,3 +60,19 @@ Keep API keys, session secrets, administrator passwords, OAuth tokens, and stora
 - [AI gateway and integration operations](docs/AI_GATEWAY.md)
 
 Existing CADAS repositories are separate and must remain untouched.
+
+## Trial authentication and authorization
+
+The trial frontend uses the maintained `@neon/auth` SDK for email/password sign-up and sign-in, email OTP verification, and session token retrieval. The API validates Managed Auth JWT signatures against the configured JWKS endpoint and checks the active workspace membership in PostgreSQL before granting workspace access.
+
+### Required environment
+
+Copy `.env.example` to `.env.local` and configure `VITE_NEON_AUTH_URL`, server-only `NEON_AUTH_BASE_URL`, `NEON_AUTH_ISSUER`, `NEON_AUTH_JWKS_URL`, and `DATABASE_URL`. Never expose the database connection string through a `VITE_` variable. `EDU3D_WORKSPACE_ID` defaults to the provisioned trial workspace.
+
+The current API deliberately admits only active `owner` and `admin` memberships. Other roles remain denied until capability-level RBAC is implemented. A verified identity without active membership is not an authenticated workspace administrator. New registrations never receive automatic admin privileges.
+
+The original HMAC administrator login remains a recovery path while Neon Auth acceptance is completed. Legacy resources without workspace ownership remain in the legacy single-admin scope until a separately reviewed, idempotent ownership backfill is completed.
+
+### Trial status
+
+The Neon Auth project and single `main` database branch are provisioned. Browser auth and server JWT/membership enforcement are implemented and locally tested. Live OTP delivery, real user sign-up, actual JWT issuer confirmation, runtime database connectivity, and Super Admin membership bootstrap remain acceptance gates. Do not deploy or promote through Vercel until trial acceptance passes and the owner explicitly approves deployment.

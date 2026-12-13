@@ -56,3 +56,28 @@ test("invalid credentials and cross-origin cookie mutations have no principal", 
     else process.env.EDU3D_SESSION_SECRET = previousSecret;
   }
 });
+
+test("Neon membership grants the current API only to active owner/admin roles", async () => {
+  const { neonStateToPrincipal } = await import("./authorization.ts");
+  const base = { identityVerified: true, userId: "11111111-1111-4111-8111-111111111111", membershipActive: true,
+    membershipRole: "owner", workspaceId: "1fd74cb7-94af-4b1e-947a-34953af91f08", authorizationAvailable: true };
+  assert.deepEqual(neonStateToPrincipal(base), { id: "user:11111111-1111-4111-8111-111111111111", role: "admin", workspaceId: base.workspaceId });
+  assert.equal(neonStateToPrincipal({ ...base, membershipRole: "editor" }), null);
+  assert.equal(neonStateToPrincipal({ ...base, membershipRole: "viewer" }), null);
+  assert.equal(neonStateToPrincipal({ ...base, membershipActive: false }), null);
+  assert.equal(neonStateToPrincipal({ ...base, identityVerified: false }), null);
+});
+test("an invalid supplied Bearer token cannot fall back to a valid legacy admin cookie", async () => {
+  const previousSecret = process.env.EDU3D_SESSION_SECRET, previousBase = process.env.NEON_AUTH_BASE_URL, previousJwks = process.env.NEON_AUTH_JWKS_URL;
+  try {
+    process.env.EDU3D_SESSION_SECRET = ADMIN_SECRET; process.env.NEON_AUTH_BASE_URL = ""; process.env.NEON_AUTH_JWKS_URL = "";
+    const { createSessionToken } = await import("./http.ts");
+    const legacyToken = await createSessionToken();
+    const principal = await resolvePrincipal({ method: "GET", headers: { cookie: "edu3d_session=" + legacyToken, authorization: "Bearer invalid-neon-token" } });
+    assert.equal(principal, null);
+  } finally {
+    if (previousSecret === undefined) delete process.env.EDU3D_SESSION_SECRET; else process.env.EDU3D_SESSION_SECRET = previousSecret;
+    if (previousBase === undefined) delete process.env.NEON_AUTH_BASE_URL; else process.env.NEON_AUTH_BASE_URL = previousBase;
+    if (previousJwks === undefined) delete process.env.NEON_AUTH_JWKS_URL; else process.env.NEON_AUTH_JWKS_URL = previousJwks;
+  }
+});

@@ -2297,3 +2297,47 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - Neon inventory was checked again after CI: exactly one ready/default branch remains, `main` / `br-silent-math-bi6f2bam`.
 
 **Checkpoint status: ROADMAP UPDATE CI PASS / SOURCE SCAN FOUND NO BRANCH-CREATION PATHS / NEON SINGLE-BRANCH INVENTORY PASS.** This does not remove the outstanding Neon Auth implementation blockers in section 13.38.
+
+
+## 13.40 Neon Auth application integration — implementation checkpoint, 13 December 2026
+
+### Implemented on the existing main worktree
+
+- Added maintained dependencies `@neon/auth` 0.8.2, `@neondatabase/serverless` 1.2.2, and direct `jose`; regenerated `package-lock.json`. Clean `npm ci` completed successfully.
+- Replaced the password-only login screen with Neon Auth email/password sign-in, trial sign-up, OTP verification/resend, membership-pending messaging, and a legacy HMAC recovery path.
+- Added server-side Managed Auth JWT verification using the JWKS endpoint, EdDSA-only signatures, issuer/expiry/subject validation, UUID subject validation, and cached remote JWKS.
+- Added server-only PostgreSQL membership lookup against the provisioned workspace. Only active `owner` and `admin` memberships are admitted; editor/viewer/student roles remain denied until capability-level RBAC is implemented.
+- Made Bearer tokens authoritative: invalid JWTs and verified identities without active owner/admin membership cannot fall back to the legacy HMAC cookie.
+- Routed the generic AI generation endpoint through the same principal resolver and attached Neon JWTs to protected browser API calls.
+- Updated environment documentation. Database credentials remain server-only; no secrets were committed or configured in Vercel.
+- Confirmed the public Neon JWKS endpoint is reachable and publishes an Ed25519/EdDSA signing key. The actual JWT issuer still requires confirmation from a real authenticated session.
+- No migration, data mutation, membership creation, or ownership backfill was performed.
+
+### Local verification after clean install
+
+- `npm ci`: **PASS**, 0 vulnerabilities.
+- `npm run typecheck`: **PASS**.
+- `npm test`: **76/76 PASS**, including JWT signature/issuer/expiry/subject rejection, membership role mapping, and invalid-Bearer no-fallback.
+- `npm run build`: **PASS**; existing bundle-size warning remains non-blocking.
+- `npm run test:e2e`: **10/10 PASS**.
+- `npm audit --omit=dev`: **0 vulnerabilities**.
+- `git diff --check`: **PASS**.
+
+### Remaining live acceptance gates
+
+1. Configure the real server-only `DATABASE_URL`; without it, membership authorization fails closed.
+2. `koenbroto@gmail.com` has not registered through Neon Auth; no matching Neon user or workspace membership exists.
+3. Real OTP email delivery and sign-up → OTP → sign-in have not yet been tested with a user-controlled mailbox.
+4. Confirm the exact JWT `iss` claim from the first real Managed Auth session before finalizing `NEON_AUTH_ISSUER`.
+5. After verified sign-up only, explicitly bootstrap the exact Neon user UUID as workspace owner/admin. Never promote the first registrant automatically.
+6. Inventory legacy Blob ownership and complete a reviewed idempotent backfill before new principals access those resources.
+7. Complete cross-user/workspace IDOR acceptance with at least two real identities and the role/capability matrix.
+
+### Governance
+
+- Only the existing GitHub `main` branch is used; no Git branch was created.
+- Neon remains exactly one branch: `main` / `br-silent-math-bi6f2bam`. No Neon branch, migration, or data mutation was performed.
+- No Vercel deployment, promotion, or environment mutation was performed.
+- The ephemeral development sandbox is not an application deployment.
+
+**Checkpoint: LOCAL AUTH INTEGRATION BASELINE PASS / LIVE AUTH + DATABASE ENVIRONMENT + SUPER ADMIN BOOTSTRAP STILL BLOCKED.**

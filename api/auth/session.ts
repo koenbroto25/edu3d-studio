@@ -1,13 +1,22 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { jsonError, methodNotAllowed, sessionAuthorized } from "../_lib/http";
-
+import { header, jsonError, methodNotAllowed, sessionAuthorized } from "../_lib/http";
+import { inspectNeonIdentityToken } from "../_lib/neon-auth.ts";
+import { neonStateToPrincipal } from "../_lib/authorization.ts";
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "GET") return methodNotAllowed(res, "GET");
   try {
+    const bearer = header(req, "authorization").replace(/^Bearer\s+/i, "");
+    if (bearer) {
+      const state = await inspectNeonIdentityToken(bearer), principal = neonStateToPrincipal(state);
+      res.setHeader("Cache-Control", "no-store");
+      res.status(200).json({ authenticated: Boolean(principal), role: principal?.role ?? null,
+        identityVerified: state.identityVerified, membershipActive: state.membershipActive,
+        membershipRole: state.membershipRole, authorizationAvailable: state.authorizationAvailable });
+      return;
+    }
     const authenticated = await sessionAuthorized(req);
     res.setHeader("Cache-Control", "no-store");
-    res.status(200).json({ authenticated, role: authenticated ? "admin" : null });
-  } catch {
-    return jsonError(res, 500, "Status sesi tidak dapat diperiksa.");
-  }
+    res.status(200).json({ authenticated, role: authenticated ? "admin" : null,
+      identityVerified: false, membershipActive: false, authorizationAvailable: true });
+  } catch { return jsonError(res, 500, "Status sesi tidak dapat diperiksa."); }
 }
