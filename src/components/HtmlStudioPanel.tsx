@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
-import { createProjectManifest, type ProjectKind } from "../domain/project-manifest"
+import { createProjectManifest, type ProjectKind, type ProjectPage } from "../domain/project-manifest"
 import { renderProjectHtml } from "../services/html-renderer"
-import { getProjectManifest, listProjectManifests, listProjectRevisions, saveProjectManifest } from "../services/orchestrator"
+import { generateProjectDraft, getProjectManifest, listProjectManifests, listProjectRevisions, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "website", label: "Website" },
@@ -19,7 +19,10 @@ const kinds: Array<{ value: ProjectKind; label: string }> = [
 export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string }) {
   const [title, setTitle] = useState(initialTitle)
   const [brief, setBrief] = useState("")
+  const [audience, setAudience] = useState("")
   const [kind, setKind] = useState<ProjectKind>("website")
+  const [pages, setPages] = useState<ProjectPage[]>([])
+  const [generating, setGenerating] = useState(false)
   const [error, setError] = useState("")
   const [projectId, setProjectId] = useState<string>(() => crypto.randomUUID())
   const [createdAt, setCreatedAt] = useState(() => new Date().toISOString())
@@ -57,7 +60,9 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
       setRevision(manifest.revision)
       setTitle(manifest.project.title)
       setBrief(manifest.project.brief)
+      setAudience(manifest.audience.description)
       setKind(manifest.project.kind)
+      setPages(manifest.content.pages)
       setHistory(await listProjectRevisions(id))
       setSavedMessage(`Proyek dibuka · revision ${manifest.revision}`)
     } catch (loadError) {
@@ -73,7 +78,9 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     setRevision(0)
     setTitle("")
     setBrief("")
+    setAudience("")
     setKind("website")
+    setPages([])
     setHistory([])
     setSavedMessage("Draft proyek baru.")
     setError("")
@@ -82,8 +89,8 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
   const html = useMemo(() => {
     if (!title.trim() || !brief.trim()) return ""
     try {
-      const manifest = createProjectManifest({ title, brief, kind })
-      manifest.content.pages = [{
+      const manifest = createProjectManifest({ title, brief, kind, audience })
+      manifest.content.pages = pages.length ? pages : [{
         id: "home",
         title,
         path: "/",
@@ -96,16 +103,16 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     } catch {
       return ""
     }
-  }, [title, brief, kind])
+  }, [title, brief, kind, audience, pages])
 
   function buildManifest() {
     const now = new Date().toISOString()
-    const manifest = createProjectManifest({ title, brief, kind, now })
+    const manifest = createProjectManifest({ title, brief, kind, audience, now })
     manifest.project.id = projectId
     manifest.project.createdAt = createdAt
     manifest.project.updatedAt = now
     manifest.revision = revision + 1
-    manifest.content.pages = [{
+    manifest.content.pages = pages.length ? pages : [{
       id: "home",
       title,
       path: "/",
@@ -115,6 +122,25 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
       ]
     }]
     return manifest
+  }
+
+  async function generateDraft() {
+    if (!title.trim() || !brief.trim()) {
+      setError("Isi judul dan brief sebelum meminta AI membuat draft.")
+      return
+    }
+    setGenerating(true)
+    setError("")
+    setSavedMessage("")
+    try {
+      const generated = await generateProjectDraft({ title, brief, kind, audience, language: "id" })
+      setPages(generated.content.pages)
+      setSavedMessage(`AI membuat ${generated.content.pages.length} halaman. Periksa hasil sebelum menyimpan.`)
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : "Generasi AI gagal.")
+    } finally {
+      setGenerating(false)
+    }
   }
 
   async function saveProject() {
@@ -157,7 +183,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     <section className="panel html-studio">
       <div className="panel-heading"><span>HTML STUDIO / UNIVERSAL GENERATOR</span><span className="tag">MVP</span></div>
       <h2>Buat halaman HTML pertama</h2>
-      <p className="muted">Buat dokumen HTML mandiri dari brief. Project Manifest dapat disimpan sebagai proyek privat dengan revision control; generasi AI dan editor visual lanjutan masih dalam backlog.</p>
+      <p className="muted">Buat struktur halaman dari brief menggunakan AI, tinjau hasilnya, simpan revision proyek, lalu ekspor HTML mandiri. Renderer tetap membatasi output ke komponen konten aman tanpa skrip hasil AI.</p>
       <div className="project-library">
         <div className="panel-heading"><span>PROYEK PRIVAT TERSIMPAN</span><button className="text-button" onClick={refreshProjects}>{loadingProjects ? "Memuat…" : "Muat ulang"}</button></div>
         <div className="project-library-list">
@@ -174,9 +200,11 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
       <div className="html-studio-form">
         <label>Nama proyek<input value={title} onChange={event => setTitle(event.target.value)} maxLength={120} /></label>
         <label>Jenis output<select value={kind} onChange={event => setKind(event.target.value as ProjectKind)}>{kinds.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+        <label className="brief-field">Target pembaca / audience<input value={audience} onChange={event => setAudience(event.target.value)} maxLength={1000} placeholder="Contoh: calon pelanggan, siswa SMP, tim internal…" /></label>
         <label className="brief-field">Brief proyek<textarea value={brief} onChange={event => setBrief(event.target.value)} rows={4} maxLength={8000} placeholder="Jelaskan tujuan, isi, dan informasi yang harus tampil…" /></label>
       </div>
       <div className="manifest-actions">
+        <button className="secondary" onClick={generateDraft} disabled={generating || !title.trim() || !brief.trim()}>{generating ? "AI sedang menyusun…" : "Buat draft dengan AI"} ✦</button>
         <button className="primary" onClick={saveProject} disabled={saving || !title.trim() || !brief.trim()}>{saving ? "Menyimpan…" : revision ? "Simpan revisi proyek" : "Simpan proyek privat"} ↗</button>
         <button className="secondary" onClick={downloadHtml} disabled={!html}>Ekspor HTML mandiri ↗</button>
         {savedMessage && <span className="feedback good" role="status">{savedMessage}</span>}
