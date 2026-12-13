@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { createProjectManifest, type ProjectKind } from "../domain/project-manifest"
 import { renderProjectHtml } from "../services/html-renderer"
-import { saveProjectManifest } from "../services/orchestrator"
+import { getProjectManifest, listProjectManifests, listProjectRevisions, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "website", label: "Website" },
@@ -21,11 +21,63 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
   const [brief, setBrief] = useState("")
   const [kind, setKind] = useState<ProjectKind>("website")
   const [error, setError] = useState("")
-  const [projectId] = useState(() => crypto.randomUUID())
-  const [createdAt] = useState(() => new Date().toISOString())
+  const [projectId, setProjectId] = useState(() => crypto.randomUUID())
+  const [createdAt, setCreatedAt] = useState(() => new Date().toISOString())
   const [revision, setRevision] = useState(0)
   const [saving, setSaving] = useState(false)
   const [savedMessage, setSavedMessage] = useState("")
+  const [projects, setProjects] = useState<Awaited<ReturnType<typeof listProjectManifests>>["projects"]>([])
+  const [history, setHistory] = useState<Awaited<ReturnType<typeof listProjectRevisions>>>([])
+  const [loadingProjects, setLoadingProjects] = useState(false)
+  const [loadingProjectId, setLoadingProjectId] = useState("")
+
+  async function refreshProjects() {
+    setLoadingProjects(true)
+    try {
+      const result = await listProjectManifests()
+      setProjects(result.projects)
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Daftar proyek gagal dimuat.")
+    } finally {
+      setLoadingProjects(false)
+    }
+  }
+
+  useEffect(() => {
+    void refreshProjects()
+  }, [])
+
+  async function openProject(id: string) {
+    setLoadingProjectId(id)
+    setError("")
+    try {
+      const manifest = await getProjectManifest(id)
+      setProjectId(manifest.project.id)
+      setCreatedAt(manifest.project.createdAt)
+      setRevision(manifest.revision)
+      setTitle(manifest.project.title)
+      setBrief(manifest.project.brief)
+      setKind(manifest.project.kind)
+      setHistory(await listProjectRevisions(id))
+      setSavedMessage(`Proyek dibuka · revision ${manifest.revision}`)
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Proyek gagal dibuka.")
+    } finally {
+      setLoadingProjectId("")
+    }
+  }
+
+  function startNewProject() {
+    setProjectId(crypto.randomUUID())
+    setCreatedAt(new Date().toISOString())
+    setRevision(0)
+    setTitle("")
+    setBrief("")
+    setKind("website")
+    setHistory([])
+    setSavedMessage("Draft proyek baru.")
+    setError("")
+  }
 
   const html = useMemo(() => {
     if (!title.trim() || !brief.trim()) return ""
@@ -76,7 +128,10 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     try {
       const saved = await saveProjectManifest(buildManifest(), revision || undefined)
       setRevision(saved.revision)
+      setCreatedAt(saved.project.createdAt)
       setSavedMessage(`Tersimpan · revision ${saved.revision} · ${saved.project.id.slice(0, 8)}`)
+      await refreshProjects()
+      setHistory(await listProjectRevisions(saved.project.id))
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Project gagal disimpan.")
     } finally {
@@ -103,6 +158,19 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
       <div className="panel-heading"><span>HTML STUDIO / UNIVERSAL GENERATOR</span><span className="tag">MVP</span></div>
       <h2>Buat halaman HTML pertama</h2>
       <p className="muted">Buat dokumen HTML mandiri dari brief. Project Manifest dapat disimpan sebagai proyek privat dengan revision control; generasi AI dan editor visual lanjutan masih dalam backlog.</p>
+      <div className="project-library">
+        <div className="panel-heading"><span>PROYEK PRIVAT TERSIMPAN</span><button className="text-button" onClick={refreshProjects}>{loadingProjects ? "Memuat…" : "Muat ulang"}</button></div>
+        <div className="project-library-list">
+          {projects.length === 0 && <p className="muted">{loadingProjects ? "Memuat daftar proyek…" : "Belum ada proyek tersimpan."}</p>}
+          {projects.slice(0, 8).map(project => (
+            <div className="project-library-item" key={project.project.id}>
+              <div><b>{project.project.title}</b><small>{project.project.kind} · revision {project.revision} · {new Date(project.project.updatedAt).toLocaleDateString("id-ID")}</small></div>
+              <button className="secondary" onClick={() => openProject(project.project.id)} disabled={Boolean(loadingProjectId)}>{loadingProjectId === project.project.id ? "Membuka…" : "Buka"}</button>
+            </div>
+          ))}
+        </div>
+        <button className="text-button new-project" onClick={startNewProject}>+ Proyek baru</button>
+      </div>
       <div className="html-studio-form">
         <label>Nama proyek<input value={title} onChange={event => setTitle(event.target.value)} maxLength={120} /></label>
         <label>Jenis output<select value={kind} onChange={event => setKind(event.target.value as ProjectKind)}>{kinds.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
@@ -114,6 +182,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
         {savedMessage && <span className="feedback good" role="status">{savedMessage}</span>}
         {error && <span className="auth-error" role="alert">{error}</span>}
       </div>
+      {history.length > 0 && <div className="project-history"><div className="panel-heading"><span>RIWAYAT REVISION</span><span className="tag">{history.length} snapshot</span></div>{history.slice(0, 5).map(item => <div className="project-history-item" key={item.revision}><b>Revision {item.revision}</b><small>{new Date(item.project.updatedAt).toLocaleString("id-ID")} · {item.project.title}</small></div>)}</div>}
       {html && <div className="html-preview"><div className="panel-heading"><span>PREVIEW TERISOLASI</span><span className="tag">SANDBOXED</span></div><iframe title="Pratinjau HTML hasil generator" sandbox="" srcDoc={html} /></div>}
     </section>
   )

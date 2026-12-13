@@ -483,7 +483,7 @@ Do not mark the new manifest, project persistence, or HTML renderer as Tested un
 
 | ID | Blocker / gap | Impact | Resolution required | Owner / dependency |
 |---|---|---|---|---|
-| B-01 | Private Project Manifest create/read/list/update and revision snapshots are implemented, but project browsing/reopen UI, migration of existing jobs, and live Blob verification are incomplete. | Users can save a project from HTML Studio, but full project management and recovery are not yet verified. | Add project dashboard/reopen flow, verify private storage with authenticated requests, and migrate compatible job metadata. | Application/backend |
+| B-01 | Private Project Manifest create/read/list/update, revision history retrieval, and HTML Studio browse/reopen/save-revision UI are implemented, but migration of existing jobs and live Blob verification are incomplete. | Project lifecycle exists in code; persistent runtime behavior has not yet been tested against the configured Blob store. | Verify private storage with authenticated requests, test concurrent revision conflicts, and migrate compatible job metadata. | Application/backend |
 | B-02 | Current HTML Studio builds a simple brief-based starter page; no AI structured page generation yet. | It is an initial renderer proof, not the full AI universal generator. | Add constrained structured generation schema, server-side provider adapter, validation, targeted regeneration, and usage/error handling. | AI gateway + manifest |
 | B-03 | HTML renderer currently exports one standalone page and does not yet package multi-page assets/dependencies. | Complex sites and asset-heavy projects are not portable yet. | Implement page routing/build graph, asset resolution, ZIP export, dependency manifest, and export integrity tests. | HTML compiler |
 | B-04 | No visual HTML page/component editor or durable preview project workflow. | Users can create/download the starter output but cannot yet perform full studio editing/versioning. | Add page tree, section/component inspector, editing operations, autosave, revision history, and browser tests. | Frontend + project persistence |
@@ -522,3 +522,11 @@ At this point, Edu3D Studio has an initial universal Project Manifest contract a
 - Added tests for unsafe source URLs, duplicate paths, invalid storyboard durations, malformed list sections, and invalid accent values.
 - Fixed the HTML renderer's Node ESM import path after CI #114 identified it. This correction is pending a complete CI run.
 - The CI workflow now uses a versioned concurrency group and queues pending runs. No Vercel deployment or live Blob operation has been performed.
+
+
+### 12.7 Project library UI
+
+- Added a private-project list in HTML Studio with reload and open actions.
+- Opening a project restores its title, brief, output family, project ID, creation timestamp, current revision, and revision history.
+- Added a new-project action so a user can switch away from the currently loaded project without overwriting it.
+- This UI is implemented in source; browser interaction and authenticated Blob persistence remain unverified until browser/host testing is available.
