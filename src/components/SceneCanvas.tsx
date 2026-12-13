@@ -40,6 +40,9 @@ function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
 
 export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode = "translate", selectedNodeId: selectedNodeIdProp = "", onSceneChange, onSelectionChange }: { sceneSpec?: ProjectScene; transformMode?: "translate" | "rotate" | "scale"; selectedNodeId?: string; onSceneChange?: (scene: ProjectScene) => void; onSelectionChange?: (nodeId: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
+  const objectsRef = useRef<Map<string, THREE.Object3D>>(new Map())
+  const controlsRef = useRef<TransformControls | null>(null)
+  const selectedIdRef = useRef("")
 
   useEffect(() => {
     const el = host.current
@@ -82,11 +85,15 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     scene.add(world)
     const objects = new Map<string, THREE.Object3D>()
     for (const node of sceneSpec.nodes) objects.set(node.id, createSceneObject(node))
+    objectsRef.current = objects
     let active = true
     const transformControls = new TransformControls(camera, renderer.domElement)
     transformControls.setMode(transformMode)
+    controlsRef.current = transformControls
     scene.add(transformControls.getHelper())
     let selectedNodeId = objects.has(selectedNodeIdProp) ? selectedNodeIdProp : ""
+    selectedIdRef.current = selectedNodeId
+    controlsRef.current = transformControls
     if (selectedNodeId) {
       const selectedObject = objects.get(selectedNodeId)
       if (selectedObject) transformControls.attach(selectedObject)
@@ -94,10 +101,11 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     let transformDragging = false
     transformControls.addEventListener("dragging-changed", event => {
       transformDragging = Boolean(event.value)
-      if (event.value || !selectedNodeId || !onSceneChange) return
-      const selectedObject = objects.get(selectedNodeId)
+      const activeNodeId = selectedIdRef.current
+      if (event.value || !activeNodeId || !onSceneChange) return
+      const selectedObject = objects.get(activeNodeId)
       if (!selectedObject) return
-      const nodes = sceneSpec.nodes.map(node => node.id === selectedNodeId ? {
+      const nodes = sceneSpec.nodes.map(node => node.id === activeNodeId ? {
         ...node,
         position: selectedObject.position.toArray() as [number, number, number],
         rotation: [selectedObject.rotation.x, selectedObject.rotation.y, selectedObject.rotation.z] as [number, number, number],
@@ -162,6 +170,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       const hit = raycaster.intersectObjects(Array.from(objects.values()), true)[0]
       if (!hit) {
         selectedNodeId = ""
+        selectedIdRef.current = ""
         transformControls.detach()
         onSelectionChange?.("")
         return
@@ -171,6 +180,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       const selected = Array.from(objects.entries()).find(([, object]) => object === root)
       if (!selected) return
       selectedNodeId = selected[0]
+      selectedIdRef.current = selectedNodeId
       transformControls.attach(root)
       onSelectionChange?.(selectedNodeId)
     }
@@ -231,6 +241,8 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       renderer.setAnimationLoop(null)
       transformControls.detach()
       transformControls.dispose()
+      if (controlsRef.current === transformControls) controlsRef.current = null
+      if (objectsRef.current === objects) objectsRef.current = new Map()
       observer.disconnect()
       renderer.domElement.removeEventListener("pointerdown", onDown)
       window.removeEventListener("pointerup", onUp)
@@ -256,7 +268,17 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [sceneSpec, transformMode, selectedNodeIdProp, onSelectionChange])
+  }, [sceneSpec, transformMode, onSceneChange, onSelectionChange])
+
+  useEffect(() => {
+    selectedIdRef.current = selectedNodeIdProp
+    const controls = controlsRef.current
+    const objects = objectsRef.current
+    if (!controls) return
+    const selected = objects.get(selectedNodeIdProp)
+    if (selected) controls.attach(selected)
+    else controls.detach()
+  }, [selectedNodeIdProp])
 
   return <div className="scene-canvas" ref={host} aria-label="Scene 3D interaktif; geser untuk memutar dan scroll untuk zoom" />
 }
