@@ -4,15 +4,14 @@ import type { ProjectScene, ProjectSceneNode, SceneNodeType, Vector3Tuple } from
 
 const nodeTypes: SceneNodeType[] = ["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"]
 
-export default function SceneStudioPanel({ scene, onChange, transformMode, onTransformModeChange }: { scene: ProjectScene; onChange: (scene: ProjectScene) => void; transformMode: "translate" | "rotate" | "scale"; onTransformModeChange: (mode: "translate" | "rotate" | "scale") => void }) {
-  const [selectedId, setSelectedId] = useState(scene.nodes[0]?.id ?? "")
+export default function SceneStudioPanel({ scene, onChange, transformMode, onTransformModeChange, selectedId, onSelectedIdChange }: { scene: ProjectScene; onChange: (scene: ProjectScene) => void; transformMode: "translate" | "rotate" | "scale"; onTransformModeChange: (mode: "translate" | "rotate" | "scale") => void; selectedId: string; onSelectedIdChange: (id: string) => void }) {
   const [uploadingModel, setUploadingModel] = useState(false)
   const [modelError, setModelError] = useState("")
   const selected = scene.nodes.find(node => node.id === selectedId)
 
   useEffect(() => {
-    if (!scene.nodes.some(node => node.id === selectedId)) setSelectedId(scene.nodes[0]?.id ?? "")
-  }, [scene.nodes, selectedId])
+    if (!scene.nodes.some(node => node.id === selectedId)) onSelectedIdChange(scene.nodes[0]?.id ?? "")
+  }, [scene.nodes, selectedId, onSelectedIdChange])
 
   async function uploadModel(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
@@ -27,7 +26,7 @@ export default function SceneStudioPanel({ scene, onChange, transformMode, onTra
       const id = crypto.randomUUID()
       const node: ProjectSceneNode = { id, name: file.name.slice(0, 80), type: "gltf-model", assetId: asset.id, position: [0, 0, 0], scale: [1, 1, 1] }
       onChange({ ...scene, assetIds: [...new Set([...scene.assetIds, asset.id])], nodes: [...scene.nodes, node] })
-      setSelectedId(id)
+      onSelectedIdChange(id)
     } catch (error) {
       setModelError(error instanceof Error ? error.message : "Upload GLB gagal.")
     } finally {
@@ -84,7 +83,7 @@ export default function SceneStudioPanel({ scene, onChange, transformMode, onTra
         </select>
       </label>
       <label className="muted">Objek aktif
-        <select value={selectedId} onChange={event => setSelectedId(event.target.value)}>
+        <select value={selectedId} onChange={event => onSelectedIdChange(event.target.value)}>
           <option value="">Pilih objek…</option>
           {scene.nodes.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}
         </select>
@@ -137,7 +136,7 @@ export default function SceneStudioPanel({ scene, onChange, transformMode, onTra
       const nodes = scene.nodes.filter(node => !removed.has(node.id))
       const stillUsedAssets = nodes.flatMap(node => node.assetId ? [node.assetId] : [])
       patchScene({ nodes, assetIds: scene.assetIds.filter(assetId => stillUsedAssets.includes(assetId)) })
-      setSelectedId(nodes[0]?.id ?? "")
+      onSelectedIdChange(nodes[0]?.id ?? "")
     }}>Hapus objek terpilih</button></div>}
   </section>
 }
