@@ -97,6 +97,76 @@ export interface LearningArtifact {
   assessment: LearningQuestion[]
 }
 
+
+/**
+ * Build a learner-facing projection of a teacher-authored learning artifact.
+ * Answer keys and teacher-only explanations are removed recursively before
+ * content is sent to a learner browser or exported as a student package.
+ */
+export type StudentLearningQuestion = Omit<LearningQuestion, "correctAnswer" | "explanation">
+
+export interface StudentLearningActivity {
+  id: string
+  type: LearningActivity["type"]
+  title: string
+  content: string
+  questions?: StudentLearningQuestion[]
+}
+
+export interface StudentLearningLesson {
+  id: string
+  title: string
+  objectives: string[]
+  content: string
+  activities: StudentLearningActivity[]
+}
+
+export interface StudentLearningArtifact {
+  subject: string
+  grade: string
+  curriculum: string
+  language: string
+  objectives: string[]
+  lessons: StudentLearningLesson[]
+  assessment: StudentLearningQuestion[]
+}
+
+function toStudentQuestion(question: LearningQuestion): StudentLearningQuestion {
+  return {
+    id: question.id,
+    type: question.type,
+    prompt: question.prompt,
+    ...(question.options ? { options: [...question.options] } : {})
+  }
+}
+
+/** Strip answer keys and explanations from assessment and nested activity questions. */
+export function projectLearningForStudent(learning: LearningArtifact): StudentLearningArtifact {
+  return {
+    subject: learning.subject,
+    grade: learning.grade,
+    curriculum: learning.curriculum,
+    language: learning.language,
+    objectives: [...learning.objectives],
+    lessons: learning.lessons.map(lesson => ({
+      id: lesson.id,
+      title: lesson.title,
+      objectives: [...lesson.objectives],
+      content: lesson.content,
+      activities: lesson.activities.map(activity => ({
+        id: activity.id,
+        type: activity.type,
+        title: activity.title,
+        content: activity.content,
+        ...(activity.questions
+          ? { questions: activity.questions.map(toStudentQuestion) }
+          : {})
+      }))
+    })),
+    assessment: learning.assessment.map(toStudentQuestion)
+  }
+}
+
 export interface ProjectManifest {
   schemaVersion: typeof PROJECT_MANIFEST_VERSION
   project: {
