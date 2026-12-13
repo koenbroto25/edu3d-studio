@@ -3,7 +3,9 @@ import { authorized, jsonError, methodNotAllowed, queryParam, readBody } from ".
 import { persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets";
 
 const TYPES = new Set(["audio/wav", "audio/mpeg", "image/png", "image/jpeg", "image/webp", "video/mp4"]);
-const MAX_BYTES = 12 * 1024 * 1024;
+// Keep base64 JSON requests below Vercel Functions' 4.5 MB request-body ceiling.
+// 3 MiB binary becomes about 4 MiB base64 plus JSON overhead.
+const MAX_BYTES = 3 * 1024 * 1024;
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (!authorized(req)) return jsonError(res, 401, "Unauthorized.");
@@ -15,7 +17,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const filename = typeof body.filename === "string" ? body.filename : "edu3d-asset.bin";
     if (!TYPES.has(contentType)) return jsonError(res, 400, "Tipe aset tidak diizinkan.");
     if (!audioBase64 || audioBase64.length > Math.ceil(MAX_BYTES * 4 / 3) + 8) {
-      return jsonError(res, 413, "Aset kosong atau melewati batas ukuran 12 MB.");
+      return jsonError(res, 413, "Aset kosong atau melewati batas ukuran 3 MB.");
     }
     try {
       const raw = atob(audioBase64);
