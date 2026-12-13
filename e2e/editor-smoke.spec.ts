@@ -341,3 +341,34 @@ test("exports a portable website and opens its bundled Three.js viewer without i
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("drags the translate gizmo and persists the resulting scene transform", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await page.goto("/")
+  await page.getByLabel("Objek aktif").selectOption("sun")
+  const positionX = page.getByLabel("Posisi X")
+  await expect(positionX).toHaveValue("0")
+  const canvas = page.locator(".scene-canvas canvas")
+  await expect(canvas).toBeVisible()
+  const bounds = await canvas.boundingBox()
+  expect(bounds).toBeTruthy()
+
+  // The selected Sun is at the scene origin. The X translate handle projects
+  // horizontally to the right of the gizmo origin in the default camera view.
+  const originX = bounds!.x + bounds!.width / 2
+  const originY = bounds!.y + bounds!.height / 2
+  await page.mouse.move(originX + 28, originY)
+  await page.mouse.down()
+  await page.mouse.move(originX + 78, originY, { steps: 10 })
+  await page.mouse.up()
+
+  await expect.poll(async () => Number(await positionX.inputValue()), { timeout: 8000 }).toBeGreaterThan(0.1)
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
+  const sun = saved?.nodes?.find((node: { id: string }) => node.id === "sun")
+  expect(sun?.position?.[0]).toBeGreaterThan(0.1)
+
+  await page.reload()
+  await expect(page.getByLabel("Posisi X")).not.toHaveValue("0")
+  const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
+  expect(reloaded?.nodes?.find((node: { id: string }) => node.id === "sun")?.position?.[0]).toBeGreaterThan(0.1)
+})
