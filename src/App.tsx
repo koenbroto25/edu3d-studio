@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import SceneCanvas from './components/SceneCanvas'
 import manifest from './data/scene-manifest.json'
+import { parseSceneManifest } from './services/manifest'
 import {
   createProductionJob,
   getAdminSession,
@@ -20,6 +21,9 @@ export default function App() {
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
   const [topic, setTopic] = useState(manifest.title)
+  const [manifestDraft, setManifestDraft] = useState(JSON.stringify(manifest, null, 2))
+  const [manifestErrors, setManifestErrors] = useState<string[]>([])
+  const [manifestChecked, setManifestChecked] = useState(false)
   const [job, setJob] = useState<ProductionJob | null>(null)
   const [jobs, setJobs] = useState<ProductionJob[]>([])
   const [assets, setAssets] = useState<AssetRecord[]>([])
@@ -109,10 +113,22 @@ export default function App() {
     }
   }
 
+  function validateManifestDraft() {
+    const result = parseSceneManifest(manifestDraft)
+    setManifestErrors(result.errors)
+    setManifestChecked(true)
+    return result.manifest
+  }
+
   async function startJob() {
     setJobError('')
+    const validatedManifest = validateManifestDraft()
+    if (!validatedManifest) {
+      setJobError('Job belum dibuat. Perbaiki Scene Manifest terlebih dahulu.')
+      return
+    }
     try {
-      const created = await createProductionJob(topic.trim() || 'Materi baru')
+      const created = await createProductionJob(topic.trim() || 'Materi baru', { sceneManifest: validatedManifest })
       setJob(created)
       await refreshJobs()
     } catch (error) {
@@ -240,6 +256,23 @@ export default function App() {
             </div>
           ))}
         </div>
+      </section>
+      <section className="panel manifest-editor">
+        <div className="panel-heading"><span>06 / CANONICAL SCENE MANIFEST</span><span className="tag">JSON VALIDATOR</span></div>
+        <h2>Editor Scene Manifest</h2>
+        <p className="muted">Manifest yang lolos validasi disimpan sebagai metadata job dan menjadi kontrak untuk pipeline HTML/video berikutnya.</p>
+        <textarea
+          aria-label="Scene Manifest JSON"
+          spellCheck={false}
+          value={manifestDraft}
+          onChange={event => { setManifestDraft(event.target.value); setManifestChecked(false); setManifestErrors([]) }}
+        />
+        <div className="manifest-actions">
+          <button className="secondary" onClick={validateManifestDraft}>Validasi manifest</button>
+          {manifestChecked && manifestErrors.length === 0 && <span className="feedback good">Manifest valid</span>}
+          {manifestChecked && manifestErrors.length > 0 && <span className="auth-error">{manifestErrors.length} masalah ditemukan</span>}
+        </div>
+        {manifestErrors.length > 0 && <ul className="manifest-errors">{manifestErrors.map((error, index) => <li key={index}>{error}</li>)}</ul>}
       </section>
       <footer><span>EDU3D STUDIO · ADMIN WORKSPACE</span><span>Job records are stored in private Blob storage</span></footer>
     </main>
