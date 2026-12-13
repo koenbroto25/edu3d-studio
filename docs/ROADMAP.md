@@ -1659,3 +1659,35 @@ No deployment, migration, production data mutation, or live provider operation w
 - CI #307 remains the direct code verification for the new transform inspector persistence browser test and passed both jobs.
 - CI #309 validates the intervening roadmap reconciliation. The next source change should not be made merely to chase a new run number; use its result as the current documentation validation.
 - Release qualification remains conditional on the explicitly external physical-device acceptance and a committed npm lockfile. These are not reported as completed.
+
+## 13.24 Latest CI verification and lockfile recovery — 13 December 2026
+
+### CI progress
+
+- CI #310 passed on commit `02462f3687d89ae20151fd6ba60d473a6fc34245`. Both `validate` and `browser-e2e` completed successfully. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49118011700
+- To resolve the missing-lockfile blocker without inventing dependency metadata, a temporary CI step captured the exact `package-lock.json` produced by the successful runner-side `npm install`.
+- CI #311 passed on commit `17cf390842852aef4cb4f4967d9d8e88fc2e6b4a`. Both `validate` and `browser-e2e` completed successfully. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49118676693
+- The runner-generated lockfile was recovered from artifact `npm-lockfile-17cf390842852aef4cb4f4967d9d8e88fc2e6b4a`. It is npm lockfile version 3, contains 163 package entries, and has SHA-256 `62a45ab66668be93f33deaf4c721c29b4ff9b7498fc8216ad106a7e158308c47`. The resolved tree includes Three.js 0.182.0, `@vercel/cli-config` 0.3.6, and Zod 4.6.7.
+- The temporary artifact-upload step was removed in commit `c31124a988cc7244ee11997f91ad50bc854b2739`; the workflow is back to its original minimal shape. The generated lockfile itself is not yet tracked in `main`, and CI has not yet been switched to `npm ci`. Do not mark reproducible installs complete until that exact file is committed and both CI jobs pass using `npm ci`.
+
+### Updated acceptance matrix
+
+| Work item | Current evidence | State / remaining action |
+|---|---|---|
+| CI validation and browser E2E | CI #310 and #311 both passed `validate` and `browser-e2e` | Tested |
+| Dependency resolution artifact | Actual runner-generated npm lockfile recovered; SHA-256 recorded above | Generated, not yet committed |
+| Reproducible dependency install | No `package-lock.json` in `main`; workflow still uses `npm install` | Open: add the recovered lockfile, change both jobs to `npm ci`, rerun CI |
+| Three.js software WebGL | Browser E2E passes with Chromium software WebGL | Tested in CI; not physical GPU certification |
+| Scene inspector persistence | Browser E2E verifies position, rotation, scale persistence across reload | Tested in CI |
+| TransformControls pointer drag | Source includes translate/rotate/scale controls and drag completion persistence | Open: actual pointer drag must be exercised and captured |
+| Representative GLB workflow | GLB parser boundaries and bundled runtime are tested with synthetic fixtures | Open: import a representative real GLB, edit, save/reopen, export, and verify offline rendering |
+| Physical device acceptance | Procedure remains documented in section 13.21 | Open: requires a real browser/device/GPU session and recorded environment/evidence |
+
+### Remaining closure actions
+
+1. Add the recovered runner-generated `package-lock.json` to `main` without modifying its contents; verify the committed file hash matches the SHA-256 above.
+2. Change both CI install steps from `npm install` to `npm ci`; require both `validate` and `browser-e2e` to pass.
+3. Run the documented physical acceptance using a representative GLB on a real device/browser: pointer-drag translate, rotate, scale; confirm inspector and saved transforms; reload; export ZIP; disconnect network; verify the GLB renders. Record browser/OS/GPU/driver, model checksum, screenshots, and console/network evidence.
+4. Keep the product release qualification conditional until items 1–3 have evidence. CI success alone does not close the physical acceptance gate.
+
+No Vercel deployment, database migration, production data mutation, or live provider operation was performed.
