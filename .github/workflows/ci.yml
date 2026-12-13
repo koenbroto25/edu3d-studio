@@ -25,6 +25,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: API helper tests
+        run: npm test
       - name: Typecheck
         run: npm run typecheck
       - name: Build
