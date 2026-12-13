@@ -43,3 +43,11 @@ footer{display:flex;justify-content:space-between;padding:28px 0 34px;margin-top
 .asset-item a{color:#d6f36a;font:10px 'DM Mono';text-decoration:none;white-space:nowrap}
 .asset-item a:hover{text-decoration:underline}
 @media(max-width:520px){.asset-library-head{align-items:flex-start;flex-direction:column}.asset-upload{width:100%}}
+
+.manifest-editor{margin-top:16px}
+.manifest-editor h2{margin-bottom:6px}
+.manifest-editor textarea{display:block;width:100%;min-height:300px;resize:vertical;background:#08111e;color:#dce5f1;border:1px solid #34445b;border-radius:8px;padding:14px;font:11px/1.55 'DM Mono',monospace;tab-size:2}
+.manifest-editor textarea:focus{outline:1px solid #d6f36a;border-color:#d6f36a}
+.manifest-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.manifest-actions .secondary{margin-top:12px}
+.manifest-errors{color:#ffb4a8;font-size:11px;line-height:1.7;padding-left:20px}
