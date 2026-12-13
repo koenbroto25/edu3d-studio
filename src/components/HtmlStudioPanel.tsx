@@ -17,6 +17,51 @@ const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "custom", label: "Lainnya" }
 ]
 
+
+function learningToPages(artifact: LearningArtifact, existing: ProjectPage[]): ProjectPage[] {
+  const usedPaths = new Set(existing.map(page => page.path.replace(/\/$/, "") || "/"))
+  const pages: ProjectPage[] = []
+  const uniquePath = (base: string) => {
+    let path = base
+    let suffix = 2
+    while (usedPaths.has(path)) path = `${base}-${suffix++}`
+    usedPaths.add(path)
+    return path
+  }
+  artifact.lessons.forEach((lesson, index) => {
+    const sections: ProjectPage["sections"] = [
+      { id: `learning-lesson-${index + 1}-intro`, type: "hero", title: lesson.title, body: lesson.content }
+    ]
+    if (lesson.objectives.length) sections.push({ id: `learning-lesson-${index + 1}-objectives`, type: "list", title: "Tujuan pembelajaran", items: lesson.objectives })
+    lesson.activities.forEach((activity, activityIndex) => {
+      sections.push({ id: `learning-lesson-${index + 1}-activity-${activityIndex + 1}`, type: "paragraph", title: activity.title, body: activity.content })
+      ;(activity.questions ?? []).forEach((question, questionIndex) => {
+        sections.push({ id: `learning-lesson-${index + 1}-question-${activityIndex + 1}-${questionIndex + 1}`, type: "heading", title: question.prompt })
+        if (question.options?.length) sections.push({ id: `learning-lesson-${index + 1}-options-${activityIndex + 1}-${questionIndex + 1}`, type: "list", items: question.options })
+        else if (question.type === "true-false") sections.push({ id: `learning-lesson-${index + 1}-tf-${activityIndex + 1}-${questionIndex + 1}`, type: "list", items: ["Benar", "Salah"] })
+        else sections.push({ id: `learning-lesson-${index + 1}-answer-${activityIndex + 1}-${questionIndex + 1}`, type: "paragraph", body: "Tuliskan jawabanmu pada lembar kerja." })
+      })
+    })
+    pages.push({
+      id: `learning-page-${index + 1}`,
+      title: lesson.title,
+      path: uniquePath(`/learning/lesson-${index + 1}`),
+      sections
+    })
+  })
+  if (artifact.assessment.length) {
+    const sections: ProjectPage["sections"] = [{ id: "learning-assessment-intro", type: "hero", title: "Asesmen", body: "Kerjakan pertanyaan berikut untuk memeriksa pemahaman." }]
+    artifact.assessment.forEach((question, index) => {
+      sections.push({ id: `learning-assessment-question-${index + 1}`, type: "heading", title: `${index + 1}. ${question.prompt}` })
+      if (question.options?.length) sections.push({ id: `learning-assessment-options-${index + 1}`, type: "list", items: question.options })
+      else if (question.type === "true-false") sections.push({ id: `learning-assessment-tf-${index + 1}`, type: "list", items: ["Benar", "Salah"] })
+      else sections.push({ id: `learning-assessment-answer-${index + 1}`, type: "paragraph", body: "Tuliskan jawabanmu." })
+    })
+    pages.push({ id: "learning-assessment-page", title: "Asesmen", path: uniquePath("/learning/assessment"), sections })
+  }
+  return pages
+}
+
 export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange }: { initialTitle: string; sceneSpec: ProjectScene; onSceneChange: (scene: ProjectScene) => void }) {
   const [title, setTitle] = useState(initialTitle)
   const [brief, setBrief] = useState("")
@@ -190,7 +235,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     if (!title.trim() || !brief.trim()) return ""
     try {
       const manifest = createProjectManifest({ title, brief, kind, audience })
-      manifest.content.pages = pages.length ? pages : [{
+      manifest.content.pages = [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])].length ? [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])] : [{
         id: "home",
         title,
         path: "/",
@@ -205,7 +250,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     } catch {
       return ""
     }
-  }, [title, brief, kind, audience, pages, sceneSpec])
+  }, [title, brief, kind, audience, pages, sceneSpec, learningArtifact])
 
   function buildManifest() {
     const now = new Date().toISOString()
@@ -503,8 +548,10 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           <ul>{learningArtifact.objectives.map((objective, index) => <li key={index}>{objective}</li>)}</ul>
           {learningArtifact.lessons.map((lesson, index) => <article className="learning-lesson" key={lesson.id}>
             <b>{index + 1}. {lesson.title}</b><p>{lesson.content}</p>
+            {lesson.activities.map(activity => <div className="learning-activity" key={activity.id}><strong>{activity.title}</strong><p>{activity.content}</p>{activity.questions?.map(question => <div className="learning-question" key={question.id}><span>{question.prompt}</span>{question.options && <ul>{question.options.map((option, optionIndex) => <li key={optionIndex}>{option}</li>)}</ul>}<small>Kunci jawaban: {question.correctAnswer}{question.explanation ? ` · ${question.explanation}` : ""}</small></div>)}</div>)}
             <small>{lesson.activities.length} aktivitas · {lesson.activities.reduce((sum, activity) => sum + (activity.questions?.length ?? 0), 0)} soal latihan</small>
           </article>)}
+          {learningArtifact.assessment.length > 0 && <div className="learning-assessment"><b>Asesmen · {learningArtifact.assessment.length} soal</b>{learningArtifact.assessment.map(question => <p key={question.id}>{question.prompt}<small>Kunci: {question.correctAnswer}</small></p>)}</div>}
           <button className="text-button" type="button" onClick={() => {
             const blob = new Blob([JSON.stringify(learningArtifact, null, 2)], { type: "application/json" })
             const url = URL.createObjectURL(blob)
