@@ -73,3 +73,17 @@
 - `.github/workflows/ci.yml`: unit/API helper tests, typecheck, build and browser E2E jobs.
 
 **Caution:** this inventory describes the current single-admin implementation. It must be updated as endpoints or authorization policies change. Never infer production/live verification from this table.
+
+
+## Addendum — private asset integrity hardening (13 December 2026)
+
+The private asset helper now validates asset records against an exact
+UUID-scoped path and manifest path, a restricted filename, an allowlisted MIME
+type, a 64-character SHA-256 digest, a safe non-negative integer size, a valid
+timestamp, and object metadata. Asset reads recompute both byte length and
+SHA-256 before returning bytes to the caller.
+
+Pure helper tests exercise valid and invalid metadata, expected-ID mismatch,
+path traversal, MIME rejection, malformed digest/size, correct bytes, wrong
+length and mutated bytes. These tests do not perform a live Blob read/write;
+the live storage smoke test remains outstanding.
