@@ -515,7 +515,7 @@ function createMinimalGlbFixture(): Buffer {
 test("imports a GLB asset through the editor and loads it with the real GLTFLoader", async ({ page }) => {
   await mockWorkspaceApi(page)
   const glb = createMinimalGlbFixture()
-  await page.route("**/api/assets", async route => {
+  await page.route("**/api/assets*", async route => {
     const request = route.request()
     const url = new URL(request.url())
     if (request.method() === "POST") {
@@ -560,6 +560,7 @@ test("imports a GLB asset through the editor and loads it with the real GLTFLoad
   })
   const response = await glbLoaded
   expect(response.ok()).toBe(true)
+  expect(Buffer.from(await response.body()).equals(glb)).toBe(true)
   await expect(page.getByLabel("Objek aktif")).toContainText("acceptance-triangle.glb")
   await page.waitForTimeout(300)
   await expect(page.locator(".scene-runtime-status")).toHaveText("")
