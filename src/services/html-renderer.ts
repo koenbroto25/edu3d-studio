@@ -244,14 +244,18 @@ export async function buildSceneAssetPackage(
   files["scene/viewer.html"] = viewerHtml
   const vendorUrls = {
     "vendor/three.module.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
-    "vendor/GLTFLoader.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/loaders/GLTFLoader.js"
+    "vendor/GLTFLoader.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/loaders/GLTFLoader.js",
+    "vendor/THREE-LICENSE.txt": "https://cdn.jsdelivr.net/npm/three@0.182.0/LICENSE"
   }
   const runtimeFiles: Array<{ path: string; sizeBytes: number; sha256: string }> = []
   for (const [path, url] of Object.entries(vendorUrls)) {
     const response = await fetchAsset(url)
     if (!response.ok) throw new Error(`Library Three.js gagal diunduh untuk ekspor (HTTP ${response.status}).`)
     const source = await response.text()
-    if (!source.includes("Three.js") && !source.includes("GLTFLoader")) throw new Error(`Library runtime ${path} tidak valid.`)
+    const validSource = path.endsWith("THREE-LICENSE.txt")
+      ? source.includes("MIT License")
+      : path.endsWith("GLTFLoader.js") ? source.includes("GLTFLoader") : source.includes("Three.js")
+    if (!validSource) throw new Error(`Library runtime ${path} tidak valid.`)
     if (source.length > 8 * 1024 * 1024) throw new Error(`Library runtime ${path} melewati batas ukuran.`)
     files[path] = source
     runtimeFiles.push({ path, sizeBytes: new TextEncoder().encode(source).byteLength, sha256: bytesToHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source))) })
@@ -265,7 +269,7 @@ export async function buildSceneAssetPackage(
     "Asset paths are relative to the scene directory.",
     "SHA-256 checksums are recorded in assets-manifest.json.",
     "Offline 3D viewer: scene/viewer.html (serve this folder over localhost; no internet is needed after export).",
-    "Three.js runtime files are bundled in ../vendor/.",
+    "Three.js runtime files and their MIT license are bundled in ../vendor/.",
     ...(assets.length ? assets.map(asset => `${asset.path} · ${asset.sizeBytes} bytes · SHA-256 ${asset.sha256}`) : ["No external GLB assets are referenced by this scene."])
   ].join("\n")
   return { files, assets }
