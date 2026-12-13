@@ -2082,3 +2082,31 @@ Created and verified these tables in the new `edu3d` database:
 7. Add two-user route-level IDOR tests, then run CI. Do not claim multi-user release readiness or deploy before these gates pass.
 
 **Checkpoint status: DEDICATED DATABASE + NEON AUTH PROVISIONED; CLIENT/SERVER INTEGRATION AND LIVE EMAIL UAT REMAIN OPEN.**
+
+
+## 13.34 Database branch governance — strict no-new-branch rule — 13 December 2026
+
+### Mandatory user instruction
+
+**NEONDB MUST NOT HAVE ANY ADDITIONAL BRANCH CREATED, FOR ANY REASON.**
+
+This is a hard project constraint, not a preference or temporary guideline:
+
+- The dedicated Neon project `edu3d-studio` must use its existing default production branch `main` only (`br-silent-math-bi6f2bam`).
+- Do not create a Neon branch for development, testing, preview, staging, migration rehearsal, backup, experimentation, CI, recovery, or any other purpose.
+- No exception is permitted, including an urgent fix or a request to parallelize work. If an operation or workflow requires an additional Neon branch, stop that operation and redesign it to work against the existing `main` branch safely.
+- Do not create a branch automatically through a console, API, migration tool, CI workflow, or application integration.
+- Before any Neon operation that could create a branch, inspect its arguments and explicitly ensure that it targets the existing project and existing `main` branch. Never use a branch-creation action.
+- Run schema changes on the existing `main` branch only, with reviewed SQL, transaction boundaries, idempotency where appropriate, pre-change inventory, and post-change verification. Do not use a second branch as a migration rehearsal.
+- Testing must use isolated schemas, clearly prefixed synthetic records, rollback/cleanup procedures, or disposable test fixtures within the existing branch. It must not require another Neon branch.
+- Keep GitHub work on the repository's existing `main` branch as already instructed; do not create new Git branches either.
+
+### Required controls and acceptance
+
+1. Treat `edu3d-studio/main` as the sole permitted Neon branch for all future work.
+2. Every database task must record the exact project ID and branch ID it targets before execution.
+3. Review CI, scripts, documentation, and developer instructions for commands or automation that implicitly create Neon branches; disable or remove those paths.
+4. Do not create a branch to satisfy a tool's default workflow. If the tool cannot operate on the existing branch, report the limitation and use a supported alternative.
+5. Periodically list branches for project `lucky-block-98939555` and verify that no additional branch has appeared. Any unexpected branch is an incident to investigate, not permission to create more branches.
+
+**Status:** POLICY RECORDED / ENFORCEMENT REVIEW REQUIRED. At this checkpoint, the provisioned Neon project has one known branch, the default `main`. This note does not claim that automatic branch creation has already been technically disabled at the Neon account level.
