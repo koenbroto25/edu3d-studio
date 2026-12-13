@@ -9,13 +9,17 @@
 
 ## 1. Product definition
 
-Edu3D Studio is a **universal AI-assisted HTML and digital-content generator** with integrated learning-content, interactive Three.js, video, and publishing workflows. It is a creative production studio, not an IPA-only lesson builder, a static HTML snippet generator, or a single-purpose 3D demo.
+Edu3D Studio is an **AI-assisted HTML content and learning-material generator with a native Three.js interactive engine**. Its main job is to turn a brief or source material into a finished, attractive, interactive HTML experience that can be previewed, edited, exported, shared, and opened in an ordinary browser.
 
-A user should be able to describe a goal, provide source material and assets, choose one or more deliverables, and work through a guided pipeline:
+**HTML is the delivery format. Three.js is the visual/interactive engine.** A project may be a conventional HTML page, a learning module, a simulation, a 3D explainer, a quiz, a presentation-like experience, or a combination. Use Three.js when spatial visualization or interaction improves the material; do not force 3D onto content that is clearer as ordinary HTML. All deliverables should be browser-ready HTML, with a portable ZIP when separate assets are needed.
 
-**Brief and sources → AI planning → structured project → editable content/storyboard → HTML and optional 3D → optional narration/video → QA → export or authorized publishing.**
+The primary user is the creator/teacher/author operating the studio. The learner is simply the recipient who opens the exported material. The exported material must not require a student account, student identity, LMS enrollment, assignment service, or a live backend.
 
-The platform must remain useful when a project only needs a website, document-like learning experience, interactive report, quiz, or catalog. Three.js and video are powerful optional production targets, not mandatory decoration for every project.
+**Core workflow:**
+
+**Brief/source material → AI creates structured content and scene data → creator edits HTML/content/Three.js scene → preview → QA → standalone HTML or portable ZIP export.**
+
+The application backend may support creator login, AI provider calls, private project/asset storage, and optional project synchronization. Those are authoring conveniences, not runtime dependencies of exported learning materials. A material that has been exported must continue to work independently of Edu3D Studio, its database, and its authentication service, subject only to clearly declared external assets/services.
 
 ### Product principles
 
@@ -145,12 +149,13 @@ The application should present a unified creative studio:
 11. **Settings / Workspace Admin** — users/roles when implemented, permissions, usage, quotas, audit, security, and retention.
 
 **UX rules**
-- The first task is creating a project, not navigating an administrator dashboard.
-- Do not hardcode IPA, grade 6, or a solar-system demonstration into generic project creation.
-- Let users choose one output first and add more later.
-- Hide advanced controls until the corresponding output is selected, without removing expert access.
-- Keep project state, generation progress, failures, and required user actions visible.
-- Never show a green/success state merely because a request was sent; wait for a verified result.
+- The first task is creating or opening a content project; do not make student or LMS administration part of the creator journey.
+- Do not hardcode one subject, grade, or demo scene into generic project creation.
+- Make HTML the default output; offer Three.js scene creation as a natural part of the editor when the content benefits from it.
+- Keep editing approachable: content, scene, assets, preview, and export should be the primary work surfaces.
+- Hide advanced controls until needed, without removing expert access.
+- Keep generation, save, preview, export, and failure states visible and honest.
+- Do not add student login, learner identity, assignments, remote attempts, or grading services to the core product. Interactive practice and quiz feedback may run locally in the exported HTML.
 
 ## 4. Canonical Project Manifest and system architecture
 
@@ -1349,3 +1354,68 @@ implemented but awaiting latest-head CI. Student identity/grading, workspace
 isolation, durable video rendering, provider OAuth/live operations and
 production deployment remain open; no external service or deployment was
 modified in this work.
+
+## 13.17 Product direction correction — HTML + Three.js, no LMS/student identity
+
+**Decision status: authoritative from 13 December 2026. This section supersedes earlier roadmap language and backlog items wherever they imply that Edu3D Studio must become an LMS or student-management system.** Historical execution notes remain as records of what was previously considered; they are not current scope.
+
+### Product boundary
+
+- The product is a creator studio for generating complete HTML materials and interactive experiences. Three.js is the native engine for 3D scenes, simulations, spatial explanations, and interactive visualizations.
+- HTML is the universal output/container. Text, images, diagrams, media, forms, quizzes, and Three.js scenes can coexist in one generated material.
+- Not every topic needs a 3D scene. Use Three.js where it adds explanatory or interactive value; use semantic HTML/CSS for the rest.
+- The exported HTML/ZIP is the product consumed by learners. It must open without a learner account, student identity, LMS, assignment API, grading backend, or live project database.
+- Interactive quiz/practice state can be calculated and stored locally in the browser (for example, localStorage) or exported as a local result file. Do not represent local results as verified, centrally recorded grades.
+- Any answer key embedded in a standalone HTML file is inspectable by a technically capable user. This is acceptable for self-practice/formative learning; secure examinations and authoritative grading are explicitly outside core scope.
+
+### Backend boundary
+
+Keep backend functionality only where it materially helps the creator:
+
+1. Creator/admin authentication for access to the authoring studio, if needed.
+2. Server-side AI calls (Gemini or another configured provider), keeping API secrets out of the browser and exported files.
+3. Optional private project and asset storage, revision history, and synchronization for the creator.
+4. Optional TTS or media-generation calls, with the resulting files packaged into the export.
+
+The exported runtime must not call protected project, asset, AI, student, assignment, attempt, or grading endpoints. Resolve required assets at export time and package them locally wherever licensing and size allow. If an external dependency is unavoidable, list it clearly and provide a graceful offline/failure state.
+
+### Remove from core scope
+
+- Student accounts, student identity, class rosters, learner enrollment, and student profile management.
+- LMS features, assignment distribution, remote learner attempts, centralized progress dashboards, and authoritative gradebooks.
+- Multi-tenant student authorization or student-specific RLS/API work.
+- A server-side student player or student grading service as a prerequisite for HTML export.
+
+These are not blockers. They should not be implemented unless the product owner explicitly changes the product direction later. Existing creator/admin login and optional project storage are separate and may remain.
+
+### Revised execution priority
+
+| Priority | Work | Acceptance |
+|---|---|---|
+| P0 | Keep one canonical project/scene contract and creator workflow | Create/open project, edit content and scene, save/reopen without losing state |
+| P0 | Complete HTML generator and renderer | Generate valid responsive HTML from a brief/manifest; escape unsafe content |
+| P0 | Complete Three.js scene editor/runtime | Add/select/edit/transform objects; save/reopen scene; render robustly |
+| P0 | Portable export | Standalone HTML or ZIP with required assets, libraries, fonts, audio and models; no creator session required to open |
+| P1 | Interactive learning components | Local quiz/practice feedback, animation controls, hotspots, guided steps, optional local progress |
+| P1 | Export QA | Open exported files in a clean browser context; test mobile, offline/local assets, no API calls to the authoring backend |
+| P2 | Optional narration/media | Generate or import audio and package it with HTML; video only if separately prioritized |
+| P3 | Optional publishing integrations | YouTube/Canva only after the HTML export workflow is reliable and there is a concrete use case |
+
+### Current workstream corrections
+
+- B-10 (multi-user/workspace roles) is **out of core scope**, not a release blocker. Keep single-creator/admin access; do not build multi-role identity architecture for learners.
+- B-13 (student player, answer-key projection, server grading, learner attempts) is **out of core scope**. Keep teacher/creator authoring and client-side self-practice in the generated HTML.
+- Any WP-04 student runtime and WP-06 multi-user tenant implementation are **cancelled/deferred indefinitely** under the current product definition.
+- B-03 asset packaging, B-04 editor/browser acceptance, B-05/B-06 Three.js editor and runtime QA, and B-11 browser/E2E coverage remain relevant because they directly affect the creator workflow and independent HTML output.
+- B-07 video worker, B-08 YouTube, and B-09 Canva are optional future capabilities; they must not delay the HTML + Three.js core.
+- No migration or destructive data operation is required to adopt this product direction. Preserve existing project/job data and compatibility adapters.
+
+### Required release test
+
+For each representative project, export the material and open it in a fresh browser context with no Edu3D Studio login/session. Verify that content, local interactions, Three.js scene, and packaged assets work; verify that no student identity or authoring-backend request is required. Record any external dependency explicitly. A project that only works inside the editor is not a completed export.
+
+### Implementation update — 13 December 2026
+
+- Fixed the previously one-way scene selection flow: the shared selected node ID now flows from the inspector into the Three.js canvas, and the transform gizmo attaches to the inspector-selected object. Canvas selection continues to update the shared state. Commits: 67883d039dfc9dfb547ffe8920d4734b54c6b4dd and e9e7f6359916aced616fac79cf5909c3eedf1623.
+- This is implemented in source; it is not marked tested until the latest GitHub Actions run completes successfully.
+- No deployment, provider operation, or production data migration was performed.
