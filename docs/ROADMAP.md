@@ -1753,7 +1753,7 @@ No Vercel deployment, database migration, production data mutation, or live prov
 
 ### Remaining acceptance gates
 
-1. **TransformControls pointer drag:** existing E2E verifies inspector transform persistence across reload and all three gizmo modes can be selected. A real pointer drag of translate, rotate, and scale handles is not yet covered by passing evidence.
+1. **TransformControls pointer drag:** now covered by passing Chromium software-WebGL E2E. Real pointer drags for translate, scale, and rotate each changed the selected node transform and survived save/reload; see section 13.28.
 2. **Representative GLB workflow:** GLB parser validation and runtime package integrity are covered by tests. A representative real GLB still needs import, edit, save/reopen, ZIP export, and offline render verification.
 3. **Physical browser/device acceptance:** CI software WebGL does not certify physical GPU/device behavior. Record browser, OS, GPU/driver, model checksum, screenshots, and console/network evidence from a real device session.
 
@@ -1762,3 +1762,24 @@ No Vercel deployment, database migration, production data mutation, or live prov
 - Deterministic dependency installation and the automated CI suite are now verified green.
 - Do not mark full product/device acceptance complete until the pointer-drag, representative real GLB, and physical-device evidence above are recorded.
 - No Vercel deployment, database migration, production data mutation, or external provider operation was performed.
+
+## 13.28 Pointer-driven transform backtest — 13 December 2026
+
+### Verified results
+
+- Added browser E2E coverage that uses actual pointer events against the rendered Three.js TransformControls gizmos, then verifies the resulting scene manifest in localStorage and after a page reload.
+- **Translate gizmo:** passed in CI #326 on commit `3eb5f027e294ef3307bc7b08c8f733f7d789e42e`: https://github.com/koenbroto25/edu3d-studio/actions/runs/49121930891
+- **Scale gizmo:** passed in CI #327 on commit `33cc214a9bb605f269bfe9138b6cb77d95433794`: https://github.com/koenbroto25/edu3d-studio/actions/runs/49122121479
+- **Rotate gizmo:** passed in CI #329 on commit `f435200afe119fbf75c82a2572283bfb1496bf20`: https://github.com/koenbroto25/edu3d-studio/actions/runs/49122327775
+- CI #329 passed both `validate` and `browser-e2e`. The browser test suite now includes all three pointer-driven transform paths alongside the prior scene inspector persistence, software-WebGL, learning practice, ZIP export, and offline viewer checks.
+- Earlier pointer-test iterations exposed a locator ambiguity and incorrect post-reload selection assumption; those test issues were corrected. The final run is green and the assertions still require actual transform values to change.
+
+### Remaining acceptance gates
+
+1. **Representative real GLB:** parser boundary/format tests and runtime packaging integrity are covered, but a representative real-world GLB still needs import, edit, save/reopen, ZIP export, and offline render verification. The current automated GLB fixtures are not claimed as representative real-model acceptance.
+2. **Physical device/GPU:** the browser pointer and rendering tests run in GitHub Actions Chromium with software WebGL. They do not certify physical GPU drivers, touch input, or a real target device. Record browser, OS, GPU/driver, model checksum, screenshots, and console/network evidence from a physical device session.
+
+### Release status
+
+- Automated dependency install, unit/API, typecheck, production build, browser E2E, offline export, software-WebGL, and translate/rotate/scale pointer-drag acceptance are green.
+- Full release/device acceptance remains conditional on the representative real GLB workflow and physical-device evidence.
