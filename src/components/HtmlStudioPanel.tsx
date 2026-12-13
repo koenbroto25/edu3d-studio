@@ -22,6 +22,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
   const [audience, setAudience] = useState("")
   const [kind, setKind] = useState<ProjectKind>("website")
   const [pages, setPages] = useState<ProjectPage[]>([])
+  const [selectedPageId, setSelectedPageId] = useState("")
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState("")
   const [projectId, setProjectId] = useState<string>(() => crypto.randomUUID())
@@ -63,6 +64,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
       setAudience(manifest.audience.description)
       setKind(manifest.project.kind)
       setPages(manifest.content.pages)
+      setSelectedPageId(manifest.content.pages[0]?.id ?? "")
       setHistory(await listProjectRevisions(id))
       setSavedMessage(`Proyek dibuka · revision ${manifest.revision}`)
     } catch (loadError) {
@@ -81,6 +83,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     setAudience("")
     setKind("website")
     setPages([])
+    setSelectedPageId("")
     setHistory([])
     setSavedMessage("Draft proyek baru.")
     setError("")
@@ -135,12 +138,54 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     try {
       const generated = await generateProjectDraft({ title, brief, kind, audience, language: "id" })
       setPages(generated.content.pages)
+      setSelectedPageId(generated.content.pages[0]?.id ?? "")
       setSavedMessage(`AI membuat ${generated.content.pages.length} halaman. Periksa hasil sebelum menyimpan.`)
     } catch (generationError) {
       setError(generationError instanceof Error ? generationError.message : "Generasi AI gagal.")
     } finally {
       setGenerating(false)
     }
+  }
+
+  const selectedPage = pages.find(page => page.id === selectedPageId) ?? pages[0]
+
+  function updatePage(pageId: string, patch: Partial<ProjectPage>) {
+    setPages(current => current.map(page => page.id === pageId ? { ...page, ...patch } : page))
+  }
+
+  function updateSection(pageId: string, sectionId: string, patch: Partial<ProjectPage["sections"][number]>) {
+    setPages(current => current.map(page => page.id === pageId
+      ? { ...page, sections: page.sections.map(section => section.id === sectionId ? { ...section, ...patch } : section) }
+      : page))
+  }
+
+  function addPage() {
+    const index = pages.length + 1
+    const id = crypto.randomUUID()
+    const base = `page-${index}`
+    let path = `/${base}`
+    let suffix = 2
+    while (pages.some(page => page.path === path)) path = `/${base}-${suffix++}`
+    const page: ProjectPage = { id, title: `Halaman ${index}`, path, sections: [] }
+    setPages(current => [...current, page])
+    setSelectedPageId(id)
+  }
+
+  function removePage(pageId: string) {
+    const remaining = pages.filter(page => page.id !== pageId)
+    setPages(remaining)
+    if (selectedPageId === pageId) setSelectedPageId(remaining[0]?.id ?? "")
+  }
+
+  function addSection() {
+    if (!selectedPage) return
+    const id = crypto.randomUUID()
+    updatePage(selectedPage.id, { sections: [...selectedPage.sections, { id, type: "paragraph", title: "Section baru", body: "" }] })
+  }
+
+  function removeSection(sectionId: string) {
+    if (!selectedPage) return
+    updatePage(selectedPage.id, { sections: selectedPage.sections.filter(section => section.id !== sectionId) })
   }
 
   async function saveProject() {
@@ -202,6 +247,38 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
         <label>Jenis output<select value={kind} onChange={event => setKind(event.target.value as ProjectKind)}>{kinds.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
         <label className="brief-field">Target pembaca / audience<input value={audience} onChange={event => setAudience(event.target.value)} maxLength={1000} placeholder="Contoh: calon pelanggan, siswa SMP, tim internal…" /></label>
         <label className="brief-field">Brief proyek<textarea value={brief} onChange={event => setBrief(event.target.value)} rows={4} maxLength={8000} placeholder="Jelaskan tujuan, isi, dan informasi yang harus tampil…" /></label>
+      </div>
+      <div className="page-editor">
+        <div className="panel-heading"><span>EDITOR HALAMAN & SECTION</span><span className="tag">{pages.length} halaman</span></div>
+        <div className="page-editor-toolbar">
+          <label>Halaman aktif
+            <select value={selectedPage?.id ?? ""} onChange={event => setSelectedPageId(event.target.value)} disabled={!pages.length}>
+              {pages.map(page => <option key={page.id} value={page.id}>{page.title || page.path}</option>)}
+            </select>
+          </label>
+          <button className="secondary" type="button" onClick={addPage}>+ Tambah halaman</button>
+          {selectedPage && <button className="text-button danger-text" type="button" onClick={() => removePage(selectedPage.id)} disabled={pages.length <= 1}>Hapus halaman</button>}
+        </div>
+        {selectedPage ? <>
+          <div className="html-studio-form page-fields">
+            <label>Judul halaman<input value={selectedPage.title} maxLength={120} onChange={event => updatePage(selectedPage.id, { title: event.target.value })} /></label>
+            <label>Path internal<input value={selectedPage.path} maxLength={160} onChange={event => updatePage(selectedPage.id, { path: event.target.value })} placeholder="/tentang" /></label>
+          </div>
+          <div className="section-editor-list">
+            {selectedPage.sections.map((section, index) => <article className="section-editor-card" key={section.id}>
+              <div className="section-editor-heading"><b>Section {index + 1}</b><button className="text-button danger-text" type="button" onClick={() => removeSection(section.id)}>Hapus</button></div>
+              <div className="html-studio-form section-fields">
+                <label>Jenis section<select value={section.type} onChange={event => updateSection(selectedPage.id, section.id, { type: event.target.value as ProjectPage["sections"][number]["type"], ...(event.target.value === "list" && !section.items?.length ? { items: ["Item pertama"] } : {}) })}>
+                  <option value="hero">Hero</option><option value="heading">Heading</option><option value="paragraph">Paragraf</option><option value="callout">Callout</option><option value="list">Daftar</option>
+                </select></label>
+                <label>Judul section<input value={section.title ?? ""} maxLength={180} onChange={event => updateSection(selectedPage.id, section.id, { title: event.target.value })} /></label>
+                {section.type !== "list" && <label className="brief-field">Isi section<textarea rows={3} maxLength={5000} value={section.body ?? ""} onChange={event => updateSection(selectedPage.id, section.id, { body: event.target.value })} /></label>}
+                {section.type === "list" && <label className="brief-field">Item daftar (satu item per baris)<textarea rows={4} maxLength={5000} value={(section.items ?? []).join("\\n")} onChange={event => updateSection(selectedPage.id, section.id, { items: event.target.value.split("\\n").map(item => item.trim()).filter(Boolean).slice(0, 40) })} /></label>}
+              </div>
+            </article>)}
+          </div>
+          <button className="secondary" type="button" onClick={addSection}>+ Tambah section</button>
+        </> : <p className="muted">Belum ada halaman. Tambahkan halaman atau buat draft dengan AI.</p>}
       </div>
       <div className="manifest-actions">
         <button className="secondary" onClick={generateDraft} disabled={generating || !title.trim() || !brief.trim()}>{generating ? "AI sedang menyusun…" : "Buat draft dengan AI"} ✦</button>
