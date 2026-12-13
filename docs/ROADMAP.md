@@ -1469,7 +1469,9 @@ For each representative project, export the material and open it in a fresh brow
 | Controlled selection and immutable gizmo transform persistence | Implemented; domain-tested | Real WebGL/GPU test for translate/rotate/scale, save/reopen, and GLB scene |
 | Exported HTML/ZIP opened without Edu3D session or runtime internet | Browser acceptance added | Latest E2E result; physical browser/device confirmation |
 
-**Do not call all four workstreams fully release-verified until the latest main-head CI run passes both `validate` and `browser-e2e`, and a real-browser/device GLB/WebGL acceptance is recorded.** The automated test's WebGL stub is a graceful-fallback test, not a visual rendering pass.
+**CI evidence — 13 December 2026:** GitHub Actions run #270 passed on commit `aa08e119ade52b474ffe1d4509ae567cc459f575`. Both `validate` (API helper/unit tests, TypeScript typecheck, production build) and `browser-e2e` passed. The browser test downloads and extracts the ZIP, checks bundled runtime SHA-256 values, serves the package locally, opens the home page and viewer, and verifies there are no failed or external runtime requests. The test uses a controlled WebGL-unavailable stub after local modules load; it proves offline packaging/module loading and graceful fallback, not actual GPU rendering.
+
+**Release qualification:** automated CI gates for the four workstreams are green. Do not call the Three.js visual/device acceptance fully closed until a real browser/device test records actual WebGL rendering, gizmo translate/rotate/scale, GLB load, and save/reopen with representative real models.
 
 ### Explicitly outside this completion claim
 
