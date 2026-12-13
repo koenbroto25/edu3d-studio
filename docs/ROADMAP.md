@@ -1224,8 +1224,19 @@ student-delivery endpoint only after the projection contract is tested.
 - No Vercel deployment, live Blob operation, Gemini/TTS operation, database
   migration, YouTube upload, or Canva operation was performed.
 
-**Immediate next actions:** confirm CI #212 and all jobs for its head, then add
-a deterministic archive reader/extraction test and browser open using a local
-static server. After that, wire the learner projection to a dedicated
-student-delivery API only after an authoritative teacher-artifact read path
-and server-side grading design have been established.
+**Immediate next actions:** verify the latest CI head, then add a real
+archive extraction/offline-open browser journey. Continue the student player
+only after its data-read authority and server-side grading boundaries are
+specified and covered by tests.
+
+### 13.11 Additional offline safety tests — 13 December 2026
+
+- Expanded ZIP path safety tests to cover absolute paths, nested traversal,
+  backslash traversal, empty path segments and the 500-entry ceiling.
+  Commit: `43aba396d7dfe8d124098864d7e4755cab3011b2`.
+- Expanded learner projection coverage across quiz, worksheet, question-bank
+  and game activity types, asserting nested answer keys and teacher-only
+  explanations are absent. Commit:
+  `f0540513511b81c05db762140a6f82263ed7536c`.
+- These are test additions only; the latest CI result must be checked before
+  marking them tested. No application data or storage was changed.
