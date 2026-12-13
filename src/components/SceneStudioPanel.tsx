@@ -4,7 +4,7 @@ import type { ProjectScene, ProjectSceneNode, SceneNodeType, Vector3Tuple } from
 
 const nodeTypes: SceneNodeType[] = ["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"]
 
-export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectScene; onChange: (scene: ProjectScene) => void }) {
+export default function SceneStudioPanel({ scene, onChange, transformMode, onTransformModeChange }: { scene: ProjectScene; onChange: (scene: ProjectScene) => void; transformMode: "translate" | "rotate" | "scale"; onTransformModeChange: (mode: "translate" | "rotate" | "scale") => void }) {
   const [selectedId, setSelectedId] = useState(scene.nodes[0]?.id ?? "")
   const [uploadingModel, setUploadingModel] = useState(false)
   const [modelError, setModelError] = useState("")
@@ -75,6 +75,7 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
     <div className="panel-heading"><span>SCENE STUDIO / MANIFEST EDITOR</span><span className="tag">{scene.nodes.length} objek</span></div>
     <div className="scene-editor-toolbar">
       <label className="muted">Latar scene<input type="color" value={scene.background} onChange={event => patchScene({ background: event.target.value })} /></label>
+      <label className="muted">Mode gizmo<select value={transformMode} onChange={event => onTransformModeChange(event.target.value as "translate" | "rotate" | "scale")}><option value="translate">Pindahkan</option><option value="rotate">Putar</option><option value="scale">Skala</option></select></label>
       <label className="muted">Field of view<input type="number" min="10" max="120" value={scene.camera.fov} onChange={event => patchScene({ camera: { ...scene.camera, fov: Math.min(120, Math.max(10, Number(event.target.value))) } })} /></label>
       <label className="muted">Tambah objek
         <select value="" onChange={event => { if (event.target.value) addNode(event.target.value as SceneNodeType) }}>
