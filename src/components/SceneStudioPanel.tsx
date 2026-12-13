@@ -54,6 +54,14 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
     patchScene({ nodes: [...scene.nodes, node] })
     setSelectedId(id)
   }
+  function cameraInput(label: string, index: number) {
+    return <label>{label}<input type="number" step="0.1" value={scene.camera.position[index]} onChange={event => {
+      const position = [...scene.camera.position] as Vector3Tuple
+      position[index] = Number(event.target.value)
+      patchScene({ camera: { ...scene.camera, position } })
+    }} /></label>
+  }
+
   function vectorInput(label: string, field: "position" | "rotation" | "scale" | "rotationSpeed", index: number) {
     const value = selected?.[field] ?? (field === "scale" ? [1, 1, 1] : [0, 0, 0])
     return <label>{label}<input type="number" step="0.1" value={value[index]} onChange={event => {
@@ -92,6 +100,9 @@ export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectSc
       }}>Ekspor scene JSON</button>
     </div>
     {modelError && <p className="auth-error" role="alert">{modelError}</p>}
+    <div className="scene-editor-fields camera-fields">
+      {cameraInput("Kamera X", 0)}{cameraInput("Kamera Y", 1)}{cameraInput("Kamera Z", 2)}
+    </div>
     <div className="scene-node-list">
       {scene.nodes.map(node => <button key={node.id} type="button" className={`scene-node-pill ${selectedId === node.id ? "active" : ""}`} onClick={() => setSelectedId(node.id)}>{node.name}</button>)}
     </div>
