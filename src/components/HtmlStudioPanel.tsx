@@ -89,6 +89,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [createdAt, setCreatedAt] = useState(() => new Date().toISOString())
   const [revision, setRevision] = useState(0)
   const [saving, setSaving] = useState(false)
+  const [exportingZip, setExportingZip] = useState(false)
   const [savedMessage, setSavedMessage] = useState("")
   const [projects, setProjects] = useState<Awaited<ReturnType<typeof listProjectManifests>>["projects"]>([])
   const [history, setHistory] = useState<Awaited<ReturnType<typeof listProjectRevisions>>>([])
@@ -484,13 +485,47 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     }
   }
 
-  function downloadSiteZip() {
+  async function downloadSiteZip() {
     if (!title.trim() || !brief.trim()) {
       setError("Isi judul dan brief terlebih dahulu.")
       return
     }
+    setExportingZip(true)
+    setError("")
     try {
-      const files = renderProjectSiteFiles(buildManifest())
+      const files: Record<string, string | Uint8Array> = renderProjectSiteFiles(buildManifest())
+      const assetRegistry: Array<{ id: string; path: string; sizeBytes: number; contentType: string }> = []
+      for (const assetId of [...new Set(sceneSpec.assetIds)]) {
+        if (!/^[a-zA-Z0-9_-]{1,128}$/.test(assetId)) throw new Error("ID aset scene tidak valid untuk ekspor.")
+        const response = await fetch(`/api/assets?id=${encodeURIComponent(assetId)}`, {
+          credentials: "same-origin",
+          cache: "no-store"
+        })
+        if (!response.ok) throw new Error(`Aset scene ${assetId} gagal diambil (HTTP ${response.status}).`)
+        const bytes = new Uint8Array(await response.arrayBuffer())
+        const path = `scene/assets/${assetId}.glb`
+        files[path] = bytes
+        assetRegistry.push({
+          id: assetId,
+          path,
+          sizeBytes: bytes.byteLength,
+          contentType: response.headers.get("content-type") || "model/gltf-binary"
+        })
+      }
+      if (assetRegistry.length) {
+        files["scene/scene-manifest.json"] = JSON.stringify(sceneSpec, null, 2)
+        files["scene/assets-manifest.json"] = JSON.stringify({
+          formatVersion: 1,
+          sceneId: sceneSpec.id,
+          assets: assetRegistry
+        }, null, 2)
+        files["scene/ASSETS.txt"] = [
+          "GLB assets included in this Edu3D Studio export.",
+          "The scene manifest is scene-manifest.json.",
+          "Asset paths are relative to this directory's parent.",
+          ...assetRegistry.map(asset => `${asset.path} · ${asset.sizeBytes} bytes · ${asset.contentType}`)
+        ].join("\n")
+      }
       const archive = createStoredZip(files)
       const url = URL.createObjectURL(new Blob([archive.buffer as ArrayBuffer], { type: "application/zip" }))
       const anchor = document.createElement("a")
@@ -498,10 +533,11 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       anchor.download = `${title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "edu3d-site"}.zip`
       anchor.click()
       URL.revokeObjectURL(url)
-      setError("")
-      setSavedMessage(`Paket website dibuat · ${Object.keys(files).length} file`)
+      setSavedMessage(`Paket website dibuat · ${Object.keys(files).length} file · ${assetRegistry.length} aset GLB`)
     } catch (exportError) {
       setError(exportError instanceof Error ? exportError.message : "Paket website gagal dibuat.")
+    } finally {
+      setExportingZip(false)
     }
   }
 
@@ -656,7 +692,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         <button className="secondary" onClick={generateDraft} disabled={generating || !title.trim() || !brief.trim()}>{generating ? "AI sedang menyusun…" : "Buat draft dengan AI"} ✦</button>
         <button className="primary" onClick={saveProject} disabled={saving || !title.trim() || !brief.trim()}>{saving ? "Menyimpan…" : revision ? "Simpan revisi proyek" : "Simpan proyek privat"} ↗</button>
         <button className="secondary" onClick={downloadHtml} disabled={!html}>Ekspor HTML mandiri ↗</button>
-        <button className="secondary" onClick={downloadSiteZip} disabled={!title.trim() || !brief.trim()}>Ekspor website ZIP ↗</button>
+        <button className="secondary" onClick={() => void downloadSiteZip()} disabled={exportingZip || !title.trim() || !brief.trim()}>{exportingZip ? "Menyiapkan ZIP…" : "Ekspor website ZIP ↗"}</button>
         {savedMessage && <span className="feedback good" role="status">{savedMessage}</span>}
         {error && <span className="auth-error" role="alert">{error}</span>}
       </div>
