@@ -63,6 +63,20 @@ export interface ProjectScene {
   nodes: ProjectSceneNode[]
 }
 
+export function applySceneNodeTransform(
+  scene: ProjectScene,
+  nodeId: string,
+  transform: { position: Vector3Tuple; rotation: Vector3Tuple; scale: Vector3Tuple }
+): ProjectScene {
+  if (!scene.nodes.some(node => node.id === nodeId)) return scene
+  return {
+    ...scene,
+    nodes: scene.nodes.map(node => node.id === nodeId
+      ? { ...node, position: [...transform.position] as Vector3Tuple, rotation: [...transform.rotation] as Vector3Tuple, scale: [...transform.scale] as Vector3Tuple }
+      : node)
+  }
+}
+
 
 export type LearningQuestionType = "multiple-choice" | "short-answer" | "true-false"
 export interface LearningQuestion {
