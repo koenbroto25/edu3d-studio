@@ -27,6 +27,31 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Dependency vulnerability report
+        shell: bash
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit-full.json" || true
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit-production.json" || true
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs"
+          for (const [label, path] of [
+            ["all dependencies", process.env.RUNNER_TEMP + "/npm-audit-full.json"],
+            ["production dependencies", process.env.RUNNER_TEMP + "/npm-audit-production.json"]
+          ]) {
+            const audit = JSON.parse(readFileSync(path, "utf8"))
+            console.log("AUDIT SCOPE:", label)
+            console.log("AUDIT TOTALS:", JSON.stringify(audit.metadata?.vulnerabilities ?? {}))
+            for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+              const via = (item.via ?? []).map(entry => typeof entry === "string"
+                ? entry
+                : `${entry.name}: ${entry.title} (${entry.range})`)
+              console.log("AUDIT PACKAGE:", JSON.stringify({
+                name, severity: item.severity, isDirect: item.isDirect,
+                range: item.range, via, fixAvailable: item.fixAvailable
+              }))
+            }
+          }
+          NODE
       - name: API helper tests
         run: npm test
       - name: Typecheck
