@@ -45,7 +45,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       if (!bytes) return jsonError(res, 404, "Isi aset tidak ditemukan.");
       res.setHeader("Content-Type", record.contentType);
       res.setHeader("Content-Length", String(bytes.byteLength));
-      res.setHeader("Content-Disposition", 'attachment; filename="' + record.filename.replace(/["\\\\]/g, "_") + '"');
+      res.setHeader("Content-Disposition", 'attachment; filename="' + record.filename.replace(/["\\]/g, "_") + '"');
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("X-Asset-Id", record.id);
       res.setHeader("X-Asset-Sha256", record.sha256);
