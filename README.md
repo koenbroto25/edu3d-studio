@@ -6,11 +6,13 @@ Edu3D is an independent prototype for comparing a Canva + Three.js learning-prod
 
 - React + Vite + TypeScript frontend.
 - Three.js interactive lesson scene, lesson preview, and quiz.
+- Signed single-administrator browser login using an HttpOnly, Secure, SameSite=Strict cookie.
+- Frontend production-job creation and job history connected to protected server APIs.
 - Protected Vercel Node APIs for Gemini text and TTS.
 - SRT parsing, cue grouping, transcript splitting, PCM/WAV conversion, and absolute timeline composition.
 - Private Vercel Blob storage in Singapore with UUID asset paths and SHA-256 manifests.
 - Protected asset upload/retrieval endpoints (3 MiB binary limit on JSON uploads to stay below Vercel's 4.5 MB function payload ceiling).
-- Durable job records stored as private JSON objects with conditional ETag updates.
+- Durable job records stored as private JSON objects with conditional ETag updates and cursor pagination.
 - GitHub Actions validation pipeline.
 
 ## Run and validate
@@ -23,7 +25,7 @@ npm run typecheck
 npm run build
 ```
 
-Vercel API functions can be run locally with the Vercel CLI and server-only environment variables. Never expose `EDU3D_API_TOKEN`, `GEMINI_API_KEY`, or `BLOB_READ_WRITE_TOKEN` to the browser.
+Vercel API functions can be run locally with the Vercel CLI and server-only environment variables. Never expose `EDU3D_API_TOKEN`, `EDU3D_SESSION_SECRET`, `EDU3D_ADMIN_PASSWORD`, `GEMINI_API_KEY`, or `BLOB_READ_WRITE_TOKEN` to the browser.
 
 ## Vercel
 
@@ -32,8 +34,13 @@ Repository: `koenbroto25/edu3d-studio`
 Production branch: `main`  
 Private Blob store: `edu3d-private-assets` (Singapore)
 
-## Remaining external dependencies
+## Remaining external dependencies and product work
 
-A Google Gemini API key is still required for live AI/TTS smoke tests. Canva Connect requires app registration and OAuth. MP4 rendering requires a separately deployed worker. YouTube publishing requires OAuth credentials and channel authorization. Browser-facing API access requires a user-session authentication layer; the machine token must remain server-side.
+- Set a unique `EDU3D_ADMIN_PASSWORD` (at least 16 characters) in Vercel to enable administrator login. The session signing secret is provisioned separately.
+- A valid Google Gemini key and live text/TTS smoke tests are required before claiming AI integration is operational.
+- Multi-role permissions, asset library UI, storyboard editor, and Scene Manifest validation remain to be implemented.
+- Canva Connect requires app registration and OAuth.
+- MP4 rendering requires a separately deployed worker.
+- YouTube publishing requires OAuth credentials and explicit channel authorization.
 
 See [docs/AI_GATEWAY.md](docs/AI_GATEWAY.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
