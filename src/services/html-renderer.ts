@@ -266,7 +266,9 @@ export async function buildSceneAssetPackage(
   files["scene/viewer.html"] = viewerHtml
   const vendorUrls = {
     "vendor/three.module.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+    "vendor/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.core.js",
     "vendor/GLTFLoader.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/loaders/GLTFLoader.js",
+    "utils/BufferGeometryUtils.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/utils/BufferGeometryUtils.js",
     "vendor/THREE-LICENSE.txt": "https://cdn.jsdelivr.net/npm/three@0.182.0/LICENSE"
   }
   const runtimeFiles: Array<{ path: string; sizeBytes: number; sha256: string }> = []
