@@ -185,25 +185,45 @@ function validateGlbBytes(bytes: Uint8Array, assetId: string): void {
     throw new Error(`Aset ${assetId} bukan GLB 2.0 yang valid.`)
   }
   let offset = 12
+  let chunkIndex = 0
   let json: Record<string, unknown> | null = null
-  while (offset + 8 <= bytes.byteLength) {
+  while (offset < bytes.byteLength) {
+    if (offset + 8 > bytes.byteLength) throw new Error(`Header chunk GLB ${assetId} terpotong.`)
     const length = view.getUint32(offset, true)
     const type = view.getUint32(offset + 4, true)
     const start = offset + 8
     const end = start + length
-    if (end > bytes.byteLength) throw new Error(`Chunk GLB ${assetId} melewati batas file.`)
+    if (length % 4 !== 0) throw new Error(`Panjang chunk GLB ${assetId} tidak sejajar 4 byte.`)
+    if (end > bytes.byteLength || end < start) throw new Error(`Chunk GLB ${assetId} melewati batas file.`)
+    if (chunkIndex === 0 && type !== 0x4e4f534a) throw new Error(`Chunk pertama GLB ${assetId} harus berupa JSON.`)
     if (type === 0x4e4f534a) {
-      try { json = JSON.parse(new TextDecoder().decode(bytes.subarray(start, end)).trim()) as Record<string, unknown> }
-      catch { throw new Error(`Metadata JSON GLB ${assetId} tidak valid.`) }
-      break
+      if (json) throw new Error(`GLB ${assetId} memiliki lebih dari satu chunk JSON.`)
+      try {
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes.subarray(start, end)).trim())
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("JSON root must be an object")
+        json = parsed as Record<string, unknown>
+      } catch {
+        throw new Error(`Metadata JSON GLB ${assetId} tidak valid.`)
+      }
     }
     offset = end
+    chunkIndex += 1
   }
+  if (offset !== bytes.byteLength) throw new Error(`Struktur chunk GLB ${assetId} tidak berakhir tepat di batas file.`)
   if (!json) throw new Error(`Metadata JSON GLB ${assetId} tidak ditemukan.`)
-  const externalUris = [
-    ...((json.buffers as Array<{ uri?: string }> | undefined) ?? []).map(item => item.uri),
-    ...((json.images as Array<{ uri?: string }> | undefined) ?? []).map(item => item.uri)
-  ].filter((uri): uri is string => Boolean(uri && !uri.startsWith("data:")))
+  const asset = json.asset
+  if (!asset || typeof asset !== "object" || (asset as Record<string, unknown>).version !== "2.0") {
+    throw new Error(`Metadata GLB ${assetId} tidak menyatakan asset.version 2.0.`)
+  }
+  const collectUris = (value: unknown): string[] => {
+    if (value === undefined) return []
+    if (!Array.isArray(value) || !value.every(item => item && typeof item === "object" && !Array.isArray(item))) {
+      throw new Error(`Daftar buffer/image GLB ${assetId} tidak valid.`)
+    }
+    return value.map(item => (item as { uri?: unknown }).uri)
+      .filter((uri): uri is string => typeof uri === "string" && uri.length > 0 && !uri.startsWith("data:"))
+  }
+  const externalUris = [...collectUris(json.buffers), ...collectUris(json.images)]
   if (externalUris.length) throw new Error(`GLB ${assetId} memiliki file eksternal yang belum dikemas: ${externalUris.join(", ")}.`)
 }
 
