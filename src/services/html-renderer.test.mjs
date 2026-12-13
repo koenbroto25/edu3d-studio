@@ -206,6 +206,7 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
   const packaged = await buildSceneAssetPackage(scene, async (url) => {
     if (String(url).includes("three.module.js")) return new Response("/* Three.js */ export const Scene = class {}")
     if (String(url).includes("GLTFLoader.js")) return new Response("export class GLTFLoader {}")
+    if (String(url).endsWith("LICENSE")) return new Response("MIT License\\nCopyright OpenJS Foundation and contributors.")
     return new Response(glb, { status: 200, headers: { 'content-type': 'model/gltf-binary' } })
   })
   assert.deepEqual([...packaged.files['scene/assets/asset-1.glb']], [...glb])
