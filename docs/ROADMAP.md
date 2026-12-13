@@ -1642,3 +1642,12 @@ Automated tests do not exercise actual GPU rendering or physical pointer-driven 
 4. Do not mark product/device acceptance fully closed until the physical acceptance evidence exists.
 
 No deployment, migration, production data mutation, or live provider operation was performed in this continuation.
+
+
+### Addendum — CI #307 result and latest release qualification
+
+- CI #307 passed on commit `1920b6c0086c7aab16c2fbac0645508b5e0d227a`: `validate` and `browser-e2e` both succeeded. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49117786089
+- The browser suite now includes the scene inspector save/reload test for position X, rotation Y and scale Z. The first attempt exposed a test-only strict-locator ambiguity; the exact spinbutton locator correction is included in the passing run.
+- The software-WebGL viewer test is included in the passing browser suite. This establishes rendering in the CI Chromium software-WebGL environment; it does not replace physical GPU acceptance.
+- CI #308 validates this roadmap update. Its result must be checked independently; documentation-only CI does not alter the #307 code verification.
+- Current state: source/runtime packaging, offline ZIP path, dependency audit, unit tests, typecheck/build, software-WebGL browser path, and inspector persistence browser path are verified by passing CI. Remaining non-CI gates are the physical gizmo pointer-drag/device test and a representative real GLB import/edit/export/save-reopen workflow. The npm lockfile remains a reproducibility follow-up because the current execution environment cannot reach GitHub/npm to generate it safely.
