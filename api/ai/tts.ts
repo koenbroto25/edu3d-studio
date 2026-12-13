@@ -1,6 +1,6 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
 import { fetchGemini, jsonError, methodNotAllowed, readBody } from "../_lib/http";
-import { resolvePrincipal } from "../_lib/authorization";
+import { resolvePrincipal, stampOwnership } from "../_lib/authorization";
 import { persistPrivateAsset } from "../_lib/assets";
 import { base64ToBytes, pcmBase64ToWav, wavDurationMs } from "../_lib/wav";
 
@@ -87,15 +87,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         ? pcmBase64ToWav(audio.data, 24000, 1, 16)
         : null;
     if (!wav) return jsonError(res, 502, "Audio Gemini bukan WAV atau PCM yang didukung.");
-    const asset = await persistPrivateAsset(wav, "audio/wav", "edu3d-tts-" + Date.now() + ".wav", {
+    const asset = await persistPrivateAsset(wav, "audio/wav", "edu3d-tts-" + Date.now() + ".wav", stampOwnership({
       source: "gemini-tts",
-      ownerId: principal.id,
-      workspaceId: principal.workspaceId,
       model,
       voice,
       durationMs: Math.round(wavDurationMs(wav)),
       textCharacters: text.length
-    });
+    }, principal));
     res.setHeader("Cache-Control", "no-store");
     res.status(201).json({ asset, mimeType: "audio/wav", model, voice, provider: "gemini" });
   } catch (error) {
