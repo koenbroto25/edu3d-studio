@@ -683,3 +683,102 @@ At this point, Edu3D Studio has an initial universal Project Manifest contract a
 - CI #175–#182 are green after correcting the missing learning-normalizer test import in earlier runs #173/#174.
 - Latest verified commit: `4f6065989d30a000d2bc7f7b6fb95042877c123b`.
 - Verification includes API helper tests, TypeScript typecheck, and Vite production build. It does not include browser E2E, live Gemini, live Blob migration, WebGL/GLB browser testing, MP4 rendering, YouTube, Canva, or deployment.
+
+## 12.20 Marathon blocker-closure execution plan — 13 December 2026
+
+**Execution baseline:** `main` at `d4f219e7185540974e2dcf038f794d7ef73ab084`; CI #183 is green. This section supersedes any ambiguous interpretation of the older milestone notes for the current closure effort. Work remains on `main`; no Vercel deployment is authorized by this plan.
+
+### 12.20.1 Status and closure rules
+
+The blocker register below is an execution register, not a claim that work has already passed. Each item must be marked **Implemented**, **Tested**, **Live verified**, or **Blocked external** using the evidence policy in section 5. “Code merged” is not equivalent to a successful external operation. All test runs must record commit SHA, workflow URL, test scope, and result.
+
+| Blocker | Scope | Execution order | Exit evidence | External dependency |
+|---|---|---:|---|---|
+| B-01 | Private Blob persistence, revision/ETag behavior, legacy migration | 1 | Authenticated CRUD/revision tests; dry-run report; migration idempotency; live storage smoke test when runtime credentials are available | Blob runtime credentials and deployed runtime |
+| B-02 | Gemini page generation, learning generation, section regeneration | 1 | Contract tests plus authorized live smoke tests for each endpoint; schema validation and safe failure behavior | Valid Gemini key/quota |
+| B-03 | Portable ZIP including referenced assets and dependency manifest | 2 | Archive integrity, path traversal rejection, asset inclusion, relative-path correctness, offline open test | None for local/static assets; external URLs remain external unless fetched safely |
+| B-05 | Scene direct manipulation with TransformControls | 2 | Transform persistence tests; selection/transform interaction browser tests | Browser/WebGL test runtime |
+| B-06 | WebGL context lifecycle and device fallback | 2 | Context loss/restore, resize, cleanup, reduced capability/fallback browser tests | Browser/device coverage |
+| B-07 | Durable MP4 rendering pipeline | 3 | Worker integration test renders a playable MP4; media metadata and A/V sync verified | Worker host, queue, encoder, durable storage |
+| B-08 | YouTube OAuth/channel/upload | 5 | Authorized test-channel upload; remote video ID/channel/privacy/status verified | Google Cloud OAuth client, consent configuration, authorized test account, quota |
+| B-09 | Canva integration | 5 | Supported API capability matrix and authorized import/export smoke test | Canva developer app/API access and credentials |
+| B-10 | Multi-user workspace and role isolation | 6 | Cross-tenant authorization matrix and isolation tests | Identity/session design and persistence |
+| B-11 | Browser end-to-end coverage | 1 | Playwright tests for create/edit/save/reopen/export/3D/storyboard/learning core flows | CI browser installation |
+| B-13 | Student learning player, scoring and feedback | 4 | Student-facing rendering, safe answer-key handling, deterministic scoring, feedback and persisted attempts | Persistence for durable learner records |
+
+### 12.20.2 Work packages and implementation sequence
+
+**WP-01 — Establish reliable regression gate (B-11, B-01, B-02)**
+- Re-check the current `main` tree, package scripts, workflow definition, and current CI head before changing files.
+- Add Playwright configuration and deterministic fixtures without requiring production secrets.
+- Cover project create/edit/save/reopen/export, learning preview, storyboard edits, and scene editor interaction.
+- Add API contract tests for authentication, invalid payloads, provider errors, Blob failures, and concurrency conflicts.
+- Separate local/mock contract tests from explicitly tagged live smoke tests.
+- Do not run legacy migration against production data until a dry-run report is reviewed and idempotency is demonstrated.
+
+**WP-02 — Portable project package and 3D editor (B-03, B-05, B-06)**
+- Resolve manifest asset references against an explicit asset registry; reject traversal, unsupported schemes, oversized files, and untrusted redirects.
+- Package local assets under a stable project-relative directory and rewrite references in generated HTML.
+- Emit a dependency/attribution manifest; external resources must be clearly listed rather than silently claimed offline.
+- Add selection and TransformControls for translate/rotate/scale; write changes back to the canonical scene graph and preserve undo/revision behavior.
+- Cover context loss/restoration, renderer disposal, resize, WebGL unavailable, and mobile/reduced-quality fallback.
+
+**WP-03 — Durable media rendering (B-07)**
+- Keep request handlers short: enqueue job, return durable job ID, expose status/cancel/retry.
+- Define worker contract, idempotency key, retry policy, timeout/resource budgets, and job lease/heartbeat.
+- Render version-pinned storyboard frames; compose audio, narration, captions and transitions.
+- Store output and metadata privately; verify MP4 container, codec, duration, dimensions, audio presence and subtitle sidecars.
+- Do not report production-ready until a real worker environment is configured and an actual playable MP4 is produced.
+
+**WP-04 — Learning experience (B-13)**
+- Separate teacher authoring/answer-key view from student delivery.
+- Render activity types through dedicated safe components: explanation, worked example, practice, reflection, quiz, worksheet, question bank, simulation and game.
+- Define attempt schema, deterministic grading for supported item types, feedback rules, progress and retry behavior.
+- Never expose correct answers in student HTML before submission; add tests that inspect rendered output and API payloads.
+- Clearly label free-response/manual-review items that cannot be reliably auto-scored.
+
+**WP-05 — External integrations (B-08, B-09)**
+- Build provider adapters and mocked contract tests first.
+- YouTube: OAuth state/PKCE, least-privilege scopes, encrypted server-side token storage, refresh/revoke, resumable upload, processing poll and duplicate prevention.
+- Canva: verify current API availability and allowed product use before implementing; only expose capabilities supported by the authorized API.
+- No credentials, OAuth secrets, or access tokens may be committed to source control or browser bundles.
+- Without authorized app credentials and test accounts, mark the integration **Blocked external**, not complete.
+
+**WP-06 — Multi-user and tenant isolation (B-10)**
+- Define workspace, membership, role and project ownership data model.
+- Enforce authorization on every project, revision, asset, job and integration endpoint; do not rely on UI hiding.
+- Add owner/admin/editor/viewer/student capability matrix and deny-by-default checks.
+- Add cross-workspace IDOR tests and audit events for sensitive operations.
+- Preserve existing single-admin behavior during migration; do not silently convert or expose existing private data.
+
+### 12.20.3 Parallelization and integration policy
+
+- WP-01 owns CI/test configuration and is the initial gate.
+- WP-02 and WP-04 may proceed in parallel after the manifest/asset/learning contracts are frozen.
+- WP-03 may build its worker interface in parallel, but integration waits for versioned storyboard and asset contracts.
+- WP-05 is adapter-first and must not block local product functionality.
+- WP-06 is a separate security-sensitive workstream; schema and authorization changes require dedicated regression coverage.
+- Commit directly to `main` as requested. Avoid simultaneous writes to the same file; serialize shared-file integration and re-check the branch head before each write.
+- Do not deploy to Vercel unless explicitly instructed.
+
+### 12.20.4 Release gates
+
+1. **Code gate:** typecheck, unit tests, API contract tests and production build pass.
+2. **Browser gate:** Playwright core journeys pass in CI; browser/WebGL failures are reported separately by capability.
+3. **Package gate:** exported ZIP integrity and offline behavior pass with included local assets; external dependencies are listed.
+4. **Provider gate:** Gemini, Blob, YouTube and Canva each have separately recorded live smoke-test evidence or an explicit external blocker.
+5. **Media gate:** worker produces a playable MP4 from a pinned project revision and output is verified.
+6. **Learning gate:** teacher/student separation, scoring, feedback and answer-key protection pass.
+7. **Security gate:** multi-user cross-tenant tests, asset authorization and token handling pass.
+8. **Release gate:** docs, CI evidence, known limitations and deployment decision are recorded. No deployment occurs as part of this roadmap update.
+
+### 12.20.5 Current baseline — do not overstate
+
+At the start of this execution plan:
+- Latest verified main commit is `d4f219e7185540974e2dcf038f794d7ef73ab084`.
+- CI #183 (`49100195971`) completed successfully with API helper tests, TypeScript and Vite production build.
+- The existing code includes project manifest, HTML editing/export, learning artifact authoring, scene authoring/GLB pipeline, storyboard authoring and a legacy migration endpoint.
+- CI #183 does not prove Playwright browser behavior, live Blob persistence/migration, live Gemini generation, offline ZIP media completeness, TransformControls behavior, WebGL device recovery, MP4 rendering, YouTube/Canva connectivity, or multi-user isolation.
+- No production deployment is part of this execution and no external credentials are assumed to exist.
+
+**Completion policy:** update this section after each work package with commit SHA, CI run, named tests, external smoke-test evidence, and remaining blockers. Never change a blocker to closed solely because an implementation file or UI control exists.
