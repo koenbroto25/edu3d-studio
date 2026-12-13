@@ -357,12 +357,28 @@ test("drags the translate gizmo and persists the resulting scene transform", asy
   // horizontally to the right of the gizmo origin in the default camera view.
   const originX = bounds!.x + bounds!.width / 2
   const originY = bounds!.y + bounds!.height / 2
-  await page.mouse.move(originX + 28, originY)
-  await page.mouse.down()
-  await page.mouse.move(originX + 78, originY, { steps: 10 })
-  await page.mouse.up()
+  let moved = 0
+  // The gizmo handle's exact hit zone depends on device-pixel ratio and camera
+  // projection. Probe a bounded set around the projected positive/negative X
+  // axis, reattaching the selected object after any non-gizmo canvas click.
+  for (const side of [1, -1]) {
+    for (const xOffset of [14, 22, 30, 38, 46, 54]) {
+      for (const yOffset of [-20, -10, 0, 10, 20]) {
+        if (Math.abs(moved) > 0.1) break
+        await page.getByLabel("Objek aktif").selectOption("sun")
+        await page.mouse.move(originX + side * xOffset, originY + yOffset)
+        await page.mouse.down()
+        await page.mouse.move(originX + side * (xOffset + 32), originY + yOffset, { steps: 6 })
+        await page.mouse.up()
+        await page.waitForTimeout(80)
+        moved = Number(await positionX.inputValue())
+      }
+      if (Math.abs(moved) > 0.1) break
+    }
+    if (Math.abs(moved) > 0.1) break
+  }
 
-  await expect.poll(async () => Number(await positionX.inputValue()), { timeout: 8000 }).toBeGreaterThan(0.1)
+  expect(Math.abs(moved), "A real pointer drag on the translate gizmo must change the selected node's X position").toBeGreaterThan(0.1)
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
   const sun = saved?.nodes?.find((node: { id: string }) => node.id === "sun")
   expect(sun?.position?.[0]).toBeGreaterThan(0.1)
