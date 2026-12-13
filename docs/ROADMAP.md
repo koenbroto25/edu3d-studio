@@ -10,15 +10,16 @@
 ## Current roadmap control panel — audited 13 December 2026
 
 **Audit target:** `main`  
-**Audited source commit:** `455d0fa5ae2ed4cfa26337e232b51dea7f5b3cdc`  
-**Latest CI evidence checked:** GitHub Actions run **#338**, conclusion `success`  
+**Audited source commit:** `3310b6291966a61799d44ed44e5e5d8c4672c2c6`  
+**Latest CI evidence checked:** GitHub Actions run **#365**, conclusion `success`  
 **Document rule:** this file remains the single source of truth. Historical execution notes below are retained; this control panel and the latest audit addendum govern current priority and status.
 
 ### Product status at a glance
 
 | Workstream | Evidence-based status | What is actually established | Next acceptance / blocker |
 |---|---|---|---|
-| Platform foundation and CI | **TESTED** | `npm ci`, dependency audit reporting, unit/API tests, TypeScript, production build and CI validate job pass in the current pipeline; run #338 succeeded. | Keep dependency/security findings visible; confirm branch protection and required checks are enabled. |
+| P0 authorization foundation | **IMPLEMENTED / TESTED (single-admin boundary)** | Server-derived admin/service principals; server-stamped project, asset, job, TTS and voiceover ownership; workspace-scoped resource access; CI #365 validate + browser E2E pass. | Multi-user identity/membership, cross-workspace route-level IDOR tests with a second authenticated principal, live Blob verification, and branch ruleset verification remain open. |
+| Platform foundation and CI | **TESTED** | CI #365 passed: 69/69 unit/API tests, TypeScript, production build, dependency audit (0 reported vulnerabilities in this run), and 10/10 Playwright E2E tests. | Confirm branch protection and required checks are enabled. |
 | Universal HTML Studio | **IMPLEMENTED / TESTED (scoped)** | Project Manifest validation/persistence APIs, HTML page/section editing, preview, standalone HTML and multi-file ZIP export are present; browser coverage exists. | Broaden acceptance across at least five materially different output families; complete a dedicated HTML preview/sanitization/CSP and accessibility review. |
 | Learning Studio | **IMPLEMENTED / TESTED (scoped)** | Structured learning generation/normalization and learner-facing HTML projection are present; browser practice/export paths are covered. | Live Gemini quality/credential test, source traceability, answer-key leakage review, and broader subject/level/language acceptance remain open. |
 | Three.js Studio | **IMPLEMENTED / TESTED (automated scope)** | Manifest-driven scene editor, transforms, GLB import, save/revision, ZIP packaging, checksum verification and offline viewer path are covered by browser tests. | Representative external GLB with realistic geometry/material/texture complexity; physical GPU/device and touch acceptance. |
@@ -1931,3 +1932,50 @@ P0 authorization is a gate for multi-user/workspace release, not a reason to blo
 
 The current repository has meaningful automated progress: the universal HTML editing/export path, structured learning generation, and a substantial manifest-driven Three.js workflow are implemented, with CI #338 green and 10/10 recorded browser tests. It is **not yet accurate to call the whole product final or production-ready**. The highest-risk architectural gap is authentication without resource ownership/tenant authorization; the clearest remaining product acceptance gaps are live storage/provider checks, representative GLB/physical GPU testing, and HTML safety/accessibility breadth. Video rendering, YouTube/Canva publishing, and multi-user workspace remain future work rather than completed features.
 
+
+
+## 13.31 P0 authorization foundation — implementation and CI acceptance — 13 December 2026
+
+### Source changes committed to `main`
+
+- Added `api/_lib/authorization.ts` with a single principal-resolution boundary. Signed administrator sessions resolve to the bootstrap admin principal; the server API token resolves to a separate service principal. Neither identity nor workspace is accepted from client-supplied ownership fields.
+- Defined the current explicit operating boundary as `workspace:single-admin`. This is intentionally a one-workspace deployment, not a multi-tenant claim.
+- Extended Project Manifest v1 with optional server-owned `ownerId` and `workspaceId` fields. The API stamps these fields at creation and preserves the stored values during updates.
+- Scoped project list, direct read, revision history, and update operations to the resolved workspace. Revision history first verifies access to the parent current manifest.
+- Scoped asset list and binary reads. Uploads stamp ownership, and an upload that supplies `projectId` must reference an existing valid project in the principal workspace.
+- Scoped job list, direct read, and updates; new jobs receive server-stamped ownership.
+- Switched protected AI model/generation/regeneration/TTS/voiceover routes and legacy migration to the shared principal resolver. TTS and voiceover outputs receive workspace ownership metadata.
+- Kept legacy records without workspace metadata in the current default workspace for backward compatibility. This fallback is safe only while the deployment remains single-admin and must be migrated/removed before adding any non-admin principal.
+
+### Tests and CI evidence
+
+- Added `api/_lib/authorization.test.mjs` covering API-token service identity, signed admin identity, cross-origin mutation rejection, workspace mismatch denial, legacy single-admin fallback, and server-side ownership stamping.
+- Extended `src/services/project-manifest.test.mjs` to validate valid and malformed scope metadata.
+- GitHub Actions **Edu3D CI #365** passed for commit `3310b6291966a61799d44ed44e5e5d8c4672c2c6`:
+  - `npm ci`: pass.
+  - Dependency audit: 0 vulnerabilities reported in this run (full and production scopes).
+  - API/unit tests: **69/69 pass**.
+  - TypeScript: pass.
+  - Production build: pass.
+  - Playwright browser E2E: **10/10 pass**.
+  - Both `validate` and `browser-e2e` jobs: success.
+- Two intermediate CI failures were diagnosed and corrected before this green run: explicit `.ts` module extension was required for Node's test runner, and the asset list filter needed a nullable type guard before sorting.
+
+### P0 completion assessment
+
+**Implemented and CI-tested for the existing single-admin deployment.** Resource access now has an explicit server-derived workspace boundary rather than relying on authentication alone.
+
+**P0 is not fully closed for multi-user release.** The repository still has no verified end-user identity provider, persisted workspace membership, project-level membership/role capabilities, or a second authenticated workspace principal. Unit tests prove the workspace predicate rejects a foreign workspace, but they are not a substitute for route-level IDOR tests against a real second principal. Do not enable ordinary-user signup or describe the application as tenant-isolated.
+
+### Remaining P0 gates
+
+1. Select and integrate a verified user identity provider; do not infer identity from request body, headers, or client storage.
+2. Persist workspace membership and role/capability assignments.
+3. Replace the legacy-default workspace fallback with an auditable migration of all existing projects, revisions, jobs, and assets.
+4. Add route-level cross-workspace IDOR tests for every project, revision, asset, job, AI, and provider-connection operation, including every supported HTTP method.
+5. Run isolated live Blob tests for project create/read/update/history, asset upload/read/list, and ETag conflict behavior.
+6. Verify GitHub branch protection/ruleset and required status checks; this could not be confirmed from the available repository source and CI evidence.
+
+### Next action
+
+Keep the application single-admin while closing the identity-provider and membership design. In parallel, execute live Blob smoke tests and prepare the route-level authorization test harness. Only after those gates pass may the multi-user/workspace release status change.
