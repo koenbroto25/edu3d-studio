@@ -1,27 +1,105 @@
 import { test, expect } from "@playwright/test"
+import { createServer } from "node:http"
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join, normalize } from "node:path"
 
-test("opens the editor with an isolated authenticated API fixture", async ({ page }) => {
+function readStoredZipEntries(bytes: Buffer): Record<string, Buffer> {
+  const end = bytes.length - 22
+  if (bytes.readUInt32LE(end) !== 0x06054b50) throw new Error("ZIP end record not found")
+  const count = bytes.readUInt16LE(end + 10)
+  let cursor = bytes.readUInt32LE(end + 16)
+  const files: Record<string, Buffer> = {}
+  for (let index = 0; index < count; index += 1) {
+    if (bytes.readUInt32LE(cursor) !== 0x02014b50) throw new Error("ZIP central directory entry not found")
+    const nameLength = bytes.readUInt16LE(cursor + 28)
+    const extraLength = bytes.readUInt16LE(cursor + 30)
+    const commentLength = bytes.readUInt16LE(cursor + 32)
+    const localOffset = bytes.readUInt32LE(cursor + 42)
+    const name = bytes.subarray(cursor + 46, cursor + 46 + nameLength).toString("utf8")
+    if (bytes.readUInt32LE(localOffset) !== 0x04034b50) throw new Error("ZIP local file header not found")
+    const localNameLength = bytes.readUInt16LE(localOffset + 26)
+    const localExtraLength = bytes.readUInt16LE(localOffset + 28)
+    const contentLength = bytes.readUInt32LE(localOffset + 18)
+    const method = bytes.readUInt16LE(localOffset + 8)
+    if (method !== 0) throw new Error("Expected STORE-compressed offline export")
+    const start = localOffset + 30 + localNameLength + localExtraLength
+    files[name] = bytes.subarray(start, start + contentLength)
+    cursor += 46 + nameLength + extraLength + commentLength
+  }
+  return files
+}
+
+async function serveDirectory(root: string) {
+  const server = createServer(async (request, response) => {
+    try {
+      const pathname = decodeURIComponent(new URL(request.url || "/", "http://localhost").pathname)
+      const relative = normalize(pathname).replace(/^([/\\\\]|\.\.(?:[/\\\\]|$))+/g, "")
+      const path = join(root, relative || "index.html")
+      const body = await readFile(path)
+      const extension = path.split(".").pop()?.toLowerCase()
+      const types: Record<string, string> = { html: "text/html", js: "text/javascript", json: "application/json", glb: "model/gltf-binary", txt: "text/plain" }
+      response.writeHead(200, { "content-type": types[extension || ""] || "application/octet-stream" })
+      response.end(body)
+    } catch {
+      response.writeHead(404)
+      response.end("Not found")
+    }
+  })
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
+  const address = server.address()
+  if (!address || typeof address === "string") throw new Error("Static test server did not bind a TCP port")
+  return { server, origin: `http://127.0.0.1:${address.port}` }
+}
+
+async function mockThreeRuntime(page: import("@playwright/test").Page) {
+  const threeStub = `/* Three.js test runtime */
+export class Scene {}
+export class Color {}
+export class PerspectiveCamera { constructor(){this.position={fromArray(){}}} lookAt(){} }
+export class WebGLRenderer { constructor(){throw new Error("WebGL tidak tersedia pada test runner")} }
+export class Group {}
+export class AmbientLight {}
+export class PointLight {}
+export class DirectionalLight {}
+export class BoxGeometry {}
+export class TorusGeometry {}
+export class PlaneGeometry {}
+export class SphereGeometry {}
+export class MeshStandardMaterial {}
+export class Mesh {}
+export class HemisphereLight {}
+export class Clock {}
+export const MathUtils={clamp:(value,min,max)=>Math.max(min,Math.min(max,value))}
+`
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.182.0/**", async route => {
+    const url = route.request().url()
+    await route.fulfill({
+      status: 200,
+      contentType: "text/javascript",
+      body: url.endsWith("three.module.js") ? threeStub : "export class GLTFLoader {}"
+    })
+  })
+}
+
+async function mockWorkspaceApi(page: import("@playwright/test").Page) {
   await page.route("**/api/**", async route => {
-    const url = new URL(route.request().url())
-    if (url.pathname === "/api/auth/session") {
+    const pathname = new URL(route.request().url()).pathname
+    if (pathname === "/api/auth/session") {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) })
       return
     }
-    if (url.pathname === "/api/jobs") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jobs: [], cursor: null, hasMore: false }) })
-      return
-    }
-    if (url.pathname === "/api/assets") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ assets: [], cursor: null, hasMore: false }) })
-      return
-    }
-    if (url.pathname === "/api/projects") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ projects: [], cursor: null, hasMore: false }) })
-      return
-    }
-    await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "fixture_not_found" }) })
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(
+      pathname === "/api/jobs" ? { jobs: [], cursor: null, hasMore: false }
+      : pathname === "/api/assets" ? { assets: [], cursor: null, hasMore: false }
+      : pathname === "/api/projects" ? { projects: [], cursor: null, hasMore: false }
+      : {}
+    ) })
   })
+}
 
+test("opens the editor with an isolated authenticated API fixture", async ({ page }) => {
+  await mockWorkspaceApi(page)
   await page.goto("/")
   await expect(page.getByRole("heading", { name: /Dari materi menjadi/ })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Buat halaman HTML pertama" })).toBeVisible()
@@ -38,66 +116,45 @@ test("opens the editor with an isolated authenticated API fixture", async ({ pag
   await expect(transformMode).toHaveValue("scale")
 })
 
-
-import { readFile } from "node:fs/promises"
-
-function readStoredZipTextEntries(bytes: Buffer): Record<string, string> {
-  const end = bytes.length - 22
-  if (bytes.readUInt32LE(end) !== 0x06054b50) throw new Error("ZIP end record not found")
-  const count = bytes.readUInt16LE(end + 10)
-  let cursor = bytes.readUInt32LE(end + 16)
-  const files: Record<string, string> = {}
-  for (let index = 0; index < count; index += 1) {
-    if (bytes.readUInt32LE(cursor) !== 0x02014b50) throw new Error("ZIP central directory entry not found")
-    const nameLength = bytes.readUInt16LE(cursor + 28)
-    const extraLength = bytes.readUInt16LE(cursor + 30)
-    const commentLength = bytes.readUInt16LE(cursor + 32)
-    const localOffset = bytes.readUInt32LE(cursor + 42)
-    const name = bytes.subarray(cursor + 46, cursor + 46 + nameLength).toString("utf8")
-    if (bytes.readUInt32LE(localOffset) !== 0x04034b50) throw new Error("ZIP local file header not found")
-    const localNameLength = bytes.readUInt16LE(localOffset + 26)
-    const localExtraLength = bytes.readUInt16LE(localOffset + 28)
-    const compressedSize = bytes.readUInt32LE(localOffset + 18)
-    const method = bytes.readUInt16LE(localOffset + 8)
-    if (method !== 0) throw new Error("Expected STORE-compressed offline export")
-    const start = localOffset + 30 + localNameLength + localExtraLength
-    files[name] = bytes.subarray(start, start + compressedSize).toString("utf8")
-    cursor += 46 + nameLength + extraLength + commentLength
-  }
-  return files
-}
-
-test("downloads the website ZIP and opens its extracted HTML without network access", async ({ page }) => {
-  await page.route("**/api/**", async route => {
-    const pathname = new URL(route.request().url()).pathname
-    if (pathname === "/api/auth/session") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) })
-      return
-    }
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(
-      pathname === "/api/jobs" ? { jobs: [], cursor: null, hasMore: false }
-      : pathname === "/api/assets" ? { assets: [], cursor: null, hasMore: false }
-      : pathname === "/api/projects" ? { projects: [], cursor: null, hasMore: false }
-      : {}
-    ) })
-  })
-
+test("exports a portable website and opens its bundled Three.js viewer without internet", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await mockThreeRuntime(page)
   await page.goto("/")
   await page.getByLabel("Nama proyek").fill("Offline ZIP Acceptance")
-  await page.getByLabel("Brief proyek").fill("A static site that must open offline.")
+  await page.getByLabel("Brief proyek").fill("A static site and 3D scene that must work without external network access.")
   const downloadPromise = page.waitForEvent("download")
   await page.getByRole("button", { name: /Ekspor website ZIP/ }).click()
   const download = await downloadPromise
   const archivePath = await download.path()
   expect(archivePath).toBeTruthy()
-  const entries = readStoredZipTextEntries(await readFile(archivePath!))
-  expect(entries["index.html"]).toContain("Offline ZIP Acceptance")
-  expect(entries["README.txt"]).toContain("Open index.html")
+  const entries = readStoredZipEntries(await readFile(archivePath!))
+  expect(entries["index.html"]?.toString()).toContain("Offline ZIP Acceptance")
+  expect(entries["index.html"]?.toString()).toContain("scene/viewer.html")
+  expect(entries["README.txt"]?.toString()).toContain("localhost")
+  expect(entries["scene/scene-manifest.json"]).toBeTruthy()
+  expect(entries["scene/viewer.html"]?.toString()).toContain("../vendor/three.module.js")
+  expect(entries["vendor/three.module.js"]?.toString()).toContain("Three.js")
+  expect(entries["vendor/GLTFLoader.js"]?.toString()).toContain("GLTFLoader")
 
-  const failedRequests: string[] = []
-  page.on("requestfailed", request => failedRequests.push(request.url()))
-  await page.setContent(entries["index.html"])
-  await expect(page.locator("h1", { hasText: "Offline ZIP Acceptance" })).toBeVisible()
-  expect(failedRequests).toEqual([])
-  expect(entries["index.html"]).not.toMatch(/<script(?:\\s|>)/i)
+  const root = await mkdtemp(join(tmpdir(), "edu3d-export-"))
+  let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
+  try {
+    for (const [path, bytes] of Object.entries(entries)) {
+      const destination = join(root, path)
+      await mkdir(join(destination, ".."), { recursive: true })
+      await writeFile(destination, bytes)
+    }
+    server = await serveDirectory(root)
+    const failedRequests: string[] = []
+    page.on("requestfailed", request => failedRequests.push(request.url()))
+    await page.goto(`${server.origin}/index.html`)
+    await expect(page.getByRole("heading", { name: "Offline ZIP Acceptance" })).toBeVisible()
+    await page.getByRole("link", { name: /Buka visualisasi 3D/ }).click()
+    await expect(page).toHaveURL(/\/scene\/viewer\.html$/)
+    await expect(page.getByRole("status")).toContainText("WebGL tidak tersedia pada test runner")
+    expect(failedRequests).toEqual([])
+  } finally {
+    if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
+    await rm(root, { recursive: true, force: true })
+  }
 })
