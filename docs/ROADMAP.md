@@ -2170,3 +2170,51 @@ This is a hard project constraint, not a preference or temporary guideline:
 ### Current status
 
 **USER INPUTS RECEIVED / TRIAL MODE CONFIRMED.** Super Admin email is designated, but account existence, OTP delivery, and verified user UUID must be checked before privileged membership is assigned. Production domain and Vercel deployment remain intentionally deferred.
+
+
+## 13.37 Super Admin identity and trial-origin verification — 13 December 2026
+
+### Live Neon verification on the only permitted branch
+
+Target was explicitly fixed before querying:
+- Neon project: `lucky-block-98939555`
+- Database: `edu3d`
+- Branch: `main` / `br-silent-math-bi6f2bam`
+
+Read-only verification results:
+- `neon_auth.user` contains no account matching `koenbroto@gmail.com`.
+- `public.workspace_memberships` contains no membership for that email.
+- Neon Auth email/password sign-up is enabled; email verification is required and uses OTP.
+- `allow_localhost=true`; `trusted_origins=[]`.
+- Shared sender is `auth@mail.myneon.app` with sender name `Neon Auth`. Live inbox delivery is not yet verified.
+- Branch inventory still returns exactly one branch: `main`.
+
+### Trial identity policy
+
+- `koenbroto@gmail.com` is the user-designated Super Admin email.
+- It is a designated identity only; it is not yet an authenticated Neon user and has no workspace membership.
+- Do not insert an owner/admin membership until the account exists and its email is verified. Then resolve the exact immutable Neon user UUID from `neon_auth.user` and perform an explicit, auditable, idempotent bootstrap membership assignment.
+- Do not grant admin based solely on an email string supplied in a request, a client-side flag, or first registration.
+- There is no production domain yet. Do not add guessed Vercel/custom origins. Localhost remains enabled for trial; localhost ports are pre-approved by Neon Auth when this setting is enabled.
+- Vercel deployment, production environment setup, production trusted-origin registration, and promotion are explicitly deferred until the user approves after the app is mature.
+
+### Implementation research and current blocker
+
+- Rechecked current Neon Managed Auth guidance for the Vite/React integration. The supported auth-only client is `@neon/auth`; React uses `createAuthClient` with `BetterAuthReactAdapter()`. The SDK exposes email sign-up/sign-in, session retrieval, sign-out, and `authClient.token()`.
+- The managed SDK issues short-lived EdDSA JWTs (15-minute expiry). The server must verify them using the exact branch JWKS URL and issuer derived from the Auth base URL, then independently resolve active workspace membership. A valid JWT is identity, not workspace authorization.
+- Current upstream package manifest inspected at `neondatabase/neon-pkgs/packages/auth/package.json`: `@neon/auth` version `0.8.2`.
+- Attempted to query the npm registry from the execution environment to install the package and regenerate the lockfile; the command timed out. Therefore no package manifest, lockfile, application source, or CI workflow was changed in this step. Do not hand-edit lockfile integrity/dependency metadata or add SDK imports before a reproducible lockfile can be generated and CI-tested.
+- The app remains on its legacy HMAC admin login. It is not yet connected to Neon Auth. Preserve this recovery path until the new flow passes the complete test matrix.
+
+### Next implementation sequence
+
+1. In a network-enabled repository workspace, install `@neon/auth` using the package manager and commit the generated lockfile on the existing GitHub `main` branch only.
+2. Add the trial sign-up/sign-in/OTP verification/session/sign-out UI for the designated Super Admin identity; show explicit pending/error states and do not imply successful signup until Neon confirms it.
+3. Add server-side Managed Auth JWT verification against the branch JWKS and issuer. Never trust browser-supplied user/workspace/role identifiers.
+4. Add a server-only database connection and membership resolver. Fail closed when there is no active membership.
+5. After the user completes sign-up and OTP verification, perform the explicit Super Admin membership bootstrap for the exact verified Neon user UUID.
+6. Add two-principal cross-workspace IDOR tests, resource ownership migration/backfill dry-run, and route-level auth tests. Keep legacy HMAC login as recovery until all gates pass.
+7. Verify signup, OTP delivery, login, session restoration, logout, wrong-password handling, expiry, password reset/session revocation, no-membership denial, and authorized Super Admin access.
+8. Only after all tests and user acceptance: prepare Vercel environment variables and production trusted origin. Deployment remains a separate, explicit approval step.
+
+**Status: IDENTITY DESIGN CONFIRMED / USER ACCOUNT NOT YET REGISTERED / APPLICATION INTEGRATION BLOCKED ON REPRODUCIBLE SDK INSTALL AND LOCKFILE GENERATION.** No Vercel deployment was run and no additional Neon branch was created.
