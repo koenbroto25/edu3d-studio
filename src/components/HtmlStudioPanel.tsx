@@ -20,7 +20,15 @@ const kinds: Array<{ value: ProjectKind; label: string }> = [
 
 function learningToPages(artifact: LearningArtifact, existing: ProjectPage[]): ProjectPage[] {
   const usedPaths = new Set(existing.map(page => page.path.replace(/\/$/, "") || "/"))
+  const usedIds = new Set(existing.map(page => page.id))
   const pages: ProjectPage[] = []
+  const uniqueId = (base: string) => {
+    let id = base
+    let suffix = 2
+    while (usedIds.has(id)) id = `${base}-${suffix++}`
+    usedIds.add(id)
+    return id
+  }
   const uniquePath = (base: string) => {
     let path = base
     let suffix = 2
@@ -43,7 +51,7 @@ function learningToPages(artifact: LearningArtifact, existing: ProjectPage[]): P
       })
     })
     pages.push({
-      id: `learning-page-${index + 1}`,
+      id: uniqueId(`learning-page-${index + 1}`),
       title: lesson.title,
       path: uniquePath(`/learning/lesson-${index + 1}`),
       sections
@@ -57,7 +65,7 @@ function learningToPages(artifact: LearningArtifact, existing: ProjectPage[]): P
       else if (question.type === "true-false") sections.push({ id: `learning-assessment-tf-${index + 1}`, type: "list", items: ["Benar", "Salah"] })
       else sections.push({ id: `learning-assessment-answer-${index + 1}`, type: "paragraph", body: "Tuliskan jawabanmu." })
     })
-    pages.push({ id: "learning-assessment-page", title: "Asesmen", path: uniquePath("/learning/assessment"), sections })
+    pages.push({ id: uniqueId("learning-assessment-page"), title: "Asesmen", path: uniquePath("/learning/assessment"), sections })
   }
   return pages
 }
@@ -235,7 +243,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     if (!title.trim() || !brief.trim()) return ""
     try {
       const manifest = createProjectManifest({ title, brief, kind, audience })
-      manifest.content.pages = [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])].length ? [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])] : [{
+      const outputPages = [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])]
+      manifest.content.pages = outputPages.length ? outputPages : [{
         id: "home",
         title,
         path: "/",
@@ -259,12 +268,13 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     manifest.project.createdAt = createdAt
     manifest.project.updatedAt = now
     manifest.revision = revision + 1
-    manifest.outputs = ["html", "threejs", ...(kind === "learning" ? ["learning" as const] : []), ...(shots.length ? ["video" as const] : [])]
+    manifest.outputs = ["html", "threejs", ...(kind === "learning" || learningArtifact ? ["learning" as const] : []), ...(shots.length ? ["video" as const] : [])]
     manifest.threejs.enabled = true
     manifest.threejs.scenes = [sceneSpec]
     manifest.storyboard.shots = shots
     if (learningArtifact) manifest.learning = learningArtifact
-    manifest.content.pages = pages.length ? pages : [{
+    const outputPages = [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])]
+    manifest.content.pages = outputPages.length ? outputPages : [{
       id: "home",
       title,
       path: "/",
