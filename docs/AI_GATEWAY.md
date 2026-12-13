@@ -26,7 +26,8 @@ All endpoints below require `Authorization: Bearer <EDU3D_API_TOKEN>` or `x-edu3
 | `/api/assets` | POST | Store supported media in private Blob storage |
 | `/api/assets?id=<uuid>` | GET | Retrieve an asset through the authenticated function |
 | `/api/jobs` | POST | Create a durable production job |
-| `/api/jobs?id=<uuid>` | GET | Read a durable job |
+| `/api/jobs` | GET | List up to 100 most recently updated job records |
+| `/api/jobs?id=<uuid>` | GET | Read one durable job |
 | `/api/jobs` | PATCH | Update a job stage/progress with conditional write |
 
 ### Voiceover request
@@ -49,7 +50,7 @@ Allowed upload types: WAV, MP3, PNG, JPEG, WebP, MP4. The generic asset endpoint
 
 ## Persistent jobs
 
-Job state is stored as private JSON objects with revision numbers. Updates use ETag conditional writes to reject concurrent stale writes. This is durable job-state storage, not yet a background worker/queue: no asynchronous rendering worker has been deployed.
+Job state is stored as private JSON objects with revision numbers. Updates use ETag conditional writes to reject concurrent stale writes. The API supports create, read, list, and update. This is durable job-state storage, not yet a background worker/queue: no asynchronous rendering worker has been deployed.
 
 ## Gemini model availability
 
