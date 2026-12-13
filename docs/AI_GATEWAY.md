@@ -7,10 +7,9 @@ The browser app is Vite + React + Three.js. Protected Vercel Node Functions live
 ## Deployment environment
 
 - `EDU3D_API_TOKEN`: required server-to-server token (at least 32 characters). A sensitive Vercel environment variable is provisioned for Production, Preview, and Development.
-- `GEMINI_API_KEY`: preferred Google AI Studio key name.
 - `EDU3D_ADMIN_PASSWORD`: administrator password for the browser login; configure a unique value of at least 16 characters in Vercel.
 - `EDU3D_SESSION_SECRET`: HMAC signing secret for browser sessions; configure a random value of at least 32 characters. Never reuse the machine token.
-- `GOOGLE_API_KEY_1`: optional legacy fallback read by the server when `GEMINI_API_KEY` is absent. Vercel's environment inventory contains a sensitive Production entry with this name; its value was not read or exposed during the audit.
+- `GOOGLE_API_KEY_1`: canonical server-side Google Gemini API key variable. The Vercel Production environment already contains a sensitive entry with this exact name; the application reads this variable directly.
 - `BLOB_READ_WRITE_TOKEN`: Vercel-managed token for the connected private Blob store.
 
 Never put any of these values in Vite-prefixed variables, browser bundles, generated HTML, source control, or logs. A configured variable entry is not proof that its value is valid; live Gemini smoke tests remain required.
