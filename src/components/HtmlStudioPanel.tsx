@@ -82,7 +82,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       }
     }, 650)
     return () => window.clearTimeout(timer)
-  }, [draftReady, title, brief, audience, kind, pages, projectId, createdAt, revision])
+  }, [draftReady, title, brief, audience, kind, pages, shots, projectId, createdAt, revision])
 
   async function refreshProjects() {
     setLoadingProjects(true)
