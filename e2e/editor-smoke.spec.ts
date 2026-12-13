@@ -53,7 +53,7 @@ async function serveDirectory(root: string) {
   return { server, origin: `http://127.0.0.1:${address.port}` }
 }
 
-async function mockThreeRuntime(page: import("@playwright/test").Page) {
+async function mockThreeRuntime(page: import("@playwright/test").Page, useRealRuntime = false) {
   const threeStub = `/* Three.js test runtime */
 export class Scene {}
 export class Color {}
@@ -73,14 +73,19 @@ export class HemisphereLight {}
 export class Clock {}
 export const MathUtils={clamp:(value,min,max)=>Math.max(min,Math.min(max,value))}
 `
+  const threeModule = useRealRuntime ? await readFile(new URL("../node_modules/three/build/three.module.js", import.meta.url)) : threeStub
+  const loaderModule = useRealRuntime ? await readFile(new URL("../node_modules/three/examples/jsm/loaders/GLTFLoader.js", import.meta.url)) : "export class GLTFLoader {}"
+  const license = useRealRuntime
+    ? await readFile(new URL("../node_modules/three/LICENSE", import.meta.url), "utf8")
+    : "MIT License\\nCopyright OpenJS Foundation and contributors."
   await page.route("https://cdn.jsdelivr.net/npm/three@0.182.0/**", async route => {
     const url = route.request().url()
     await route.fulfill({
       status: 200,
-      contentType: "text/javascript",
-      body: url.endsWith("three.module.js") ? threeStub
-        : url.endsWith("GLTFLoader.js") ? "export class GLTFLoader {}"
-        : "MIT License\\nCopyright OpenJS Foundation and contributors."
+      contentType: url.endsWith("LICENSE") ? "text/plain" : "text/javascript",
+      body: url.endsWith("three.module.js") ? threeModule
+        : url.endsWith("GLTFLoader.js") ? loaderModule
+        : license
     })
   })
 }
@@ -142,6 +147,49 @@ test("opens the editor with an isolated authenticated API fixture", async ({ pag
   await expect(transformMode).toHaveValue("scale")
 })
 
+
+test("renders the bundled Three.js scene with Chromium software WebGL", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await mockThreeRuntime(page, true)
+  await page.goto("/")
+  await page.getByLabel("Nama proyek").fill("Software WebGL Acceptance")
+  await page.getByLabel("Brief proyek").fill("Render the bundled Three.js scene using Chromium software WebGL.")
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByRole("button", { name: /Ekspor website ZIP/ }).click()
+  const download = await downloadPromise
+  const archivePath = await download.path()
+  expect(archivePath).toBeTruthy()
+  const entries = readStoredZipEntries(await readFile(archivePath!))
+  const root = await mkdtemp(join(tmpdir(), "edu3d-webgl-"))
+  let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
+  try {
+    for (const [path, bytes] of Object.entries(entries)) {
+      const destination = join(root, path)
+      await mkdir(join(destination, ".."), { recursive: true })
+      await writeFile(destination, bytes)
+    }
+    server = await serveDirectory(root)
+    const failedRequests: string[] = []
+    const externalRequests: string[] = []
+    page.on("requestfailed", request => failedRequests.push(request.url()))
+    page.on("request", request => {
+      if (new URL(request.url()).origin !== server!.origin) externalRequests.push(request.url())
+    })
+    await page.goto(`${server.origin}/index.html`)
+    await page.getByRole("link", { name: /Buka visualisasi 3D/ }).click()
+    await expect(page).toHaveURL(/\/scene\/viewer\.html$/)
+    await expect(page.getByRole("status")).toContainText("Scene siap", { timeout: 15000 })
+    const canvas = page.locator("#viewport canvas")
+    await expect(canvas).toBeVisible()
+    expect(await canvas.evaluate(element => (element as HTMLCanvasElement).width)).toBeGreaterThan(0)
+    expect(await canvas.evaluate(element => (element as HTMLCanvasElement).height)).toBeGreaterThan(0)
+    expect(failedRequests).toEqual([])
+    expect(externalRequests).toEqual([])
+  } finally {
+    if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
+    await rm(root, { recursive: true, force: true })
+  }
+})
 test("exports learning practice and grades answered versus skipped questions locally", async ({ page }) => {
   await mockWorkspaceApi(page)
   await page.goto("/")
