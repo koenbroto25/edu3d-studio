@@ -1,6 +1,6 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
 import { fetchGemini, jsonError, methodNotAllowed, readBody } from "../_lib/http";
-import { resolvePrincipal } from "../_lib/authorization";
+import { resolvePrincipal, stampOwnership } from "../_lib/authorization";
 import { persistPrivateAsset } from "../_lib/assets";
 import { parseSrt, groupSrtCues } from "../_lib/srt";
 import { base64ToBytes, composeTimedWavFiles, pcmBase64ToWav, wavDurationMs } from "../_lib/wav";
@@ -79,12 +79,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
     const totalDurationMs = cues[cues.length - 1].endMs;
     const wav = composeTimedWavFiles(clips, totalDurationMs);
-    const asset = await persistPrivateAsset(wav, "audio/wav", "edu3d-voiceover-" + Date.now() + ".wav", {
+    const asset = await persistPrivateAsset(wav, "audio/wav", "edu3d-voiceover-" + Date.now() + ".wav", stampOwnership({
       source: "gemini-srt-voiceover",
-      ownerId: principal.id,
-      workspaceId: principal.workspaceId,
       model, voice, cueCount: cues.length, groupCount: groups.length, durationMs: totalDurationMs
-    });
+    }, principal));
     res.setHeader("Cache-Control", "no-store");
     res.status(201).json({
       asset,
