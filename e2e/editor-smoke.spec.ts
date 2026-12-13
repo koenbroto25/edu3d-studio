@@ -175,7 +175,7 @@ test("persists scene inspector transforms across an editor reload", async ({ pag
 
   await page.reload()
   await expect(page.getByLabel("Posisi X")).toHaveValue("2.5")
-  await expect(page.getByLabel("Rotasi Y")).toHaveValue("1.2")
+  await expect(page.getByRole("spinbutton", { name: "Rotasi Y", exact: true })).toHaveValue("1.2")
   await expect(page.getByLabel("Skala Z")).toHaveValue("1.8")
 })
 
