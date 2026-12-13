@@ -5,7 +5,7 @@ import { createProjectManifest } from '../domain/project-manifest.ts'
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from './html-renderer.ts'
 import { validateProjectManifest as validateProjectManifestForTest } from '../domain/project-manifest.ts'
 
-function createGlb(jsonValue = { asset: { version: '2.0' } }, totalBytes?: number): Uint8Array {
+function createGlb(jsonValue = { asset: { version: '2.0' } }, totalBytes) {
   const json = new TextEncoder().encode(JSON.stringify(jsonValue))
   const jsonLength = Math.ceil(json.byteLength / 4) * 4
   const minimumLength = 20 + jsonLength
@@ -347,7 +347,7 @@ test('enforces per-file and aggregate GLB limits while accepting exact supported
     camera: { position: [0, 0, 8], fov: 45 }, assetIds: ids,
     nodes: ids.map((assetId, index) => ({ id: `node-${index}`, name: assetId, type: 'gltf-model', assetId }))
   })
-  const runtimeFetch = async (url: RequestInfo | URL) => {
+  const runtimeFetch = async (url) => {
     const value = String(url)
     if (value.includes('three.module.js')) return new Response('/* Three.js */ export const Scene = class {}')
     if (value.includes('GLTFLoader.js')) return new Response('export class GLTFLoader {}')
