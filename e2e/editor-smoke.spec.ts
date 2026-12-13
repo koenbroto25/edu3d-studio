@@ -158,7 +158,7 @@ test("persists scene inspector transforms across an editor reload", async ({ pag
   await mockWorkspaceApi(page)
   await page.goto("/")
   const positionX = page.getByLabel("Posisi X")
-  const rotationY = page.getByLabel("Rotasi Y")
+  const rotationY = page.getByRole("spinbutton", { name: "Rotasi Y", exact: true })
   const scaleZ = page.getByLabel("Skala Z")
   await positionX.fill("2.5")
   await rotationY.fill("1.2")
