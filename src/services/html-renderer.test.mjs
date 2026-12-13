@@ -246,6 +246,7 @@ test('rejects GLB assets that reference external buffers or images', async () =>
   view.setUint32(0, 0x46546c67, true); view.setUint32(4, 2, true); view.setUint32(8, bytes.length, true)
   view.setUint32(12, paddedLength, true); view.setUint32(16, 0x4e4f534a, true)
   bytes.set(json, 20)
+  bytes.fill(0x20, 20 + json.length)
   await assert.rejects(() => buildSceneAssetPackage(scene, async () => new Response(bytes)), /file eksternal/)
 })
 test('creates a root landing page when the first configured route is nested', () => {
