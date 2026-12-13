@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createProjectManifest } from '../domain/project-manifest.ts'
 import { renderProjectHtml, renderProjectSiteFiles } from './html-renderer.ts'
+import { validateProjectManifest as validateProjectManifestForTest } from '../domain/project-manifest.ts'
 
 test('renders a standalone responsive HTML document from a project manifest', () => {
   const manifest = createProjectManifest({ title: 'Portfolio', brief: 'Showcase selected work', now: '2026-12-13T00:00:00.000Z' })
@@ -61,4 +62,94 @@ test('rejects unsafe route path segments before packaging', () => {
   const manifest = createProjectManifest({ title: 'Unsafe', brief: 'Unsafe route' })
   manifest.content.pages = [{ id: 'bad', title: 'Bad', path: '/about?x=1', sections: [] }]
   assert.throws(() => renderProjectSiteFiles(manifest), /path internal/)
+})
+
+
+import { createStoredZip } from './zip-export.ts'
+
+const productFamilyFixtures = [
+  {
+    kind: 'website',
+    title: 'Community Website',
+    brief: 'A community website for local events.',
+    page: { id: 'home', title: 'Community', path: '/', sections: [
+      { id: 'hero', type: 'hero', title: 'Community Hub', body: 'Events and useful information.' },
+      { id: 'events', type: 'list', title: 'Upcoming events', items: ['Open day', 'Workshop'] }
+    ] }
+  },
+  {
+    kind: 'portfolio',
+    title: 'Creative Portfolio',
+    brief: 'A portfolio of selected projects.',
+    page: { id: 'home', title: 'Portfolio', path: '/', sections: [
+      { id: 'intro', type: 'hero', title: 'Selected work', body: 'A collection of projects.' },
+      { id: 'about', type: 'paragraph', title: 'About', body: 'Design and development work.' }
+    ] }
+  },
+  {
+    kind: 'catalog',
+    title: 'Product Catalog',
+    brief: 'A catalog of products.',
+    page: { id: 'home', title: 'Catalog', path: '/', sections: [
+      { id: 'intro', type: 'heading', title: 'Products' },
+      { id: 'items', type: 'list', title: 'Available items', items: ['Item A', 'Item B'] }
+    ] }
+  },
+  {
+    kind: 'dashboard',
+    title: 'Operations Dashboard',
+    brief: 'An operations overview.',
+    page: { id: 'home', title: 'Dashboard', path: '/', sections: [
+      { id: 'summary', type: 'callout', title: 'Overview', body: 'Current operational status.' },
+      { id: 'metrics', type: 'list', title: 'Metrics', items: ['Availability', 'Throughput'] }
+    ] }
+  },
+  {
+    kind: 'report',
+    title: 'Research Report',
+    brief: 'A concise research report.',
+    page: { id: 'home', title: 'Report', path: '/', sections: [
+      { id: 'summary', type: 'heading', title: 'Executive summary' },
+      { id: 'body', type: 'paragraph', body: 'Findings and supporting context.' }
+    ] }
+  }
+]
+
+test('renders and exports five distinct product families with the same generic engine', () => {
+  for (const fixture of productFamilyFixtures) {
+    const manifest = createProjectManifest({
+      title: fixture.title,
+      brief: fixture.brief,
+      kind: fixture.kind,
+      now: '2026-12-13T00:00:00.000Z'
+    })
+    manifest.content.pages = [fixture.page]
+    const errors = validateProjectManifestForTest(manifest)
+    assert.deepEqual(errors, [], fixture.kind)
+    const html = renderProjectHtml(manifest)
+    assert.match(html, new RegExp(fixture.page.title))
+    assert.match(html, new RegExp(fixture.page.sections[0].title))
+    const files = renderProjectSiteFiles(manifest)
+    assert.ok(files['index.html'], fixture.kind)
+    assert.match(files['index.html'], /Created with Edu3D Studio/)
+    assert.doesNotMatch(files['index.html'], /<script(?:\\s|>)/i)
+  }
+})
+
+test('exports representative product families to an extractable offline ZIP package', () => {
+  for (const fixture of productFamilyFixtures) {
+    const manifest = createProjectManifest({
+      title: fixture.title,
+      brief: fixture.brief,
+      kind: fixture.kind,
+      now: '2026-12-13T00:00:00.000Z'
+    })
+    manifest.content.pages = [fixture.page]
+    const files = renderProjectSiteFiles(manifest)
+    const zip = createStoredZip(files, new Date('2026-12-13T00:00:00.000Z'))
+    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
+    assert.equal(view.getUint32(0, true), 0x04034b50)
+    assert.equal(view.getUint32(zip.length - 22, true), 0x06054b50)
+    assert.ok(files['index.html'].includes(fixture.page.title))
+  }
 })
