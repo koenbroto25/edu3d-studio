@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createStoredZip } from './zip-export.ts'
 
-test('creates a readable ZIP archive with local and central directory headers', () => {
+test('creates ZIP local and central directory structures', () => {
   const bytes = createStoredZip({ 'index.html': '<h1>Home</h1>', 'about/index.html': '<h1>About</h1>' }, new Date('2026-12-13T00:00:00.000Z'))
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   assert.equal(view.getUint32(0, true), 0x04034b50)

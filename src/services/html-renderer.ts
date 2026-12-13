@@ -60,7 +60,6 @@ function routeFilePath(route: string): string {
 function relativeRoute(fromRoute: string, toRoute: string): string {
   const from = fromRoute.split("/").filter(Boolean)
   const to = toRoute.split("/").filter(Boolean)
-  from.pop()
   let common = 0
   while (common < from.length && common < to.length && from[common] === to[common]) common += 1
   const relative = [...Array(from.length - common).fill(".."), ...to.slice(common), "index.html"].join("/")

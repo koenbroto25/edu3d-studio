@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react"
-import { createProjectManifest, type ProjectKind, type ProjectPage } from "../domain/project-manifest"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { createProjectManifest, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
 import { renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
 import { generateProjectDraft, getProjectManifest, listProjectManifests, listProjectRevisions, saveProjectManifest } from "../services/orchestrator"
@@ -17,7 +17,7 @@ const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "custom", label: "Lainnya" }
 ]
 
-export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string }) {
+export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange }: { initialTitle: string; sceneSpec: ProjectScene; onSceneChange: (scene: ProjectScene) => void }) {
   const [title, setTitle] = useState(initialTitle)
   const [brief, setBrief] = useState("")
   const [audience, setAudience] = useState("")
@@ -35,6 +35,48 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
   const [history, setHistory] = useState<Awaited<ReturnType<typeof listProjectRevisions>>>([])
   const [loadingProjects, setLoadingProjects] = useState(false)
   const [loadingProjectId, setLoadingProjectId] = useState("")
+  const [draftReady, setDraftReady] = useState(false)
+  const [undoCount, setUndoCount] = useState(0)
+  const undoStack = useRef<ProjectPage[][]>([])
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("edu3d:html-studio:draft:v1")
+      if (raw) {
+        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
+        if (typeof draft.title === "string" && typeof draft.brief === "string" && Array.isArray(draft.pages)) {
+          setTitle(draft.title)
+          setBrief(draft.brief)
+          setAudience(typeof draft.audience === "string" ? draft.audience : "")
+          if (kinds.some(item => item.value === draft.kind)) setKind(draft.kind as ProjectKind)
+          setPages(draft.pages as ProjectPage[])
+          setSelectedPageId((draft.pages as ProjectPage[])[0]?.id ?? "")
+          if (typeof draft.projectId === "string") setProjectId(draft.projectId)
+          if (typeof draft.createdAt === "string") setCreatedAt(draft.createdAt)
+          if (typeof draft.revision === "number" && Number.isInteger(draft.revision)) setRevision(draft.revision)
+          setSavedMessage("Draft lokal dipulihkan dari sesi sebelumnya.")
+        }
+      }
+    } catch {
+      setError("Draft lokal tidak dapat dipulihkan; draft server tetap aman.")
+    } finally {
+      setDraftReady(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!draftReady) return
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem("edu3d:html-studio:draft:v1", JSON.stringify({
+          title, brief, audience, kind, pages, projectId, createdAt, revision
+        }))
+      } catch {
+        setError("Penyimpanan draft lokal gagal. Simpan revisi proyek ke penyimpanan privat.")
+      }
+    }, 650)
+    return () => window.clearTimeout(timer)
+  }, [draftReady, title, brief, audience, kind, pages, projectId, createdAt, revision])
 
   async function refreshProjects() {
     setLoadingProjects(true)
@@ -65,6 +107,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
       setAudience(manifest.audience.description)
       setKind(manifest.project.kind)
       setPages(manifest.content.pages)
+      if (manifest.threejs.scenes[0]) onSceneChange(manifest.threejs.scenes[0])
       setSelectedPageId(manifest.content.pages[0]?.id ?? "")
       setHistory(await listProjectRevisions(id))
       setSavedMessage(`Proyek dibuka · revision ${manifest.revision}`)
@@ -84,6 +127,8 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     setAudience("")
     setKind("website")
     setPages([])
+    undoStack.current = []
+    setUndoCount(0)
     setSelectedPageId("")
     setHistory([])
     setSavedMessage("Draft proyek baru.")
@@ -94,7 +139,9 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     if (!title.trim() || !brief.trim()) return ""
     try {
       const manifest = createProjectManifest({ title, brief, kind, audience })
-      manifest.content.pages = pages.length ? pages : [{
+      manifest.threejs.enabled = true
+    manifest.threejs.scenes = [sceneSpec]
+    manifest.content.pages = pages.length ? pages : [{
         id: "home",
         title,
         path: "/",
@@ -103,11 +150,13 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
           { id: "details", type: "paragraph", title: "Tentang proyek", body: brief }
         ]
       }]
+      manifest.threejs.enabled = true
+      manifest.threejs.scenes = [sceneSpec]
       return renderProjectHtml(manifest)
     } catch {
       return ""
     }
-  }, [title, brief, kind, audience, pages])
+  }, [title, brief, kind, audience, pages, sceneSpec])
 
   function buildManifest() {
     const now = new Date().toISOString()
@@ -150,11 +199,26 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
 
   const selectedPage = pages.find(page => page.id === selectedPageId) ?? pages[0]
 
+  function checkpointPages() {
+    undoStack.current = [...undoStack.current.slice(-29), pages]
+    setUndoCount(undoStack.current.length)
+  }
+
+  function undoPageEdit() {
+    const previous = undoStack.current.pop()
+    if (!previous) return
+    setPages(previous)
+    setUndoCount(undoStack.current.length)
+    setSavedMessage("Perubahan halaman/section dibatalkan.")
+  }
+
   function updatePage(pageId: string, patch: Partial<ProjectPage>) {
+    checkpointPages()
     setPages(current => current.map(page => page.id === pageId ? { ...page, ...patch } : page))
   }
 
   function updateSection(pageId: string, sectionId: string, patch: Partial<ProjectPage["sections"][number]>) {
+    checkpointPages()
     setPages(current => current.map(page => page.id === pageId
       ? { ...page, sections: page.sections.map(section => section.id === sectionId ? { ...section, ...patch } : section) }
       : page))
@@ -183,6 +247,8 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
       const index = current.findIndex(page => page.id === pageId)
       const target = index + offset
       if (index < 0 || target < 0 || target >= current.length) return current
+      undoStack.current = [...undoStack.current.slice(-29), current]
+      setUndoCount(undoStack.current.length)
       const next = [...current]
       ;[next[index], next[target]] = [next[target], next[index]]
       return next
@@ -194,6 +260,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     const index = selectedPage.sections.findIndex(section => section.id === sectionId)
     const target = index + offset
     if (index < 0 || target < 0 || target >= selectedPage.sections.length) return
+    checkpointPages()
     const sections = [...selectedPage.sections]
     ;[sections[index], sections[target]] = [sections[target], sections[index]]
     updatePage(selectedPage.id, { sections })
@@ -240,7 +307,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
     try {
       const files = renderProjectSiteFiles(buildManifest())
       const archive = createStoredZip(files)
-      const url = URL.createObjectURL(new Blob([archive], { type: "application/zip" }))
+      const url = URL.createObjectURL(new Blob([archive.buffer as ArrayBuffer], { type: "application/zip" }))
       const anchor = document.createElement("a")
       anchor.href = url
       anchor.download = `${title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "edu3d-site"}.zip`
@@ -292,7 +359,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
         <label className="brief-field">Brief proyek<textarea value={brief} onChange={event => setBrief(event.target.value)} rows={4} maxLength={8000} placeholder="Jelaskan tujuan, isi, dan informasi yang harus tampil…" /></label>
       </div>
       <div className="page-editor">
-        <div className="panel-heading"><span>EDITOR HALAMAN & SECTION</span><span className="tag">{pages.length} halaman</span></div>
+        <div className="panel-heading"><span>EDITOR HALAMAN & SECTION</span><span className="tag">{pages.length} halaman · draft lokal otomatis</span></div>
         <div className="page-editor-toolbar">
           <label>Halaman aktif
             <select value={selectedPage?.id ?? ""} onChange={event => setSelectedPageId(event.target.value)} disabled={!pages.length}>
@@ -300,6 +367,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
             </select>
           </label>
           <button className="secondary" type="button" onClick={addPage}>+ Tambah halaman</button>
+          <button className="text-button" type="button" onClick={undoPageEdit} disabled={undoCount === 0}>Urungkan ({undoCount})</button>
           {selectedPage && <>
             <button className="text-button" type="button" onClick={() => movePage(selectedPage.id, -1)} disabled={pages.findIndex(page => page.id === selectedPage.id) <= 0}>Naikkan</button>
             <button className="text-button" type="button" onClick={() => movePage(selectedPage.id, 1)} disabled={pages.findIndex(page => page.id === selectedPage.id) >= pages.length - 1}>Turunkan</button>

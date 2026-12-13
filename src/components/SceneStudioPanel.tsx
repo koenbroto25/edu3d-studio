@@ -1,0 +1,86 @@
+import { useState } from "react"
+import type { ProjectScene, ProjectSceneNode, SceneNodeType, Vector3Tuple } from "../domain/project-manifest"
+
+const nodeTypes: SceneNodeType[] = ["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"]
+
+export default function SceneStudioPanel({ scene, onChange }: { scene: ProjectScene; onChange: (scene: ProjectScene) => void }) {
+  const [selectedId, setSelectedId] = useState(scene.nodes[0]?.id ?? "")
+  const selected = scene.nodes.find(node => node.id === selectedId)
+
+  function patchScene(patch: Partial<ProjectScene>) { onChange({ ...scene, ...patch }) }
+  function patchNode(id: string, patch: Partial<ProjectSceneNode>) {
+    patchScene({ nodes: scene.nodes.map(node => node.id === id ? { ...node, ...patch } : node) })
+  }
+  function addNode(type: SceneNodeType) {
+    const id = crypto.randomUUID()
+    const node: ProjectSceneNode = {
+      id, name: type.replaceAll("-", " "), type,
+      position: [0, 0, 0], scale: [1, 1, 1],
+      ...(type === "sphere" ? { radius: 0.5, color: "#38bdf8" } : {}),
+      ...(type === "box" ? { width: 1, height: 1, depth: 1, color: "#38bdf8" } : {}),
+      ...(type === "torus" ? { majorRadius: 1, minorRadius: 0.08, color: "#38bdf8" } : {}),
+      ...(type === "plane" ? { width: 2, height: 2, color: "#38bdf8" } : {}),
+      ...(type.endsWith("light") ? { color: "#ffffff", intensity: 1 } : {})
+    }
+    patchScene({ nodes: [...scene.nodes, node] })
+    setSelectedId(id)
+  }
+  function vectorInput(label: string, field: "position" | "rotation" | "scale" | "rotationSpeed", index: number) {
+    const value = selected?.[field] ?? (field === "scale" ? [1, 1, 1] : [0, 0, 0])
+    return <label>{label}<input type="number" step="0.1" value={value[index]} onChange={event => {
+      const next = [...value] as Vector3Tuple
+      next[index] = Number(event.target.value)
+      patchNode(selected!.id, { [field]: next })
+    }} /></label>
+  }
+
+  return <section className="scene-editor">
+    <div className="panel-heading"><span>SCENE STUDIO / MANIFEST EDITOR</span><span className="tag">{scene.nodes.length} objek</span></div>
+    <div className="scene-editor-toolbar">
+      <label className="muted">Tambah objek
+        <select value="" onChange={event => { if (event.target.value) addNode(event.target.value as SceneNodeType) }}>
+          <option value="">Pilih primitive / light…</option>
+          {nodeTypes.map(type => <option key={type} value={type}>{type}</option>)}
+        </select>
+      </label>
+      <label className="muted">Objek aktif
+        <select value={selectedId} onChange={event => setSelectedId(event.target.value)}>
+          <option value="">Pilih objek…</option>
+          {scene.nodes.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}
+        </select>
+      </label>
+      <button className="text-button" type="button" onClick={() => {
+        const blob = new Blob([JSON.stringify(scene, null, 2)], { type: "application/json" })
+        const url = URL.createObjectURL(blob)
+        const anchor = document.createElement("a")
+        anchor.href = url
+        anchor.download = "edu3d-scene.json"
+        anchor.click()
+        URL.revokeObjectURL(url)
+      }}>Ekspor scene JSON</button>
+    </div>
+    <div className="scene-node-list">
+      {scene.nodes.map(node => <button key={node.id} type="button" className={`scene-node-pill ${selectedId === node.id ? "active" : ""}`} onClick={() => setSelectedId(node.id)}>{node.name}</button>)}
+    </div>
+    {selected && <div className="scene-editor-fields">
+      <label className="wide">Nama objek<input value={selected.name} maxLength={80} onChange={event => patchNode(selected.id, { name: event.target.value })} /></label>
+      <label>Jenis<select value={selected.type} onChange={event => patchNode(selected.id, { type: event.target.value as SceneNodeType })}>{nodeTypes.map(type => <option key={type} value={type}>{type}</option>)}</select></label>
+      <label>Warna<input type="color" value={selected.color ?? "#94a3b8"} onChange={event => patchNode(selected.id, { color: event.target.value })} /></label>
+      <label>Intensitas<input type="number" min="0" max="1000" step="0.1" value={selected.intensity ?? 1} onChange={event => patchNode(selected.id, { intensity: Math.max(0, Number(event.target.value)) })} /></label>
+      {vectorInput("Posisi X", "position", 0)}{vectorInput("Posisi Y", "position", 1)}{vectorInput("Posisi Z", "position", 2)}
+      {vectorInput("Rotasi X", "rotation", 0)}{vectorInput("Rotasi Y", "rotation", 1)}{vectorInput("Rotasi Z", "rotation", 2)}
+      {vectorInput("Skala X", "scale", 0)}{vectorInput("Skala Y", "scale", 1)}{vectorInput("Skala Z", "scale", 2)}
+      {selected.type === "sphere" && <label>Radius<input type="number" min="0.01" step="0.1" value={selected.radius ?? 0.5} onChange={event => patchNode(selected.id, { radius: Math.max(0.01, Number(event.target.value)) })} /></label>}
+      {selected.type === "box" && <>
+        <label>Lebar<input type="number" min="0.01" step="0.1" value={selected.width ?? 1} onChange={event => patchNode(selected.id, { width: Math.max(0.01, Number(event.target.value)) })} /></label>
+        <label>Tinggi<input type="number" min="0.01" step="0.1" value={selected.height ?? 1} onChange={event => patchNode(selected.id, { height: Math.max(0.01, Number(event.target.value)) })} /></label>
+        <label>Kedalaman<input type="number" min="0.01" step="0.1" value={selected.depth ?? 1} onChange={event => patchNode(selected.id, { depth: Math.max(0.01, Number(event.target.value)) })} /></label>
+      </>}
+    </div>}
+    {selected && <div className="scene-editor-actions"><button className="text-button" type="button" onClick={() => {
+      const nodes = scene.nodes.filter(node => node.id !== selected.id && node.parentId !== selected.id)
+      patchScene({ nodes })
+      setSelectedId(nodes[0]?.id ?? "")
+    }}>Hapus objek terpilih</button></div>}
+  </section>
+}

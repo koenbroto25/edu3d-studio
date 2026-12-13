@@ -1,5 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import SceneCanvas from './components/SceneCanvas'
+import SceneStudioPanel from './components/SceneStudioPanel'
+import type { ProjectScene } from './domain/project-manifest'
 import { demoThreeScene } from './data/demo-three-scene'
 import HtmlStudioPanel from './components/HtmlStudioPanel'
 import manifest from './data/scene-manifest.json'
@@ -20,6 +22,8 @@ type AuthState = 'checking' | 'signed-out' | 'signed-in'
 
 export default function App() {
   const [authState, setAuthState] = useState<AuthState>('checking')
+  const [sceneSpec, setSceneSpec] = useState<ProjectScene>(demoThreeScene)
+  const [sceneReady, setSceneReady] = useState(false)
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
   const [topic, setTopic] = useState(manifest.title)
@@ -35,6 +39,22 @@ export default function App() {
   const [loadingJobs, setLoadingJobs] = useState(false)
   const [answer, setAnswer] = useState('')
   const [checked, setChecked] = useState(false)
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("edu3d:scene:v1")
+      if (saved) {
+        const parsed = JSON.parse(saved) as ProjectScene
+        if (parsed && Array.isArray(parsed.nodes) && parsed.camera && typeof parsed.background === "string") setSceneSpec(parsed)
+      }
+    } catch { /* keep the safe built-in sample */ }
+    setSceneReady(true)
+  }, [])
+
+  useEffect(() => {
+    if (!sceneReady) return
+    try { localStorage.setItem("edu3d:scene:v1", JSON.stringify(sceneSpec)) } catch { /* scene remains editable in memory */ }
+  }, [sceneReady, sceneSpec])
 
   useEffect(() => {
     let active = true
@@ -222,11 +242,12 @@ export default function App() {
         <section className="panel preview">
           <div className="panel-heading"><span>02 / THREE.JS SCENE PREVIEW</span><span className="live">● LIVE RENDER</span></div>
           <div className="scene-title"><div><h2>{manifest.title}</h2><p>Simulasi orbit sederhana · drag untuk memutar · scroll untuk zoom</p></div><span className="tag">INTERACTIVE</span></div>
-          <SceneCanvas sceneSpec={demoThreeScene} />
+          <SceneCanvas sceneSpec={sceneSpec} />
+          <SceneStudioPanel scene={sceneSpec} onChange={setSceneSpec} />
           <div className="scene-legend"><span><i className="sun"/> Matahari</span><span><i className="planet"/> Planet</span><span><i className="moon"/> Satelit</span></div>
         </section>
       </section>
-      <HtmlStudioPanel initialTitle="Proyek baru" />
+      <HtmlStudioPanel initialTitle="Proyek baru" sceneSpec={sceneSpec} onSceneChange={setSceneSpec} />
       <section className="lower-grid">
         <article className="panel lesson">
           <div className="panel-heading"><span>03 / STUDENT HTML PLAYER</span><span className="tag">PREVIEW</span></div>

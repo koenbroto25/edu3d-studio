@@ -75,3 +75,28 @@ test('rejects unsafe route path segments before packaging', () => {
   manifest.content.pages = [{ id: 'bad', title: 'Bad', path: '/about?x=1', sections: [] }]
   assert.throws(() => renderProjectSiteFiles(manifest), /path internal/)
 })
+
+import { renderProjectSiteFiles } from './html-renderer.ts'
+
+test('builds a portable multi-file website with relative route navigation', () => {
+  const manifest = createProjectManifest({ title: 'Site', brief: 'Portable site' })
+  manifest.content.pages = [
+    { id: 'home', title: 'Home', path: '/', sections: [{ id: 'welcome', type: 'hero', title: 'Welcome' }] },
+    { id: 'about', title: 'About', path: '/about', sections: [{ id: 'story', type: 'paragraph', body: 'Our story.' }] },
+    { id: 'team', title: 'Team', path: '/about/team', sections: [{ id: 'members', type: 'list', items: ['A', 'B'] }] }
+  ]
+  const files = renderProjectSiteFiles(manifest)
+  assert.ok(files['index.html'])
+  assert.ok(files['about/index.html'])
+  assert.ok(files['about/team/index.html'])
+  assert.match(files['index.html'], /href="about\/index.html"/)
+  assert.match(files['about/index.html'], /href="\.\.\/index.html"/)
+  assert.match(files['about/index.html'], /href="team\/index.html"/)
+  assert.ok(files['README.txt'])
+})
+
+test('rejects unsafe route path segments before packaging', () => {
+  const manifest = createProjectManifest({ title: 'Unsafe', brief: 'Unsafe route' })
+  manifest.content.pages = [{ id: 'bad', title: 'Bad', path: '/about?x=1', sections: [] }]
+  assert.throws(() => renderProjectSiteFiles(manifest), /path internal/)
+})
