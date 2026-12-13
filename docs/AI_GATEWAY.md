@@ -22,6 +22,11 @@ Configure these in the Edu3D Vercel project (not in GitHub):
 
 Returns a minimal service health response. It does not reveal key presence, model configuration, or secrets.
 
+
+### GET /api/ai/models
+
+Requires the same machine token. Reads the authenticated Google project's available model list and returns model IDs, display names, supported generation methods, and token limits. Use this endpoint to avoid hardcoding a stale text model name. The endpoint does not return the API key.
+
 ### POST /api/ai/generate
 
 Requires `Authorization: Bearer <EDU3D_API_TOKEN>` or `x-edu3d-api-token`.
