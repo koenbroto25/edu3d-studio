@@ -514,6 +514,7 @@ function createMinimalGlbFixture(): Buffer {
 
 test("imports a GLB asset through the editor and loads it with the real GLTFLoader", async ({ page }) => {
   await mockWorkspaceApi(page)
+  await mockThreeRuntime(page, true)
   const glb = createMinimalGlbFixture()
   await page.route("**/api/assets*", async route => {
     const request = route.request()
@@ -569,4 +570,56 @@ test("imports a GLB asset through the editor and loads it with the real GLTFLoad
   expect(imported?.type).toBe("gltf-model")
   expect(imported?.assetId).toBe("fixture-glb")
   expect(saved.assetIds).toContain("fixture-glb")
+
+  // Edit the imported node, then export the full site bundle and verify the
+  // GLB binary, manifest URI, and SHA-256 all travel together.
+  await page.getByLabel("Posisi X").fill("1.5")
+  await expect(page.getByLabel("Posisi X")).toHaveValue("1.5")
+  const edited = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
+  expect(edited.nodes.find((node: { name: string }) => node.name === "acceptance-triangle.glb")?.position?.[0]).toBe(1.5)
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByRole("button", { name: /Ekspor website ZIP/ }).click()
+  const download = await downloadPromise
+  const archivePath = await download.path()
+  expect(archivePath).toBeTruthy()
+  const entries = readStoredZipEntries(await readFile(archivePath!))
+  const bundledGlb = entries["scene/assets/fixture-glb.glb"]
+  expect(bundledGlb).toBeTruthy()
+  expect(bundledGlb.equals(glb)).toBe(true)
+  const exportedScene = JSON.parse(entries["scene/scene-manifest.json"].toString())
+  const exportedNode = exportedScene.nodes.find((node: { name: string }) => node.name === "acceptance-triangle.glb")
+  expect(exportedNode.assetUri).toBe("assets/fixture-glb.glb")
+  expect(exportedNode.position[0]).toBe(1.5)
+  const assetsManifest = JSON.parse(entries["scene/assets-manifest.json"].toString())
+  expect(assetsManifest.assets[0].sha256).toBe(createHash("sha256").update(glb).digest("hex"))
+
+  // Open the extracted package with no external network. The offline viewer
+  // must fetch the bundled GLB and finish loading it with the bundled loader.
+  const root = await mkdtemp(join(tmpdir(), "edu3d-glb-offline-"))
+  let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
+  try {
+    for (const [path, bytes] of Object.entries(entries)) {
+      const destination = join(root, path)
+      await mkdir(join(destination, ".."), { recursive: true })
+      await writeFile(destination, bytes)
+    }
+    server = await serveDirectory(root)
+    const failedRequests: string[] = []
+    const externalRequests: string[] = []
+    page.on("requestfailed", request => failedRequests.push(request.url()))
+    page.on("request", request => {
+      if (new URL(request.url()).origin !== server!.origin) externalRequests.push(request.url())
+    })
+    await page.goto(`${server.origin}/index.html`)
+    await page.getByRole("link", { name: /Buka visualisasi 3D/ }).click()
+    await expect(page).toHaveURL(/\\/scene\\/viewer\\.html$/)
+    await expect(page.getByRole("status")).toContainText("Scene siap", { timeout: 15000 })
+    await expect(page.locator("#viewport canvas")).toBeVisible()
+    expect(failedRequests).toEqual([])
+    expect(externalRequests).toEqual([])
+  } finally {
+    if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
+    await rm(root, { recursive: true, force: true })
+  }
 })
