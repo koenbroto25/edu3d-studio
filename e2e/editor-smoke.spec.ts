@@ -430,3 +430,51 @@ test("drags the scale gizmo and persists the resulting scene transform", async (
   const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
   expect(reloaded?.nodes?.find((node: { id: string }) => node.id === "sun")?.scale?.[0]).not.toBe(1)
 })
+
+test("drags the rotate gizmo and persists the resulting scene transform", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await page.goto("/")
+  await page.getByLabel("Mode gizmo").selectOption("rotate")
+  await page.getByLabel("Objek aktif").selectOption("sun")
+  const rotationZ = page.getByLabel("Rotasi Z")
+  await expect(rotationZ).toHaveValue("0")
+  const canvas = page.locator(".scene-canvas canvas")
+  await expect(canvas).toBeVisible()
+  const bounds = await canvas.boundingBox()
+  expect(bounds).toBeTruthy()
+  const originX = bounds!.x + bounds!.width / 2
+  const originY = bounds!.y + bounds!.height / 2
+  let rotation = 0
+  for (const radiusX of [24, 34, 44, 54, 64]) {
+    for (const radiusY of [-42, -28, -14, 0, 14, 28, 42]) {
+      for (const direction of [-1, 1]) {
+        if (Math.abs(rotation) > 0.1) break
+        await page.getByLabel("Objek aktif").selectOption("sun")
+        const startX = originX + radiusX
+        const startY = originY + radiusY
+        await page.mouse.move(startX, startY)
+        await page.mouse.down()
+        const horizontal = Math.abs(radiusY) > radiusX * 0.65
+        await page.mouse.move(
+          startX + (horizontal ? direction * 28 : 0),
+          startY + (horizontal ? 0 : direction * 28),
+          { steps: 6 }
+        )
+        await page.mouse.up()
+        await page.waitForTimeout(80)
+        rotation = Number(await rotationZ.inputValue())
+      }
+      if (Math.abs(rotation) > 0.1) break
+    }
+    if (Math.abs(rotation) > 0.1) break
+  }
+  expect(Math.abs(rotation), "A real pointer drag on the rotate gizmo must change the selected node's Z rotation").toBeGreaterThan(0.1)
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
+  expect(Math.abs(saved?.nodes?.find((node: { id: string }) => node.id === "sun")?.rotation?.[2] ?? 0)).toBeGreaterThan(0.1)
+
+  await page.reload()
+  await page.getByLabel("Objek aktif").selectOption("sun")
+  await expect(page.getByLabel("Rotasi Z")).not.toHaveValue("0")
+  const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
+  expect(Math.abs(reloaded?.nodes?.find((node: { id: string }) => node.id === "sun")?.rotation?.[2] ?? 0)).toBeGreaterThan(0.1)
+})
