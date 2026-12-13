@@ -3,6 +3,7 @@ import { createServer } from "node:http"
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, normalize } from "node:path"
+import { createHash } from "node:crypto"
 
 function readStoredZipEntries(bytes: Buffer): Record<string, Buffer> {
   const end = bytes.length - 22
@@ -138,6 +139,13 @@ test("exports a portable website and opens its bundled Three.js viewer without i
   expect(entries["vendor/three.module.js"]?.toString()).toContain("Three.js")
   expect(entries["vendor/GLTFLoader.js"]?.toString()).toContain("GLTFLoader")
   expect(entries["vendor/THREE-LICENSE.txt"]?.toString()).toContain("MIT License")
+  const runtimeManifest = JSON.parse(entries["scene/runtime-manifest.json"].toString())
+  for (const runtime of runtimeManifest.runtimeFiles as Array<{ path: string; sizeBytes: number; sha256: string }>) {
+    const bytes = entries[runtime.path]
+    expect(bytes).toBeTruthy()
+    expect(bytes.byteLength).toBe(runtime.sizeBytes)
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(runtime.sha256)
+  }
 
   const root = await mkdtemp(join(tmpdir(), "edu3d-export-"))
   let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
@@ -149,13 +157,18 @@ test("exports a portable website and opens its bundled Three.js viewer without i
     }
     server = await serveDirectory(root)
     const failedRequests: string[] = []
+    const externalRequests: string[] = []
     page.on("requestfailed", request => failedRequests.push(request.url()))
+    page.on("request", request => {
+      if (new URL(request.url()).origin !== server!.origin) externalRequests.push(request.url())
+    })
     await page.goto(`${server.origin}/index.html`)
     await expect(page.getByRole("heading", { name: "Offline ZIP Acceptance" })).toBeVisible()
     await page.getByRole("link", { name: /Buka visualisasi 3D/ }).click()
     await expect(page).toHaveURL(/\/scene\/viewer\.html$/)
     await expect(page.getByRole("status")).toContainText("WebGL tidak tersedia pada test runner")
     expect(failedRequests).toEqual([])
+    expect(externalRequests).toEqual([])
   } finally {
     if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
     await rm(root, { recursive: true, force: true })
