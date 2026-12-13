@@ -322,3 +322,37 @@ test('strips answer keys from every question nested in all lesson activities', (
     assert.equal('explanation' in (activity.questions?.[0] ?? {}), false)
   }
 })
+
+
+test('rejects duplicate source, scene, asset, activity and learning-question identifiers', () => {
+  const manifest = createProjectManifest({ title: 'Identity integrity', brief: 'Duplicate ID checks' })
+  manifest.sources = [
+    { id: 'source-1', kind: 'text', name: 'First', text: 'First source' },
+    { id: 'source-1', kind: 'text', name: 'Second', text: 'Second source' }
+  ]
+  const scene = {
+    id: 'scene-1', title: 'Scene one', sceneType: 'generic',
+    assetIds: ['asset-1', 'asset-1'], background: '#101827',
+    camera: { position: [0, 0, 8], fov: 45 },
+    nodes: []
+  }
+  manifest.threejs.scenes = [scene, { ...structuredClone(scene), title: 'Duplicate scene' }]
+  manifest.learning = {
+    subject: 'General', grade: 'Level 1', curriculum: '', language: 'id',
+    objectives: ['Review'],
+    lessons: [{
+      id: 'lesson-1', title: 'Lesson', objectives: ['Review'], content: 'Content',
+      activities: [
+        { id: 'activity-1', type: 'quiz', title: 'Quiz one', content: 'Question', questions: [{ id: 'question-1', type: 'short-answer', prompt: 'Q1', correctAnswer: 'A' }] },
+        { id: 'activity-1', type: 'quiz', title: 'Quiz two', content: 'Question', questions: [{ id: 'question-1', type: 'short-answer', prompt: 'Q2', correctAnswer: 'B' }] }
+      ]
+    }],
+    assessment: [{ id: 'question-1', type: 'short-answer', prompt: 'Assessment', correctAnswer: 'C' }]
+  }
+  const errors = validateProjectManifest(manifest)
+  assert.ok(errors.some(error => error.includes('sources[1].id duplikat')))
+  assert.ok(errors.some(error => error.includes('threejs.scenes[1].id duplikat')))
+  assert.ok(errors.some(error => error.includes('assetIds tidak boleh duplikat')))
+  assert.ok(errors.some(error => error.includes('learning activity ID duplikat')))
+  assert.ok(errors.some(error => error.includes('learning question ID duplikat')))
+})
