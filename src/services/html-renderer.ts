@@ -142,7 +142,12 @@ export function renderProjectSiteFiles(manifest: ProjectManifest): Record<string
     "",
     "Open index.html to view the website.",
     "Each route is stored as an index.html file in its route folder.",
-    "All page navigation is relative and works when the folder is hosted as a static site."
+    "All page navigation is relative and works when the folder is hosted as a static site.",
+    "To open the bundled 3D viewer offline, start a local server in this folder:",
+    "Windows: py -m http.server 8000",
+    "macOS/Linux: python3 -m http.server 8000",
+    "Then open http://localhost:8000 and choose Buka visualisasi 3D.",
+    "Three.js and GLTFLoader are bundled under vendor/; no CDN access is required at runtime."
   ].join("\n")
   return files
 }
@@ -214,8 +219,8 @@ export async function buildSceneAssetPackage(
     const bytes = new Uint8Array(await response.arrayBuffer())
     validateGlbBytes(bytes, assetId)
     totalBytes += bytes.byteLength
-    if (bytes.byteLength > 25 * 1024 * 1024 || totalBytes > 50 * 1024 * 1024) {
-      throw new Error("Total aset GLB melewati batas ekspor 50 MiB (maksimal 25 MiB per aset).")
+    if (bytes.byteLength > 25 * 1024 * 1024 || totalBytes > 45 * 1024 * 1024) {
+      throw new Error("Total aset GLB melewati batas ekspor 45 MiB (maksimal 25 MiB per aset) agar tersisa ruang untuk runtime Three.js.")
     }
     const sha256 = bytesToHex(await crypto.subtle.digest("SHA-256", bytes))
     const path = `assets/${assetId}.glb`
@@ -234,6 +239,7 @@ export async function buildSceneAssetPackage(
     "vendor/three.module.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
     "vendor/GLTFLoader.js": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/loaders/GLTFLoader.js"
   }
+  const runtimeFiles: Array<{ path: string; sizeBytes: number; sha256: string }> = []
   for (const [path, url] of Object.entries(vendorUrls)) {
     const response = await fetchAsset(url)
     if (!response.ok) throw new Error(`Library Three.js gagal diunduh untuk ekspor (HTTP ${response.status}).`)
@@ -241,7 +247,9 @@ export async function buildSceneAssetPackage(
     if (!source.includes("Three.js") && !source.includes("GLTFLoader")) throw new Error(`Library runtime ${path} tidak valid.`)
     if (source.length > 8 * 1024 * 1024) throw new Error(`Library runtime ${path} melewati batas ukuran.`)
     files[path] = source
+    runtimeFiles.push({ path, sizeBytes: new TextEncoder().encode(source).byteLength, sha256: bytesToHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source))) })
   }
+  files["scene/runtime-manifest.json"] = JSON.stringify({ threeVersion: "0.182.0", runtimeFiles }, null, 2)
   files["scene/scene-manifest.json"] = JSON.stringify(exportedScene, null, 2)
   files["scene/assets-manifest.json"] = JSON.stringify({ formatVersion: 1, sceneId: scene.id, assets }, null, 2)
   files["scene/ASSETS.txt"] = [
