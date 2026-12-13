@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react"
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
-import type { ProjectScene, ProjectSceneNode } from "../domain/project-manifest"
+import { applySceneNodeTransform, type ProjectScene, type ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
 
 function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
@@ -105,13 +105,11 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       if (event.value || !activeNodeId || !onSceneChange) return
       const selectedObject = objects.get(activeNodeId)
       if (!selectedObject) return
-      const nodes = sceneSpec.nodes.map(node => node.id === activeNodeId ? {
-        ...node,
+      onSceneChange(applySceneNodeTransform(sceneSpec, activeNodeId, {
         position: selectedObject.position.toArray() as [number, number, number],
-        rotation: [selectedObject.rotation.x, selectedObject.rotation.y, selectedObject.rotation.z] as [number, number, number],
+        rotation: [selectedObject.rotation.x, selectedObject.rotation.y, selectedObject.rotation.z],
         scale: selectedObject.scale.toArray() as [number, number, number]
-      } : node)
-      onSceneChange({ ...sceneSpec, nodes })
+      }))
     })
     for (const node of sceneSpec.nodes) {
       const object = objects.get(node.id)
