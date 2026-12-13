@@ -9,11 +9,11 @@ on:
 permissions:
   contents: read
 
-# Validate the newest commit for each ref. Older queued or in-progress
-# runs become stale as soon as a newer commit is pushed.
+# Let the current validation finish; GitHub retains the newest pending run.
+# This prevents frequent commits from cancelling tests before they produce evidence.
 concurrency:
-  group: edu3d-ci-v2-${{ github.ref }}
-  cancel-in-progress: true
+  group: edu3d-ci-v3-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   validate:
