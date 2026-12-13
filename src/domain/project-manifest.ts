@@ -206,9 +206,11 @@ export function validateProjectManifest(value: unknown): string[] {
     errors.push("html.theme atau html.accent tidak valid.")
   }
 
+  const availableSceneIds = new Set<string>()
   if (!record(value.threejs) || typeof value.threejs.enabled !== "boolean" || !Array.isArray(value.threejs.scenes)) {
     errors.push("threejs tidak valid.")
   } else value.threejs.scenes.forEach((scene, index) => {
+    if (record(scene) && nonEmpty(scene.id)) availableSceneIds.add(scene.id)
     if (!record(scene) || !nonEmpty(scene.id) || !nonEmpty(scene.title) || !nonEmpty(scene.sceneType)
       || !stringArray(scene.assetIds) || !hexColor(scene.background) || !record(scene.camera)
       || !vector3(scene.camera.position) || typeof scene.camera.fov !== "number"
@@ -268,6 +270,7 @@ export function validateProjectManifest(value: unknown): string[] {
       return
     }
     if (shot.sceneId !== undefined && typeof shot.sceneId !== "string") errors.push("storyboard sceneId harus berupa teks.")
+    else if (typeof shot.sceneId === "string" && !availableSceneIds.has(shot.sceneId)) errors.push(`storyboard sceneId tidak ditemukan: ${shot.sceneId}.`)
     if (shot.narration !== undefined && typeof shot.narration !== "string") errors.push("storyboard narration harus berupa teks.")
   })
 
