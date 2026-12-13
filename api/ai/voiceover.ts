@@ -1,7 +1,8 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http";
 import { authorized, getGeminiApiKey, jsonError, methodNotAllowed, readBody } from "../_lib/http";
+import { persistPrivateAsset } from "../_lib/assets";
 import { parseSrt, groupSrtCues } from "../_lib/srt";
-import { base64ToBytes, bytesToBase64, composeTimedWavFiles, pcmBase64ToWav, wavDurationMs } from "../_lib/wav";
+import { base64ToBytes, composeTimedWavFiles, pcmBase64ToWav, wavDurationMs } from "../_lib/wav";
 
 const MODELS = new Set(["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]);
 const VOICES = new Set(["Kore","Zephyr","Puck","Charon","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"]);
@@ -63,7 +64,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
   if (cues.length > 60) return jsonError(res, 413, "Maksimal 60 cue untuk satu job.");
   const groups = groupSrtCues(cues, 8000);
-  // Keep synchronous work within a Hobby function's practical execution window.
   if (groups.length > 3) return jsonError(res, 413, "SRT menghasilkan lebih dari 3 blok narasi. Pecah menjadi beberapa job agar aman dari batas waktu server.");
   const deadline = Date.now() + 48000;
   const clips: Array<{ startMs: number; wav: Uint8Array }> = [];
@@ -79,17 +79,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
     const totalDurationMs = cues[cues.length - 1].endMs;
     const wav = composeTimedWavFiles(clips, totalDurationMs);
+    const asset = await persistPrivateAsset(wav, "audio/wav", "edu3d-voiceover-" + Date.now() + ".wav", {
+      source: "gemini-srt-voiceover",
+      model, voice, cueCount: cues.length, groupCount: groups.length, durationMs: totalDurationMs
+    });
     res.setHeader("Cache-Control", "no-store");
-    res.status(200).json({
-      audioBase64: bytesToBase64(wav),
-      mimeType: "audio/wav",
+    res.status(201).json({
+      asset,
       provider: "gemini",
       model,
       voice,
       cueCount: cues.length,
       groupCount: groups.length,
-      durationMs: totalDurationMs,
-      sizeBytes: wav.length
+      durationMs: totalDurationMs
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Produksi voiceover gagal.";
