@@ -256,6 +256,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       }]
       manifest.threejs.enabled = true
       manifest.threejs.scenes = [sceneSpec]
+      if (learningArtifact) manifest.learning = learningArtifact
       return renderProjectHtml(manifest)
     } catch {
       return ""
