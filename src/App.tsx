@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import SceneCanvas from './components/SceneCanvas'
 import manifest from './data/scene-manifest.json'
 import {
@@ -92,7 +92,7 @@ export default function App() {
     }
   }
 
-  async function uploadAsset(event: FormEvent<HTMLInputElement>) {
+  async function uploadAsset(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
     const file = input.files?.[0]
     if (!file) return
