@@ -16,7 +16,7 @@ function dosDateTime(date: Date): { time: number; day: number } {
 }
 
 /** Create a standards-compliant ZIP archive using STORE compression and no third-party runtime dependency. */
-export function createStoredZip(files: Record<string, string>, date = new Date()): Uint8Array {
+export function createStoredZip(files: Record<string, string | Uint8Array>, date = new Date()): Uint8Array {
   const names = Object.keys(files).sort()
   if (!names.length) throw new Error("ZIP harus berisi minimal satu file.")
   if (names.length > 500) throw new Error("Paket terlalu besar: maksimal 500 file.")
@@ -28,7 +28,8 @@ export function createStoredZip(files: Record<string, string>, date = new Date()
   for (const name of names) {
     if (!name || name.startsWith("/") || name.split("/").some(part => !part || part === "." || part === "..") || name.includes("\\")) throw new Error("Path file ZIP tidak aman.")
     const nameBytes = encoder.encode(name)
-    const content = encoder.encode(files[name])
+    const value = files[name]
+    const content = typeof value === "string" ? encoder.encode(value) : new Uint8Array(value)
     totalContentBytes += content.length
     if (totalContentBytes > 50 * 1024 * 1024) throw new Error("Paket website melewati batas 50 MiB.")
     if (nameBytes.length > 0xffff || content.length > 0xffffffff) throw new Error("File ZIP melewati batas format.")
