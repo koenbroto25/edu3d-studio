@@ -107,3 +107,13 @@ the live storage smoke test remains outstanding.
 This closes the **single-admin resource-scope foundation**, not multi-user authorization. The repository still has no verified end-user identity provider, persisted workspace membership, role/capability matrix, or project-level membership model. The API token is a trusted server service identity and must never be exposed to browser code. Do not onboard ordinary users or claim tenant isolation until verified identity and membership are implemented and cross-workspace IDOR tests exercise every protected resource route and HTTP method.
 
 Live Vercel Blob tests and GitHub branch protection/ruleset verification are also not established by unit tests or source review. The branch-protection settings require repository administration access and remain an operational verification item.
+
+
+## Neon Auth infrastructure checkpoint — 13 December 2026
+
+- Dedicated Neon project: `edu3d-studio` (`lucky-block-98939555`), region Singapore `aws-ap-southeast-1`, PostgreSQL 18.
+- Production-intended branch: `main` (`br-silent-math-bi6f2bam`); database: `edu3d`.
+- Managed Better Auth is provisioned on this branch. Auth URL: `https://ep-autumn-waterfall-bi4i5s53.neonauth.c-5.ap-southeast-1.aws.neon.tech/edu3d/auth`; JWKS URL: `https://ep-autumn-waterfall-bi4i5s53.neonauth.c-5.ap-southeast-1.aws.neon.tech/edu3d/auth/.well-known/jwks.json`.
+- New application tables: `public.workspaces`, `public.workspace_memberships`, `public.project_memberships`, and `public.auth_audit_events`. The initial workspace slug is `edu3d-studio`.
+- Email/password is enabled with required OTP email verification; password reset revokes sessions. Shared Neon sender is configured but email delivery is not yet verified. Trusted origins are empty; localhost is allowed. No admin user is mapped yet.
+- This infrastructure does not yet authenticate application API requests. The current HMAC admin session remains the only browser admin path until server-side JWT verification and workspace membership checks are implemented and tested.
