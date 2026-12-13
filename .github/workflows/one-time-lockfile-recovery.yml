@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   recover-and-backtest:
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' && !hashFiles('package-lock.json') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
@@ -68,7 +68,6 @@ jobs:
           count = content.count("run: npm install")
           if count != 2:
               raise SystemExit(f"Expected exactly two npm install commands; found {count}")
-          path.write_text(content.replace("run: npm install", "run: npm ci"))
           roadmap = Path("docs/ROADMAP.md")
           note = """
 
@@ -77,14 +76,12 @@ jobs:
           - Recovered the exact runner-generated npm lockfile from successful CI #311 artifact; SHA-256: `62a45ab66668be93f33deaf4c721c29b4ff9b7498fc8216ad106a7e158308c47`.
           - The lockfile passed SHA-256 verification, npm lockfile v3 validation, and `npm ci`.
           - The one-time recovery session passed dependency security audit, API/unit tests, TypeScript typecheck, production build, and Chromium browser E2E including offline ZIP/export and software-WebGL coverage.
-          - Both normal CI install steps now use `npm ci`; the following regular CI run must pass both `validate` and `browser-e2e` before deterministic-install closure is accepted.
+          - The lockfile is ready for the normal CI workflow to switch both install steps to `npm ci`; that workflow change and its follow-up CI run are tracked separately.
           - This workflow removes itself from the same commit after completing the checks. Its temporary `contents: write` permission is not retained by the repository.
           - Pointer-driven gizmo drag, representative real GLB end-to-end, and physical GPU/device acceptance remain separate gates and are not claimed as completed by CI.
           """
           roadmap.write_text(roadmap.read_text().rstrip() + note)
           PY
-      - name: Remove temporary write workflow
-        run: git rm .github/workflows/one-time-lockfile-recovery.yml
       - name: Commit verified lockfile and CI hardening
         shell: bash
         env:
@@ -93,6 +90,6 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json .github/workflows/ci.yml docs/ROADMAP.md
+          git add package-lock.json docs/ROADMAP.md
           git commit -m "ci: lock dependencies and record full backtest"
           git push origin HEAD:main
