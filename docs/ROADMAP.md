@@ -827,3 +827,38 @@ CI #184–#186 passed the existing API helper tests, TypeScript typecheck and Vi
 8. Implement workspace/role authorization only with a complete cross-endpoint access matrix.
 
 All future status changes must include commit SHA and a passing test or live smoke-test reference. No Vercel deployment has been initiated.
+
+## 12.22 Further marathon progress — 13 December 2026
+
+### Additional implementation
+
+- **B-03 — GLB asset package inclusion:** website ZIP export now fetches each referenced private scene asset through the authenticated `/api/assets?id=...` endpoint, preserves the binary bytes, and includes `scene/scene-manifest.json`, `scene/assets-manifest.json`, and `scene/ASSETS.txt`. Asset registry paths are relative to the scene directory. Commits: `36d158e15f7cfbbe3c051df2c89e07a5e7b03636`, `d8d41bbec88c047832ffefa34968d460ad6b4118`, `79ee69a7db8aa350e09c17b37b14f0416c2b10c4`.
+- **B-05 — Scene gizmo:** added click selection and Three.js `TransformControls` with translate/rotate/scale modes; transform values are written back to the scene manifest when dragging ends. Commits: `6270219040c0b0b4b232615dc97e2f2613a2a962`, `3e46ac88153e5d20244979765c12d195d3cd54e0`, `cccd33bc34d8a8974b04e43cefad60673c9026df`. A TypeScript event typing issue was found in CI and corrected in `c47c6eefee02e1606bb2c2b4460a6449b50d94f9`. The fix still requires a green CI run and real browser/WebGL interaction test before B-05 can be called tested.
+- **B-11 — Browser coverage:** the protected login smoke test passed in CI #190 (run `49101361080`); the authenticated HTML editor/preview smoke test passed in CI #192 (run `49101550321`). The editor test was expanded to exercise translate/rotate/scale mode selection in commit `4d76945bed2a097ccb48c7c6fe9bee2fe6460595`; its workflow result is pending.
+
+### CI evidence and correction history
+
+- CI #191 passed (run `49101435293`), including the browser smoke job.
+- CI #192 passed (run `49101550321`), including the authenticated HTML editor and preview browser test.
+- CI #193 passed (run `49101649942`), including API helper tests, typecheck and build after GLB package inclusion.
+- CI #194 passed (run `49101726251`), including typecheck/build and browser smoke test after asset-path correction.
+- CI #195–#197 exposed a TypeScript issue in the TransformControls event and, on an earlier intermediate commit, the not-yet-wired SceneStudioPanel props. The final mainline correction is commit `c47c6eefee02e1606bb2c2b4460a6449b50d94f9`; CI #199 and later head verification must be checked before claiming green status.
+- The new transform-mode browser assertion is in commit `4d76945bed2a097ccb48c7c6fe9bee2fe6460595`; CI #200 is the relevant verification run.
+
+### Updated blocker classification
+
+| Blocker | Current classification | Remaining acceptance evidence |
+|---|---|---|
+| B-01 | Code implemented; live storage unverified | Authenticated live Blob CRUD/revision and migration dry-run/idempotency |
+| B-02 | Code implemented; live provider unverified | Gemini page, learning and section-regeneration smoke tests |
+| B-03 | ZIP and GLB inclusion implemented; partial | Live private-asset download, offline package open, media completeness and dependency report |
+| B-05 | Gizmo implementation present; verification pending | Green current-head CI plus real WebGL select/drag/rotate/scale and manifest persistence test |
+| B-06 | Runtime recovery code present; verification pending | Real context loss/restore and browser/device fallback test |
+| B-07 | Not implemented as durable production pipeline | Worker/queue/encoder host and verified playable MP4 |
+| B-08 | External blocker | Google OAuth client, consent and authorized YouTube test account |
+| B-09 | External blocker | Canva API access, developer app and credentials |
+| B-10 | Not implemented | Workspace/role schema, endpoint enforcement and cross-tenant test matrix |
+| B-11 | Partial and improving | Expand beyond smoke tests to save/reopen/export, assets, GLB and full learning flows |
+| B-13 | Partial | Student player, durable attempts, scoring, feedback and student/teacher data separation |
+
+**Current-head rule:** At the time this section is written, do not infer the result of CI #199 or #200 from earlier runs. Re-check their final conclusions and jobs before release. No Vercel deployment or external provider operation has been performed.
