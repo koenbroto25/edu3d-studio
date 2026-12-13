@@ -4,17 +4,24 @@ export type ApiRequest = {
   method?: string;
   headers: Record<string, string | string[] | undefined>;
   body?: unknown;
+  query?: Record<string, string | string[] | undefined>;
 };
 export type ApiResponse = {
   status(code: number): ApiResponse;
   setHeader(name: string, value: string): void;
   json(value: unknown): void;
+  end(data?: Uint8Array | string): void;
 };
 
 export function header(req: ApiRequest, name: string): string {
   const key = Object.keys(req.headers).find((item) => item.toLowerCase() === name.toLowerCase());
   if (!key) return "";
   const value = req.headers[key];
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+}
+
+export function queryParam(req: ApiRequest, name: string): string {
+  const value = req.query?.[name];
   return Array.isArray(value) ? value[0] ?? "" : value ?? "";
 }
 
