@@ -1,6 +1,7 @@
 import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http";
-import { authorized, jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
+import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
+import { belongsToWorkspace, resolvePrincipal } from "./_lib/authorization";
 
 const PREFIX = "edu3d/jobs/";
 const STAGES = ["draft","storyboard","scene","audio","html","video","quality-check","youtube","released"] as const;
@@ -15,6 +16,8 @@ type Job = {
   updatedAt: string;
   revision: number;
   metadata: Record<string, unknown>;
+  ownerId?: string;
+  workspaceId?: string;
 };
 
 async function readJob(id: string): Promise<Job | null> {
@@ -26,7 +29,8 @@ async function readJob(id: string): Promise<Job | null> {
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  const principal = await resolvePrincipal(req);
+  if (!principal) return jsonError(res, 401, "Unauthorized.");
   if (req.method === "POST") {
     const body = readBody(req);
     const title = typeof body?.title === "string" ? body.title.trim() : "";
@@ -37,6 +41,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const job: Job = {
       id, title, stage: "draft", progress: 0, notes: ["Job dibuat."],
       createdAt: now, updatedAt: now, revision: 1,
+      ownerId: principal.id, workspaceId: principal.workspaceId,
       metadata: body && typeof body.metadata === "object" && body.metadata !== null && !Array.isArray(body.metadata)
         ? body.metadata as Record<string, unknown> : {}
     };
@@ -56,7 +61,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (id) {
       try {
         const job = await readJob(id);
-        if (!job) return jsonError(res, 404, "Job tidak ditemukan.");
+        if (!job || !belongsToWorkspace(job, principal)) return jsonError(res, 404, "Job tidak ditemukan.");
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).json({ job });
       } catch {
@@ -72,7 +77,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         .map((path) => path.slice(PREFIX.length, -5))
         .filter((value) => /^[0-9a-f-]{36}$/i.test(value));
       const jobs = (await Promise.all(paths.map(readJob)))
-        .filter((job): job is Job => job !== null)
+        .filter((job): job is Job => job !== null && belongsToWorkspace(job, principal))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ jobs, cursor: page.cursor ?? null, hasMore: Boolean(page.hasMore) });
@@ -88,7 +93,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return jsonError(res, 400, "ID job tidak valid.");
     try {
       const current = await readJob(id);
-      if (!current) return jsonError(res, 404, "Job tidak ditemukan.");
+      if (!current || !belongsToWorkspace(current, principal)) return jsonError(res, 404, "Job tidak ditemukan.");
       const currentHead = await head(PREFIX + id + ".json");
       if (!currentHead) return jsonError(res, 404, "Job tidak ditemukan.");
       const nextStage = typeof body.stage === "string" ? body.stage : current.stage;
