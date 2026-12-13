@@ -862,3 +862,20 @@ All future status changes must include commit SHA and a passing test or live smo
 | B-13 | Partial | Student player, durable attempts, scoring, feedback and student/teacher data separation |
 
 **Current-head rule:** At the time this section is written, do not infer the result of CI #199 or #200 from earlier runs. Re-check their final conclusions and jobs before release. No Vercel deployment or external provider operation has been performed.
+
+## 12.23 Verified checkpoint after TransformControls correction — 13 December 2026
+
+- **CI #199** passed on commit `c47c6eefee02e1606bb2c2b4460a6449b50d94f9` (run `49101946940`). API helper tests, TypeScript typecheck, Vite build, and browser E2E job all succeeded. This verifies the corrected TransformControls event typing and the connected SceneStudioPanel props.
+- **CI #200** passed on commit `4d76945bed2a097ccb48c7c6fe9bee2fe6460595` (run `49102063711`). It includes the expanded Playwright check that switches the gizmo mode between translate, rotate and scale, in addition to the login/editor/preview smoke tests.
+- The intermediate CI #195–#198 failures were from commits before the final event-type correction; they are retained in the log for traceability and are superseded by the green current implementation checks above.
+- The documentation-only CI run for this checkpoint is separate and must not be treated as a replacement for #199/#200.
+
+### Updated verified status
+
+| Blocker | Verified state as of this checkpoint |
+|---|---|
+| B-03 | ZIP binary support and private GLB packaging code pass typecheck/build. Live private asset retrieval and independent/offline 3D package verification remain open. |
+| B-05 | TransformControls code and translate/rotate/scale mode UI are implemented; #199 and #200 pass. Actual pointer selection, gizmo dragging, transform persistence after reload, and WebGL/device coverage are not yet covered by browser tests. |
+| B-11 | Playwright login, authenticated editor, preview, and transform-mode selector checks pass. Full save/reopen, private asset, export-download, and learning workflows remain to be added. |
+
+**Do not close B-03, B-05, or B-11 completely until the remaining acceptance evidence above is produced.** The current verified commits are code/CI evidence only; no Vercel deployment, live Blob operation, Gemini provider smoke test, MP4 render, YouTube/Canva connection, or multi-user test was performed.
