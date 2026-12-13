@@ -184,6 +184,6 @@ test('exports interactive self-practice with local answer checking and no server
   assert.match(html, /localStorage|Hasil ini hanya tersimpan di sesi browser/)
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/)
-  assert.doesNotMatch(html, /fetch\(|/api\//)
+  assert.doesNotMatch(html, /fetch\(|\/api\//)
 })
 
