@@ -293,3 +293,32 @@ test('does not mutate the teacher artifact while creating learner payloads', () 
   projectLearningForStudent(teacherArtifact)
   assert.deepEqual(teacherArtifact, before)
 })
+
+
+test('strips answer keys from every question nested in all lesson activities', () => {
+  const teacherArtifact = normalizeGeneratedLearning({
+    subject: 'General', grade: 'Level 1', language: 'id', objectives: ['Review.'],
+    lessons: [{
+      title: 'Review', content: 'Review content.', objectives: ['Review objective.'],
+      activities: ['quiz', 'worksheet', 'question-bank', 'game'].map((type, index) => ({
+        type, title: `Activity ${index + 1}`, content: 'Learner content.',
+        questions: [{
+          type: 'short-answer',
+          prompt: `Question ${index + 1}`,
+          correctAnswer: `Secret ${index + 1}`,
+          explanation: `Teacher explanation ${index + 1}`
+        }]
+      }))
+    }],
+    assessment: []
+  })
+  const learner = projectLearningForStudent(teacherArtifact)
+  const learnerJson = JSON.stringify(learner)
+  assert.doesNotMatch(learnerJson, /correctAnswer|explanation|Secret [1-4]|Teacher explanation/)
+  assert.equal(learner.lessons[0].activities.length, 4)
+  for (const [index, activity] of learner.lessons[0].activities.entries()) {
+    assert.equal(activity.questions?.[0].prompt, `Question ${index + 1}`)
+    assert.equal('correctAnswer' in (activity.questions?.[0] ?? {}), false)
+    assert.equal('explanation' in (activity.questions?.[0] ?? {}), false)
+  }
+})
