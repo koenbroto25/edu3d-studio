@@ -132,3 +132,12 @@ footer{display:flex;justify-content:space-between;padding:28px 0 34px;margin-top
 @media(max-width:600px){.storyboard-card-head{align-items:flex-start;flex-direction:column}}
 
 .project-library-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+.learning-studio{margin:22px 0;padding:16px 0;border-top:1px solid #263246;border-bottom:1px solid #263246}
+.learning-fields{margin:12px 0}
+.learning-artifact{margin-top:16px;padding:14px;border:1px solid #29384d;border-radius:8px;background:#0b1523}
+.learning-artifact ul{padding-left:20px;color:#cbd5e1;font-size:12px;line-height:1.7}
+.learning-lesson{padding:12px 0;border-bottom:1px solid #202d40}
+.learning-lesson b{font-size:12px;color:#d6f36a}
+.learning-lesson p{font-size:12px;color:#cbd5e1;line-height:1.6}
+.learning-lesson small{font:9px 'DM Mono';color:#8795a9}
