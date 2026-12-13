@@ -361,7 +361,7 @@ test('enforces per-file and aggregate GLB limits while accepting exact supported
   const accepted = await buildSceneAssetPackage(makeScene([...boundaryAssets.keys()]), async (url, init) => {
     const value = String(url)
     if (value.startsWith('/api/assets')) {
-      const id = new URL(value, 'http://localhost').searchParams.get('id')!
+      const id = new URL(value, 'http://localhost').searchParams.get('id')
       return new Response(boundaryAssets.get(id)!, { headers: { 'content-type': 'model/gltf-binary' } })
     }
     return runtimeFetch(url)
