@@ -42,3 +42,16 @@ test('rejects unsafe paths, empty archives, and oversized packages', () => {
   assert.throws(() => createStoredZip({}), /minimal satu file/)
   assert.throws(() => createStoredZip({ 'large.txt': 'x'.repeat(50 * 1024 * 1024 + 1) }), /50 MiB/)
 })
+
+test('preserves binary asset bytes without text encoding', () => {
+  const binary = new Uint8Array([0, 255, 1, 128, 13, 10, 42])
+  const archive = createStoredZip({ 'assets/model.glb': binary }, new Date('2026-12-13T00:00:00.000Z'))
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength)
+  assert.equal(view.getUint32(0, true), 0x04034b50)
+  const nameLength = view.getUint16(26, true)
+  const extraLength = view.getUint16(28, true)
+  const contentLength = view.getUint32(22, true)
+  const contentStart = 30 + nameLength + extraLength
+  assert.equal(contentLength, binary.length)
+  assert.deepEqual(archive.subarray(contentStart, contentStart + contentLength), binary)
+})
