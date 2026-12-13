@@ -1649,5 +1649,13 @@ No deployment, migration, production data mutation, or live provider operation w
 - CI #307 passed on commit `1920b6c0086c7aab16c2fbac0645508b5e0d227a`: `validate` and `browser-e2e` both succeeded. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49117786089
 - The browser suite now includes the scene inspector save/reload test for position X, rotation Y and scale Z. The first attempt exposed a test-only strict-locator ambiguity; the exact spinbutton locator correction is included in the passing run.
 - The software-WebGL viewer test is included in the passing browser suite. This establishes rendering in the CI Chromium software-WebGL environment; it does not replace physical GPU acceptance.
-- CI #308 validates this roadmap update. Its result must be checked independently; documentation-only CI does not alter the #307 code verification.
+- CI #308 passed both `validate` and `browser-e2e` for the first section 13.23 roadmap revision. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49117833635. The latest roadmap addendum below records this verified result; its documentation-only CI is tracked separately.
 - Current state: source/runtime packaging, offline ZIP path, dependency audit, unit tests, typecheck/build, software-WebGL browser path, and inspector persistence browser path are verified by passing CI. Remaining non-CI gates are the physical gizmo pointer-drag/device test and a representative real GLB import/edit/export/save-reopen workflow. The npm lockfile remains a reproducibility follow-up because the current execution environment cannot reach GitHub/npm to generate it safely.
+
+
+### Final status reconciliation — 13 December 2026
+
+- CI #308 passed both jobs for the section 13.23 roadmap update: API/helper tests, dependency audit, TypeScript, production build, and browser E2E. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/49117833635
+- CI #307 remains the direct code verification for the new transform inspector persistence browser test and passed both jobs.
+- CI #309 validates the intervening roadmap reconciliation. The next source change should not be made merely to chase a new run number; use its result as the current documentation validation.
+- Release qualification remains conditional on the explicitly external physical-device acceptance and a committed npm lockfile. These are not reported as completed.
