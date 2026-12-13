@@ -1299,3 +1299,24 @@ regressions. Do not infer a failure or success from the pending state.
 - Correct the assertion to target the page-level `h1` specifically, then
   rerun the full current-head CI before treating offline browser acceptance
   as closed.
+
+
+### 13.15 Manifest identity-integrity hardening — 13 December 2026
+
+- Tightened Project Manifest validation to reject duplicate source IDs, scene IDs,
+  scene asset references, learning activity IDs, and learning-question IDs across
+  lesson activities and the assessment collection.
+- Added a regression fixture that submits colliding identifiers across these
+  resource types and asserts that each collision is rejected.
+- Implementation commit: `f1ffbc5efc08963edc92bbb4f46ed8db7f38ba3f`.
+- Regression-test commit: `8b5c29d40df5b97b20aa45ff5e49071b9e51d7a4`.
+- This hardens manifest referential integrity; it does not establish live asset
+  existence, learner identity, workspace authorization, or provider readiness.
+- CI for the latest `main` head is required before this item is marked Tested.
+
+**Still blocked by architecture/external prerequisites:** student assignment and
+attempt APIs require an authoritative learner identity and server-side grading
+contract; multi-user access requires workspace membership and ownership migration;
+video needs a separately deployed durable worker; YouTube/Canva require approved
+API access and OAuth; live Blob/Gemini/TTS checks require configured credentials
+and a safe test account. Do not substitute mocks for those live acceptance gates.
