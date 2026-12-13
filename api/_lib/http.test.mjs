@@ -5,6 +5,7 @@ import {
   createSessionToken,
   header,
   getGeminiApiKeys,
+  fetchGemini,
   isSafeModelName,
   isSameOrigin,
   readBody,
@@ -84,6 +85,48 @@ test("readBody accepts plain objects only", () => {
   assert.equal(readBody({ headers: {}, body: null }), null);
   assert.equal(readBody({ headers: {}, body: ["not", "an", "object"] }), null);
   assert.equal(readBody({ headers: {}, body: "text" }), null);
+});
+
+
+test("Gemini fetch rotates to the next key after a quota response", async () => {
+  const saved = Object.fromEntries(Object.keys(process.env).filter((key) => /^GOOGLE_API_KEY(?:_\\d+)?$/.test(key)).map((key) => [key, process.env[key]]));
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  try {
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\\d+)?$/.test(key)) delete process.env[key];
+    process.env.GOOGLE_API_KEY_1 = "first-key";
+    process.env.GOOGLE_API_KEY_2 = "second-key";
+    globalThis.fetch = async (_input, init) => {
+      calls.push(new Headers(init?.headers).get("x-goog-api-key"));
+      return calls.length === 1 ? new Response("quota", { status: 429 }) : new Response("ok", { status: 200 });
+    };
+    const response = await fetchGemini("https://example.test/gemini", { method: "GET" });
+    assert.equal(response.status, 200);
+    assert.deepEqual(calls, ["first-key", "second-key"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\\d+)?$/.test(key)) delete process.env[key];
+    for (const [key, value] of Object.entries(saved)) process.env[key] = value;
+  }
+});
+
+test("Gemini fetch does not retry non-retryable request errors", async () => {
+  const saved = Object.fromEntries(Object.keys(process.env).filter((key) => /^GOOGLE_API_KEY(?:_\\d+)?$/.test(key)).map((key) => [key, process.env[key]]));
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  try {
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\\d+)?$/.test(key)) delete process.env[key];
+    process.env.GOOGLE_API_KEY_1 = "first-key";
+    process.env.GOOGLE_API_KEY_2 = "second-key";
+    globalThis.fetch = async () => { calls += 1; return new Response("bad request", { status: 400 }); };
+    const response = await fetchGemini("https://example.test/gemini", { method: "GET" });
+    assert.equal(response.status, 400);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\\d+)?$/.test(key)) delete process.env[key];
+    for (const [key, value] of Object.entries(saved)) process.env[key] = value;
+  }
 });
 
 test("Google Gemini key pool discovers and orders every configured numbered key", () => {
