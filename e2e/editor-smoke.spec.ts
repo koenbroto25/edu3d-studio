@@ -393,6 +393,7 @@ test("drags the translate gizmo and persists the resulting scene transform", asy
   expect(sun?.position?.[0]).toBeGreaterThan(0.1)
 
   await page.reload()
+  await page.getByLabel("Objek aktif").selectOption("sun")
   await expect(page.getByLabel("Posisi X")).not.toHaveValue("0")
   const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("edu3d:scene:v1") || "null"))
   expect(reloaded?.nodes?.find((node: { id: string }) => node.id === "sun")?.position?.[0]).toBeGreaterThan(0.1)
