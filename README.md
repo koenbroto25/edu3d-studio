@@ -1,28 +1,38 @@
 # Edu3D Studio
 
-Edu3D Studio is an AI-assisted production studio for generating **HTML/web experiences, learning materials, interactive 3D experiences, and videos** from natural-language briefs and source materials. It is a multi-purpose creator platform—not a subject-specific learning app and not a one-file HTML utility.
+Edu3D Studio is an AI-assisted production workspace for creating **web experiences, learning content, interactive 3D scenes, and video storyboards** from project briefs and source materials. It is designed as a multi-purpose creator platform, not a subject-specific learning app or a one-file HTML utility.
 
 ## Product direction
 
-- **Universal HTML Generator:** websites, landing pages, microsites, portfolios, catalogs, dashboards, documentation, interactive reports, and web apps.
-- **Learning Content Generator:** lessons, worksheets, question banks, quizzes, activities, simulations, vocabulary practice, learning games, and teacher/student experiences across subjects and curricula.
-- **Three.js 3D Engine:** manifest-driven scenes, procedural/imported assets, geometry, materials, lighting, cameras, animations, interactions, and responsive optimization.
-- **Video Generator:** storyboard-driven video with scene animation, camera movement, narration, audio, subtitles, transitions, and MP4 rendering.
-- **Publishing & integrations:** YouTube OAuth/upload, Canva where supported by its APIs, AI providers, private storage, and extensible tool adapters.
+- **Universal HTML Generator:** websites, landing pages, microsites, portfolios, catalogs, dashboards, documentation, and reports.
+- **Learning Content Generator:** lessons, worksheets, quizzes, question banks, learning activities, simulations, and games across subjects, grade levels, curricula, and languages.
+- **Three.js Scene Studio:** manifest-driven scenes, primitive geometry, lights, transforms, materials, private GLB imports, and interactive preview.
+- **Video Studio:** storyboard shots, duration, scene association, narration, and a future durable MP4 render pipeline.
+- **Publishing & integrations:** YouTube OAuth/upload, Canva where supported by approved APIs, AI providers, private storage, and extensible adapters.
 
-One canonical, versioned Project Manifest is intended to drive HTML, 3D, and video outputs so they stay consistent.
+A versioned Project Manifest is the canonical source for page content, 3D scenes, storyboard, assets, and output targets.
 
-## Current repository baseline
+## Current implementation snapshot
 
-The present codebase is an early prototype with:
-- React + Vite + TypeScript frontend.
-- Basic hardcoded Three.js solar-system demonstration (not a generic manifest-driven engine).
-- Sample lesson manifest and structural validation.
-- Protected server-side Gemini text/TTS/model routes and bounded WAV voiceover composition.
-- Private Blob-backed asset APIs and durable job records.
-- Single-administrator session authentication.
+The main branch currently includes:
+- React + Vite + TypeScript application with single-administrator session authentication.
+- Project Manifest v1 validation, private Blob project persistence, revision history, and an authenticated legacy-job migration endpoint.
+- HTML Studio page/section editing, ordering, local draft recovery, undo, sandbox preview, standalone HTML export, and a multi-file static website ZIP exporter.
+- Server-side Gemini structured page generation and targeted section regeneration endpoints. Live provider operation is not assumed from source code alone.
+- Manifest-driven Three.js scene rendering, scene editor controls, private GLB asset upload/loading, material and camera controls, and WebGL context status handling.
+- Storyboard timeline editing with shot duration, scene association, and narration.
+- Private asset and production-job APIs.
 
-Product targets not yet demonstrated as complete include universal HTML compilation/export, generic AI learning-content workflows, visual storyboard/editor, manifest-driven Three.js scene construction, dedicated MP4 render workers, YouTube OAuth/upload, Canva authorization, and multi-role workspaces. See [docs/ROADMAP.md](docs/ROADMAP.md).
+## Verification boundaries
+
+Keep these states separate:
+1. **Implemented:** source code exists.
+2. **CI verified:** automated tests, typecheck, and build pass.
+3. **Browser verified:** actual browser interaction and rendering pass.
+4. **Live verified:** real provider/storage operation succeeds with configured credentials.
+5. **Deployed:** a production deployment is confirmed.
+
+The current repository CI covers automated tests, TypeScript, and Vite build. A green CI run does not prove live Blob storage, Gemini, GLB runtime, YouTube, Canva, MP4 rendering, or production deployment. The MP4 worker, YouTube OAuth/upload, Canva connection, multi-user workspace, and browser E2E remain release gaps until implemented and independently verified.
 
 ## Development
 
@@ -34,13 +44,13 @@ npm run typecheck
 npm run build
 ```
 
-Keep API keys, session secrets, admin passwords, OAuth refresh tokens, and storage credentials server-side. Never expose them through `VITE_*` variables or generated public assets.
+Keep API keys, session secrets, administrator passwords, OAuth tokens, and storage credentials server-side. Never expose them through VITE_* variables, browser storage, or generated public HTML.
 
 ## Hosting and repository
 
-- Repository: [koenbroto25/edu3d-studio](https://github.com/koenbroto25/edu3d-studio)
-- Production source branch: `main`
-- Hosting: Vercel project `edu3d-studio`
+- Repository: https://github.com/koenbroto25/edu3d-studio
+- Production source branch: main
+- Hosting target: Vercel project edu3d-studio
 - Private object storage: Vercel Blob (Singapore)
 
 ## Documentation
