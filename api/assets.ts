@@ -17,11 +17,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const filename = typeof body.filename === "string" ? body.filename : "edu3d-asset.bin";
     if (!TYPES.has(contentType)) return jsonError(res, 400, "Tipe aset tidak diizinkan.");
     if (!audioBase64 || audioBase64.length > Math.ceil(MAX_BYTES * 4 / 3) + 8) {
-      return jsonError(res, 413, "Aset kosong atau melewati batas ukuran 3 MB.");
+      return jsonError(res, 413, "Aset kosong atau melewati batas ukuran 3 MiB.");
     }
     try {
       const raw = atob(audioBase64);
-      if (raw.length > MAX_BYTES) return jsonError(res, 413, "Aset melewati batas ukuran 12 MB.");
+      if (raw.length > MAX_BYTES) return jsonError(res, 413, "Aset melewati batas ukuran 3 MiB.");
       const bytes = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
       const record = await persistPrivateAsset(bytes, contentType, filename, {
@@ -45,7 +45,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       if (!bytes) return jsonError(res, 404, "Isi aset tidak ditemukan.");
       res.setHeader("Content-Type", record.contentType);
       res.setHeader("Content-Length", String(bytes.byteLength));
-      res.setHeader("Content-Disposition", 'attachment; filename="' + record.filename.replace(/["\\]/g, "_") + '"');
+      res.setHeader("Content-Disposition", 'attachment; filename="' + record.filename.replace(/["\\\\]/g, "_") + '"');
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("X-Asset-Id", record.id);
       res.setHeader("X-Asset-Sha256", record.sha256);
