@@ -494,7 +494,7 @@ Do not mark the new manifest, project persistence, or HTML renderer as Tested un
 | B-09 | Canva connector is not implemented or live-verified. | Canva workflows unavailable. | Confirm current API eligibility/scopes and exact supported operations, then implement and test adapter. | Canva application access |
 | B-10 | Workspace roles and project sharing are not implemented; current authentication is single-admin. | No multi-user/collaborative workspace. | Define permission matrix, persistent identity/workspace model, server-side authorization, and negative isolation tests. | Identity/data architecture |
 | B-11 | No automated browser/E2E test currently proves HTML preview/download and project creation. | CI success alone would not prove the new UI journey works in a real browser. | Add Playwright/browser tests for brief → preview → download and sandbox isolation. | Browser CI |
-| B-12 | Run #114 failed at test stage (28/29 passed) due to Node ESM resolving an extensionless TypeScript import in `html-renderer.ts`. The import was corrected; next CI run is pending. | New implementation has not yet passed the complete CI gate. | Confirm next run passes API/unit tests, typecheck, and production build; inspect logs and repair any subsequent failures. | GitHub Actions |
+| B-12 | Run #115 passed all gates (31 tests, typecheck, build). Run #116 passed all 31 tests but failed TypeScript due to inferred UUID template-literal state type in the project reopen UI. Explicit string state annotation has been applied; next CI run must verify. | Latest project-library UI commit is not yet CI-verified. | Confirm the next run passes tests, typecheck, and build; inspect any further errors. | GitHub Actions |
 
 ### 12.4 Updated execution order
 
@@ -530,3 +530,11 @@ At this point, Edu3D Studio has an initial universal Project Manifest contract a
 - Opening a project restores its title, brief, output family, project ID, creation timestamp, current revision, and revision history.
 - Added a new-project action so a user can switch away from the currently loaded project without overwriting it.
 - This UI is implemented in source; browser interaction and authenticated Blob persistence remain unverified until browser/host testing is available.
+
+
+### 12.8 CI correction — project reopen state
+
+- Run #116 confirms all 31 automated tests passed.
+- Typecheck found one UI typing issue: TypeScript inferred the initial UUID state as a UUID template-literal type, while the persisted project ID is a general string.
+- Changed the state declaration to explicitly use `string`; this is a type-level correction, not a runtime behavior change.
+- Await the next CI run before marking the project library UI as tested.

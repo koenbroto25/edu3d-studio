@@ -21,7 +21,7 @@ export default function HtmlStudioPanel({ initialTitle }: { initialTitle: string
   const [brief, setBrief] = useState("")
   const [kind, setKind] = useState<ProjectKind>("website")
   const [error, setError] = useState("")
-  const [projectId, setProjectId] = useState(() => crypto.randomUUID())
+  const [projectId, setProjectId] = useState<string>(() => crypto.randomUUID())
   const [createdAt, setCreatedAt] = useState(() => new Date().toISOString())
   const [revision, setRevision] = useState(0)
   const [saving, setSaving] = useState(false)
