@@ -1267,3 +1267,22 @@ specified and covered by tests.
 jobs have reported. When runners start, inspect `validate` and
 `browser-e2e` separately; fetch failed job logs and fix only evidenced
 regressions. Do not infer a failure or success from the pending state.
+
+
+### 13.13 CI queue correction and offline ZIP browser acceptance — 13 December 2026
+
+- Replaced `concurrency.queue: max` with `cancel-in-progress: true` for
+  the Edu3D CI workflow. This prevents stale commit validations accumulating
+  behind a long queue; the newest commit for a ref is the release-relevant run.
+  Commit: `dc407605054d564d2e0625beaf0f2fc53d1fc236`.
+- GitHub cancelled stale queued runs #213–#224 after the concurrency change.
+  The older completed passing evidence remains #208/#209/#210/#211; the
+  current-head run must still pass both `validate` and `browser-e2e`.
+- Added a browser acceptance test that clicks the actual ZIP export control,
+  captures the download, parses the generated STORE archive, checks the
+  extracted `index.html` and README, then opens the extracted HTML in the
+  browser without an application session or external requests.
+  Commit: `f18ace565368a72f360bcbf6fe1e4ec45485c522`.
+- This closes the missing test implementation for the offline ZIP journey;
+  it is not considered passed until the new CI run succeeds.
+- No Vercel deployment or live external provider/storage operation was run.
