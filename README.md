@@ -18,9 +18,9 @@ The main branch currently includes:
 - React + Vite + TypeScript application with single-administrator session authentication.
 - Project Manifest v1 validation, private Blob project persistence, revision history, and an authenticated legacy-job migration endpoint.
 - HTML Studio page/section editing, ordering, local draft recovery, undo, sandbox preview, standalone HTML export, and a multi-file static website ZIP exporter.
-- Server-side Gemini structured page generation and targeted section regeneration endpoints. Live provider operation is not assumed from source code alone.
+- Server-side Gemini structured page generation, targeted section regeneration, and a structured learning-artifact generator for lessons, learning activities, and assessment questions. Live provider operation is not assumed from source code alone.
 - Manifest-driven Three.js scene rendering, scene editor controls, private GLB asset upload/loading, material and camera controls, and WebGL context status handling.
-- Storyboard timeline editing with shot duration, scene association, and narration.
+- Storyboard timeline editing with shot duration, scene association, and narration; generated learning lessons can also be rendered as HTML pages without exposing answer keys.
 - Private asset and production-job APIs.
 
 ## Verification boundaries
