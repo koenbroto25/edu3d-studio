@@ -24,9 +24,12 @@ The Vite frontend runs independently. To test Vercel API functions locally, use 
 ## Validate
 
 ```bash
+npm test
 npm run typecheck
 npm run build
 ```
+
+The API helper tests use Node's built-in test runner and do not require a live Gemini key.
 
 ## AI Gateway
 
