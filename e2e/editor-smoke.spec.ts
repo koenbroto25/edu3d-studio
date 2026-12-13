@@ -93,7 +93,27 @@ async function mockWorkspaceApi(page: import("@playwright/test").Page) {
       return
     }
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(
-      pathname === "/api/jobs" ? { jobs: [], cursor: null, hasMore: false }
+      pathname === "/api/ai/generate-learning" ? {
+        learning: {
+          subject: "Science", grade: "Grade 7", curriculum: "", language: "en",
+          objectives: ["Understand matter."],
+          lessons: [{
+            id: "lesson-1", title: "Matter", objectives: ["Describe matter."], content: "Matter has properties.",
+            activities: [{
+              id: "activity-1", type: "quiz", title: "Quick quiz", content: "Choose the answer.",
+              questions: [{
+                id: "question-1", type: "multiple-choice", prompt: "Which is matter?",
+                options: ["Air", "An idea"], correctAnswer: "Air", explanation: "Air has mass and occupies space."
+              }]
+            }]
+          }],
+          assessment: [{
+            id: "question-2", type: "true-false", prompt: "Matter occupies space.",
+            correctAnswer: "Benar", explanation: "Matter occupies space."
+          }]
+        }
+      }
+      : pathname === "/api/jobs" ? { jobs: [], cursor: null, hasMore: false }
       : pathname === "/api/assets" ? { assets: [], cursor: null, hasMore: false }
       : pathname === "/api/projects" ? { projects: [], cursor: null, hasMore: false }
       : {}
@@ -117,6 +137,52 @@ test("opens the editor with an isolated authenticated API fixture", async ({ pag
   await expect(transformMode).toHaveValue("rotate")
   await transformMode.selectOption("scale")
   await expect(transformMode).toHaveValue("scale")
+})
+
+test("exports learning practice and grades answered versus skipped questions locally", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await page.goto("/")
+  await page.getByLabel("Nama proyek").fill("Learning Practice Browser Test")
+  await page.getByLabel("Jenis output").selectOption("learning")
+  await page.getByLabel("Brief proyek").fill("A short lesson with a multiple-choice practice and a true-false check.")
+  await page.getByLabel("Mata pelajaran").fill("Science")
+  await page.getByLabel("Jenjang / kelas").fill("Grade 7")
+  await page.getByRole("button", { name: /Buat materi belajar dengan AI/ }).click()
+  await expect(page.getByText("Materi belajar dibuat: 1 pelajaran, 1 soal asesmen. Periksa sebelum menyimpan.")).toBeVisible()
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByRole("button", { name: /Ekspor HTML konten mandiri/ }).click()
+  const download = await downloadPromise
+  const downloadedPath = await download.path()
+  expect(downloadedPath).toBeTruthy()
+  const html = await readFile(downloadedPath!, "utf8")
+  expect(html).toContain("LATIHAN MANDIRI")
+  expect(html).toContain("Which is matter?")
+  expect(html).not.toContain("/api/")
+
+  const root = await mkdtemp(join(tmpdir(), "edu3d-learning-"))
+  let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
+  try {
+    await writeFile(join(root, "index.html"), html)
+    server = await serveDirectory(root)
+    const externalRequests: string[] = []
+    page.on("request", request => {
+      if (new URL(request.url()).origin !== server!.origin) externalRequests.push(request.url())
+    })
+    await page.goto(`${server.origin}/index.html`)
+    const questions = page.locator(".practice-question")
+    await expect(questions).toHaveCount(2)
+    // Leave the multiple-choice item unanswered; answer only the true/false item.
+    await page.getByRole("radio", { name: "Benar" }).check()
+    await page.getByRole("button", { name: "Periksa jawaban" }).click()
+    await expect(questions.nth(0).locator(".practice-feedback")).toContainText("Belum tepat.")
+    await expect(questions.nth(1).locator(".practice-feedback")).toContainText("Benar.")
+    await expect(page.getByRole("status")).toContainText("1 dari 2")
+    expect(externalRequests).toEqual([])
+  } finally {
+    if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
+    await rm(root, { recursive: true, force: true })
+  }
 })
 
 test("exports a portable website and opens its bundled Three.js viewer without internet", async ({ page }) => {
