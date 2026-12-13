@@ -120,7 +120,7 @@ export function normalizeGeneratedLearning(value: unknown): LearningArtifact {
     const lessonObjectives = lesson.objectives.map(item => text(item, 500)).filter((item): item is string => item !== null)
     if (lessonObjectives.length !== lesson.objectives.length) throw new Error("Tujuan lesson AI tidak valid.")
     const activities = lesson.activities.map((activity, activityIndex) => {
-      if (!isRecord(activity) || !["explanation", "example", "practice", "reflection", "quiz"].includes(String(activity.type))) {
+      if (!isRecord(activity) || !["explanation", "example", "practice", "reflection", "quiz", "worksheet", "question-bank", "simulation", "game"].includes(String(activity.type))) {
         throw new Error("Tipe aktivitas pembelajaran AI tidak didukung.")
       }
       const activityTitle = text(activity.title, 160)

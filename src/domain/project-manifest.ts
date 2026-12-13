@@ -75,7 +75,7 @@ export interface LearningQuestion {
 }
 export interface LearningActivity {
   id: string
-  type: "explanation" | "example" | "practice" | "reflection" | "quiz"
+  type: "explanation" | "example" | "practice" | "reflection" | "quiz" | "worksheet" | "question-bank" | "simulation" | "game"
   title: string
   content: string
   questions?: LearningQuestion[]
@@ -341,7 +341,7 @@ export function validateProjectManifest(value: unknown): string[] {
         lessonIds.add(lesson.id)
         lesson.activities.forEach((activity, activityIndex) => {
           if (!record(activity) || !nonEmpty(activity.id) || !nonEmpty(activity.title) || typeof activity.content !== "string"
-            || !["explanation", "example", "practice", "reflection", "quiz"].includes(String(activity.type))
+            || !["explanation", "example", "practice", "reflection", "quiz", "worksheet", "question-bank", "simulation", "game"].includes(String(activity.type))
             || (activity.questions !== undefined && (!Array.isArray(activity.questions) || activity.questions.length > 30 || !activity.questions.every(validLearningQuestion)))) {
             errors.push(`learning.lessons[${index}].activities[${activityIndex}] tidak valid.`)
           }
