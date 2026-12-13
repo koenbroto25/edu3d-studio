@@ -171,14 +171,26 @@ test("renders the bundled Three.js scene with Chromium software WebGL", async ({
     server = await serveDirectory(root)
     const failedRequests: string[] = []
     const externalRequests: string[] = []
-    page.on("requestfailed", request => failedRequests.push(request.url()))
+    const runtimeErrors: string[] = []
+    page.on("requestfailed", request => failedRequests.push(`${request.url()} · ${request.failure()?.errorText ?? "request failed"}`))
+    page.on("pageerror", error => runtimeErrors.push(`pageerror: ${error.message}`))
+    page.on("console", message => {
+      if (message.type() === "error") runtimeErrors.push(`console: ${message.text()}`)
+    })
+    page.on("response", response => {
+      if (response.status() >= 400) runtimeErrors.push(`HTTP ${response.status()}: ${response.url()}`)
+    })
     page.on("request", request => {
       if (new URL(request.url()).origin !== server!.origin) externalRequests.push(request.url())
     })
     await page.goto(`${server.origin}/index.html`)
     await page.getByRole("link", { name: /Buka visualisasi 3D/ }).click()
     await expect(page).toHaveURL(/\/scene\/viewer\.html$/)
-    await expect(page.getByRole("status")).toContainText("Scene siap", { timeout: 15000 })
+    try {
+      await expect(page.getByRole("status")).toContainText("Scene siap", { timeout: 15000 })
+    } catch (error) {
+      throw new Error(`Three.js viewer did not initialize. Runtime diagnostics: ${runtimeErrors.join(" | ") || "No browser console/page errors captured."}`, { cause: error })
+    }
     const canvas = page.locator("#viewport canvas")
     await expect(canvas).toBeVisible()
     expect(await canvas.evaluate(element => (element as HTMLCanvasElement).width)).toBeGreaterThan(0)
