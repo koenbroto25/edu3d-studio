@@ -105,7 +105,7 @@ test("opens the editor with an isolated authenticated API fixture", async ({ pag
   await expect(page.getByRole("heading", { name: "Buat halaman HTML pertama" })).toBeVisible()
   await page.getByLabel("Nama proyek").fill("E2E Website Test")
   await page.getByLabel("Brief proyek").fill("Website pengujian browser dengan konten sederhana.")
-  await expect(page.getByRole("button", { name: /Ekspor HTML mandiri/ })).toBeEnabled()
+  await expect(page.getByRole("button", { name: /Ekspor HTML konten mandiri/ })).toBeEnabled()
   await expect(page.getByRole("button", { name: /Ekspor website ZIP/ })).toBeEnabled()
   await expect(page.getByTitle("Pratinjau HTML hasil generator")).toBeVisible()
   const transformMode = page.getByLabel("Mode gizmo")
