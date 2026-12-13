@@ -63,6 +63,40 @@ export interface ProjectScene {
   nodes: ProjectSceneNode[]
 }
 
+
+export type LearningQuestionType = "multiple-choice" | "short-answer" | "true-false"
+export interface LearningQuestion {
+  id: string
+  type: LearningQuestionType
+  prompt: string
+  options?: string[]
+  correctAnswer: string
+  explanation?: string
+}
+export interface LearningActivity {
+  id: string
+  type: "explanation" | "example" | "practice" | "reflection" | "quiz"
+  title: string
+  content: string
+  questions?: LearningQuestion[]
+}
+export interface LearningLesson {
+  id: string
+  title: string
+  objectives: string[]
+  content: string
+  activities: LearningActivity[]
+}
+export interface LearningArtifact {
+  subject: string
+  grade: string
+  curriculum: string
+  language: string
+  objectives: string[]
+  lessons: LearningLesson[]
+  assessment: LearningQuestion[]
+}
+
 export interface ProjectManifest {
   schemaVersion: typeof PROJECT_MANIFEST_VERSION
   project: {
@@ -86,6 +120,7 @@ export interface ProjectManifest {
     pages: ProjectPage[]
     tags: string[]
   }
+  learning?: LearningArtifact
   html: {
     theme: "light" | "dark" | "system"
     accent: string
@@ -124,6 +159,16 @@ function stringArray(value: unknown): value is string[] {
 }
 function validDate(value: unknown): boolean {
   return nonEmpty(value) && Number.isFinite(Date.parse(value))
+}
+
+
+function validLearningQuestion(value: unknown): value is LearningQuestion {
+  if (!record(value) || !nonEmpty(value.id) || !nonEmpty(value.prompt) || !["multiple-choice", "short-answer", "true-false"].includes(String(value.type)) || !nonEmpty(value.correctAnswer)) return false
+  if (value.type === "multiple-choice") {
+    return stringArray(value.options) && value.options.length >= 2 && value.options.length <= 6 && value.options.includes(value.correctAnswer)
+  }
+  if (value.type === "true-false") return value.correctAnswer === "Benar" || value.correctAnswer === "Salah"
+  return value.options === undefined || stringArray(value.options)
 }
 
 export function validateProjectManifest(value: unknown): string[] {
@@ -274,6 +319,37 @@ export function validateProjectManifest(value: unknown): string[] {
     else if (typeof shot.sceneId === "string" && !availableSceneIds.has(shot.sceneId)) errors.push(`storyboard sceneId tidak ditemukan: ${shot.sceneId}.`)
     if (shot.narration !== undefined && typeof shot.narration !== "string") errors.push("storyboard narration harus berupa teks.")
   })
+
+
+  if (value.learning !== undefined) {
+    const learning = value.learning
+    if (!record(learning) || !nonEmpty(learning.subject) || !nonEmpty(learning.grade)
+      || typeof learning.curriculum !== "string" || typeof learning.language !== "string"
+      || !stringArray(learning.objectives) || learning.objectives.length > 30
+      || !Array.isArray(learning.lessons) || learning.lessons.length < 1 || learning.lessons.length > 20
+      || !Array.isArray(learning.assessment) || learning.assessment.length > 100) {
+      errors.push("learning artifact tidak valid.")
+    } else {
+      const lessonIds = new Set<string>()
+      learning.lessons.forEach((lesson, index) => {
+        if (!record(lesson) || !nonEmpty(lesson.id) || !nonEmpty(lesson.title) || typeof lesson.content !== "string"
+          || !stringArray(lesson.objectives) || !Array.isArray(lesson.activities) || lesson.activities.length > 30) {
+          errors.push(`learning.lessons[${index}] tidak valid.`)
+          return
+        }
+        if (lessonIds.has(lesson.id)) errors.push("learning lesson ID duplikat.")
+        lessonIds.add(lesson.id)
+        lesson.activities.forEach((activity, activityIndex) => {
+          if (!record(activity) || !nonEmpty(activity.id) || !nonEmpty(activity.title) || typeof activity.content !== "string"
+            || !["explanation", "example", "practice", "reflection", "quiz"].includes(String(activity.type))
+            || (activity.questions !== undefined && (!Array.isArray(activity.questions) || activity.questions.length > 30 || !activity.questions.every(validLearningQuestion)))) {
+            errors.push(`learning.lessons[${index}].activities[${activityIndex}] tidak valid.`)
+          }
+        })
+      })
+      if (!learning.assessment.every(validLearningQuestion)) errors.push("learning.assessment berisi soal yang tidak valid.")
+    }
+  }
 
   if (!Array.isArray(value.artifacts)) errors.push("artifacts wajib berupa array.")
   else value.artifacts.forEach((artifact, index) => {
