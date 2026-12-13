@@ -132,7 +132,7 @@ test('renders and exports five distinct product families with the same generic e
     const files = renderProjectSiteFiles(manifest)
     assert.ok(files['index.html'], fixture.kind)
     assert.match(files['index.html'], /Created with Edu3D Studio/)
-    assert.doesNotMatch(files['index.html'], /<script(?:\\s|>)/i)
+    assert.doesNotMatch(files['index.html'], /<script(?:\s|>)/i)
   }
 })
 
