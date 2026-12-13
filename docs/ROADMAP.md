@@ -1582,3 +1582,13 @@ Automated tests do not exercise actual GPU rendering or physical pointer-driven 
 - `package-lock.json` is not currently tracked in `main`; CI runs `npm install` and resolves the declared ranges at run time. The audit is clean for the resolved tree, but a committed lockfile plus `npm ci` is still required for fully reproducible installs.
 - Real-device WebGL, pointer gizmo drag, representative GLB import/edit/save/reopen, and offline rendered output remain manual acceptance gates.
 - No Vercel deployment, database migration, external provider operation, or production data mutation was performed.
+
+## 13.22 Software WebGL acceptance investigation — 13 December 2026
+
+- Added a separate Playwright acceptance path that packages the actual installed Three.js 0.182.0 and GLTFLoader modules (not the fallback stubs), opens the exported viewer, and expects a rendered canvas.
+- Configured Chromium with ANGLE/SwiftShader flags to attempt software WebGL in CI. This is an automated software-rendering check, not a substitute for a physical GPU/browser acceptance.
+- First run #294 failed: the exported viewer remained at `Memuat scene…` for 15 seconds; the four other browser tests passed. This indicates the module/runtime initialization path has not yet been verified by this new test.
+- Added browser console, page-error, failed-request and HTTP-status diagnostics to the next run.
+- CI #296: `validate` passed (including 65/65 tests, typecheck, build, and clean dependency audit); `browser-e2e` was still in progress at the time of this roadmap update. Do not mark the software WebGL test passed until the completed run and captured diagnostics confirm it.
+- Next action: inspect the browser diagnostic output, fix the module/import-map or runtime initialization cause, and rerun. If SwiftShader is unsupported on the runner, keep this check as an explicitly unsupported environment rather than weakening the assertion.
+- The existing offline ZIP test with WebGL deliberately unavailable remains a separate graceful-fallback test and must continue to pass.
