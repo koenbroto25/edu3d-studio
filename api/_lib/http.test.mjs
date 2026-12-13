@@ -39,10 +39,12 @@ test("authorization requires a sufficiently long server token", () => {
   }
 });
 
-test("model names accept safe identifiers and reject path/control characters", () => {
+test("model names accept safe Google resource IDs and reject traversal", () => {
   assert.equal(isSafeModelName("gemini-2.5-flash"), true);
-  assert.equal(isSafeModelName("models/gemini-2.5-flash"), false);
+  assert.equal(isSafeModelName("models/gemini-2.5-flash"), true);
   assert.equal(isSafeModelName("../secret"), false);
+  assert.equal(isSafeModelName("models/../secret"), false);
+  assert.equal(isSafeModelName("models/a/b"), false);
   assert.equal(isSafeModelName(""), false);
 });
 
