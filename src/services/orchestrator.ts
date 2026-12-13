@@ -200,3 +200,18 @@ export async function regenerateProjectSection(input: {
   const payload = await readJson<{ section: ProjectManifest["content"]["pages"][number]["sections"][number] }>(response)
   return payload.section
 }
+
+export async function migrateLegacyProjects(cursor?: string): Promise<{
+  migrated: number
+  skipped: number
+  cursor: string | null
+  hasMore: boolean
+}> {
+  const response = await fetch('/api/migrate-legacy-projects', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cursor ? { cursor } : {})
+  })
+  return readJson(response)
+}
