@@ -278,7 +278,10 @@ export async function buildSceneAssetPackage(
     const source = await response.text()
     const validSource = path.endsWith("THREE-LICENSE.txt")
       ? source.includes("MIT License")
-      : path.endsWith("GLTFLoader.js") ? source.includes("GLTFLoader") : source.includes("Three.js")
+      : path.endsWith("GLTFLoader.js") ? source.includes("GLTFLoader")
+      : path.endsWith("BufferGeometryUtils.js") ? source.includes("toCreasedNormals")
+      : path.endsWith("three.core.js") ? source.includes("REVISION")
+      : source.includes("Three.js")
     if (!validSource) throw new Error(`Library runtime ${path} tidak valid.`)
     if (source.length > 8 * 1024 * 1024) throw new Error(`Library runtime ${path} melewati batas ukuran.`)
     files[path] = source
