@@ -26,7 +26,7 @@
 - [x] Persistent production-job records with conditional updates
 - [ ] End-to-end Gemini voiceover test after API key configuration
 - [x] Admin login UI and persistent job list UI
-- [ ] Asset library UI
+- [x] Private asset listing and upload UI (3 MiB JSON upload cap)
 
 ## P2 — Learning content pipeline
 - [ ] Curriculum evidence schema and source citations
