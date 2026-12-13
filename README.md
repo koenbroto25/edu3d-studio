@@ -1,49 +1,39 @@
 # Edu3D Studio — Independent Prototype
 
-Edu3D is a separate prototype for comparing a Canva + Three.js learning-production workflow with the existing CADAS production workflow. Existing CADAS repositories remain untouched.
+Edu3D is an independent prototype for comparing a Canva + Three.js learning-production workflow with the existing CADAS production workflow. Existing CADAS repositories remain untouched.
 
-## Current prototype scope
+## Current implementation
 
 - React + Vite + TypeScript frontend.
-- Three.js interactive solar-system scene.
-- Shared scene manifest for lesson and scene metadata.
-- Student lesson preview and knowledge-check quiz.
-- Protected Vercel Node API functions under `api/`.
-- Initial Gemini AI Gateway endpoints for text generation and TTS, adapted from the uploaded CADAS Voice Studio source.
-- Local demo orchestration contract; persistent jobs are not implemented yet.
+- Three.js interactive lesson scene, lesson preview, and quiz.
+- Protected Vercel Node APIs for Gemini text and TTS.
+- SRT parsing, cue grouping, transcript splitting, PCM/WAV conversion, and absolute timeline composition.
+- Private Vercel Blob storage in Singapore with UUID asset paths and SHA-256 manifests.
+- Protected asset upload/retrieval endpoints.
+- Durable job records stored as private JSON objects with conditional ETag updates.
+- GitHub Actions validation pipeline.
 
-## Run locally
+## Run and validate
 
 ```bash
 npm install
 npm run dev
-```
-
-The Vite frontend runs independently. To test Vercel API functions locally, use the Vercel CLI and configure the server-only environment variables in an ignored local env file.
-
-## Validate
-
-```bash
 npm test
 npm run typecheck
 npm run build
 ```
 
-The API helper tests use Node's built-in test runner and do not require a live Gemini key.
+Vercel API functions can be run locally with the Vercel CLI and server-only environment variables. Never expose `EDU3D_API_TOKEN`, `GEMINI_API_KEY`, or `BLOB_READ_WRITE_TOKEN` to the browser.
 
-## AI Gateway
+## Vercel
 
-See [docs/AI_GATEWAY.md](docs/AI_GATEWAY.md).
+Project: `edu3d-studio`  
+Repository: `koenbroto25/edu3d-studio`  
+Production branch: `main`  
+Private Blob store: `edu3d-private-assets` (Singapore)
 
-Required Vercel environment variables:
+## Remaining external dependencies
 
-- `EDU3D_API_TOKEN`: private machine-to-machine token, minimum 32 characters.
-- `GEMINI_API_KEY`: Google AI Studio API key. The legacy `GOOGLE_API_KEY_1` name is accepted as a fallback.
+A Google Gemini API key is still required for live AI/TTS smoke tests. Canva Connect requires app registration and OAuth. MP4 rendering requires a separately deployed worker. YouTube publishing requires OAuth credentials and channel authorization. Browser-facing API access requires a user-session authentication layer; the machine token must remain server-side.
 
-Never commit `.env`, `.env.local`, API keys, automation tokens, or Vercel bypass secrets. Never expose the gateway token or provider key to browser code or student HTML.
-
-The TTS endpoint is adapted from the CADAS Voice Studio ZIP. It has not yet been verified against a live Google API project. The TTS model/voice allowlist is source-derived and requires a live smoke test before production use.
-
-## Not production-ready yet
-
-Persistent project/job storage, asset registry/object storage, queue workers, SRT voiceover timeline rendering, Canva ingestion, MP4 rendering, YouTube OAuth upload, admin usage controls, and end-to-end QA are not implemented.
+See [docs/AI_GATEWAY.md](docs/AI_GATEWAY.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
