@@ -1174,3 +1174,28 @@ deployment evidence.
 - **Checkpoint E — WP-07:** provider verification and approved release review.
 
 Do not skip a checkpoint because another parallel workstream reports progress.
+
+
+
+### 13.9 WP-00 implementation progress — 13 December 2026
+
+- Added `docs/API_INVENTORY.md` with route/method/auth/resource/side-effect
+  inventory and a current-versus-target resource authorization matrix.
+  Commit: `4ba86b757f6a1cb7f3e7388e6399c4bce2f0861a`.
+- Added a typed learner-safe projection helper
+  `projectLearningForStudent` to Project Manifest domain code. It copies
+  learner-visible fields and strips `correctAnswer` and `explanation`
+  from both assessment questions and nested activity questions.
+  Commit: `662607f4865fe4927e8b32243fbc8295bbb7b8ee`.
+- Added unit tests for top-level and nested answer-key stripping and to
+  confirm projection does not mutate the teacher artifact.
+  Commit: `ffc15d59304014182e0cc8d5b6f8b1fd71e873bb`.
+- These are source/documentation milestones only until CI for the latest
+  head passes. The projection helper is not yet wired to a student API or
+  player; B-13 remains open.
+- No migration, Vercel deployment, live Blob operation, Gemini operation,
+  YouTube upload, or Canva operation was performed.
+
+**Next tasks:** run current CI; if green, add deterministic cross-family HTML
+fixtures and export-package offline tests. Then implement a dedicated
+student-delivery endpoint only after the projection contract is tested.
