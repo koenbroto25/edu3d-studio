@@ -2341,3 +2341,24 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - The ephemeral development sandbox is not an application deployment.
 
 **Checkpoint: LOCAL AUTH INTEGRATION BASELINE PASS / LIVE AUTH + DATABASE ENVIRONMENT + SUPER ADMIN BOOTSTRAP STILL BLOCKED.**
+
+
+## 13.41 GitHub CI acceptance result for Neon Auth integration — 13 December 2026
+
+- Implementation commit: `5a33e8bb148532aad1768b1bf144ce4cfe94bd82`.
+- GitHub Actions run **#376** for that exact commit completed with overall conclusion **success**.
+- `validate` job: dependency installation, vulnerability report, API helper tests, TypeScript typecheck, and production build all **PASS**.
+- `browser-e2e` job: Chromium installation, application build, and browser smoke tests all **PASS**.
+- Local confirmation on the same implementation: `npm ci`, typecheck, `npm test` (76/76), build, `npm run test:e2e` (10/10), production dependency audit (0 vulnerabilities), and `git diff --check` all **PASS**.
+- The preceding CI #375 had a transient browser job failure at the Chromium installation step only; its `validate` job passed. CI #376 reran the complete pipeline successfully, including Chromium installation and browser tests.
+- The implementation commit updated only the existing `main` branch. No new Git branch was created.
+- Neon branch inventory rechecked after CI #376: exactly one ready/default branch, `main` / `br-silent-math-bi6f2bam`.
+- No Vercel deployment, promotion, environment mutation, Neon branch creation, migration, or database data mutation occurred.
+
+### Final gate classification at this checkpoint
+
+**PASS:** code-level Neon Auth UI integration, JWT verifier unit tests, owner/admin membership gate, invalid-Bearer no-fallback, CI validation, build, browser smoke tests, dependency audit, single-Neon-branch governance.
+
+**NOT YET PASS:** real OTP delivery; actual user sign-up and JWT issuer confirmation; server-only `DATABASE_URL` runtime connectivity; verified Super Admin membership bootstrap; legacy Blob ownership backfill; multi-identity cross-workspace IDOR acceptance.
+
+**Next action:** configure the private runtime database connection and have the designated Super Admin complete the Neon Auth sign-up/OTP flow. Only after those steps can the actual user UUID and JWT issuer be confirmed and the owner/admin membership be explicitly bootstrapped. Vercel deployment remains deferred until the complete live acceptance matrix passes and is separately approved.
