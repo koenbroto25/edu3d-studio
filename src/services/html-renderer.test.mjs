@@ -200,9 +200,11 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
   view.setUint32(0, 0x46546c67, true)
   view.setUint32(4, 2, true)
   view.setUint32(8, 12, true)
-  const packaged = await buildSceneAssetPackage(scene, async () => new Response(glb, {
-    status: 200, headers: { 'content-type': 'model/gltf-binary' }
-  }))
+  const packaged = await buildSceneAssetPackage(scene, async (url) => {
+    if (String(url).includes("three.module.js")) return new Response("/* Three.js */ export const Scene = class {}")
+    if (String(url).includes("GLTFLoader.js")) return new Response("export class GLTFLoader {}")
+    return new Response(glb, { status: 200, headers: { 'content-type': 'model/gltf-binary' } })
+  })
   assert.deepEqual([...packaged.files['scene/assets/asset-1.glb']], [...glb])
   assert.equal(packaged.assets.length, 1)
   assert.equal(packaged.assets[0].sizeBytes, 12)
@@ -212,6 +214,10 @@ test('packages referenced GLB assets with validated GLB 2.0 headers and SHA-256 
   const assetManifest = JSON.parse(packaged.files['scene/assets-manifest.json'])
   assert.equal(assetManifest.assets[0].sha256, packaged.assets[0].sha256)
   assert.match(packaged.files['scene/ASSETS.txt'], /SHA-256/)
+  assert.match(packaged.files['scene/viewer.html'], /GLTFLoader/)
+  assert.match(packaged.files['scene/viewer.html'], /three.module.js/)
+  assert.match(packaged.files['vendor/three.module.js'], /Three.js/)
+  assert.match(packaged.files['vendor/GLTFLoader.js'], /GLTFLoader/)
 })
 
 test('rejects invalid GLB bytes, unregistered references, and unsafe asset ids', async () => {
