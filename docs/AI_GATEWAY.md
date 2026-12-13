@@ -1,83 +1,138 @@
-# Edu3D AI Gateway and Storage
+# AI Gateway, Media Services, and Integration Operations
 
-## Runtime
+## 1. Purpose
 
-The browser app is Vite + React + Three.js. Protected Vercel Node Functions live under `api/`. Provider credentials and the machine token must remain server-side.
+This document describes the current server-side AI/API boundary and target adapter pattern. Edu3D Studio is intended to generate general HTML/web experiences, learning materials, interactive 3D scenes, and videos. The gateway must support structured project generation, not only lesson text or narration.
 
-## Deployment environment
+## 2. Runtime and secret handling
 
-- `EDU3D_API_TOKEN`: required server-to-server token (at least 32 characters). A sensitive Vercel environment variable is provisioned for Production, Preview, and Development.
-- `EDU3D_ADMIN_PASSWORD`: administrator password for the browser login; configure a unique value of at least 16 characters in Vercel.
-- `EDU3D_SESSION_SECRET`: HMAC signing secret for browser sessions; configure a random value of at least 32 characters. Never reuse the machine token.
-- `GOOGLE_API_KEY_1`, `GOOGLE_API_KEY_2`, ...: server-side Google Gemini API key pool. The application automatically discovers every non-empty variable matching `GOOGLE_API_KEY_<number>`, sorts by numeric suffix, rotates the starting key between requests, and retries the next key on authentication errors, quota responses, transient provider errors, and network failures. Gaps in numbering are supported; no key values are returned to the client or written to logs.
-- `BLOB_READ_WRITE_TOKEN`: Vercel-managed token for the connected private Blob store.
+The browser application is React + Vite + Three.js. Protected API functions live under `api/`. Provider credentials and machine/session secrets remain server-side.
 
-Never put any of these values in Vite-prefixed variables, browser bundles, generated HTML, source control, or logs. A configured variable entry is not proof that its value is valid; live Gemini smoke tests remain required.
+Environment variables used by the repository include:
+- `EDU3D_API_TOKEN`: server-to-server token.
+- `EDU3D_ADMIN_PASSWORD`: current single-administrator login.
+- `EDU3D_SESSION_SECRET`: signed session secret.
+- `GOOGLE_API_KEY_1`, `GOOGLE_API_KEY_2`, ...: numbered Google API key pool discovered by server code.
+- `BLOB_READ_WRITE_TOKEN`: private Vercel Blob storage access.
 
-## Protected endpoints
+Never put these values in `VITE_*` variables, browser bundles, exported HTML, client storage, source control, or logs. Do not print or request secret values. A configured variable name does not prove its value is valid or enabled.
 
-Protected AI, job, and asset endpoints accept either the server-to-server `EDU3D_API_TOKEN` or a signed administrator session cookie. The machine token must never be sent from a browser. The login endpoint issues an HttpOnly, Secure, SameSite=Strict cookie with an eight-hour lifetime; state-changing session requests require a same-origin Origin header. The current account model is a single administrator, not a multi-role user system.
+The key-pool helper discovers non-empty numbered key variables, orders them numerically, and attempts fallback on selected authentication, quota, transient provider, and network failures. This is failover logic, not quota multiplication: keys under one Google project/account may share quota and billing limits. Do not claim the pool creates additional independent capacity without provider evidence.
 
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/api/ai/models` | GET | Read the configured Google project's model catalog |
-| `/api/ai/generate` | POST | Generate text with Gemini |
-| `/api/ai/tts` | POST | Generate a single narration and persist its WAV asset |
-| `/api/ai/voiceover` | POST | Parse SRT, group cues, synthesize narration, compose WAV timeline, persist output |
-| `/api/assets` | POST | Store supported media in private Blob storage (maximum 3 MiB decoded binary) |
-| `/api/assets` | GET | List a page of private asset manifests |
-| `/api/assets?cursor=<opaque-cursor>` | GET | Continue asset listing using the returned cursor |
-| `/api/assets?id=<uuid>` | GET | Retrieve an asset through the authenticated function |
-| `/api/auth/login` | POST | Verify the configured administrator password and issue a signed session cookie |
-| `/api/auth/session` | GET | Check whether the current browser has an administrator session |
-| `/api/auth/logout` | POST | Clear the administrator session cookie |
-| `/api/jobs` | POST | Create a durable production job |
-| `/api/jobs` | GET | List a page of up to 100 recently listed job records |
-| `/api/jobs?cursor=<opaque-cursor>` | GET | Continue job listing using the returned cursor |
-| `/api/jobs?id=<uuid>` | GET | Read one job |
-| `/api/jobs` | PATCH | Update a job stage/progress with conditional write |
+## 3. Current API capabilities — verify before release
 
-Job list responses include `jobs`, `cursor`, and `hasMore`. Clients should continue only when `hasMore` is true and pass the returned cursor unchanged.
+The source tree has protected routes for model discovery, Gemini text generation, Gemini TTS, SRT-based voiceover synthesis/WAV composition, private asset upload/list/retrieval, durable production-job create/list/read/update, administrator login/session/logout, and health.
 
-### Voiceover request
+Confirm exact route contracts and payload schemas in the corresponding `api/` files before changing clients. Voiceover processing has bounded request sizes/execution duration; it is not an asynchronous render worker. Job persistence is not equivalent to queued background execution.
 
-```json
-{
-  "srtText": "1\\n00:00:00,000 --> 00:00:05,000\\nHalo siswa.",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Charon"
+## 4. Target provider adapter contract
+
+Hide provider APIs behind stable internal interfaces. Conceptual examples:
+
+```ts
+interface TextGenerationAdapter {
+  generateStructured<T>(input: {
+    task: string;
+    instructions: string;
+    schema: object;
+    context: unknown;
+    model?: string;
+  }): Promise<{ value: T; provider: string; model: string; usage?: unknown }>;
+}
+
+interface SpeechAdapter {
+  synthesize(input: {
+    text: string; voice?: string; language?: string; format: string;
+  }): Promise<{ assetId: string; durationMs: number }>;
+}
+
+interface ImageAdapter {
+  generate(input: {
+    prompt: string; aspectRatio?: string; references?: string[];
+  }): Promise<{ assetId: string; width: number; height: number }>;
 }
 ```
 
-The endpoint preserves absolute cue positions and pauses. It refuses overlapping narration or narration that exceeds its subtitle window; it never silently cuts words. To fit the Vercel function execution window, one request is limited to three narration groups and 48 seconds of processing time. Longer SRT files must be divided into smaller jobs.
+These are design contracts, not proof that these providers or methods already exist. Gateway requirements include capability discovery, server-side model allowlists, schema validation, request limits, timeouts, bounded retries, idempotency, provider health, usage accounting, and safe errors.
 
-## Private asset storage
+Generation tasks:
+- Brief classification and requirements extraction.
+- Content outline and storyboard.
+- Typed HTML page/component tree.
+- Learning content, activities, and assessment.
+- 3D scene graph and animation plan.
+- Narration script and subtitle alignment.
+- Video shot/metadata proposals.
+- QA review and targeted revision.
 
-The Vercel Blob store `edu3d-private-assets` is private, in Singapore (`sin1`), and connected to this project. Assets are stored with UUID-based paths. A JSON manifest records asset ID, filename, MIME type, size, SHA-256, timestamp, and generation metadata. Reads are authenticated by the function; private Blob URLs are never exposed as public download links.
+Never accept executable server code or arbitrary browser JavaScript as the project contract. Validate structured output against versioned schemas and use controlled renderers/registries.
 
-Allowed upload types: WAV, MP3, PNG, JPEG, WebP, MP4. The generic JSON/Base64 upload endpoint accepts at most 3 MiB of decoded binary data. Base64 expansion plus JSON overhead is kept below the Vercel Functions 4.5 MB request-body ceiling. Larger files require a future authenticated direct-to-Blob upload flow; do not increase this limit on the JSON endpoint.
+## 5. Generation orchestration
 
-## Persistent jobs
+1. Resolve project/workspace access and requested output capabilities.
+2. Load immutable project revision, source references, and asset metadata.
+3. Build constrained prompt and structured output schema.
+4. Call provider adapter with request limits and trace ID.
+5. Validate; retry or request clarification where required.
+6. Store generated structure as a new manifest revision with provider/model/usage metadata, excluding secrets.
+7. Dispatch HTML, 3D asset, TTS, or video tasks as separate idempotent jobs.
+8. Collect outputs and validation evidence before marking the stage complete.
 
-Job state is stored as private JSON objects with revision numbers. Updates use ETag conditional writes to reject concurrent stale writes. The API supports create, read, cursor-paginated list, and update. This is durable job-state storage, not yet a background worker/queue: no asynchronous rendering worker has been deployed.
+Use targeted regeneration: narration changes should not rebuild unrelated pages; scene changes invalidate dependent 3D/video artifacts; shared design-token changes invalidate affected pages.
 
-## Gemini model availability
+## 6. Media and rendering
 
-The TTS model/voice allowlist was taken from the supplied CADAS Voice Studio source. The Google project must confirm that those models are available. The Vercel Production environment inventory currently contains 152 numbered Google API key variables. Inventory presence does not prove that every stored value is valid or that all keys have Gemini API access. No live Gemini request is considered verified until a protected text-generation and TTS smoke test succeeds against the configured Google project and key pool.
+The current voiceover endpoint processes bounded SRT and composes WAV. It is an audio primitive, not a complete video system.
 
-## External integrations not yet active
+Target pipeline:
+- Normalize narration, language, pronunciation, and cue timings.
+- Synthesize and persist audio.
+- Validate duration, clipping/silence, and cue alignment.
+- Use common storyboard/Three.js scene timeline for shots.
+- Dispatch render work to an asynchronous worker.
+- Compose video, audio, captions, overlays, and transitions.
+- Encode MP4 and validate dimensions, duration, playback, and synchronization.
+- Store immutable artifacts with checksum and input revision.
 
-- Canva Connect: requires an app/client registration and OAuth authorization.
-- MP4 rendering: requires a separately deployed rendering worker; Vercel Functions are not used as a long-running video renderer.
-- YouTube upload: requires OAuth client credentials and explicit authorization of the publishing channel.
-- Multi-role authentication and permissions: only the single-administrator session is implemented. Teacher, editor, and student roles still require a role model and authorization tests.
-- Asset browsing UI: private asset APIs exist, but a user-facing asset library remains to be built.
+The worker must support retries, cancellation, checkpoints, concurrency limits, durable progress, and failure logs. Do not render long videos inside short-lived Vercel request handlers.
 
-## Operational safety
+## 7. Integration connections
 
-- No secret is sent to the client.
-- No unauthenticated asset or job reads.
-- No public Blob storage.
-- AI endpoints have request limits and execution deadlines.
-- Serverless in-memory rate limiting is not claimed; add a shared limiter before allowing broad external access.
-- CI results, deployment readiness, and live provider verification are separate acceptance checks.
+### YouTube
+1. User explicitly connects account through OAuth consent.
+2. Server validates state/redirect and stores refresh credentials encrypted.
+3. User selects authorized channel and privacy/release settings.
+4. Upload uses resumable transfer and records progress.
+5. Poll processing and verify remote video ID, URL, channel, and visibility.
+6. Only then update publishing record and, when requested, insert verified URL into HTML.
+
+Do not simulate upload by constructing a URL. Do not publish publicly without explicit user approval. Handle revocation, insufficient scope, quota, interruption, and processing failure.
+
+### Canva
+Requires approved application/client setup, authorization, supported scopes, and verified API methods. Use only operations allowed by the actual connected application. Show unsupported operations honestly.
+
+### Other tools
+Maintain a connector registry with provider ID, supported capabilities, auth method, scopes, owner, encrypted credential reference, status, last successful operation, rate limits, disconnect/revoke, and audit. A visible integration card is not evidence of a live connection.
+
+## 8. Operational limits and current storage
+
+The existing asset API accepts limited media types and has a small JSON/Base64 request-size cap to stay within serverless payload limits. Larger media should use authenticated direct-to-object-storage uploads with short-lived signed grants and server-side completion verification.
+
+Private Blob storage is suitable for binary uploads and generated artifacts. Job metadata is currently stored as private JSON objects with conditional writes. This is not a relational project/version database or durable worker queue.
+
+## 9. Verification checklist
+
+Before claiming readiness, demonstrate:
+- Valid provider credentials and live protected text/structured-output requests.
+- TTS output with correct format, duration, and playback.
+- Safe fallback and accurate quota/error reporting.
+- Manifest validation and reproducible project revision.
+- HTML export working independently of admin session.
+- Generic Three.js runtime rendering from manifest data.
+- Worker-generated MP4 with audio/subtitle checks.
+- Real OAuth round trip and token refresh.
+- Successful YouTube upload and remote processing verification.
+- Canva operations using authorized scopes.
+- Logs free of secrets/private data.
+
+CI, Vercel deployment readiness, configured environment names, and live provider operations are separate evidence categories.
