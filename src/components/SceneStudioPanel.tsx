@@ -104,7 +104,7 @@ export default function SceneStudioPanel({ scene, onChange, transformMode, onTra
       {cameraInput("Kamera X", 0)}{cameraInput("Kamera Y", 1)}{cameraInput("Kamera Z", 2)}
     </div>
     <div className="scene-node-list">
-      {scene.nodes.map(node => <button key={node.id} type="button" className={`scene-node-pill ${selectedId === node.id ? "active" : ""}`} onClick={() => setSelectedId(node.id)}>{node.name}</button>)}
+      {scene.nodes.map(node => <button key={node.id} type="button" className={`scene-node-pill ${selectedId === node.id ? "active" : ""}`} onClick={() => onSelectedIdChange(node.id)}>{node.name}</button>)}
     </div>
     {selected && <div className="scene-editor-fields">
       <label className="wide">Nama objek<input value={selected.name} maxLength={80} onChange={event => patchNode(selected.id, { name: event.target.value })} /></label>
