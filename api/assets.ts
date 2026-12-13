@@ -1,6 +1,8 @@
-import { list } from "@vercel/blob";
+import { get, list } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http";
-import { authorized, jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
+import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
+import { belongsToWorkspace, resolvePrincipal } from "./_lib/authorization";
+import { validateProjectManifest } from "../src/domain/project-manifest";
 import { persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets";
 
 const ASSET_PREFIX = "edu3d/assets/";
@@ -10,7 +12,8 @@ const TYPES = new Set(["audio/wav", "audio/mpeg", "image/png", "image/jpeg", "im
 const MAX_BYTES = 3 * 1024 * 1024;
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  if (!await authorized(req)) return jsonError(res, 401, "Unauthorized.");
+  const principal = await resolvePrincipal(req);
+  if (!principal) return jsonError(res, 401, "Unauthorized.");
   if (req.method === "POST") {
     const body = readBody(req);
     if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
@@ -22,12 +25,24 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       return jsonError(res, 413, "Aset kosong atau melewati batas ukuran 3 MiB.");
     }
     try {
+      if (typeof body.projectId === "string" && body.projectId.trim()) {
+        if (!/^[0-9a-f-]{36}$/i.test(body.projectId)) return jsonError(res, 400, "Project ID tidak valid.");
+        const projectResult = await get("edu3d/projects/" + body.projectId + "/current.json", { access: "private", useCache: false });
+        if (!projectResult || projectResult.statusCode !== 200) return jsonError(res, 404, "Project tidak ditemukan.");
+        const projectValue: unknown = JSON.parse(await new Response(projectResult.stream).text());
+        if (validateProjectManifest(projectValue).length || !projectValue || typeof projectValue !== "object"
+          || !("project" in projectValue) || !belongsToWorkspace((projectValue as { project: { workspaceId?: unknown } }).project, principal)) {
+          return jsonError(res, 404, "Project tidak ditemukan.");
+        }
+      }
       const raw = atob(audioBase64);
       if (raw.length > MAX_BYTES) return jsonError(res, 413, "Aset melewati batas ukuran 3 MiB.");
       const bytes = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
       const record = await persistPrivateAsset(bytes, contentType, filename, {
         source: "api-upload",
+        ownerId: principal.id,
+        workspaceId: principal.workspaceId,
         ...(typeof body.projectId === "string" ? { projectId: body.projectId.slice(0, 100) } : {})
       });
       res.setHeader("Cache-Control", "no-store");
@@ -42,7 +57,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     try {
       if (id) {
         const record = await readPrivateAssetRecord(id);
-        if (!record) return jsonError(res, 404, "Aset tidak ditemukan.");
+        if (!record || !belongsToWorkspace(record.metadata, principal)) return jsonError(res, 404, "Aset tidak ditemukan.");
         const bytes = await readPrivateAssetBytes(record);
         if (!bytes) return jsonError(res, 404, "Isi aset tidak ditemukan.");
         res.setHeader("Content-Type", record.contentType);
@@ -64,7 +79,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         .map((pathname) => pathname.slice(ASSET_PREFIX.length).split("/")[0])
         .filter((value) => /^[0-9a-f-]{36}$/i.test(value));
       const assets = (await Promise.all(ids.map(readPrivateAssetRecord)))
-        .filter((asset) => asset !== null)
+        .filter((asset) => asset !== null && belongsToWorkspace(asset.metadata, principal))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       res.setHeader("Cache-Control", "no-store");
       res.status(200).json({ assets, cursor: page.cursor ?? null, hasMore: Boolean(page.hasMore) });
