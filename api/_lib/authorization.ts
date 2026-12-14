@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import type { ApiRequest } from "./http.js";
-import { header, secureEqual, sessionAuthorized, isSameOrigin } from "./http.js";
+import { header, secureEqual, sessionAuthorized, isSameOrigin, isLegacyAdminSessionEnabled } from "./http.js";
 import { inspectNeonIdentityToken, type NeonAuthorizationState } from "./neon-auth.js";
 
 export const DEFAULT_WORKSPACE_ID = "workspace:single-admin";
@@ -29,7 +29,7 @@ export async function resolvePrincipal(req: ApiRequest): Promise<Principal | nul
     if (!["GET", "HEAD", "OPTIONS"].includes(method) && !isSameOrigin(req)) return null;
     return principal;
   }
-  if (!await sessionAuthorized(req)) return null;
+  if (!isLegacyAdminSessionEnabled() || !await sessionAuthorized(req)) return null;
   const method = (req.method ?? "GET").toUpperCase();
   if (!["GET", "HEAD", "OPTIONS"].includes(method) && !isSameOrigin(req)) return null;
   return { id: ADMIN_PRINCIPAL_ID, role: "admin", workspaceId: DEFAULT_WORKSPACE_ID };
