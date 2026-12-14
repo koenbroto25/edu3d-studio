@@ -2426,3 +2426,18 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - Production remains untouched. No Neon schema/data changes, no new GitHub branch, no new Neon branch, and no role or workspace membership granted.
 
 **Checkpoint: CI #386/#387 PASS / runtime ESM resolution failure identified and corrected in source / latest CI #391 and Preview redeployment pending.**
+
+
+## 13.46 — CI PASS, Preview auth runtime wiring, and verified trial identity (2026-12-14)
+
+- GitHub Actions run #392 for commit `82a224c935eadb15ec3026a223ea5d5bc19ae35f` completed **SUCCESS**. Both jobs passed: `validate` (dependency vulnerability report, API helper tests, TypeScript typecheck, production build) and `browser-e2e` (Chromium setup, build, browser smoke tests).
+- Preview deployment `dpl_9MhiJLJPHi8AwwoBDsVhXynXyaqw` for the same commit is **READY** at `https://edu3d-studio-f563raajp-apphubsite.vercel.app`.
+- Preview-only server environment wiring was added: `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, and `NEON_AUTH_ISSUER` (public endpoint/issuer configuration); `DATABASE_URL` was added as a sensitive Preview-only value. Production and Development targets were not changed.
+- Created dedicated Neon Postgres role `edu3d_authz_reader` on the existing `main` branch. It is read-only and narrowed to SELECT on exactly `public.workspaces` and `public.workspace_memberships`; SELECT access to `public.auth_audit_events` was verified false. Default privileges were revoked so future public tables are not automatically readable by this role. The role connection URL is stored only as the encrypted Vercel Preview `DATABASE_URL`; its password is not recorded here.
+- Read-only DB tests using `edu3d_authz_reader` passed for both required tables. Permission check: `can_read_workspaces=true`, `can_read_memberships=true`, `can_read_audit_events=false`.
+- Neon Auth directory contains the designated trial user `koenbroto@gmail.com`: `emailVerified=true`, Better Auth role `user`, `banned=false`; one account row and one session row exist. This confirms OTP verification/account provisioning has completed. No workspace membership exists (count 0); no owner/admin membership or Super Admin grant was created. The user is authenticated at Neon Auth level but is not yet authorized for workspace resources.
+- Live Preview smoke test after environment wiring: `GET /api/auth/session` returned HTTP 200 with unauthenticated state for a request without a bearer token; `authorizationAvailable=true`. No runtime errors were found for this deployment in the checked window. This does not yet prove a real browser bearer JWT is accepted by the API.
+- Remaining acceptance gates: verify a real Neon-issued browser JWT against the configured issuer/JWKS on Preview; verify membership lookup returns denied until explicit workspace membership approval; after any authorized membership bootstrap, test owner/admin access and negative cross-workspace/unauthenticated cases. Do not assign membership automatically from email identity.
+- No new GitHub branch, no new Neon branch, no schema migration, and no Production deployment/promotion. Existing single Neon `main` branch remains the target.
+
+**Checkpoint: CI #392 PASS / Preview READY / Neon Auth email verified and account/session provisioned / least-privilege DB reader wired to Preview / real bearer-JWT acceptance and membership authorization remain open.**
