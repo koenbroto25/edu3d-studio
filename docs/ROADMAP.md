@@ -2936,3 +2936,33 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 9. Maintain fail-closed source, academic, media and teacher approval gates.
 
 **Checkpoint:** the latest observed validate/build jobs passed on CI #440, but its browser E2E was still running; the answer-key isolation fix and regression test were committed after that run and therefore require a newer CI run. No claim is made that the latest security change has passed CI, nor that static HTML has trusted automatic grading.
+
+
+## 13.65 — CI follow-up and regression alignment (14 December 2026)
+
+### CI progress checked
+- CI #443 (run `49293654522`) completed with failure in API helper tests; 82 of 85 tests passed.
+- The three failures were all outdated assertions in the static HTML renderer tests after the intentional security change:
+  1. A broad `/4000/` assertion matched an unrelated substring in rendered HTML rather than a specific answer payload.
+  2. A legacy test expected the former local auto-grading button/score behavior, which was intentionally removed because it exposed answer keys in learner HTML.
+  3. A legacy test expected browser-side grading feedback and answer-bearing DOM data, also intentionally removed.
+- The renderer's intended behavior remains: learner prompts/options are exported, answer keys and teacher explanations are not embedded, and completion is acknowledged without claiming a trusted score.
+- Updated regression tests to assert the new security contract and preserve prompt/option visibility. Follow-up commit: `0ed8b91fb30f91745ee08cac8bd395c6e9d5a835`.
+- CI #446 (run `49294552781`) was queued/pending for that commit at the time of this update. No green claim yet.
+
+### Work performed during this continuation
+- Inspected the private Vercel Blob-backed project CRUD endpoint. It validates the entire manifest on create/update and validates stored manifests on read; the composite blueprint is therefore covered by the manifest validator at the persistence boundary.
+- Confirmed that the static HTML export was a separate learner delivery path and required its own explicit security regression test; the domain-level learner projection alone did not protect that export.
+- No database schema change or destructive storage migration was needed for this work.
+
+### Next marathons
+1. Complete CI #446 and fix any remaining test, typecheck, build or browser E2E failures.
+2. Add project API persistence tests for create/read/revision round-trip of `learningExperience`, including legacy manifests where the optional field is absent. Test through mocked private Blob operations and principal authorization; do not write synthetic data to production user storage.
+3. Add a server-authorized grading workflow so students can submit answers without shipping teacher keys to the browser; keep the current static export as teacher-reviewed practice.
+4. Implement controlled source file intake and extraction (PDF, DOCX, PPTX, images and URLs), including MIME/size validation, malware-safe handling, page/section anchors, rights/attribution and source provenance.
+5. Convert the prompt-first factory into the default creation path while preserving an advanced editor for technical controls.
+6. Add durable production job state, idempotency, retry, cancellation and checkpoint/resume.
+7. Connect storyboard to actual audio/video rendering, captions/transcripts, asset storage and media QA.
+8. Complete integrated learner runtime, accessibility and teacher approval/release gates.
+
+**Checkpoint:** the CI #443 failures were traced to three stale renderer tests, not to the typecheck/build path. Those assertions have been updated. CI #446 is pending; the latest answer-key isolation work is not yet declared verified.
