@@ -1,7 +1,7 @@
 # Edu3D Studio — Product Strategy & Execution Roadmap
 
 **Document status:** Product direction and delivery plan  
-**Last revised:** 13 December 2026  
+**Last revised:** 14 December 2026  
 **Canonical branch:** `main`  
 **Product version baseline:** repository currently reports `0.3.0`; this is not a declaration that the roadmap capabilities are implemented.
 
@@ -10,22 +10,22 @@
 ## Current roadmap control panel — audited 13 December 2026
 
 **Audit target:** `main`  
-**Audited source commit:** `3310b6291966a61799d44ed44e5e5d8c4672c2c6`  
-**Latest CI evidence checked:** GitHub Actions run **#365**, conclusion `success`  
+**Audited source commit:** `e749db381a56139e263ff13834f4c33d6ffa6319`  
+**Latest completed code CI evidence:** GitHub Actions run **#392** on `82a224c`, conclusion `success`; roadmap-only follow-up **#393** is running  
 **Document rule:** this file remains the single source of truth. Historical execution notes below are retained; this control panel and the latest audit addendum govern current priority and status.
 
 ### Product status at a glance
 
 | Workstream | Evidence-based status | What is actually established | Next acceptance / blocker |
 |---|---|---|---|
-| P0 authorization foundation | **IMPLEMENTED / TESTED (single-admin boundary)** | Server-derived admin/service principals; server-stamped project, asset, job, TTS and voiceover ownership; workspace-scoped resource access; CI #365 validate + browser E2E pass. | Multi-user identity/membership, cross-workspace route-level IDOR tests with a second authenticated principal, live Blob verification, and branch ruleset verification remain open. |
+| P0 authorization foundation | **IMPLEMENTED / TESTED; LIVE AUTH IDENTITY VERIFIED, API JWT ACCEPTANCE OPEN** | Server-derived admin/service principals; Neon Auth JWT verifier and workspace membership resolver; least-privilege Preview DB reader; verified trial identity and session. | Real browser bearer-JWT acceptance, explicit owner/admin membership bootstrap, second-principal cross-workspace IDOR tests, live Blob ownership verification, and branch ruleset verification remain open. |
 | Platform foundation and CI | **TESTED** | CI #365 passed: 69/69 unit/API tests, TypeScript, production build, dependency audit (0 reported vulnerabilities in this run), and 10/10 Playwright E2E tests. | Confirm branch protection and required checks are enabled. |
 | Universal HTML Studio | **IMPLEMENTED / TESTED (scoped)** | Project Manifest validation/persistence APIs, HTML page/section editing, preview, standalone HTML and multi-file ZIP export are present; browser coverage exists. | Broaden acceptance across at least five materially different output families; complete a dedicated HTML preview/sanitization/CSP and accessibility review. |
 | Learning Studio | **IMPLEMENTED / TESTED (scoped)** | Structured learning generation/normalization and learner-facing HTML projection are present; browser practice/export paths are covered. | Live Gemini quality/credential test, source traceability, answer-key leakage review, and broader subject/level/language acceptance remain open. |
 | Three.js Studio | **IMPLEMENTED / TESTED (automated scope)** | Manifest-driven scene editor, transforms, GLB import, save/revision, ZIP packaging, checksum verification and offline viewer path are covered by browser tests. | Representative external GLB with realistic geometry/material/texture complexity; physical GPU/device and touch acceptance. |
 | Storyboard / narration | **IMPLEMENTED (partial)** | Storyboard editing and bounded TTS/voiceover-to-WAV APIs exist. | No durable MP4 render worker is established; job JSON persistence is not a queue/worker. |
 | YouTube / Canva | **PLANNED / NOT LIVE VERIFIED** | Roadmap and adapter targets are documented; source inspection does not establish OAuth/upload or authorized Canva operations. | Implement only after provider API/scope design; prove real authorized round-trip before exposing as available. |
-| Workspace / multi-user | **NOT READY — BLOCKED** | Current auth is a single administrator session/API-token model. | No persisted user/workspace membership or per-resource ownership enforcement; cross-tenant authorization and IDOR tests required before multi-user launch. |
+| Workspace / multi-user | **PARTIALLY IMPLEMENTED — LIVE AUTH VERIFIED; AUTHORIZATION NOT GRANTED** | Neon Auth trial account is email-verified with an account/session; database workspace membership tables exist and the API resolver is configured in Preview. | Membership count remains zero; no owner/admin access is granted. Real bearer-JWT acceptance and multi-identity cross-workspace IDOR tests are required before multi-user launch. |
 | Production / live services | **NOT LIVE VERIFIED** | CI success is verified; no deployment or live provider/storage result is inferred from it. | Live Blob project/asset/job smoke tests, live Gemini tests, production deployment evidence and operational recovery evidence. |
 
 ### Evidence labels used from this revision onward
