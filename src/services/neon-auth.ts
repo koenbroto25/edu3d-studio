@@ -10,7 +10,26 @@ function throwAuthError(result: { error?: { message?: string } | null }) {
   if (result.error) throw new Error(result.error.message || "Permintaan autentikasi gagal.");
 }
 export function isNeonAuthConfigured(): boolean { return Boolean(authInstance); }
-export async function getNeonAccessToken(): Promise<string | null> { return authInstance ? authInstance.getJWTToken() : null; }
+export async function getNeonAccessToken(): Promise<string | null> {
+  if (!authInstance) return null;
+  // Prefer the SDK's convenience method, but fall back to the JWT attached to
+  // the current Managed Auth session. Some adapter/session states populate
+  // session.access_token before getJWTToken() has refreshed its local cache.
+  try {
+    const token = await authInstance.getJWTToken();
+    if (typeof token === "string" && token.trim()) return token;
+  } catch { /* try the current session below */ }
+  try {
+    const result = await authInstance.adapter.getSession();
+    throwAuthError(result);
+    const session = result.data?.session as { access_token?: unknown } | null | undefined;
+    return typeof session?.access_token === "string" && session.access_token.trim()
+      ? session.access_token
+      : null;
+  } catch {
+    return null;
+  }
+}
 export async function getNeonSession() {
   if (!authInstance) return null;
   const result = await authInstance.adapter.getSession(); throwAuthError(result); return result.data?.session ?? null;
