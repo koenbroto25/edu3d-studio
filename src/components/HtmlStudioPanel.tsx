@@ -79,6 +79,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [shots, setShots] = useState<Array<{ id: string; title: string; durationMs: number; sceneId?: string; narration?: string }>>([])
   const [learningArtifact, setLearningArtifact] = useState<LearningArtifact | null>(null)
   const [learningExperience, setLearningExperience] = useState<Awaited<ReturnType<typeof generateLearningExperience>> | null>(null)
+  const [sourceText, setSourceText] = useState("")
   const [generatingExperience, setGeneratingExperience] = useState(false)
   const [learningSubject, setLearningSubject] = useState("")
   const [learningGrade, setLearningGrade] = useState("")
@@ -300,7 +301,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setError("")
     setSavedMessage("")
     try {
-      const experience = await generateLearningExperience({ prompt: brief, language: "id" })
+      const experience = await generateLearningExperience({ prompt: brief, sourceText, language: "id" })
       checkpointPages()
       setLearningExperience(experience)
       setLearningArtifact(experience.learning)
@@ -582,6 +583,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         <div className="panel-heading"><span>AI LEARNING EXPERIENCE FACTORY</span><span className="tag">SOURCE → VIDEO → INTERACTIVE</span></div>
         <p className="muted">Cukup jelaskan hasil belajar yang diinginkan atau tempel bahan mentah. AI akan menyusun materi, konsep tematik, rencana video, sesi interaktif, hint, feedback dan asesmen. Hasil pertama adalah blueprint draft untuk ditinjau, bukan klaim media final sudah tersedia.</p>
         <label className="brief-field">Instruksi produksi / bahan mentah<textarea value={brief} onChange={event => setBrief(event.target.value)} rows={6} maxLength={8000} placeholder="Contoh: Ubah materi bilangan cacah kelas 4 SD menjadi pengalaman belajar bertema petualangan. Sertakan video singkat, simulasi nilai tempat, latihan interaktif, hint bertahap, asesmen dan panduan guru. Tempel materi sumber di sini…" /></label>
+        <label className="brief-field">Raw material / referensi (opsional)<textarea value={sourceText} onChange={event => setSourceText(event.target.value)} rows={8} maxLength={30000} placeholder="Tempel isi buku, catatan guru, mapping kurikulum, referensi, atau bahan mentah di sini. AI akan memisahkan sumber, asumsi, dan hal yang perlu diverifikasi." /></label>
         <button className="primary" type="button" onClick={generateCompleteExperience} disabled={generatingExperience || !brief.trim()}>{generatingExperience ? "AI sedang merancang seluruh pengalaman…" : "Buat pengalaman belajar lengkap ✦"}</button>
         {learningExperience && <div className="learning-artifact">
           <div className="panel-heading"><span>{learningExperience.thematicConcept.title}</span><span className="tag">DRAFT · HOLD</span></div>
