@@ -2499,3 +2499,12 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 **Security response:** the user inadvertently included an active Neon Auth bearer JWT and a Vercel access cookie in a DevTools paste. Do not quote, reuse, or log their values. Treat them as exposed and require sign-out/session revocation and fresh authentication before further UAT. No user role or workspace membership was changed.
 
 **Remaining acceptance:** after Preview is READY and a fresh browser session is established, confirm `identityVerified=true` in the API response. Current account has no workspace membership, so `membershipActive=false` and `authenticated=false` remain the expected authorization result until an explicit membership bootstrap is approved. A verified identity must not be conflated with workspace authorization.
+
+
+## 13.52 — Latest immutable Preview hostname added to Neon Auth trusted origins (14 December 2026)
+
+**Why the prior UAT still showed HTTP 403 / `Invalid origin`:** the issuer-fix redeployment created a new immutable Vercel hostname, `https://edu3d-studio-7cd9t6lxg-apphubsite.vercel.app`. Neon Auth trusted origins still contained the earlier Preview hostnames, including the preceding `2t0x040ac` URL, but not this newly generated `7cd9t6lxg` origin. Thus the user tested a hostname that had never been allowlisted. This was a deployment-hostname allowlist gap, not evidence that the issuer correction failed.
+
+**Fix applied and verified:** added the exact current deployment origin `https://edu3d-studio-7cd9t6lxg-apphubsite.vercel.app` to Better Auth trusted origins. Re-read Neon Auth configuration and confirmed the exact origin is present alongside the three prior explicit Preview origins. No wildcard was added. No redeployment is required for this allowlist-only change.
+
+**Next UAT:** hard-refresh the exact `7cd9t6lxg` Preview URL and retry sign-in. Expected: the `Invalid origin` / 403 error should disappear. Then inspect `/api/auth/session` response for `identityVerified=true`. If the identity is verified but workspace membership is absent, keep workspace access denied pending explicit authorization approval.
