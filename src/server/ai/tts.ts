@@ -60,9 +60,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     });
 
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 600);
       const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 400;
-      return jsonError(res, status, "Gemini TTS menolak permintaan (" + response.status + "): " + detail);
+      console.error("[edu3d][gemini.tts] provider request rejected", { status: response.status, model });
+      return jsonError(res, status, response.status === 429
+        ? "Layanan audio sedang mencapai batas penggunaan. Coba kembali nanti."
+        : "Layanan audio tidak dapat memproses permintaan. Periksa konfigurasi server atau coba kembali.");
     }
 
     const result = await response.json() as InteractionsResponse;
