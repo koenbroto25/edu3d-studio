@@ -1,6 +1,7 @@
 import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js";
 import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http.js";
 import { resolvePrincipal } from "../../../api/_lib/authorization.js";
+import { classifyProviderError } from "../../../api/_lib/provider-error.js";
 
 const MAX_PROMPT_CHARS = 24000;
 const MAX_SYSTEM_CHARS = 6000;
@@ -50,11 +51,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     );
 
     if (!response.ok) {
-      const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 400;
+      const { status, message } = classifyProviderError(response.status, "ai");
       console.error("[edu3d][gemini.generate] provider request rejected", { status: response.status, model });
-      return jsonError(res, status, response.status === 429
-        ? "Layanan AI sedang mencapai batas penggunaan. Coba kembali nanti."
-        : "Layanan AI tidak dapat memproses permintaan. Periksa konfigurasi server atau coba kembali.");
+      return jsonError(res, status, message);
     }
 
     const result = await response.json() as GeminiGenerateResponse;

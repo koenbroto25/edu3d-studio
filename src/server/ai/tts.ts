@@ -3,6 +3,7 @@ import { fetchGemini, jsonError, methodNotAllowed, readBody } from "../../../api
 import { resolvePrincipal, stampOwnership } from "../../../api/_lib/authorization.js";
 import { persistPrivateAsset } from "../../../api/_lib/assets.js";
 import { base64ToBytes, pcmBase64ToWav, wavDurationMs } from "../../../api/_lib/wav.js";
+import { classifyProviderError } from "../../../api/_lib/provider-error.js";
 
 const TTS_MODELS = new Set(["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]);
 const TTS_VOICES = new Set([
@@ -60,11 +61,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     });
 
     if (!response.ok) {
-      const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 400;
+      const { status, message } = classifyProviderError(response.status, "audio");
       console.error("[edu3d][gemini.tts] provider request rejected", { status: response.status, model });
-      return jsonError(res, status, response.status === 429
-        ? "Layanan audio sedang mencapai batas penggunaan. Coba kembali nanti."
-        : "Layanan audio tidak dapat memproses permintaan. Periksa konfigurasi server atau coba kembali.");
+      return jsonError(res, status, message);
     }
 
     const result = await response.json() as InteractionsResponse;

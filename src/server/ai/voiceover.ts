@@ -4,6 +4,7 @@ import { resolvePrincipal, stampOwnership } from "../../../api/_lib/authorizatio
 import { persistPrivateAsset } from "../../../api/_lib/assets.js";
 import { parseSrt, groupSrtCues } from "../../../api/_lib/srt.js";
 import { base64ToBytes, composeTimedWavFiles, pcmBase64ToWav, wavDurationMs } from "../../../api/_lib/wav.js";
+import { throwProviderError, isProviderError } from "../../../api/_lib/provider-error.js";
 
 const MODELS = new Set(["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]);
 const VOICES = new Set(["Kore","Zephyr","Puck","Charon","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"]);
@@ -30,9 +31,7 @@ async function synthesize(text: string, model: string, voice: string, deadline: 
   });
   if (!response.ok) {
     console.error("[edu3d][gemini.voiceover] provider request rejected", { status: response.status, model });
-    throw new Error(response.status === 429
-      ? "Layanan audio sedang mencapai batas penggunaan."
-      : "Layanan audio tidak dapat memproses permintaan.");
+    throwProviderError(response.status, "audio");
   }
   const result = await response.json() as InteractionsResponse;
   const fallback = (result.steps ?? []).filter((step) => step.type === "model_output")
@@ -96,9 +95,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       durationMs: totalDurationMs
     });
   } catch (error) {
+    if (isProviderError(error)) {
+      return jsonError(res, error.httpStatus, error.message);
+    }
     const message = error instanceof Error ? error.message : "Produksi voiceover gagal.";
-    // Include "batas penggunaan" so the sanitized Indonesian rate-limit message
-    // is correctly classified as 429 rather than falling through to 502.
-    return jsonError(res, /429|RESOURCE_EXHAUSTED|rate.?limit|quota|batas penggunaan/i.test(message) ? 429 : 502, message);
+    return jsonError(res, 502, message);
   }
 }
