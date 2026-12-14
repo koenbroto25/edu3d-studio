@@ -2860,3 +2860,40 @@ The chapter delivery invariant is: video demonstration embedded in the same inte
 9. Implement fail-closed source, academic, accessibility, browser, media and release QA with evidence manifests and human approval gates.
 
 **Checkpoint:** first source-to-learning blueprint vertical slice has been committed to `main`. CI #429 and its Production deployment are pending. The full multimedia production engine is still in progress; actual video rendering, durable orchestration, source-file extraction, full student runtime and persisted composite manifest remain open.
+
+
+## 13.63 — Persisted learning blueprint and contract-test sprint (14 December 2026)
+
+### Delivered on canonical `main`
+- Extended `ProjectManifest` with optional `learningExperience` so the complete source dossier, thematic concept, video plan, delivery plan, and release-gate state can travel with the saved project rather than existing only in transient UI state.
+- Added a manifest validation guard for the composite blueprint and its fail-closed release-gate invariant: all four gates must remain `pending` when a draft is saved. This does not mark academic or media approval.
+- Updated the Studio panel to restore the composite blueprint when a saved project is opened, clear it when starting a new project, and include it in project-manifest saves and local draft recovery.
+- Added domain contract tests covering valid normalization, forced-pending release gates, incorrect hint count, missing video references, duplicate IDs, and invalid video duration. Added the domain test glob to the CI test command.
+
+### Commits
+- `2be8d0bbf3ee5e43604a30483b86cd7a98e29d2d` — add composite blueprint field and manifest guard.
+- `11379da236d95cc381b0048cd9caefee9e6ec9f1` — initial UI restore/save wiring.
+- `7b92e6e8c081a4e5a88cd101dfe61f9772fccaf3` — complete manifest/local-draft persistence wiring.
+- `cfdd763643c9ec4f0cfe592d2bceb1f8cc24bea4` — add blueprint contract tests.
+- `6cc7ecf9e6836d329435ad519014ac4063978cbc` — include domain contract tests in `npm test`.
+
+### Live and CI evidence at the start of this sprint
+- CI #430 for roadmap commit `94110f47a4c964084d1eeecb44f9ac4017516393`: SUCCESS; both `validate` and `browser-e2e` jobs passed, including dependency security gate, API helper tests, typecheck, build and browser smoke tests.
+- Vercel deployment `dpl_3zDy8NybQ1bAUGFF9Hnzpc8zeoBY` for that same commit: READY.
+- Deployment root returned HTTP 200 with the Edu3D Studio HTML shell.
+- `GET /api/ai/generate-experience` returned HTTP 405 and `Allow: POST`, confirming the route is deployed and method-restricted. This is not proof of an authenticated Gemini generation; that still requires a signed-in browser session and successful provider call.
+- CI for the newly added persistence and contract tests has not yet been observed at the time this section is written. Do not treat the new sprint as verified until the latest main commit's CI is green.
+
+### Remaining gaps and next marathon queue
+1. Verify the latest CI on `main`; fix type/test/build failures before expanding scope.
+2. Add explicit persistence round-trip tests for `learningExperience`, including project create, read, revision update and old manifests without the optional field.
+3. Add student projection tests proving answer keys and teacher explanations never enter learner-facing HTML/runtime exports; audit generated pages because the current HTML conversion path must not leak teacher-only material.
+4. Implement robust source intake for PDF/DOCX/PPTX/images and URL extraction with per-page/section provenance, attribution/rights and source-anchor validation. Pasted text alone is not the completed source engine.
+5. Replace the additive factory UI as the default learning-creation flow with prompt-first intake; keep technical controls in an advanced/editor area.
+6. Add durable stage orchestration with job records, retry/idempotency, cancellation, checkpoint/resume and honest stage-level progress.
+7. Connect the storyboard to actual audio/video rendering, captions/transcripts, playable asset storage and integrity checks. A storyboard is not a media deliverable.
+8. Build the learner runtime with integrated content, media, 2D/3D interaction, guided practice, staged hints, feedback, assessment, transfer task and progress/resume.
+9. Add source/academic/accessibility/media/release QA evidence and role-separated teacher approval; all release gates remain fail-closed.
+10. Run an authenticated production smoke test for the new endpoint without exposing or requesting bearer tokens, cookies or provider secrets in chat.
+
+**Checkpoint:** the full blueprint now has a path into the durable project manifest and local draft recovery, and focused validator contract tests have been added. This sprint remains pending CI verification. No claim is made that file parsing, video rendering, durable job orchestration, the complete student runtime, or release approval is finished.
