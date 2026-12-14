@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
-import { generateProjectDraft, generateLearningDraft, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
+import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "website", label: "Website" },
@@ -78,6 +78,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [pages, setPages] = useState<ProjectPage[]>([])
   const [shots, setShots] = useState<Array<{ id: string; title: string; durationMs: number; sceneId?: string; narration?: string }>>([])
   const [learningArtifact, setLearningArtifact] = useState<LearningArtifact | null>(null)
+  const [learningExperience, setLearningExperience] = useState<Awaited<ReturnType<typeof generateLearningExperience>> | null>(null)
+  const [generatingExperience, setGeneratingExperience] = useState(false)
   const [learningSubject, setLearningSubject] = useState("")
   const [learningGrade, setLearningGrade] = useState("")
   const [learningCurriculum, setLearningCurriculum] = useState("")
@@ -286,6 +288,37 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       ]
     }]
     return manifest
+  }
+
+
+  async function generateCompleteExperience() {
+    if (!brief.trim()) {
+      setError("Tuliskan tujuan pembelajaran atau tempel bahan mentah pada instruksi produksi.")
+      return
+    }
+    setGeneratingExperience(true)
+    setError("")
+    setSavedMessage("")
+    try {
+      const experience = await generateLearningExperience({ prompt: brief, language: "id" })
+      checkpointPages()
+      setLearningExperience(experience)
+      setLearningArtifact(experience.learning)
+      setLearningSubject(experience.learning.subject)
+      setLearningGrade(experience.learning.grade)
+      setLearningCurriculum(experience.learning.curriculum)
+      if (!title.trim()) setTitle(experience.thematicConcept.title)
+      setKind("learning")
+      setShots(experience.videoPlan.map(video => ({
+        id: video.id, title: video.title, durationMs: video.durationMinutes * 60_000,
+        narration: video.narrationOutline
+      })))
+      setSavedMessage(`Blueprint dibuat: ${experience.learning.lessons.length} pelajaran, ${experience.videoPlan.length} rencana video, ${experience.deliveryPlan.length} sesi. Status masih DRAFT; media belum dirender.`)
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : "Produksi pengalaman belajar gagal.")
+    } finally {
+      setGeneratingExperience(false)
+    }
   }
 
   async function generateLearning() {
@@ -545,6 +578,24 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         </div>
         <button className="text-button new-project" onClick={startNewProject}>+ Proyek baru</button>
       </div>
+      <section className="learning-studio">
+        <div className="panel-heading"><span>AI LEARNING EXPERIENCE FACTORY</span><span className="tag">SOURCE → VIDEO → INTERACTIVE</span></div>
+        <p className="muted">Cukup jelaskan hasil belajar yang diinginkan atau tempel bahan mentah. AI akan menyusun materi, konsep tematik, rencana video, sesi interaktif, hint, feedback dan asesmen. Hasil pertama adalah blueprint draft untuk ditinjau, bukan klaim media final sudah tersedia.</p>
+        <label className="brief-field">Instruksi produksi / bahan mentah<textarea value={brief} onChange={event => setBrief(event.target.value)} rows={6} maxLength={8000} placeholder="Contoh: Ubah materi bilangan cacah kelas 4 SD menjadi pengalaman belajar bertema petualangan. Sertakan video singkat, simulasi nilai tempat, latihan interaktif, hint bertahap, asesmen dan panduan guru. Tempel materi sumber di sini…" /></label>
+        <button className="primary" type="button" onClick={generateCompleteExperience} disabled={generatingExperience || !brief.trim()}>{generatingExperience ? "AI sedang merancang seluruh pengalaman…" : "Buat pengalaman belajar lengkap ✦"}</button>
+        {learningExperience && <div className="learning-artifact">
+          <div className="panel-heading"><span>{learningExperience.thematicConcept.title}</span><span className="tag">DRAFT · HOLD</span></div>
+          <p>{learningExperience.thematicConcept.premise}</p>
+          <p className="muted">Peran siswa: {learningExperience.thematicConcept.learnerRole} · Pemandu: {learningExperience.thematicConcept.guideCharacter}</p>
+          <h4>Analisis sumber</h4><p>{learningExperience.sourceDossier.scope}</p>
+          {learningExperience.sourceDossier.assumptions.length > 0 && <p className="feedback">Asumsi: {learningExperience.sourceDossier.assumptions.join(" · ")}</p>}
+          {learningExperience.sourceDossier.verificationNeeded.length > 0 && <p className="feedback">Perlu diverifikasi: {learningExperience.sourceDossier.verificationNeeded.join(" · ")}</p>}
+          <h4>Konsep interaktif</h4>{learningExperience.thematicConcept.mechanics.map((item,index)=><p key={index}><b>{item.objective}</b> — {item.interaction}<br/><small>{item.feedback}</small></p>)}
+          <h4>Rencana video</h4>{learningExperience.videoPlan.map(video=><p key={video.id}><b>{video.title}</b> · {video.durationMinutes} menit<br/><small>{video.narrationOutline}</small></p>)}
+          <h4>Alur sesi</h4>{learningExperience.deliveryPlan.map(session=><article className="learning-lesson" key={session.id}><b>{session.id} · {session.mode}</b><p>{session.objective}</p><p>Video/guided: {session.guidedActivity}</p><p>Latihan: {session.independentPractice}</p><p>Transfer: {session.transferTask}</p><p>Hint: {session.hints.join(" → ")}</p><small>Bukti: {session.evidence}</small></article>)}
+          <p className="feedback">Gate tetap PENDING: review sumber, akademik, QA media dan persetujuan guru. Video masih berupa rencana storyboard sampai aset nyata dibuat dan diuji.</p>
+        </div>}
+      </section>
       <div className="html-studio-form">
         <label>Nama proyek<input value={title} onChange={event => setTitle(event.target.value)} maxLength={120} /></label>
         <label>Jenis output<select value={kind} onChange={event => setKind(event.target.value as ProjectKind)}>{kinds.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
