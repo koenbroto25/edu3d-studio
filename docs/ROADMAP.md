@@ -2453,3 +2453,14 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - No workspace membership was inserted. The verified user remains Neon Auth role `user`, with no workspace authorization. The remaining live gate is a browser-originated Neon JWT request to `/api/auth/session`, followed by explicit authorization policy approval before any owner/admin membership assignment.
 
 **Checkpoint: Neon Auth base/JWKS configuration aligned / current Preview trusted origin added / CI #394 PASS / Preview READY / workspace membership intentionally absent.**
+
+
+## 13.48 — Trial login bearer-token handoff correction (14 December 2026)
+
+**Observed acceptance failure:** the trial login screen continued to show “Sesi belum dapat diverifikasi oleh API Edu3D.” after sign-in. Source tracing established that `src/services/orchestrator.ts` obtains a bearer token through `getNeonAccessToken()` before calling `GET /api/auth/session`. The prior helper relied only on the SDK convenience method `getJWTToken()`; if that method returned an empty result while the current adapter session already held `session.access_token`, the API request was sent without a bearer token. The session endpoint then correctly reported an unauthenticated identity, and the UI displayed its generic verification message.
+
+**Change committed to main:** `f44ed45a5c8c07c7b043b97adc73334edf6a73b5`. The token helper now tries `getJWTToken()` first and falls back to `adapter.getSession().data.session.access_token`, returning only a non-empty string. No token, password, OTP, or other credential is logged or exposed. This is a narrowly scoped client-side handoff correction; it does not grant workspace membership or elevate account roles.
+
+**Verification state:** GitHub Actions run #396 was triggered for this commit and was still in progress at the time of this revision. Do not mark the fix CI-verified until the run and its required jobs complete successfully. After CI, create/inspect a Preview deployment and validate a real browser-originated session. The trial identity still has no active workspace membership; even a valid identity JWT must remain denied workspace access until a separately approved owner/admin bootstrap is completed.
+
+**Safety and release boundary:** no database schema/data change, no Neon branch creation, no branch creation in GitHub, and no Production deployment or promotion. The only code target is the existing `main` branch.
