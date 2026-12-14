@@ -1,7 +1,7 @@
 declare const process: { env: Record<string, string | undefined> };
-import type { ApiRequest } from "./http.ts";
-import { header, secureEqual, sessionAuthorized, isSameOrigin } from "./http.ts";
-import { inspectNeonIdentityToken, type NeonAuthorizationState } from "./neon-auth.ts";
+import type { ApiRequest } from "./http.js";
+import { header, secureEqual, sessionAuthorized, isSameOrigin } from "./http.js";
+import { inspectNeonIdentityToken, type NeonAuthorizationState } from "./neon-auth.js";
 
 export const DEFAULT_WORKSPACE_ID = "workspace:single-admin";
 export const ADMIN_PRINCIPAL_ID = "principal:admin-bootstrap";
