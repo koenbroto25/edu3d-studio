@@ -35,15 +35,20 @@ test("API token resolves only to a server service principal", async () => {
 test("invalid credentials and cross-origin cookie mutations have no principal", async () => {
   const previousToken = process.env.EDU3D_API_TOKEN;
   const previousSecret = process.env.EDU3D_SESSION_SECRET;
+  const previousLegacy = process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION;
   try {
     process.env.EDU3D_API_TOKEN = TOKEN;
     process.env.EDU3D_SESSION_SECRET = ADMIN_SECRET;
+    delete process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION;
     assert.equal(await resolvePrincipal({ method: "GET", headers: {} }), null);
     const { createSessionToken } = await import("./http.ts");
     const adminToken = await createSessionToken();
-    assert.deepEqual(await resolvePrincipal({
-      method: "GET", headers: { cookie: "edu3d_session=" + adminToken }
-    }), { id: ADMIN_PRINCIPAL_ID, role: "admin", workspaceId: DEFAULT_WORKSPACE_ID });
+    const legacyCookieRequest = { method: "GET", headers: { cookie: "edu3d_session=" + adminToken } };
+    assert.equal(await resolvePrincipal(legacyCookieRequest), null, "legacy cookie is denied by default");
+    process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION = "true";
+    assert.deepEqual(await resolvePrincipal(legacyCookieRequest), {
+      id: ADMIN_PRINCIPAL_ID, role: "admin", workspaceId: DEFAULT_WORKSPACE_ID
+    }, "legacy cookie works only after explicit operator opt-in");
     const token = await createSessionToken();
     assert.equal(await resolvePrincipal({
       method: "POST",
@@ -54,6 +59,8 @@ test("invalid credentials and cross-origin cookie mutations have no principal", 
     else process.env.EDU3D_API_TOKEN = previousToken;
     if (previousSecret === undefined) delete process.env.EDU3D_SESSION_SECRET;
     else process.env.EDU3D_SESSION_SECRET = previousSecret;
+    if (previousLegacy === undefined) delete process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION;
+    else process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION = previousLegacy;
   }
 });
 
@@ -80,4 +87,25 @@ test("an invalid supplied Bearer token cannot fall back to a valid legacy admin 
     if (previousBase === undefined) delete process.env.NEON_AUTH_BASE_URL; else process.env.NEON_AUTH_BASE_URL = previousBase;
     if (previousJwks === undefined) delete process.env.NEON_AUTH_JWKS_URL; else process.env.NEON_AUTH_JWKS_URL = previousJwks;
   }
+});
+
+
+test("workspace boundaries isolate two principals and ownership is always server-stamped", () => {
+  const workspaceA = "1fd74cb7-94af-4b1e-947a-34953af91f08";
+  const workspaceB = "2fd74cb7-94af-4b1e-947a-34953af91f09";
+  const principalA = { id: "user:11111111-1111-4111-8111-111111111111", role: "admin", workspaceId: workspaceA };
+  const principalB = { id: "user:22222222-2222-4222-8222-222222222222", role: "admin", workspaceId: workspaceB };
+  const resourceA = stampOwnership({ id: "project-a", ownerId: "attacker", workspaceId: workspaceB }, principalA);
+  assert.equal(resourceA.ownerId, principalA.id);
+  assert.equal(resourceA.workspaceId, workspaceA);
+  assert.equal(belongsToWorkspace(resourceA, principalA), true);
+  assert.equal(belongsToWorkspace(resourceA, principalB), false);
+  assert.equal(belongsToWorkspace({ workspaceId: workspaceB }, principalB), true);
+  assert.equal(belongsToWorkspace({ workspaceId: workspaceA }, principalB), false);
+});
+
+test("Neon workspace principals cannot inherit legacy unscoped resources", () => {
+  const neonOwner = { id: "user:11111111-1111-4111-8111-111111111111", role: "admin", workspaceId: "1fd74cb7-94af-4b1e-947a-34953af91f08" };
+  assert.equal(belongsToWorkspace({}, neonOwner), false);
+  assert.equal(belongsToWorkspace({ workspaceId: DEFAULT_WORKSPACE_ID }, neonOwner), false);
 });
