@@ -3567,3 +3567,16 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 
 ## Release status
 NOT READY for production. CI is green for the audited branch SHA, but the CSP coverage/enforcement gaps, YouTube mock contract defects, external integration credentials, MP4 worker, collaboration, and live UAT remain open. Vercel deployment remains intentionally disabled pending explicit authorization.
+
+
+# MARATHON IMPLEMENTATION — 15 DECEMBER 2026
+
+## Changes in this implementation batch — CI pending
+1. Learner export CSP: apply a meta-compatible policy to every generated HTML file (including fallback index and scene viewer); allow same-origin fetch for local Three.js scene manifest. frame-ancestors was removed from meta CSP because browsers ignore it there; hosted anti-framing remains the responsibility of HTTP response headers. Inline script/style allowance remains a compatibility compromise.
+2. YouTube mock contract: workspace scope is passed through OAuth initiation, completion, and upload; state is required, workspace-bound, expires, and is single-use. Tests cover cross-workspace access, expiry, replay, and disconnect scope. This is not live Google OAuth.
+3. Studio CSP: deliberately not enabled because actual Neon Auth, media, YouTube, Canva, and Three.js origins have not been verified against a browser run. Existing API-only CSP remains unchanged.
+4. Canva adapter contract/mock and workspace isolation test added. Live OAuth and provider API calls remain unimplemented.
+5. MP4 render-job contract/mock added: per-workspace idempotency, workspace-scoped reads, bounded output profile, monotonic progress, and guarded terminal transition. Production durable queue, worker, private output storage, and signed downloads remain unimplemented.
+6. Distributed rate-limit interface and in-memory test double added. It is not distributed enforcement; production needs an atomic shared store adapter and multi-instance tests.
+
+No production deployment, Neon mutation, migration, or Blob write was performed. Automatic Vercel deployment remains disabled. CI must pass on the exact new head before these changes are marked TESTED. PR #1 still requires independent review and normal branch protection. Product release remains NOT READY.
