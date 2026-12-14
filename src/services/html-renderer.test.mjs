@@ -198,7 +198,7 @@ test('exports learner practice without embedding teacher answer keys', () => {
     }],
     assessment: [{
       id: 'question-2', type: 'true-false', prompt: 'Matter occupies space.',
-      correctAnswer: 'Benar', explanation: 'Matter occupies space.'
+      correctAnswer: 'Benar', explanation: 'Teacher-only explanation token.'
     }]
   }
   const html = renderProjectHtml(manifest)
