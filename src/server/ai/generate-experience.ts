@@ -1,7 +1,7 @@
-import type { ApiRequest, ApiResponse } from "../../api/_lib/http.js"
+import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js"
 import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../../api/_lib/http.js"
-import { resolvePrincipal } from "../../api/_lib/authorization.js"
-import { normalizeLearningExperience } from "../domain/learning-experience.js"
+import { resolvePrincipal } from "../../../api/_lib/authorization.js"
+import { normalizeLearningExperience } from "../../domain/learning-experience.js"
 
 type GeminiResponse = { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>; promptFeedback?: { blockReason?: string } }
 
