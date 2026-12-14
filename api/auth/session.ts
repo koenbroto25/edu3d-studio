@@ -1,5 +1,5 @@
 import type { ApiRequest, ApiResponse } from "../_lib/http.js";
-import { header, jsonError, methodNotAllowed, sessionAuthorized } from "../_lib/http.js";
+import { header, jsonError, methodNotAllowed, sessionAuthorized, isLegacyAdminSessionEnabled } from "../_lib/http.js";
 import { inspectNeonIdentityToken } from "../_lib/neon-auth.js";
 import { neonStateToPrincipal } from "../_lib/authorization.js";
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -14,7 +14,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         membershipRole: state.membershipRole, authorizationAvailable: state.authorizationAvailable });
       return;
     }
-    const authenticated = await sessionAuthorized(req);
+    const authenticated = isLegacyAdminSessionEnabled() && await sessionAuthorized(req);
     res.setHeader("Cache-Control", "no-store");
     res.status(200).json({ authenticated, role: authenticated ? "admin" : null,
       identityVerified: false, membershipActive: false, authorizationAvailable: true });
