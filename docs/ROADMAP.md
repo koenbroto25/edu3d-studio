@@ -2464,3 +2464,14 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 **Verification state:** GitHub Actions run #396 was triggered for this commit and was still in progress at the time of this revision. Do not mark the fix CI-verified until the run and its required jobs complete successfully. After CI, create/inspect a Preview deployment and validate a real browser-originated session. The trial identity still has no active workspace membership; even a valid identity JWT must remain denied workspace access until a separately approved owner/admin bootstrap is completed.
 
 **Safety and release boundary:** no database schema/data change, no Neon branch creation, no branch creation in GitHub, and no Production deployment or promotion. The only code target is the existing `main` branch.
+
+
+## 13.49 — Preview frontend Neon Auth build-time configuration (14 December 2026)
+
+**User-reported symptom:** the active trial page displayed “Neon Auth belum dikonfigurasi. Atur VITE_NEON_AUTH_URL untuk mode trial.”
+
+**Configuration audit:** the Vercel project already contained `VITE_NEON_AUTH_URL` with the correct public Neon Auth base URL and Preview-only target. This is a public client configuration value, not a secret. The user's open Vercel Preview context pointed at an older deployment/commit (`5011ccb9...`), not the latest bearer-token fix. Vite embeds `VITE_*` variables at build time, so changing/confirming the project environment does not retrofit an already-built frontend bundle.
+
+**Corrective action:** created a fresh explicit Preview deployment from GitHub `main` at code commit `f44ed45a5c8c07c7b043b97adc73334edf6a73b5`. Deployment ID `dpl_EqYbUFcaBmyDWiSjTXiTPtP8fsQ2`, URL `https://edu3d-studio-2t0x040ac-apphubsite.vercel.app`, state READY, target Preview. Inspected its served lazy frontend auth bundle and confirmed it contains the configured Neon Auth base URL. This validates that the client bundle now has the config value; it does not yet prove a browser login or API JWT acceptance.
+
+**Release boundary:** this was an explicit Preview deployment only. No Production promotion, Neon schema/data change, membership grant, or role elevation was performed. Use this fresh Preview URL for the next browser acceptance test; do not use the older Preview deployment currently open in the Vercel panel.
