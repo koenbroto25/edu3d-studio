@@ -7,28 +7,31 @@
 
 > This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
 
-## Current roadmap control panel — audited 13 December 2026
+## Current roadmap control panel — audited 14 December 2026
 
 **Audit target:** `main`  
-**Audited source commit:** `e749db381a56139e263ff13834f4c33d6ffa6319`  
-**Latest completed CI evidence:** GitHub Actions run **#394** on `867e2eef`, conclusion `success`; both `validate` and `browser-e2e` passed  
+**Audited source commit:** `b6225d42035efda84267fcbd192a6e8676ebcaee`  
+**Latest completed CI evidence:** GitHub Actions run **#402** on this exact commit, conclusion `success`; both `validate` and `browser-e2e` passed.  
+**Latest Preview evidence recorded in this roadmap:** deployment `dpl_6A6pkU9jUQU2iAjXxj8p1z1hRPBp` was created for the issuer correction, but the document does not yet record a READY/runtime acceptance result for that deployment. The earlier READY deployment is not proof for the later immutable hostname.  
 **Document rule:** this file remains the single source of truth. Historical execution notes below are retained; this control panel and the latest audit addendum govern current priority and status.
 
 ### Product status at a glance
 
 | Workstream | Evidence-based status | What is actually established | Next acceptance / blocker |
 |---|---|---|---|
-| P0 authorization foundation | **IMPLEMENTED / TESTED; LIVE AUTH IDENTITY VERIFIED, API JWT ACCEPTANCE OPEN** | Server-derived admin/service principals; Neon Auth JWT verifier and workspace membership resolver; least-privilege Preview DB reader; verified trial identity and session. | Real browser bearer-JWT acceptance, explicit owner/admin membership bootstrap, second-principal cross-workspace IDOR tests, live Blob ownership verification, and branch ruleset verification remain open. |
-| Platform foundation and CI | **TESTED** | CI #365 passed: 69/69 unit/API tests, TypeScript, production build, dependency audit (0 reported vulnerabilities in this run), and 10/10 Playwright E2E tests. | Confirm branch protection and required checks are enabled. |
-| Universal HTML Studio | **IMPLEMENTED / TESTED (scoped)** | Project Manifest validation/persistence APIs, HTML page/section editing, preview, standalone HTML and multi-file ZIP export are present; browser coverage exists. | Broaden acceptance across at least five materially different output families; complete a dedicated HTML preview/sanitization/CSP and accessibility review. |
-| Learning Studio | **IMPLEMENTED / TESTED (scoped)** | Structured learning generation/normalization and learner-facing HTML projection are present; browser practice/export paths are covered. | Live Gemini quality/credential test, source traceability, answer-key leakage review, and broader subject/level/language acceptance remain open. |
-| Three.js Studio | **IMPLEMENTED / TESTED (automated scope)** | Manifest-driven scene editor, transforms, GLB import, save/revision, ZIP packaging, checksum verification and offline viewer path are covered by browser tests. | Representative external GLB with realistic geometry/material/texture complexity; physical GPU/device and touch acceptance. |
+| P0 authorization foundation | **IMPLEMENTED / TESTED; DATABASE OWNER MEMBERSHIP BOOTSTRAPPED; BROWSER/API ACCEPTANCE OPEN** | Server-derived principals, Neon Auth JWT verifier, workspace membership resolver, least-privilege Preview DB reader, verified Neon Auth identity/session, and explicitly approved active `owner` membership plus audit event on the existing Neon `main` branch. | Fresh browser sign-in; prove browser-originated bearer JWT is accepted by the current Preview API; confirm `identityVerified=true`, `membershipActive=true`, `membershipRole=owner`, `authenticated=true`; verify owner-only dashboard and safe read/write; second-principal cross-workspace IDOR negatives; private Blob ownership; branch ruleset. |
+| Platform foundation and CI | **TESTED (CI #402)** | Exact `main` head `b6225d4` passed both `validate` and `browser-e2e` in run #402. Workflow installs using `npm ci`; validation includes API tests, typecheck and production build. | Dependency audit is currently report-only: `npm audit ... || true` means vulnerabilities do not fail CI. Convert this to a blocking policy after reviewing/fixing findings; confirm branch protection and required checks. |
+| Universal HTML Studio | **IMPLEMENTED / TESTED (scoped)** | Project Manifest validation/persistence APIs, HTML page/section editing, preview, standalone HTML and multi-file ZIP export are present; browser coverage exists. | Broaden acceptance across at least five materially different output families; complete dedicated preview/sanitization/CSP and accessibility review. |
+| Learning Studio | **IMPLEMENTED / TESTED (scoped)** | Structured learning generation/normalization and learner-facing HTML projection are present; browser practice/export paths are covered. | Live Gemini credential/quality test, source traceability, answer-key leakage review, and broader subject/level/language acceptance remain open. |
+| Three.js Studio | **IMPLEMENTED / TESTED (automated scope)** | Manifest-driven scene editor, translate/rotate/scale transforms, GLB import, save/revision, ZIP packaging, checksum verification and offline viewer path are covered by prior browser tests. | Representative external GLB with realistic geometry/material/texture complexity; physical GPU/device and touch acceptance. |
 | Storyboard / narration | **IMPLEMENTED (partial)** | Storyboard editing and bounded TTS/voiceover-to-WAV APIs exist. | No durable MP4 render worker is established; job JSON persistence is not a queue/worker. |
 | YouTube / Canva | **PLANNED / NOT LIVE VERIFIED** | Roadmap and adapter targets are documented; source inspection does not establish OAuth/upload or authorized Canva operations. | Implement only after provider API/scope design; prove real authorized round-trip before exposing as available. |
-| Workspace / multi-user | **PARTIALLY IMPLEMENTED — LIVE AUTH VERIFIED; AUTHORIZATION NOT GRANTED** | Neon Auth trial account is email-verified with an account/session; database workspace membership tables exist and the API resolver is configured in Preview. | Membership count remains zero; no owner/admin access is granted. Real bearer-JWT acceptance and multi-identity cross-workspace IDOR tests are required before multi-user launch. |
-| Production / live services | **NOT LIVE VERIFIED** | CI success is verified; no deployment or live provider/storage result is inferred from it. | Live Blob project/asset/job smoke tests, live Gemini tests, production deployment evidence and operational recovery evidence. |
+| Workspace / multi-user | **OWNER MEMBERSHIP BOOTSTRAPPED; MULTI-IDENTITY AUTHORIZATION NOT ACCEPTED** | One verified account has active `owner` membership in the existing `edu3d-studio` workspace; the transaction's `workspace.owner.bootstrap` audit event was verified. Neon Auth global role remains `user`. | Fresh browser/API session acceptance; add a second principal and prove tenant isolation/IDOR protections before claiming multi-user readiness. |
+| Production / live services | **NOT LIVE VERIFIED / NOT PRODUCTION DEPLOYED** | CI #402 is green. An explicit owner membership bootstrap was made on Neon `main`; this is not proof of production app deployment or live provider/storage acceptance. The most recent recorded deployment activity is Preview-only. | Verify current Preview deployment and owner session; live Blob project/asset/job smoke tests; live Gemini tests; production deployment evidence and operational recovery evidence. |
 
 ### Evidence labels used from this revision onward
+
+
 
 - **PLANNED** — documented target only.
 - **IMPLEMENTED** — code path exists and has passed source review plus applicable build/type checks.
@@ -2523,3 +2526,18 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 **Remaining acceptance:** sign out/in with a fresh Neon Auth session, then confirm the live `GET /api/auth/session` response returns `identityVerified=true`, `membershipActive=true`, `membershipRole=owner`, and `authenticated=true`. Then test owner-only dashboard access and a safe read/write smoke test. Do not call the bootstrap live-verified until the browser/API acceptance succeeds.
 
 **Release boundary:** no GitHub branch created, no Neon branch created, no schema migration, and no Vercel Production deployment/promotion performed.
+
+
+## 13.54 — Roadmap control-panel reconciliation after owner bootstrap (14 December 2026)
+
+- Re-read the complete current `docs/ROADMAP.md` from `main`, the repository metadata, the current `.github/workflows/ci.yml`, recent commit history, and GitHub Actions run metadata.
+- Current canonical repository branch is `main`. Latest head at this audit is `b6225d42035efda84267fcbd192a6e8676ebcaee` (`docs(roadmap): record approved workspace owner bootstrap`).
+- GitHub Actions run #402 for that exact head completed `success`; run metadata confirms both required workflow jobs, `validate` and `browser-e2e`, completed successfully.
+- Reconciled the top control panel, which was stale at audit 13 December / CI #394 and incorrectly said no owner membership existed. The detailed historical entry 13.53 is retained unchanged and remains the record of the approved Neon membership insertion and database post-check.
+- Correct current authorization status: the active `owner` membership and `workspace.owner.bootstrap` audit event were verified in Neon on its existing `main` branch. This establishes the database membership bootstrap only. It does **not** establish that a fresh browser JWT is accepted by the current Preview API or that the owner dashboard works.
+- Remaining owner acceptance: sign out/in to obtain a fresh session; verify browser-originated `GET /api/auth/session` returns `identityVerified=true`, `membershipActive=true`, `membershipRole=owner`, and `authenticated=true`; test owner-only dashboard access and a safe read/write smoke test.
+- The latest recorded CI workflow at `.github/workflows/ci.yml` runs `npm ci`, API helper tests, typecheck, build and browser E2E. Its dependency audit step writes JSON reports but deliberately uses `|| true` for both `npm audit` commands. Therefore it is report-only, not a blocking security gate; review findings and establish a severity policy before release.
+- No result from CI #402 proves real external GLB/device acceptance, live Gemini or Blob operations, YouTube/Canva authorization, durable MP4 worker operation, branch protection, or Production deployment.
+- No code behavior, database data, Neon schema, Vercel environment, or deployment was changed by this documentation reconciliation.
+
+**Checkpoint: roadmap synchronized to `main` head `b6225d4` / CI #402 PASS / database owner membership bootstrapped / browser owner acceptance OPEN / dependency audit non-blocking / Preview and Production acceptance remain separate gates.**
