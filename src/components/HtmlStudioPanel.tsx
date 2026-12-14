@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
+import type { LearningExperience } from "../domain/learning-experience"
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
 import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
@@ -110,7 +111,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     try {
       const raw = localStorage.getItem("edu3d:html-studio:draft:v1")
       if (raw) {
-        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; learningArtifact?: unknown; learningSubject?: unknown; learningGrade?: unknown; learningCurriculum?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
+        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; learningArtifact?: unknown; learningExperience?: unknown; learningSubject?: unknown; learningGrade?: unknown; learningCurriculum?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
         if (typeof draft.title === "string" && typeof draft.brief === "string" && Array.isArray(draft.pages)) {
           setTitle(draft.title)
           setBrief(draft.brief)
@@ -119,6 +120,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           setPages(draft.pages as ProjectPage[])
           if (Array.isArray(draft.shots)) setShots(draft.shots as typeof shots)
           if (draft.learningArtifact && typeof draft.learningArtifact === "object") setLearningArtifact(draft.learningArtifact as LearningArtifact)
+          if (draft.learningExperience && typeof draft.learningExperience === "object") setLearningExperience(draft.learningExperience as LearningExperience)
           if (typeof draft.learningSubject === "string") setLearningSubject(draft.learningSubject)
           if (typeof draft.learningGrade === "string") setLearningGrade(draft.learningGrade)
           if (typeof draft.learningCurriculum === "string") setLearningCurriculum(draft.learningCurriculum)
@@ -148,7 +150,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       }
     }, 650)
     return () => window.clearTimeout(timer)
-  }, [draftReady, title, brief, audience, kind, pages, shots, learningArtifact, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision])
+  }, [draftReady, title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision])
 
   async function refreshProjects() {
     setLoadingProjects(true)
