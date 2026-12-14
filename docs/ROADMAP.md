@@ -3226,3 +3226,44 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 8. Complete learner runtime and role-separated teacher review. Academic/source/media/teacher release gates remain fail-closed.
 
 **Checkpoint:** CI #452 is fully green for its commit. The new learner-projection test is added but pending CI. PR #1 is blocked by mandatory independent approval. API Blob integration tests, real second-identity UAT, source extraction, durable jobs, rendered media and full learner runtime remain unfinished; no application-final or production-release claim is made.
+
+
+## 13.70 — Reconciliation applied and initial F0/F1 remediation (14 December 2026)
+
+### Roadmap reconciliation
+- Added the authoritative reconciliation section at the top of this roadmap, based on the independent Edu3D reconciliation report.
+- Consolidated the product definition: creator-authored standalone HTML/ZIP, Three.js as the visual/interactive engine, and offline learner runtime without student accounts or server-side grading in the core product.
+- Added the CR-01..CR-25 blocker register and dependency-aware F0–F7 plan.
+- Explicitly distinguished main CI #449 failure from PR #1 CI #452 success. PR CI is not evidence that main is green.
+- Preserved historical execution notes below the authoritative section.
+
+### Source changes on the existing PR branch (not yet on main)
+- Sanitized Gemini generation, TTS and voiceover provider errors: provider response bodies are no longer echoed to clients; stable messages are returned and status/model diagnostics are logged server-side.
+- Added media-signature validation for PNG, JPEG, WEBP, WAV, MP3, MP4 and GLB uploads; API rejects a declared media type that does not match the uploaded bytes with HTTP 415.
+- Added unit coverage for matching and mismatching file signatures.
+- Removed the unrelated `cadas-voice-studio-main.zip` archive from the repository branch and added it to `.gitignore`.
+
+### Changed files
+- `docs/ROADMAP.md`
+- `src/server/ai/generate.ts`
+- `src/server/ai/tts.ts`
+- `src/server/ai/voiceover.ts`
+- `api/_lib/assets.ts`
+- `api/assets.ts`
+- `api/_lib/assets.test.mjs`
+- `.gitignore`
+- Deleted `cadas-voice-studio-main.zip`
+
+### Verification and release status
+- Earlier PR CI #452 passed for PR head `c66b9a1227ee66b7cfddb7e041cd3e6a3288149c). It does not cover the changes in this section.
+- The roadmap reconciliation and new source changes require a fresh CI run on the resulting PR head. Do not claim tests passed until that run completes.
+- These commits are on the already-existing PR branch `fix/learner-safe-renderer-backtest`; they are not yet on `main`.
+- No Vercel deployment, production database write, Blob write, or migration was performed.
+- PR #1 still requires independent approval under repository governance. No ruleset bypass was attempted.
+
+### Next execution
+1. Verify fresh CI for this exact PR head; fix all test/typecheck/build/browser failures.
+2. Complete F1 rate limiting and CSP/security-header work with separate studio/export policies and compatibility tests.
+3. Make prompt-first the default creation flow and remove misleading dead controls.
+4. Add isolated private Blob API POST/GET/PATCH, ownership and revision-conflict tests.
+5. Merge PR #1 only after independent approval; then verify main CI and the auto-deploy guard.
