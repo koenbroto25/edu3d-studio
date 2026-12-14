@@ -27,42 +27,10 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci
-      - name: Dependency vulnerability report
-        shell: bash
+      - name: Dependency security gate
         run: |
-          npm audit --json > "$RUNNER_TEMP/npm-audit-full.json" || true
-          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit-production.json" || true
-          node --input-type=module <<'NODE'
-          import { readFileSync } from "node:fs"
-          for (const [label, path] of [
-            ["all dependencies", process.env.RUNNER_TEMP + "/npm-audit-full.json"],
-            ["production dependencies", process.env.RUNNER_TEMP + "/npm-audit-production.json"]
-          ]) {
-            const audit = JSON.parse(readFileSync(path, "utf8"))
-            console.log("AUDIT SCOPE:", label)
-            console.log("AUDIT TOTALS:", JSON.stringify(audit.metadata?.vulnerabilities ?? {}))
-            for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
-              console.log("AUDIT PACKAGE:", JSON.stringify({
-                name, severity: item.severity, isDirect: item.isDirect,
-                range: item.range, via: item.via, nodes: item.nodes,
-                fixAvailable: item.fixAvailable
-              }))
-            }
-          }
-          NODE
-          npm ls @vercel/blob @vercel/oidc @vercel/cli-config zod --all || true
-          npm audit fix --dry-run || true
-          npm view @vercel/blob version || true
-          npm view @vercel/blob@latest dependencies --json || true
-          npm view @vercel/oidc@3.8.10 dependencies --json || true
-          npm view @vercel/oidc@4.0.6 dependencies --json || true
-          npm view @vercel/oidc version || true
-          npm view @vercel/cli-config@0.3.1 dependencies --json || true
-          npm view @vercel/cli-config@0.3.6 dependencies --json || true
-          npm view @vercel/cli-config@0.3.6 version || true
-          npm view @vercel/cli-config version || true
-          npm view zod@4.6.6 version || true
-          npm view zod version || true
+          npm audit --audit-level=high
+          npm audit --omit=dev --audit-level=high
       - name: API helper tests
         run: npm test
       - name: Typecheck
