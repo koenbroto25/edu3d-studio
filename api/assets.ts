@@ -1,9 +1,9 @@
 import { get, list } from "@vercel/blob";
-import type { ApiRequest, ApiResponse } from "./_lib/http";
-import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
-import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization";
-import { validateProjectManifest } from "../src/domain/project-manifest";
-import { persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets";
+import type { ApiRequest, ApiResponse } from "./_lib/http.js";
+import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
+import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
+import { validateProjectManifest } from "../src/domain/project-manifest.js";
+import { persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets.js";
 
 const ASSET_PREFIX = "edu3d/assets/";
 const TYPES = new Set(["audio/wav", "audio/mpeg", "image/png", "image/jpeg", "image/webp", "video/mp4", "model/gltf-binary"]);

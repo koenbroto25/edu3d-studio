@@ -1,8 +1,8 @@
-import type { ApiRequest, ApiResponse } from "../../../api/_lib/http";
-import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http";
-import { resolvePrincipal } from "../../../api/_lib/authorization";
-import { normalizeGeneratedLearning } from "../../domain/ai-project-output";
-import { createProjectManifest, validateProjectManifest } from "../../domain/project-manifest";
+import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js";
+import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http.js";
+import { resolvePrincipal } from "../../../api/_lib/authorization.js";
+import { normalizeGeneratedLearning } from "../../domain/ai-project-output.js";
+import { createProjectManifest, validateProjectManifest } from "../../domain/project-manifest.js";
 
 type GeminiResponse = { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>; promptFeedback?: { blockReason?: string } };
 

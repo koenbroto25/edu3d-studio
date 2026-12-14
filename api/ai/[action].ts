@@ -1,12 +1,12 @@
-import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { jsonError, queryParam } from "../_lib/http";
-import generateLearning from "../../src/server/ai/generate-learning";
-import generateProject from "../../src/server/ai/generate-project";
-import generate from "../../src/server/ai/generate";
-import models from "../../src/server/ai/models";
-import regenerateSection from "../../src/server/ai/regenerate-section";
-import tts from "../../src/server/ai/tts";
-import voiceover from "../../src/server/ai/voiceover";
+import type { ApiRequest, ApiResponse } from "../_lib/http.js";
+import { jsonError, queryParam } from "../_lib/http.js";
+import generateLearning from "../../src/server/ai/generate-learning.js";
+import generateProject from "../../src/server/ai/generate-project.js";
+import generate from "../../src/server/ai/generate.js";
+import models from "../../src/server/ai/models.js";
+import regenerateSection from "../../src/server/ai/regenerate-section.js";
+import tts from "../../src/server/ai/tts.js";
+import voiceover from "../../src/server/ai/voiceover.js";
 
 const handlers: Record<string, (req: ApiRequest, res: ApiResponse) => Promise<void>> = {
   "generate-learning": generateLearning,

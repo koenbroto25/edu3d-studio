@@ -1,5 +1,5 @@
-import type { ApiRequest, ApiResponse } from "./_lib/http";
-import { methodNotAllowed } from "./_lib/http";
+import type { ApiRequest, ApiResponse } from "./_lib/http.js";
+import { methodNotAllowed } from "./_lib/http.js";
 
 export default function handler(req: ApiRequest, res: ApiResponse): void {
   if (req.method !== "GET") return methodNotAllowed(res, "GET");

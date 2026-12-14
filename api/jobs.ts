@@ -1,7 +1,7 @@
 import { get, head, list, put } from "@vercel/blob";
-import type { ApiRequest, ApiResponse } from "./_lib/http";
-import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
-import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization";
+import type { ApiRequest, ApiResponse } from "./_lib/http.js";
+import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
+import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 
 const PREFIX = "edu3d/jobs/";
 const STAGES = ["draft","storyboard","scene","audio","html","video","quality-check","youtube","released"] as const;

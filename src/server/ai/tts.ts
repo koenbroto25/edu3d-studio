@@ -1,8 +1,8 @@
-import type { ApiRequest, ApiResponse } from "../../../api/_lib/http";
-import { fetchGemini, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http";
-import { resolvePrincipal, stampOwnership } from "../../../api/_lib/authorization";
-import { persistPrivateAsset } from "../../../api/_lib/assets";
-import { base64ToBytes, pcmBase64ToWav, wavDurationMs } from "../../../api/_lib/wav";
+import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js";
+import { fetchGemini, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http.js";
+import { resolvePrincipal, stampOwnership } from "../../../api/_lib/authorization.js";
+import { persistPrivateAsset } from "../../../api/_lib/assets.js";
+import { base64ToBytes, pcmBase64ToWav, wavDurationMs } from "../../../api/_lib/wav.js";
 
 const TTS_MODELS = new Set(["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]);
 const TTS_VOICES = new Set([

@@ -1,6 +1,6 @@
-import type { ApiRequest, ApiResponse } from "../../../api/_lib/http";
-import { fetchGemini, jsonError, methodNotAllowed } from "../../../api/_lib/http";
-import { resolvePrincipal } from "../../../api/_lib/authorization";
+import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js";
+import { fetchGemini, jsonError, methodNotAllowed } from "../../../api/_lib/http.js";
+import { resolvePrincipal } from "../../../api/_lib/authorization.js";
 
 type GeminiModel = {
   name?: string;

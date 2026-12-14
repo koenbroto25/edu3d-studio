@@ -1,8 +1,8 @@
 import { get, head, list, put } from "@vercel/blob";
-import type { ApiRequest, ApiResponse } from "./_lib/http";
-import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http";
-import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization";
-import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest";
+import type { ApiRequest, ApiResponse } from "./_lib/http.js";
+import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
+import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
+import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
 
 const PREFIX = "edu3d/projects/";
 const ID_PATTERN = /^[0-9a-f-]{36}$/i;

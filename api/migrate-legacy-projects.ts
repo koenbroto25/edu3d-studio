@@ -1,10 +1,10 @@
 declare const process: { env: Record<string, string | undefined> };
 import { get, head, list, put } from "@vercel/blob";
-import type { ApiRequest, ApiResponse } from "./_lib/http";
-import { jsonError, methodNotAllowed } from "./_lib/http";
-import { resolvePrincipal } from "./_lib/authorization";
-import { EDU3D_WORKSPACE_ID } from "./_lib/neon-auth";
-import { migrateLegacySceneManifest, validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest";
+import type { ApiRequest, ApiResponse } from "./_lib/http.js";
+import { jsonError, methodNotAllowed } from "./_lib/http.js";
+import { resolvePrincipal } from "./_lib/authorization.js";
+import { EDU3D_WORKSPACE_ID } from "./_lib/neon-auth.js";
+import { migrateLegacySceneManifest, validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
 
 const JOB_PREFIX = "edu3d/jobs/";
 const PROJECT_PREFIX = "edu3d/projects/";

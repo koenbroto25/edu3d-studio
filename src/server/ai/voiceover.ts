@@ -1,9 +1,9 @@
-import type { ApiRequest, ApiResponse } from "../../../api/_lib/http";
-import { fetchGemini, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http";
-import { resolvePrincipal, stampOwnership } from "../../../api/_lib/authorization";
-import { persistPrivateAsset } from "../../../api/_lib/assets";
-import { parseSrt, groupSrtCues } from "../../../api/_lib/srt";
-import { base64ToBytes, composeTimedWavFiles, pcmBase64ToWav, wavDurationMs } from "../../../api/_lib/wav";
+import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js";
+import { fetchGemini, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http.js";
+import { resolvePrincipal, stampOwnership } from "../../../api/_lib/authorization.js";
+import { persistPrivateAsset } from "../../../api/_lib/assets.js";
+import { parseSrt, groupSrtCues } from "../../../api/_lib/srt.js";
+import { base64ToBytes, composeTimedWavFiles, pcmBase64ToWav, wavDurationMs } from "../../../api/_lib/wav.js";
 
 const MODELS = new Set(["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]);
 const VOICES = new Set(["Kore","Zephyr","Puck","Charon","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"]);

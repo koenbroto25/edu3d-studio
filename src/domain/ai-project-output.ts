@@ -1,4 +1,4 @@
-import type { LearningArtifact, LearningQuestion, ProjectPage } from "./project-manifest"
+import type { LearningArtifact, LearningQuestion, ProjectPage } from "./project-manifest.js"
 
 type GeneratedSection = {
   type: "hero" | "heading" | "paragraph" | "list" | "callout"

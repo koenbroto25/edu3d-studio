@@ -1,6 +1,6 @@
-import type { ApiRequest, ApiResponse } from "../../../api/_lib/http";
-import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http";
-import { resolvePrincipal } from "../../../api/_lib/authorization";
+import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js";
+import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http.js";
+import { resolvePrincipal } from "../../../api/_lib/authorization.js";
 
 const MAX_PROMPT_CHARS = 24000;
 const MAX_SYSTEM_CHARS = 6000;

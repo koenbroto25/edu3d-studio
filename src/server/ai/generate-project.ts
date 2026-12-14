@@ -1,8 +1,8 @@
-import type { ApiRequest, ApiResponse } from "../../../api/_lib/http";
-import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http";
-import { resolvePrincipal } from "../../../api/_lib/authorization";
-import { createProjectManifest, validateProjectManifest, type ProjectKind } from "../../domain/project-manifest";
-import { normalizeGeneratedPages } from "../../domain/ai-project-output";
+import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js";
+import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http.js";
+import { resolvePrincipal } from "../../../api/_lib/authorization.js";
+import { createProjectManifest, validateProjectManifest, type ProjectKind } from "../../domain/project-manifest.js";
+import { normalizeGeneratedPages } from "../../domain/ai-project-output.js";
 
 const KINDS = new Set<ProjectKind>(["website", "landing-page", "portfolio", "catalog", "dashboard", "report", "learning", "interactive", "presentation", "custom"]);
 const DEFAULT_MODEL = "gemini-2.5-flash";
