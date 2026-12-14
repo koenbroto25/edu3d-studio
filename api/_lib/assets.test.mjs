@@ -72,3 +72,23 @@ test("checks private asset bytes against both stored size and SHA-256", async ()
   assert.equal(await hasValidAssetChecksum(new Uint8Array([0, 1, 2]), record), false);
   assert.equal(await hasValidAssetChecksum(new Uint8Array([0, 1, 2, 255, 129]), record), false);
 });
+
+
+import { hasMatchingAssetSignature } from "./assets.ts";
+
+test("asset upload signatures must match declared media types", () => {
+  const png = new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,0]);
+  const jpeg = new Uint8Array([0xff,0xd8,0xff,0xdb]);
+  const webp = new Uint8Array([0x52,0x49,0x46,0x46,0,0,0,0,0x57,0x45,0x42,0x50]);
+  const wav = new Uint8Array([0x52,0x49,0x46,0x46,0,0,0,0,0x57,0x41,0x56,0x45]);
+  const mp4 = new Uint8Array([0,0,0,0,0x66,0x74,0x79,0x70,0x69,0x73,0x6f,0x6d]);
+  const glb = new Uint8Array([0x67,0x6c,0x54,0x46,2,0,0,0,12,0,0,0]);
+  assert.equal(hasMatchingAssetSignature(png, "image/png"), true);
+  assert.equal(hasMatchingAssetSignature(jpeg, "image/jpeg"), true);
+  assert.equal(hasMatchingAssetSignature(webp, "image/webp"), true);
+  assert.equal(hasMatchingAssetSignature(wav, "audio/wav"), true);
+  assert.equal(hasMatchingAssetSignature(mp4, "video/mp4"), true);
+  assert.equal(hasMatchingAssetSignature(glb, "model/gltf-binary"), true);
+  assert.equal(hasMatchingAssetSignature(png, "image/jpeg"), false);
+  assert.equal(hasMatchingAssetSignature(new Uint8Array([60,104,116,109,108]), "image/png"), false);
+});
