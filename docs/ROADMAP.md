@@ -2815,3 +2815,48 @@ The chapter delivery invariant is: video demonstration embedded in the same inte
 **Non-negotiable release invariant:** technical CI PASS, AI JSON validity, or successful HTML rendering must never automatically imply source validity, academic approval, video/media availability, student outcome efficacy, or publication approval. Use explicit states and evidence references for each.
 
 **Product direction locked:** Edu3D Studio is an AI-operated source-to-learning-experience production system. The user is a learning-product requester/reviewer, not a production technician.
+
+## 13.62 — First implementation sprint: unified AI learning-experience blueprint (14 December 2026)
+
+**Scope completed in code on `main`; verification is pending against the latest commit.** This is the first vertical slice toward the product vision in the preceding section.
+
+### Changes committed
+- Added `src/domain/learning-experience.ts`: strict normalization and validation for the composite learning-experience output. It validates the learning artifact through the existing normalizer, requires a source dossier and thematic concept, enforces three staged hints per session, bounds video/session counts and durations, checks unique IDs and validates video references.
+- Added `src/server/ai/generate-experience.ts`: authenticated Gemini endpoint that accepts one natural-language production prompt and optional raw source text, then requests a structured package containing:
+  - learning objectives, lessons, activities, questions and teacher-side answer explanations;
+  - source scope, source basis, assumptions and verification needs;
+  - thematic premise, learner role, guide character, visual direction and objective-linked interaction mechanics;
+  - per-segment video plan and narration outline;
+  - session delivery with distinct guided activity, independent practice, transfer task, three staged hints, explanatory feedback and evidence.
+- Registered `POST /api/ai/generate-experience` through the existing `/api/ai/[action]` router. The endpoint uses the existing Neon principal authorization and server-side Gemini key rotation; it does not accept provider credentials from the browser.
+- Added `generateLearningExperience` to `src/services/orchestrator.ts`.
+- Added an AI Learning Experience Factory section to `HtmlStudioPanel`: one natural-language instruction, optional pasted raw-material text (up to 30,000 characters), and a single generation action. The generated blueprint populates the existing learning artifact and video storyboard draft, and displays the thematic concept, source assumptions/verification needs, interaction mechanics, video plan, and session flow.
+
+### Exact code commits
+- `0ac7162d669048667d12613507ab540cef2f1d65` — learning experience domain validator.
+- `3aa11f42a957462f4355da7208c44363c7bc0448` — generation endpoint.
+- `caf6904a198a98d835b45a7894bec5eadde4ceea` — API route registration.
+- `c7979b3e1691b959a4a8db731693dbd91c62d2bd` — client service.
+- `c9687c40a6363f300aa1102a74f976dded9c49d5` — initial UI.
+- `c0beb62c79728cf99fe435683b22a9c59a3930d7` and `64dd5a96ef1076fe1e457208c78730bffd9a3ed9` — corrected server import paths.
+- `47d9597656866d13969d76cab1e130e5c8e4c965` — raw-material text intake in UI.
+
+### Verification state at this checkpoint
+- Earlier CI run #427 exposed a TypeScript import-path error in the first endpoint revision. That path was corrected in a subsequent commit; do not count #427 as passing.
+- Latest commit under validation: `47d9597656866d13969d76cab1e130e5c8e4c965`.
+- CI run #429: queued/pending at the time this checkpoint was written. No PASS claim.
+- Vercel Production deployment for the same commit: queued at the time this checkpoint was written. No READY or live-route claim.
+- No authenticated live Gemini generation has yet been executed through this new endpoint. No media file has been rendered by this feature.
+
+### Known remaining work — do not treat this slice as full vision completion
+1. Run CI/typecheck/build and repair every failure; then verify the matching Vercel deployment and live authenticated route.
+2. Add automated unit/contract tests for malformed output, duplicate IDs, missing video references, incorrect hint counts, answer leakage and untrusted source prompt injection.
+3. Persist the composite dossier/theme/delivery metadata in a versioned project manifest; current UI stores the LearningArtifact and video storyboard in existing manifest fields, while the full composite blueprint is presently in client state.
+4. Replace the old mandatory title/output-kind/audience/subject/grade form as the default creation experience. The new prompt-first section is additive at this stage; the legacy editor remains visible.
+5. Add file intake and extraction for PDF/DOCX/PPTX/images/URLs with page/section provenance, rights and source anchors. Current first slice accepts pasted text only; it does not claim file parsing.
+6. Add durable production job orchestration with stage-level progress, checkpoint/resume, retries and dependency-aware repair. A synchronous generation request is not a production queue.
+7. Connect storyboard to actual video/audio generation and rendering, captions/transcripts, media integrity and playable asset storage. A generated storyboard is not a video.
+8. Integrate a dedicated student runtime for embedded media, 2D/3D visualization, interactive questions, staged hints, feedback, progress/resume and student/teacher separation.
+9. Implement fail-closed source, academic, accessibility, browser, media and release QA with evidence manifests and human approval gates.
+
+**Checkpoint:** first source-to-learning blueprint vertical slice has been committed to `main`. CI #429 and its Production deployment are pending. The full multimedia production engine is still in progress; actual video rendering, durable orchestration, source-file extraction, full student runtime and persisted composite manifest remain open.
