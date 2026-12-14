@@ -1,5 +1,5 @@
-import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { header, jsonError, methodNotAllowed, sessionAuthorized } from "../_lib/http";
+import type { ApiRequest, ApiResponse } from "../_lib/http.js";
+import { header, jsonError, methodNotAllowed, sessionAuthorized } from "../_lib/http.js";
 import { inspectNeonIdentityToken } from "../_lib/neon-auth.ts";
 import { neonStateToPrincipal } from "../_lib/authorization.ts";
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
