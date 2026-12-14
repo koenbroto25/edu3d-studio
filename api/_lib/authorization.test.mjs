@@ -109,3 +109,45 @@ test("Neon workspace principals cannot inherit legacy unscoped resources", () =>
   assert.equal(belongsToWorkspace({}, neonOwner), false);
   assert.equal(belongsToWorkspace({ workspaceId: DEFAULT_WORKSPACE_ID }, neonOwner), false);
 });
+
+
+test("legacy recovery endpoints are closed by default", async () => {
+  const previousLegacy = process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION;
+  const previousSecret = process.env.EDU3D_SESSION_SECRET;
+  try {
+    delete process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION;
+    process.env.EDU3D_SESSION_SECRET = ADMIN_SECRET;
+    const { createSessionToken } = await import("./http.ts");
+    const sessionToken = await createSessionToken();
+    const { default: sessionHandler } = await import("../auth/session.ts");
+    const { default: loginHandler } = await import("../auth/login.ts");
+    const makeResponse = () => {
+      const state = { statusCode: 200, body: undefined, headers: {} };
+      return {
+        state,
+        status(code) { state.statusCode = code; return this; },
+        setHeader(name, value) { state.headers[name] = value; },
+        json(value) { state.body = value; },
+        end() {}
+      };
+    };
+    const sessionResponse = makeResponse();
+    await sessionHandler({ method: "GET", headers: { cookie: "edu3d_session=" + sessionToken } }, sessionResponse);
+    assert.equal(sessionResponse.state.body.authenticated, false);
+    assert.equal(sessionResponse.state.body.role, null);
+
+    const loginResponse = makeResponse();
+    await loginHandler({
+      method: "POST",
+      headers: { origin: "https://studio.example", host: "studio.example" },
+      body: { password: "any-valid-looking-password" }
+    }, loginResponse);
+    assert.equal(loginResponse.state.statusCode, 410);
+    assert.match(loginResponse.state.body.error, /dinonaktifkan/i);
+  } finally {
+    if (previousLegacy === undefined) delete process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION;
+    else process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION = previousLegacy;
+    if (previousSecret === undefined) delete process.env.EDU3D_SESSION_SECRET;
+    else process.env.EDU3D_SESSION_SECRET = previousSecret;
+  }
+});
