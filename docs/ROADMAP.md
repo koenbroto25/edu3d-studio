@@ -3580,3 +3580,9 @@ NOT READY for production. CI is green for the audited branch SHA, but the CSP co
 6. Distributed rate-limit interface and in-memory test double added. It is not distributed enforcement; production needs an atomic shared store adapter and multi-instance tests.
 
 No production deployment, Neon mutation, migration, or Blob write was performed. Automatic Vercel deployment remains disabled. CI must pass on the exact new head before these changes are marked TESTED. PR #1 still requires independent review and normal branch protection. Product release remains NOT READY.
+
+
+## CI remediation note — 15 December 2026
+- First CI attempt for the implementation batch (run 49392725522, initial head 1ea6c74c) failed in unit tests and browser build because the generated Three.js viewer template literal had an invalid opening delimiter.
+- Corrected the viewer HTML string delimiter in commit 163a480b6816084cb30aaebe9599bc592d4cf38b and added explicit TypeScript result annotations in the YouTube mock in commit 29d7dd193a05721d68617c5c8235f9e57e75945f.
+- CI for the corrected HEAD has not yet been returned by GitHub at this checkpoint. Do not mark this implementation batch TESTED until validate and browser-e2e pass on the exact current HEAD.
