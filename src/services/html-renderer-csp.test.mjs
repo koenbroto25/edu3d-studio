@@ -6,19 +6,21 @@ import { renderProjectHtml, LEARNER_CSP } from "./html-renderer.ts"
 // tag that blocks external connections, framing, plugins, and form
 // submissions while allowing local resources and inline interactions.
 
+// Minimal valid manifest matching the pattern used by html-renderer-security.test.mjs
+const MINIMAL_MANIFEST = {
+  schemaVersion: "1.0.0",
+  project: { id: "p1", title: "Test Project", brief: "Test brief", kind: "website", language: "id", audience: "general", createdAt: "2026-12-15T00:00:00.000Z", updatedAt: "2026-12-15T00:00:00.000Z" },
+  content: { pages: [{ id: "home", title: "Home", path: "/", sections: [{ id: "s1", type: "heading", title: "Hello", body: "World" }] }] },
+  html: { theme: "light", accent: "#2563eb" },
+  threejs: { enabled: false, scenes: [] },
+  storyboard: { shots: [] },
+  artifacts: [],
+  outputTargets: [],
+  sources: []
+}
+
 test("exported learner HTML includes a CSP meta tag", () => {
-  const manifest = {
-    schemaVersion: "1.0.0",
-    project: { id: "test-project", title: "Test", brief: "Test brief", kind: "website", language: "id", audience: "general", createdAt: "2026-12-15T00:00:00.000Z", updatedAt: "2026-12-15T00:00:00.000Z", ownerId: "owner-1", workspaceId: "workspace-1" },
-    content: { pages: [{ id: "home", title: "Home", path: "/", sections: [{ id: "s1", type: "heading", title: "Hello", body: "World" }] }] },
-    html: { theme: "light", accent: "#2563eb", pages: [] },
-    threejs: { enabled: false, scenes: [] },
-    storyboard: { shots: [] },
-    artifacts: [],
-    outputTargets: [],
-    sources: []
-  }
-  const html = renderProjectHtml(manifest)
+  const html = renderProjectHtml(MINIMAL_MANIFEST)
   assert.match(html, /<meta http-equiv="Content-Security-Policy"/, "CSP meta tag must be present in exported HTML")
 })
 

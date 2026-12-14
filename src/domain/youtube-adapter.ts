@@ -79,15 +79,18 @@ export interface YouTubeAdapter {
  * The mock simulates OAuth flow, upload, and processing status transitions.
  */
 export class MockYouTubeAdapter implements YouTubeAdapter {
-  private connections = new Map<string, YouTubeConnectionState>()
-  private videos = new Map<string, { result: YouTubeUploadResult; status: YouTubeVideoStatus }>()
-  private expectedState: string | null = null
+  // Note: generic type parameters on Map() are omitted because
+  // --experimental-strip-types may not correctly strip <T> from
+  // constructor calls in .ts files imported by .mjs tests.
+  private connections = new Map()
+  private videos = new Map()
+  private expectedState = null
 
-  async getConnectionState(workspaceId: string): Promise<YouTubeConnectionState> {
+  async getConnectionState(workspaceId) {
     return this.connections.get(workspaceId) ?? { status: "disconnected" }
   }
 
-  async initiateOAuth(redirectUri: string, state: string): Promise<string> {
+  async initiateOAuth(redirectUri, state) {
     this.expectedState = state
     const params = new URLSearchParams({
       client_id: "mock-client-id",
@@ -100,11 +103,11 @@ export class MockYouTubeAdapter implements YouTubeAdapter {
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
   }
 
-  async completeOAuth(code: string, state: string): Promise<YouTubeConnectionState> {
+  async completeOAuth(code, state) {
     if (this.expectedState && state !== this.expectedState) {
       throw new Error("OAuth state mismatch — possible CSRF attack.")
     }
-    const connection: YouTubeConnectionState = {
+    const connection = {
       status: "connected",
       channelId: "mock-channel-id",
       channelTitle: "Mock Test Channel",
@@ -115,11 +118,11 @@ export class MockYouTubeAdapter implements YouTubeAdapter {
     return connection
   }
 
-  async disconnect(workspaceId: string): Promise<void> {
+  async disconnect(workspaceId) {
     this.connections.delete(workspaceId)
   }
 
-  async upload(request: YouTubeUploadRequest): Promise<YouTubeUploadResult> {
+  async upload(request) {
     const connection = this.connections.get("mock-workspace")
     if (!connection || connection.status !== "connected") {
       throw new Error("YouTube is not connected. Complete OAuth first.")
@@ -131,7 +134,7 @@ export class MockYouTubeAdapter implements YouTubeAdapter {
       throw new Error("Cannot upload empty video bytes.")
     }
     const videoId = "mock-video-" + Date.now()
-    const result: YouTubeUploadResult = {
+    const result = {
       videoId,
       videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
       channelId: connection.channelId,
@@ -145,14 +148,14 @@ export class MockYouTubeAdapter implements YouTubeAdapter {
     return result
   }
 
-  async getVideoStatus(videoId: string): Promise<YouTubeVideoStatus> {
+  async getVideoStatus(videoId) {
     const video = this.videos.get(videoId)
     if (!video) throw new Error(`Video ${videoId} not found.`)
     return video.status
   }
 
   /** Test helper: mark a video as successfully processed. */
-  markProcessed(videoId: string): void {
+  markProcessed(videoId) {
     const video = this.videos.get(videoId)
     if (video) {
       video.status = {
@@ -165,7 +168,7 @@ export class MockYouTubeAdapter implements YouTubeAdapter {
   }
 
   /** Test helper: mark a video as failed. */
-  markFailed(videoId: string): void {
+  markFailed(videoId) {
     const video = this.videos.get(videoId)
     if (video) {
       video.status = {
