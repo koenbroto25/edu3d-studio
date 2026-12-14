@@ -209,6 +209,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       setUndoCount(0)
       setShots(manifest.storyboard.shots)
       setLearningArtifact(manifest.learning ?? null)
+      setLearningExperience(manifest.learningExperience ?? null)
       setLearningSubject(manifest.learning?.subject ?? "")
       setLearningGrade(manifest.learning?.grade ?? "")
       setLearningCurriculum(manifest.learning?.curriculum ?? "")
@@ -234,6 +235,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setPages([])
     setShots([])
     setLearningArtifact(null)
+    setLearningExperience(null)
     setLearningSubject("")
     setLearningGrade("")
     setLearningCurriculum("")
@@ -280,6 +282,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     manifest.threejs.scenes = [sceneSpec]
     manifest.storyboard.shots = shots
     if (learningArtifact) manifest.learning = learningArtifact
+    if (learningExperience) manifest.learningExperience = learningExperience
     const outputPages = [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])]
     manifest.content.pages = outputPages.length ? outputPages : [{
       id: "home",
