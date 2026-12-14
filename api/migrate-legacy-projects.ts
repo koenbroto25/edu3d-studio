@@ -2,6 +2,7 @@ import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http";
 import { jsonError, methodNotAllowed } from "./_lib/http";
 import { resolvePrincipal } from "./_lib/authorization";
+import { EDU3D_WORKSPACE_ID } from "./_lib/neon-auth";
 import { migrateLegacySceneManifest, validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest";
 
 const JOB_PREFIX = "edu3d/jobs/";
@@ -36,6 +37,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
   const principal = await resolvePrincipal(req);
   if (!principal) return jsonError(res, 401, "Unauthorized.");
+  if (principal.role !== "admin" || principal.workspaceId !== (process.env.EDU3D_WORKSPACE_ID ?? EDU3D_WORKSPACE_ID)) {
+    return jsonError(res, 403, "Migrasi legacy hanya diizinkan untuk admin workspace utama.");
+  }
   const body = isRecord(req.body) ? req.body : {};
   const cursor = typeof body.cursor === "string" ? body.cursor : "";
   if (cursor.length > 2048) return jsonError(res, 400, "Cursor migrasi tidak valid.");
