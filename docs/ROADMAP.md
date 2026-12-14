@@ -2412,3 +2412,17 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - Follow-up commit: `ddb394292e18a41db65a3fe37b3fbbb9f2600487`. A new CI run is required; no pass is claimed until that run completes.
 
 **Current gate: API auth route import correction committed / CI re-run pending / Preview redeployment pending.**
+
+
+## 13.45 — Correct deployed Neon Auth helper resolution (2026-12-14)
+
+- CI #386 (`ddb3942`) and #387 (`5011ccb`) both completed PASS: API helper tests, typecheck, build, and browser smoke tests.
+- A real unauthenticated request to the newly built Preview `/api/auth/session` still returned HTTP 500. Vercel runtime logs provided the next precise root cause: `ERR_MODULE_NOT_FOUND`, missing `/var/task/api/_lib/neon-auth.ts` imported from `api/auth/session.js`.
+- Corrective source changes: `api/auth/session.ts` now imports `neon-auth.js` and `authorization.js`; `api/_lib/authorization.ts` now imports its sibling helpers with explicit `.js` specifiers for Vercel's bundled ESM runtime.
+- To preserve direct Node TypeScript source tests, added test-only loader `api/_lib/ts-source-loader.mjs` mapping relative `.js` specifiers to corresponding `.ts` source files when present; updated `npm test` to use this loader with Node type stripping.
+- Relevant commits on the existing `main`: `c3e8a16`, `2ece57a`, `5aaa179`, `e92cc8a`.
+- Preview build for `5011ccb` completed READY but runtime smoke test exposed the missing `.ts` import. New Preview deployment for `e92cc8a` was created as `dpl_2Jy54FbLPwma1LrqJRSz1Tgbrqjx`; at the time of this roadmap update it remains QUEUED. GitHub CI #391 for `e92cc8a` is also PENDING, so no pass is claimed for the latest loader change yet.
+- Required closure: wait for CI #391; confirm Preview deployment READY; call `/api/auth/session` and verify it returns HTTP 200; inspect runtime logs for absence of module-resolution crashes; only then ask user to request a fresh OTP and complete verification. OTP displayed in earlier screenshot is exposed and must not be reused.
+- Production remains untouched. No Neon schema/data changes, no new GitHub branch, no new Neon branch, and no role or workspace membership granted.
+
+**Checkpoint: CI #386/#387 PASS / runtime ESM resolution failure identified and corrected in source / latest CI #391 and Preview redeployment pending.**
