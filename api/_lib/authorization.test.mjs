@@ -13,6 +13,10 @@ test("resource scope is server-derived and legacy records remain in the single-a
   assert.equal(belongsToWorkspace({}, admin), true);
   assert.equal(belongsToWorkspace({ workspaceId: DEFAULT_WORKSPACE_ID }, admin), true);
   assert.equal(belongsToWorkspace({ workspaceId: "workspace:other" }, admin), false);
+  assert.equal(belongsToWorkspace({ workspaceId: "" }, admin), false, "empty scope must fail closed");
+  assert.equal(belongsToWorkspace({ workspaceId: 42 }, admin), false, "malformed scope must fail closed");
+  assert.equal(belongsToWorkspace({ workspaceId: null }, { ...admin, workspaceId: "workspace:other" }), false,
+    "legacy unscoped resources must not leak into a different workspace");
   assert.deepEqual(stampOwnership({ id: "resource-1", workspaceId: "attacker" }, admin), {
     id: "resource-1", workspaceId: DEFAULT_WORKSPACE_ID, ownerId: ADMIN_PRINCIPAL_ID
   });
