@@ -2597,3 +2597,26 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - No schema migration, new Git branch, or user/membership mutation was made in this pass.
 
 **Checkpoint: Production environment variables aligned with Preview / least-privilege DB reader verified / Production deployment READY and primary alias assigned / authenticated owner browser acceptance OPEN.**
+
+
+## 13.57 — Main Production owner login confirmed and next release gates (14 December 2026)
+
+- User confirmed that sign-in to the Main Production application at https://edu3d-studio.vercel.app now succeeds. This closes the previously open user-reported login availability gate from section 13.56.
+- Production environment remains configured with the same Neon Auth service as Preview and the sensitive Production DATABASE_URL backed by the existing least-privilege edu3d_authz_reader role. The role's verified scope remains SELECT on public.workspaces and public.workspace_memberships only.
+- Production deployment dpl_HyVFKd9MEvYfaTwCxHVy6kQUoHPj was confirmed READY and assigned the primary alias https://edu3d-studio.vercel.app. A subsequent documentation-only commit triggered the normal Git Production build; that deployment was still BUILDING at the time of this entry. The already READY deployment above remains the last directly confirmed release carrying the auth/database environment configuration.
+- CI run #414 for the prior roadmap baseline passed. CI run #415 for this roadmap update was still in progress at the time of recording; do not claim it passed until rechecked.
+- Evidence boundary: the successful login is confirmed by the user. No browser trace or API response was supplied in this turn, so the exact post-login claims (identityVerified, membershipActive, membershipRole, authenticated) and owner API authorization are not independently evidenced here. Do not silently mark the owner dashboard, data read/write, or full UAT gates as passed based on login alone.
+
+### Next execution order
+
+1. Close Production owner acceptance: with the user's successful live session, verify GET /api/auth/session returns the verified identity and active owner membership; verify the owner dashboard loads; run a harmless authenticated read and a controlled create/update/delete round-trip on a disposable test record, then verify cleanup and audit behavior. Confirm anonymous requests and a non-owner principal remain denied.
+2. Tenant-isolation acceptance: use a second explicitly authorized test principal in a separate workspace; prove cross-workspace reads/writes are denied for projects, jobs, assets, and private Blob/object access. Keep test data synthetic and remove it after the test.
+3. Private storage and asset lifecycle: test authenticated upload, metadata ownership, download authorization, cross-workspace denial, deletion/cleanup, and object retention against the live storage provider. Do not infer this from mocked unit tests.
+4. External integration acceptance: test the actual configured Gemini provider and key, and document the availability/authorization state for YouTube and Canva integrations. A passing local build or mocked test is not proof of live provider connectivity.
+5. Media pipeline acceptance: prove the MP4 render/export worker runs durably beyond a request lifecycle, reports progress, handles retry/failure, and stores output privately with correct owner/workspace authorization.
+6. Release governance: verify GitHub main branch protection / required checks and review the current dependency audit results. The branch-protection API access limitation recorded in 13.54 remains unresolved unless verified through repository owner settings. Keep Production deploys tied to successful CI and avoid unverified manual promotion.
+7. UX and operational readiness: perform role-based walkthroughs (owner/admin/editor/viewer/student), check empty/loading/error states, responsive layouts, and recovery flows; add monitoring/alerts and a rollback checklist before broad rollout.
+
+Priority: execute gate 1 first, then tenant isolation and private storage (gates 2–3); these are the critical authorization/data-protection checks. External providers, durable media processing, and release governance follow. Do not label the product fully production-accepted until these live gates have evidence.
+
+**Checkpoint: USER CONFIRMED MAIN PRODUCTION LOGIN SUCCESS / Production auth + least-privilege DB configuration deployed / exact session claims, owner dashboard and authenticated data round-trip still need evidence / tenant-isolation, live integrations, durable media worker and branch protection remain open.**
