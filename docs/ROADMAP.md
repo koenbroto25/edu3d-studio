@@ -3002,3 +3002,20 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 8. Integrate the student runtime, accessibility tests and fail-closed academic/teacher release workflow.
 
 **Checkpoint:** manifest-level persistence round-trip and legacy compatibility tests are now committed. API-level Blob persistence tests and all later production workstreams remain open; CI #448 is pending.
+
+
+## 13.67 — Learner-safe renderer regression and browser backtest (14 December 2026)
+
+### Perbaikan berdasarkan CI #449
+- Memperbaiki security assertion yang sebelumnya melarang substring `4000`, padahal nilai tersebut memang merupakan opsi jawaban yang harus tetap terlihat oleh siswa. Pengujian kini memastikan opsi tetap tampil, sementara jawaban asesmen yang tidak ditampilkan sebagai opsi dan metadata kunci jawaban tidak ikut diekspor.
+- Memperbarui assertion sanitasi HTML agar memverifikasi bahwa payload XSS dibuang dan tidak dieksekusi, bukan mewajibkan payload berbahaya dipertahankan sebagai teks.
+- Memisahkan visibilitas opsi `Air` dari pemeriksaan kebocoran answer key. Opsi tetap tampil, sedangkan atribut/data jawaban guru tetap dilarang.
+- Memperbarui browser E2E agar menguji alur siswa yang benar: mengisi latihan, menyelesaikan formulir, menerima pesan untuk menyerahkan/mendiskusikan pekerjaan dengan guru, dan tidak menerima skor atau umpan balik penilaian lokal.
+- Tidak mengembalikan client-side grading atau answer key ke HTML siswa.
+
+### Backtest dan verifikasi
+- Menjalankan ulang GitHub Actions pada commit perbaikan: API/helper tests, typecheck, build dan browser E2E.
+- Penerimaan sprint mensyaratkan seluruh job wajib selesai sukses; kegagalan Vercel rate-limit dicatat terpisah dari hasil validasi aplikasi.
+- Tidak ada data produksi, private Blob, atau Neon yang diubah oleh pengujian renderer ini.
+
+**Status:** perubahan pengujian dan browser acceptance diperbarui. Hasil backtest final menunggu GitHub Actions untuk commit ini; tidak ada klaim PASS sebelum run selesai.
