@@ -29,8 +29,10 @@ async function synthesize(text: string, model: string, voice: string, deadline: 
     cache: "no-store"
   });
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 500);
-    throw new Error("Gemini TTS menolak permintaan (" + response.status + "): " + detail);
+    console.error("[edu3d][gemini.voiceover] provider request rejected", { status: response.status, model });
+    throw new Error(response.status === 429
+      ? "Layanan audio sedang mencapai batas penggunaan."
+      : "Layanan audio tidak dapat memproses permintaan.");
   }
   const result = await response.json() as InteractionsResponse;
   const fallback = (result.steps ?? []).filter((step) => step.type === "model_output")
