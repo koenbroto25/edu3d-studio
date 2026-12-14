@@ -2486,3 +2486,16 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 **Fix applied:** added the exact current Preview origin to Neon Auth trusted origins using the Neon Auth configuration API. Re-read configuration and verified the new origin is present alongside the two existing entries. No wildcard origin was added.
 
 **Next acceptance gate:** retry sign-in from the current Preview URL. Confirm the `Invalid origin`/403 response is gone; then verify session/JWT acceptance and workspace authorization separately. A successful sign-in alone does not confer workspace membership or Super Admin privileges.
+
+
+## 13.51 — Live JWT issuer mismatch found and corrected in Preview (14 December 2026)
+
+**Evidence from user-supplied DevTools request:** `GET /api/auth/session` includes an Authorization Bearer header. The token claims show a valid UUID subject, `emailVerified=true`, `alg=EdDSA`, and an issuer equal to the Neon Auth host origin (no `/edu3d/auth` path). The request was made within the token's validity window. This rules out missing frontend bearer-token injection for this request.
+
+**Confirmed configuration defect:** Preview `NEON_AUTH_ISSUER` was configured as the SDK base URL ending in `/edu3d/auth`, while the live JWT `iss` claim is the host origin only. `jose.jwtVerify(..., { issuer })` therefore rejects the otherwise valid token. This explains why `/api/auth/session` returned HTTP 200 with an unauthenticated status and the UI showed the generic session-verification warning.
+
+**Correction applied:** upserted Preview-only `NEON_AUTH_ISSUER` to the exact host origin from the JWT `iss` claim. `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `VITE_NEON_AUTH_URL`, and Production variables were not changed. Triggered a fresh Preview redeployment from `main` commit `f44ed45a5c8c07c7b043b97adc73334edf6a73b5`: deployment `dpl_6A6pkU9jUQU2iAjXxj8p1z1hRPBp`, URL `https://edu3d-studio-7cd9t6lxg-apphubsite.vercel.app`. Build was still in progress at the time of this entry; do not treat as READY until rechecked.
+
+**Security response:** the user inadvertently included an active Neon Auth bearer JWT and a Vercel access cookie in a DevTools paste. Do not quote, reuse, or log their values. Treat them as exposed and require sign-out/session revocation and fresh authentication before further UAT. No user role or workspace membership was changed.
+
+**Remaining acceptance:** after Preview is READY and a fresh browser session is established, confirm `identityVerified=true` in the API response. Current account has no workspace membership, so `membershipActive=false` and `authenticated=false` remain the expected authorization result until an explicit membership bootstrap is approved. A verified identity must not be conflated with workspace authorization.
