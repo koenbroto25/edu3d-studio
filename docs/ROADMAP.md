@@ -3019,3 +3019,25 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 - Tidak ada data produksi, private Blob, atau Neon yang diubah oleh pengujian renderer ini.
 
 **Status:** perubahan pengujian dan browser acceptance diperbarui. Hasil backtest final menunggu GitHub Actions untuk commit ini; tidak ada klaim PASS sebelum run selesai.
+
+
+## 13.68 — Pause automatic Vercel Git deployments and close renderer backtest (14 December 2026)
+
+### Deployment quota protection
+- Menambahkan `vercel.json` dengan `git.deploymentEnabled: false` untuk menghentikan deployment otomatis yang dipicu push/PR dari Git pada semua branch. Deployment manual tetap menjadi jalur eksplisit bila diperlukan.
+- Percobaan mengubah deployment policy lewat Vercel Project API ditolak dengan `403 pro_plan_required`; deployment policy API hanya tersedia pada paket Pro/Enterprise. Karena itu konfigurasi repository (`vercel.json`) dipilih sebagai mekanisme yang didukung dan tidak mengubah konfigurasi produksi/domain/secret.
+- Catatan penting: konfigurasi repository berlaku setelah commit ini diproses oleh integrasi Vercel; verifikasi bahwa check Vercel tidak lagi memulai build otomatis dilakukan pada event Git berikutnya. Menonaktifkan otomatisasi tidak menghapus kuota yang telah terpakai dan tidak menjamin waktu reset kuota; reset mengikuti periode/batas Vercel.
+
+### Backtest renderer
+- CI #450 (run `49301174510`, commit `970b43b36c9b184712ed6ed6eb92ae6e352cabe0`) selesai: job `validate` PASS (dependency security gate, API/helper tests, typecheck, build) dan job `browser-e2e` PASS (install Chromium, build aplikasi, browser smoke tests).
+- Satu status check eksternal `Vercel` tetap FAILURE dengan pesan deployment rate limited; ini bukan kegagalan unit/API/typecheck/build/browser. Deployment otomatis kini dinonaktifkan di repository agar event Git berikutnya tidak memicu build Vercel.
+- PR #1 memuat renderer assertions, browser E2E, roadmap, dan konfigurasi Vercel. PR belum digabung saat checkpoint ini ditulis.
+
+### Next actions
+1. Pastikan run CI baru yang dipicu pembaruan PR tetap lulus dan verifikasi tidak ada deployment Vercel otomatis baru.
+2. Merge PR #1 setelah required checks yang relevan lulus; jangan mem-bypass ruleset.
+3. Verifikasi `main` berisi perubahan dan hapus branch kerja sementara setelah merge.
+4. Lanjutkan API-level private Blob CRUD/revision tests dengan mock terisolasi; jangan menulis data uji ke storage produksi.
+5. Lanjutkan pengujian isolasi workspace menggunakan identitas kedua yang sudah tersedia, tanpa meminta kredensial/OTP dan tanpa operasi destruktif.
+
+**Checkpoint:** CI #450 seluruh job aplikasi PASS; Vercel deployment check gagal karena limit dan kini sedang ditangani dengan mematikan Git auto-deploy. PR #1 masih terbuka; `main` belum memuat perubahan PR ini.
