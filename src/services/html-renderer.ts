@@ -34,30 +34,16 @@ function renderLearningPractice(manifest: ProjectManifest): string {
     const control = options.length
       ? `<fieldset><legend>Pilih jawaban</legend>${options.map(option => `<label class="practice-option"><input type="radio" name="q-${index}" value="${escapeHtml(option)}"><span>${escapeHtml(option)}</span></label>`).join("")}</fieldset>`
       : `<label class="practice-answer">Jawaban <input type="text" name="q-${index}" autocomplete="off"></label>`
-    return `<article class="practice-question" data-answer="${escapeHtml(question.correctAnswer)}" data-explanation="${escapeHtml(question.explanation ?? "")}"><h3>${index + 1}. ${escapeHtml(question.prompt)}</h3>${control}<p class="practice-feedback" aria-live="polite"></p></article>`
+    return `<article class="practice-question"><h3>${index + 1}. ${escapeHtml(question.prompt)}</h3>${control}<p class="practice-feedback" aria-live="polite"></p></article>`
   }).join("")
-  return `<section class="practice-module" aria-labelledby="practice-title"><p class="eyebrow">LATIHAN MANDIRI</p><h2 id="practice-title">Periksa pemahamanmu</h2><p>Jawaban diperiksa langsung di browser ini. Hasil tidak dikirim ke server.</p><form id="edu3d-practice">${cards}<button type="submit">Periksa jawaban</button><p id="edu3d-score" role="status" aria-live="polite"></p></form></section>
+  return `<section class="practice-module" aria-labelledby="practice-title"><p class="eyebrow">LATIHAN MANDIRI</p><h2 id="practice-title">Periksa pemahamanmu</h2><p>Kerjakan pertanyaan berikut. Kunci jawaban dan pembahasan guru tidak disertakan dalam paket siswa; mintalah guru memeriksa hasil pekerjaanmu.</p><form id="edu3d-practice">${cards}<button type="submit">Selesai mengerjakan</button><p id="edu3d-score" role="status" aria-live="polite"></p></form></section>
 <script>
 (function(){
   const form=document.getElementById("edu3d-practice");
   if(!form)return;
   form.addEventListener("submit",function(event){
     event.preventDefault();
-    let correct=0;
-    const cards=Array.from(form.querySelectorAll(".practice-question"));
-    cards.forEach(function(card,index){
-      const checked=form.querySelector('[name="q-'+index+'"]:checked');
-      const textInput=form.querySelector('input[name="q-'+index+'"][type="text"]');
-      const chosen=checked||textInput;
-      const value=chosen?String(chosen.value||"").trim().toLocaleLowerCase():"";
-      const answer=String(card.dataset.answer||"").trim().toLocaleLowerCase();
-      const passed=value!==""&&value===answer;
-      if(passed)correct++;
-      const feedback=card.querySelector(".practice-feedback");
-      feedback.textContent=(passed?"Benar. ":"Belum tepat. Jawaban: "+card.dataset.answer+". ")+(card.dataset.explanation||"");
-      card.dataset.result=passed?"correct":"incorrect";
-    });
-    document.getElementById("edu3d-score").textContent="Skor latihan: "+correct+" dari "+cards.length+". Hasil ini hanya tersimpan di sesi browser.";
+    document.getElementById("edu3d-score").textContent="Latihan selesai. Serahkan atau diskusikan jawabanmu dengan guru untuk mendapatkan umpan balik.";
   });
 })();
 </script>`
