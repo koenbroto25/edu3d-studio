@@ -3495,3 +3495,39 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 - No deployment, production DB mutation, private Blob write, or migration was performed.
 
 **Next gate:** obtain independent PR approval, merge PR #1 without bypass, then run/verify CI against the resulting exact `main` SHA. If the latest PR head has not triggered CI, a repository owner must trigger the workflow through the normal GitHub Actions path; do not count CI #456 as verification of later commits.
+
+---
+
+# AUDIT FOLLOW-UP — 15 DECEMBER 2026
+
+**Scope:** Independent audit findings supplied on 15 December 2026, reconciled against the current GitHub PR branch and hosted CI. This entry supersedes older status statements only where the exact commit and evidence below are newer.
+
+## Verified repository and CI state
+
+- Main remains at `99bd0e592ba43422db8a94ffd3b1a45b811cae82` in the audited comparison; its recorded push CI run `49294847078` failed.
+- PR #1 targets `main`; its observed head at audit time was `993c4cf7e0b6ac122ea1195b07f4ef601fd19cdd`, with 37 commits and merge state `blocked`. Branch protection / independent review remains a merge gate.
+- Hosted PR CI run `49388874614` for `993c4cf7` completed successfully. This run is distinct from earlier successful run `49341668639` for `1f8f9c44`.
+- The provider-error regression test was strengthened: `api/_lib/provider-errors.test.mjs` imports the actual `classifyProviderError`, `throwProviderError`, and `isProviderError` helper from `api/_lib/provider-error.ts`. The helper is shared by generate, TTS, and voiceover handlers. This supersedes the earlier contract test that duplicated hard-coded messages and regexes.
+- The first attempt at this helper test used TypeScript casts in a `.mjs` file and failed CI. Commit `993c4cf7` removed the invalid syntax; hosted PR CI then passed. Do not describe the failed intermediate attempt as a current failure.
+
+## Audit findings retained as open until independently resolved
+
+1. **Database schema reproducibility:** the independent audit found no versioned SQL migration files in the repository, while runtime code queries `workspaces` and `workspace_memberships`. Add a baseline only after read-only schema introspection of the actual Neon database; do not invent DDL or apply production changes as part of this task.
+2. **Authorization model:** current owner/admin role mapping and single configured workspace do not establish per-user project isolation. Product must explicitly choose single-admin trial scope or implement and test resource ownership / multi-teacher isolation before claiming multi-tenant readiness.
+3. **Lint/static analysis:** no lint script or ESLint CI gate was present in the audited package/workflow. Add a minimal compatible lint gate after reviewing current source conventions and ensure it runs in CI.
+4. **Repository hygiene:** unrelated `cadas-voice-studio-main.zip` was identified at repository root on the audited main commit. It is absent from the current PR branch (fetch returned 404), so do not create a redundant deletion commit there. Verify its status again after PR merge.
+5. **Bundle size:** the independent audit measured a 939.03 kB main JS chunk on its audited source. Re-measure after lazy-loading auth and Three.js editor; do not claim a reduction without build evidence.
+6. **Source ingestion:** PDF/DOCX/PPTX/URL ingestion remains unimplemented in the audited source. Treat each adapter as a product deliverable with bounded parsing, MIME/size checks, provenance, and tests.
+7. **Multimedia and collaboration:** YouTube, Canva, durable MP4 rendering, and collaboration remain core product commitments under the vision above. Current audit found no live integration/worker implementation; do not mark these complete based on UI, data model, mocks, or credentials alone.
+8. **Learner grading:** exported learner HTML intentionally avoids answer-key disclosure and local trusted grading. A trusted grading path remains a separate capability requiring server-side answer-key protection.
+
+## Execution order and acceptance evidence
+
+- **F0:** get the corrected PR reviewed and merged through normal branch protection; add lint and blocking CI coverage. A green PR run does not make main green before merge.
+- **F1:** inspect live Neon schema read-only; record a versioned baseline migration only after matching actual DDL; decide and test the ownership model with at least two distinct principals. No production migration is authorized by this roadmap entry.
+- **F2:** lazy-load auth and Three.js editor; add one non-text source-ingestion adapter with provenance and malformed/oversized input tests; verify bundle size from CI output.
+- **F3+:** implement durable job orchestration, MP4 rendering, YouTube/Canva provider workflows, collaboration, and learner runtime against the multimedia product vision. Use explicit external-provider and worker-hosting dependencies; no placeholder is considered live functionality.
+
+## Release decision
+
+**NOT READY for production.** The successful PR CI is evidence for the exact tested PR commit only. It does not resolve merge approval, production deployment, live Neon/Blob acceptance, multi-principal authorization, browser/device UAT, or the unimplemented multimedia and collaboration capabilities. Vercel automatic deployment remains disabled; no deployment or production database/storage mutation is authorized by this audit.
