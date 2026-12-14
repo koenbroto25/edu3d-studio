@@ -32,6 +32,35 @@ export function isValidPrivateAssetRecord(value: unknown, expectedId?: string): 
   return true;
 }
 
+
+/** Verify that uploaded bytes match the media type selected by the client. */
+export function hasMatchingAssetSignature(bytes: Uint8Array, contentType: string): boolean {
+  if (bytes.byteLength < 4) return false;
+  const ascii = (start: number, value: string) =>
+    start + value.length <= bytes.length
+    && value.split("").every((character, index) => bytes[start + index] === character.charCodeAt(0));
+  switch (contentType.toLowerCase()) {
+    case "image/png":
+      return bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+        .every((value, index) => bytes[index] === value);
+    case "image/jpeg":
+      return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    case "image/webp":
+      return bytes.length >= 12 && ascii(0, "RIFF") && ascii(8, "WEBP");
+    case "audio/wav":
+      return bytes.length >= 12 && ascii(0, "RIFF") && ascii(8, "WAVE");
+    case "audio/mpeg":
+      return ascii(0, "ID3") || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+    case "video/mp4":
+      return bytes.length >= 12 && ascii(4, "ftyp");
+    case "model/gltf-binary":
+      return bytes.length >= 12 && ascii(0, "glTF")
+        && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true) === 2;
+    default:
+      return false;
+  }
+}
+
 export async function hasValidAssetChecksum(bytes: Uint8Array, record: Pick<AssetRecord, "sha256" | "sizeBytes">): Promise<boolean> {
   if (bytes.byteLength !== record.sizeBytes || !/^[0-9a-f]{64}$/i.test(record.sha256)) return false;
   const digest = await crypto.subtle.digest("SHA-256", bytes.slice().buffer as ArrayBuffer);
