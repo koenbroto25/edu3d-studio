@@ -1,3 +1,38 @@
+## CI VERIFICATION RESULT — 14 DECEMBER 2026, 23:18 WIB
+
+- **CI #469 / run `49318444508`: SUCCESS** for remediation commit `a32c0d19f2eea5e7f6ed462791f60b3c6267df02`.
+- `validate`: SUCCESS — dependency security gate, API helper tests, TypeScript typecheck and production build all completed successfully.
+- `browser-e2e`: SUCCESS — application build and Chromium browser smoke tests completed successfully.
+- This run includes the asset signature/length hardening, retrieval signature revalidation, workspace ownership fail-closed change, response-header configuration and the associated roadmap update committed by this SHA.
+- Main remains at `99bd0e592ba43422db8a94ffd3b1a45b811cae82`; main CI #449 / run `49294847078` remains FAILURE. The passing PR checks do not change main until the PR is approved and merged.
+- PR #1 reviews endpoint returned no review submissions and no inline review threads at this check. Independent approval remains outstanding.
+- Branch comparison: remediation branch is 30 commits ahead, 0 behind main. The changed-file list is limited to 16 paths (source, tests, roadmap, Vercel config and removal/ignore of an unrelated ZIP).
+- Vercel project metadata at this check: `live=false`; latest deployment is READY but `target=null`. No deployment was invoked. Do not describe this as a Production release.
+- No production database migrations or production data changes were performed.
+
+### Updated closure status
+
+| Workstream | Status |
+|---|---|
+| Learner-safe renderer regression tests | CI PASS on PR branch; main remains failed until merge |
+| Binary asset signature and container-length validation | CI PASS |
+| Private asset checksum + signature validation on read | CI PASS |
+| Workspace ownership fail-closed validation | CI PASS |
+| Baseline HTTP security headers | CI PASS for build/smoke; runtime headers not yet verified on a deployment |
+| CSP | Not implemented; requires separate Studio/export policy design and tests |
+| Distributed rate limiting | Not implemented; needs a shared provider-backed design and tests |
+| Live auth/owner and cross-workspace UAT | Not yet evidenced |
+| Private Blob live round-trip/recovery | Not yet evidenced |
+| Independent PR approval / merge | Outstanding |
+| Production deployment | Intentionally not performed |
+
+### Next safe actions
+
+1. Request/obtain an independent PR review; do not bypass branch protection.
+2. After approval, merge PR #1 using the repository's required governance, then require fresh CI on the resulting main commit.
+3. Before any production release, finish CSP design, shared rate limiting, live owner/cross-workspace UAT and isolated Blob round-trip/recovery tests.
+4. Runtime-verify security headers only on a separately authorized deployment; no deployment was performed in this execution.
+
 ## AUTHORIZATION HARDENING UPDATE — 14 DECEMBER 2026
 
 - `api/_lib/authorization.ts`: `belongsToWorkspace` now fails closed when a scope is present but malformed or empty. Only genuinely unscoped legacy records (`undefined`/ `null`) inherit the single-admin default workspace, and only a principal in that default workspace can read them.
