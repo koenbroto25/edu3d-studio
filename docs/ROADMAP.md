@@ -7,9 +7,13 @@
 
 > This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
 
-## Latest execution status — P0 authorization acceptance (14 December 2026, rechecked)
+## Latest execution status — P0 authorization acceptance (14 December 2026, latest recheck)
 
-**Current release evidence supersedes prior in-progress notes:** CI #417 for `e14c00329bc1e3cc58dc44dc3a4fd8907de26fed` is SUCCESS. Production deployment `dpl_A7zeCA9z56ptMCjNjASCktwVHrND` from the same commit is READY and the primary alias `https://edu3d-studio.vercel.app` is active. Neon still reports one active owner membership. Anonymous Production session probe returns an unauthenticated state and anonymous project API returns HTTP 401. Authenticated browser acceptance, two-principal cross-workspace/private-Blob acceptance, and GitHub branch protection remain open. See section 13.59.
+**Latest source commit:** `cbce7d51bbea5dae6387393c47d95056f6ac5567` on `main`. GitHub Actions CI **#418** completed **SUCCESS** for this exact commit. Vercel Production deployment `dpl_DuZZJyDjhRwAT9m4g8Vuf1TAu24o` was confirmed **READY**, built from the same commit, and assigned the primary alias `https://edu3d-studio.vercel.app` with no alias error. The Vercel commit status is success.
+
+Fresh anonymous probes against the primary Production alias: `GET /api/auth/session` → HTTP 200 with `authenticated=false`, `identityVerified=false`, `membershipActive=false`, `authorizationAvailable=true`; `GET /api/projects`, `/api/jobs`, and `/api/assets` → HTTP 401. These confirm runtime reachability and anonymous denial only. They do not verify the signed-in owner's browser session.
+
+**P0 disposition:** authorization code hardening, CI, current Production deployment, and anonymous denial are verified. P0 remains **OPEN** for authenticated owner API/dashboard and safe data round-trip evidence; live two-principal cross-workspace/private-Blob denial; and GitHub branch-protection/required-check verification or an explicitly approved governance exception. See section 13.60 for the latest actions and the exact owner tasks.
 
 ## Current roadmap control panel — audited 14 December 2026
 
@@ -2688,3 +2692,35 @@ Priority: execute gate 1 first, then tenant isolation and private storage (gates
 - After these acceptance results, revise the P0 disposition; until then retain status **IMPLEMENTED / CI PASS / PRODUCTION READY / ANONYMOUS DENIAL PASS / AUTHENTICATED AND TWO-PRINCIPAL ACCEPTANCE OPEN**.
 
 **Checkpoint: CI #417 PASS / Production deployment for commit e14c003 READY / primary alias active / Neon owner membership reconfirmed / anonymous API denial PASS / authenticated owner read-write, live two-principal private-storage isolation, and branch-protection evidence still OPEN.**
+
+
+## 13.60 — P0 latest CI/Production recheck and explicit closure tasks (14 December 2026)
+
+**Latest exact-commit release evidence**
+- Rechecked canonical `main` commit `cbce7d51bbea5dae6387393c47d95056f6ac5567`.
+- GitHub Actions run **#418** (run ID `49275430700`) completed with conclusion **SUCCESS**.
+- GitHub combined commit status for this SHA reports the Vercel check **success**.
+- Vercel Production deployment `dpl_DuZZJyDjhRwAT9m4g8Vuf1TAu24o` was confirmed **READY**, built from the same commit, with aliases `https://edu3d-studio.vercel.app`, `https://edu3d-studio-apphubsite.vercel.app`, and `https://edu3d-studio-git-main-apphubsite.vercel.app`; `aliasError=null`.
+- Fresh unauthenticated requests against the primary alias returned: `GET /api/auth/session` → HTTP 200 with `authenticated=false`, `identityVerified=false`, `membershipActive=false`, `authorizationAvailable=true`; `GET /api/projects`, `GET /api/jobs`, and `GET /api/assets` → HTTP 401 Unauthorized.
+- No new code change, migration, membership mutation, second test identity, workspace, or storage mutation was made during this recheck.
+
+**P0 work that is complete from the connected environment**
+1. Rechecked the latest CI run and Vercel status against the exact same commit.
+2. Confirmed the latest Production deployment is READY and the primary alias is attached.
+3. Repeated the anonymous access-denial probes on that current primary alias.
+4. Kept the P0 boundary evidence-based: anonymous denial is not misreported as authenticated owner acceptance.
+
+**Explicit tasks requiring the user / repository owner**
+1. **Owner browser session proof:** open `https://edu3d-studio.vercel.app` in the browser where the owner is already signed in. In DevTools → Network, select `GET /api/auth/session` and share only its JSON response body. Expected fields: `authenticated=true`, `identityVerified=true`, `membershipActive=true`, `membershipRole="owner"`, and `authorizationAvailable=true`. Do not share request headers, cookies, Authorization values, JWTs, OTPs, passwords, or screenshots containing them.
+2. **Owner functional check:** in that same browser, confirm the owner dashboard loads and perform one harmless authenticated read. If a disposable test record workflow is available, create/update/delete only a clearly synthetic test record and confirm it is cleaned up. Report the visible result and any error text; do not use real project data as test data.
+3. **Second-principal isolation test:** provide/authorize a second test identity and a separate test workspace through a safe test setup. This is required to prove cross-workspace project/job/asset access is denied and private Blob/object downloads cannot cross workspace boundaries. Do not create this principal or mutate Production data without explicit authorization and a safe isolated setup.
+4. **GitHub governance check:** as repository owner, open GitHub repository Settings → Rules → Rulesets and Settings → Branches. Verify that `main` requires the intended CI checks and disallows unreviewed direct changes as appropriate. Send the enabled rule names and required-check names, or explicitly approve recording a governance exception. The connected GitHub integration cannot inspect classic branch protection (403), and the rulesets query returned no visible rules; this is an access limitation, not proof that protection is absent.
+
+**Current P0 status**
+- **PASS:** CI #418; Production deployment READY for exact commit `cbce7d51`; primary alias active; anonymous session response and anonymous project/job/asset denial.
+- **OPEN — user browser evidence:** authenticated owner session claims and owner dashboard/data read-write acceptance.
+- **OPEN — controlled second identity:** live cross-workspace IDOR and private Blob/object denial.
+- **OPEN — repository owner:** branch protection / required-check verification or an approved governance exception.
+- The non-blocking large JavaScript bundle warning remains a performance follow-up, not a P0 authorization gate.
+
+**Checkpoint: latest CI and Production deployment are aligned and PASS; anonymous denial PASS; P0 is not closed until the three explicitly assigned acceptance/governance tasks above have evidence.**
