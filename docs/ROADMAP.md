@@ -1,3 +1,68 @@
+## MARATHON EXECUTION ADDENDUM — 14 DECEMBER 2026 (LATEST)
+
+> This addendum is the current execution record and supersedes older status panels below where dates, commits, or conclusions conflict. Historical entries are retained for traceability.
+
+### Current verified state
+
+| Area | State | Evidence |
+|---|---|---|
+| Main | NOT GREEN | HEAD `99bd0e592ba43422db8a94ffd3b1a45b811cae82`; CI #449 / run `49294847078` failed in API helper tests and browser E2E. |
+| Existing PR #1 | GREEN at previously verified commit only | PR CI #461 / run `49316668881` succeeded on commit `10fff5f5c66a73ab44867d8e7f22ccd4762db4d3`; `validate` and `browser-e2e` both passed. This run predates the asset-signature commits below and is not evidence for them. |
+| Current remediation commits | IMPLEMENTED / TEST PENDING | Asset validation changes are committed on the existing remediation branch; no workflow run was returned for their latest commit when checked. |
+| Vercel | NO DEPLOYMENT PERFORMED | `vercel.json` on the remediation branch contains `git.deploymentEnabled: false`; no deployment action was invoked during this work. |
+| Database / production data | UNCHANGED | No migration, production database write, or production storage mutation was performed. |
+| PR governance | OPEN / NOT APPROVED | No independent review was returned by the review API at this check. Do not bypass repository rules. |
+
+### Work completed in this execution
+
+1. **Binary asset container validation hardened**
+   - `api/_lib/assets.ts`: RIFF WEBP/WAV declared length must match uploaded byte length; MP4 `ftyp` box length must be plausible and contained within the upload; GLB version must be 2 and declared file length must equal actual byte length.
+   - `api/_lib/assets.ts`: private asset retrieval now verifies both SHA-256/size and media signature before returning bytes.
+   - `api/_lib/assets.test.mjs`: fixtures use valid RIFF/MP4 container lengths and negative tests reject inconsistent RIFF, MP4 and GLB length declarations.
+   - Commits: `0bd9389c87880068267827a36e16ce1fac1c07e1` (signature validation), `bfc987ea36ca8defba3bbaa84f12fb02bfa25d76` (tests), `7f160f90ea0d9dd8de7193c8ff0e9dc5fed6d05b` (revalidate on retrieval).
+   - Status: IMPLEMENTED; TEST PENDING. Do not mark tested until CI or an equivalent reproducible local run covers the exact latest source commit.
+
+2. **Main CI failure root cause isolated**
+   - Run #449 API helper tests: 3 learner-safe export assertions failed (test cases 45, 54, 55), indicating teacher answer-key/explanation data leaked into or was expected by the student HTML projection.
+   - Run #449 browser E2E: 9 passed, 1 failed. The learning-practice test timed out waiting for the `Periksa jawaban` button after interacting with the exported practice page.
+   - The existing PR branch had a later green CI #461, including learner-safe renderer regression coverage. This is why PR #1 must be reviewed and its exact diff/approval gate resolved before treating main as fixed.
+   - Build emitted a large initial JS chunk warning (~939 kB minified); performance/code splitting remains an optimization item, not a CI failure.
+
+### Active blocker register — latest
+
+| ID | Priority | Blocker | Next action / closure evidence |
+|---|---|---|---|
+| B-01 | BLOCKING | Main CI #449 fails learner-safe export tests and one learner practice browser E2E | Review PR #1's exact diff; verify its fix is present; merge only after required independent approval; rerun CI on resulting main SHA. |
+| B-02 | BLOCKING | New asset hardening commits have no fresh CI result yet | Ensure current branch/PR head includes commits through `7f160f9`; trigger/obtain checks; validate unit tests, typecheck, build and browser E2E on exact head. |
+| B-03 | HIGH | CSP/security headers not yet verified as complete | Inspect studio and exported-package policies separately; add CSP/header tests without breaking import maps/offline Three.js. |
+| B-04 | HIGH | Shared/distributed rate limiting not implemented or not evidenced | Design provider-backed limiter for serverless deployment; avoid process-local counters; add deterministic 429 and concurrency tests. |
+| B-05 | HIGH | Authenticated owner browser/API and two-principal live isolation not accepted | Complete owner login/API round-trip and cross-workspace/private-asset denial with explicit owner UAT; no production mutation without approval. |
+| B-06 | HIGH | Private Blob live round-trip and recovery not evidenced for latest source | Use isolated test assets only after environment is confirmed; verify upload/read/checksum/ownership/cleanup. |
+| B-07 | MEDIUM | Initial JS bundle remains large | Lazy-load editor/Three.js/auth paths; measure bundle and smoke test route behavior. |
+| B-08 | GOVERNANCE | PR #1 has no independent approval at latest review read | Owner/reviewer action; do not bypass branch protection. |
+| B-09 | RELEASE | No production release acceptance in this execution | Keep deployment disabled; do not promote until CI, auth, storage, security and recovery gates are accepted. |
+
+### Next marathon sequence
+
+1. Verify the remediation branch head and PR #1 state; make sure the latest asset commits are actually attached to the existing PR.
+2. Obtain fresh CI for the exact latest commit. If GitHub does not trigger checks for connector-created commits, document that constraint and use the repository's supported PR update/CI mechanism; never report stale CI as current.
+3. Close the main-vs-PR learner-safe regression by comparing exact diffs and ensuring PR fix covers all three API assertions and the failed practice interaction.
+4. Continue CSP/security-header audit and implement tests.
+5. Evaluate a distributed rate-limit design against the actual deployed dependencies; implement only a real shared limiter, not an ineffective per-instance map.
+6. Audit project and asset ownership endpoints for IDOR, legacy workspace fallback, revision races and error paths; add negative tests.
+7. Re-run the complete regression and browser suite, then update this file with exact commit and run evidence.
+8. Keep Vercel deployment, production database writes and production data mutations out of scope until separately approved.
+
+### Evidence discipline
+
+- The green CI #461 applies only to commit `10fff5f`, not later asset commits.
+- The failed CI #449 applies to main commit `99bd0e5`; its exact failures are recorded above.
+- No current CI result exists yet for commit `7f160f9`.
+- IMPLEMENTED is not TESTED; TESTED is not LIVE VERIFIED; CI is not deployment.
+- Continue on the existing PR branch only; do not create another branch or claim main is fixed before merge and post-merge CI.
+
+---
+
 ## Authoritative reconciliation and finalization plan — 14 December 2026
 
 > This section supersedes the duplicated/stale status panels and conflicting next-action lists below. Historical execution notes remain evidence, not the current plan. Update this section after each implementation group.
