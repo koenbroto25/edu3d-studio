@@ -2508,3 +2508,18 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 **Fix applied and verified:** added the exact current deployment origin `https://edu3d-studio-7cd9t6lxg-apphubsite.vercel.app` to Better Auth trusted origins. Re-read Neon Auth configuration and confirmed the exact origin is present alongside the three prior explicit Preview origins. No wildcard was added. No redeployment is required for this allowlist-only change.
 
 **Next UAT:** hard-refresh the exact `7cd9t6lxg` Preview URL and retry sign-in. Expected: the `Invalid origin` / 403 error should disappear. Then inspect `/api/auth/session` response for `identityVerified=true`. If the identity is verified but workspace membership is absent, keep workspace access denied pending explicit authorization approval.
+
+
+## 13.53 — Explicit Super Admin owner bootstrap completed (14 December 2026)
+
+**Approval:** the user explicitly approved assigning the verified account `koenbroto@gmail.com` as the primary Super Admin for the existing `edu3d-studio` workspace.
+
+**Preflight checks:** confirmed exactly one matching Neon Auth user row; `emailVerified=true`, `banned=false`; confirmed workspace `edu3d-studio` exists and is active; confirmed no pre-existing membership row for this account/workspace; reviewed the membership role constraint and server authorization mapping. In this application, workspace membership role `owner` is accepted by `neonStateToPrincipal` as the workspace admin principal. The Better Auth global user role remains `user`; no global Neon Auth administrator privilege was granted.
+
+**Production database change:** on the existing Neon `main` branch only, inserted an active `owner` membership for the verified account in workspace `1fd74cb7-94af-4b1e-947a-34953af91f08`. In the same SQL transaction, inserted audit event `workspace.owner.bootstrap` with outcome `success`, recording explicit approval, verified identity, single-workspace scope, and actor user ID. Transaction committed successfully.
+
+**Post-change verification:** queried the database and confirmed exactly the expected membership: role `owner`, status `active`, matching verified email and workspace slug. Confirmed the audit event exists. Confirmed Neon Auth user remains `role=user`, `banned=false`, `emailVerified=true`. No other user, workspace, role, or membership was changed.
+
+**Remaining acceptance:** sign out/in with a fresh Neon Auth session, then confirm the live `GET /api/auth/session` response returns `identityVerified=true`, `membershipActive=true`, `membershipRole=owner`, and `authenticated=true`. Then test owner-only dashboard access and a safe read/write smoke test. Do not call the bootstrap live-verified until the browser/API acceptance succeeds.
+
+**Release boundary:** no GitHub branch created, no Neon branch created, no schema migration, and no Vercel Production deployment/promotion performed.
