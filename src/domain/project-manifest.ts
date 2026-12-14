@@ -424,10 +424,11 @@ export function validateProjectManifest(value: unknown): string[] {
 
   if (value.learningExperience !== undefined) {
     const experience = value.learningExperience
+    const gates = record(experience) ? experience.releaseGates : undefined
     if (!record(experience) || !record(experience.sourceDossier) || !record(experience.thematicConcept)
       || !Array.isArray(experience.videoPlan) || !Array.isArray(experience.deliveryPlan)
-      || !record(experience.releaseGates)
-      || !["sourceReview", "academicReview", "mediaQA", "teacherApproval"].every(key => experience.releaseGates[key] === "pending")) {
+      || !record(gates)
+      || !["sourceReview", "academicReview", "mediaQA", "teacherApproval"].every(key => gates[key] === "pending")) {
       errors.push("learningExperience blueprint tidak valid atau release gate tidak fail-closed.")
     }
   }
