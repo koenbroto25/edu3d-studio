@@ -35,4 +35,50 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   try {
     const response = await fetchGemini(
-      "https://generativelangua...[truncated]
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature, maxOutputTokens }
+        }),
+        signal: AbortSignal.timeout(45000),
+        cache: "no-store"
+      }
+    );
+
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 600);
+      const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 400;
+      return jsonError(res, status, "Gemini API menolak permintaan (" + response.status + "): " + detail);
+    }
+
+    const result = await response.json() as GeminiGenerateResponse;
+    const text = (result.candidates ?? [])
+      .flatMap((candidate) => candidate.content?.parts ?? [])
+      .map((part) => part.text ?? "")
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+
+    if (!text) {
+      return jsonError(res, 502, result.promptFeedback?.blockReason
+        ? "Permintaan diblokir oleh kebijakan keselamatan model."
+        : "Gemini tidak mengembalikan teks.");
+    }
+
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json({
+      model,
+      text,
+      finishReason: result.candidates?.[0]?.finishReason ?? null
+    });
+  } catch (error) {
+    const message = error instanceof Error && error.name === "TimeoutError"
+      ? "Permintaan Gemini melewati batas waktu 45 detik."
+      : "Koneksi ke Gemini gagal. Periksa konfigurasi server dan coba kembali.";
+    jsonError(res, 502, message);
+  }
+}
