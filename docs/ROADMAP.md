@@ -1,3 +1,102 @@
+# EDU3D STUDIO — PRODUCT VISION & EXECUTION DIRECTION
+**Revision:** 14 December 2026  
+**Authority:** This section governs all future prioritization and supersedes any older roadmap wording that classifies YouTube, Canva, MP4/video, or collaboration as disposable/deferred product differentiation. Historical plans remain for traceability, but must be interpreted through this vision.
+
+## Product vision
+
+**Edu3D Studio is an AI-powered multimedia learning-creation studio that helps educators turn ideas and learning sources into engaging, editable, interactive, and shareable learning experiences—combining HTML, 2D/3D (Three.js), video, visual-design integrations, and collaboration, with portable delivery for learners online or offline.**
+
+Three.js is a core capability, not the whole product. The goal is not merely to create 3D objects or generic HTML pages; it is to make learning content more engaging, understandable, accessible, and reusable.
+
+## Non-negotiable product principles
+
+1. **Learning experience first.** Every feature must improve how educators create, deliver, assess, or improve learning—or make the learner experience clearer and more engaging.
+2. **Multimedia is core.** YouTube integration, Canva workflow, MP4/video, audio/narration, images, diagrams, interactive HTML, and Three.js scenes remain part of the product direction. They may be delivered in increments, but must not be removed from the product vision or silently relegated beyond the release horizon.
+3. **Collaboration is core.** Teacher/team collaboration, sharing, review, feedback, and controlled learner interaction are product capabilities. Build them on top of proven authentication, ownership, and workspace isolation.
+4. **Use the right medium.** Do not force 3D, video, or AI onto every lesson. Select the medium that best serves the learning objective; combine formats where useful.
+5. **One coherent project.** Content, lesson structure, media, storyboard, 2D/3D scenes, assessments, and export metadata must derive from a versioned canonical project model.
+6. **Portable learner delivery.** Learners should be able to open published materials in an ordinary browser, with offline support where technically feasible. Features requiring network services (streaming, collaboration, hosted assessment) must declare that dependency and degrade gracefully.
+7. **Truthful capability states.** A placeholder, UI control, configured credential, mock, or unit test is not a working integration. Mark each capability PLANNED, IMPLEMENTED, TESTED, LIVE VERIFIED, or DEPLOYED with evidence.
+8. **Security enables the vision.** Auth, workspace isolation, private media, consent, rights/attribution, content safety, and reliable recovery are prerequisites for collaboration and publishing—not reasons to abandon them.
+9. **No feature deletion by roadmap relabeling.** Scope may be phased and sequenced, but core multimedia and collaboration outcomes remain visible, owned, and acceptance-tested.
+
+## Product capability commitments
+
+| Capability | Product status in the vision | Delivery expectation |
+|---|---|---|
+| AI-assisted lesson/content authoring | Core | Prompt-first creation, source-aware generation, editable learning structure |
+| Universal HTML and interactive activities | Core | Responsive, accessible, exportable learner experiences |
+| Three.js / 3D and simulations | Core | Data-driven scenes, guided interaction, graceful non-WebGL fallback |
+| YouTube | Core integration | Authorized connect, embed/reference and publishing workflows according to supported API scopes |
+| Canva | Core integration | Authorized design/import/export workflow based on verified provider capabilities |
+| MP4/video and audio | Core media output | Storyboard, narration, rendering, playback, export and quality checks |
+| Collaboration and sharing | Core platform capability | Workspace/team roles, review, feedback, safe sharing and auditability |
+| Offline/portable learner runtime | Core delivery capability | Local assets and learning interactions work offline where supported; network-dependent features are explicit |
+| Assessment and learner progress | Core learning capability | Safe feedback/progress model; trusted grading only where answer keys remain server-side |
+
+## Revised execution roadmap — seven delivery phases
+
+These seven delivery phases are the operational sequence for the next work. They map to the existing technical F0–F6 program; they do **not** redefine the historical product phase labels. Existing F7 “Deferred Differentiation” is superseded as a product-prioritization rule: its YouTube, Canva, MP4, and collaboration outcomes are brought into the core delivery sequence below.
+
+### Phase 1 — Audit, baseline, and governance (existing F0)
+- Reconcile branch, PR, CI, security findings, runtime configuration, and roadmap status against exact source SHAs.
+- Maintain one blocker register with severity, owner/action, dependency, and objective closure evidence.
+- Preserve the existing branch/PR governance; no bypass of required review.
+- Keep Vercel automatic Git deployment disabled until explicitly authorized; no deployment or production mutation by implication.
+- **Exit:** reproducible baseline, all blockers prioritized, exact CI evidence, and an agreed implementation order.
+
+### Phase 2 — Security and identity foundation (existing F1)
+- Close authentication/session, owner membership, workspace ownership, IDOR, and cross-workspace authorization gaps.
+- Complete safe media upload validation, private asset access, sanitized errors, audit events, CSP policies that distinguish Studio from exported learner content, and provider-backed distributed rate limits.
+- Preserve import maps, offline Three.js, and legitimate media embeds when designing security policies; security changes must not break the learning experience.
+- **Exit:** automated negative tests pass; owner and second-principal isolation are accepted in an isolated environment; no secret or answer-key leakage.
+
+### Phase 3 — Canonical project, media, and storage lifecycle (existing F2/F4 dependencies)
+- Make one canonical versioned project model own lesson content, assets, source provenance, HTML blocks, assessment metadata, storyboard, audio/video references, and Three.js scene specifications.
+- Complete private media/project create-read-update-revision-delete lifecycle, ownership stamping, optimistic concurrency, checksum validation, recovery, and cleanup.
+- Add source ingestion for supported documents, images, and URLs with extraction validation, provenance, attribution, and rights metadata.
+- **Exit:** project and media round-trips preserve all supported content; revision conflicts and unauthorized access fail safely.
+
+### Phase 4 — Authoring and engaging learner experience (existing F2 and UAT MVP)
+- Make prompt-first creation the default while retaining direct editing and advanced controls.
+- Provide a coherent lesson editor combining text, images, diagrams, embeds, quizzes/activities, audio, storyboard, and Three.js scenes.
+- Deliver responsive previews, accessibility checks, targeted regeneration, revision history, and export QA.
+- Design the creator workflow around teacher outcomes, not internal technical fields.
+- **Exit:** teachers can create, edit, preview, and export a complete multimedia learning unit through one coherent workflow; learner usability is tested on desktop and mobile.
+
+### Phase 5 — Multimedia integrations and publishing (existing F3/F4 plus expanded core scope)
+- Implement YouTube integration against verified OAuth/API scopes, with clear embed/reference and publishing states.
+- Implement Canva integration only for operations supported by current authorized APIs; never present mock controls as working.
+- Build a durable queue/worker for MP4 rendering, narration/audio, captions/transcripts, progress, retries, cancellation, and recovery. Do not use short-lived request functions as long-running render workers.
+- Support export/playback and portable packaging; declare when external streaming or provider connectivity is required.
+- **Exit:** at least one end-to-end verified workflow for each delivered integration/media output, with artifact playback, ownership, rights, and failure recovery tested.
+
+### Phase 6 — Collaboration, learner runtime, and full UAT (existing F3/F5)
+- Deliver workspace/team collaboration: roles, invitations or controlled membership, shared projects, review comments/feedback, version history, and audit trail.
+- Complete portable/offline learner runtime for supported interactions, hints, non-confidential feedback, and local progress/resume.
+- Add network-backed learner features only with explicit identity, consent, authorization, and privacy boundaries.
+- Run end-to-end UAT with teacher/creator and learner personas, including low-bandwidth/mobile and accessibility scenarios.
+- **Exit:** two or more authorized principals can collaborate without cross-workspace leakage; learner journeys pass across representative multimedia lesson types.
+
+### Phase 7 — Release readiness and operational acceptance (existing F5/F6)
+- Run full unit/API/security/typecheck/build/browser regression on the exact release candidate SHA.
+- Verify real provider integrations, private storage, backup/recovery, monitoring, quotas, error handling, and operational runbooks in an isolated acceptance environment.
+- Obtain independent PR approval and merge under repository rules; require fresh CI on the resulting main SHA.
+- Production deployment and live production writes remain separate explicitly authorized actions; verify the exact deployed commit and runtime behavior before calling it released.
+- **Exit:** all release gates have evidence, no unresolved critical/high blockers, approved release decision, and verified rollback/recovery path.
+
+## Roadmap planning rules from this revision
+
+- Every subsequent task must state which vision principle and delivery phase it advances.
+- A phase may be split into small implementation increments, but multimedia and collaboration capabilities must remain in the active backlog with explicit acceptance criteria.
+- A technical dependency may block implementation temporarily; it must produce a blocker and a resolution path, not a silent deferral.
+- Keep security, learner engagement, accessibility, and portability as cross-cutting acceptance criteria.
+- Do not call the application “final” because CI is green if core multimedia, collaboration, learner experience, or live acceptance remains incomplete.
+- Update this file after each work group: actual code changes, exact commit, tests and run IDs, live evidence, blockers, and next phase.
+- The status of this vision is a product commitment, not a claim that all listed capabilities are already implemented.
+
+---
+
 ## CI VERIFICATION RESULT — 14 DECEMBER 2026, 23:18 WIB
 
 - **CI #469 / run `49318444508`: SUCCESS** for remediation commit `a32c0d19f2eea5e7f6ed462791f60b3c6267df02`.
