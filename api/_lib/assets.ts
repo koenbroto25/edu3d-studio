@@ -130,5 +130,5 @@ export async function readPrivateAssetBytes(record: AssetRecord): Promise<Uint8A
   const result = await get(record.pathname, { access: "private", useCache: false });
   if (!result || result.statusCode !== 200) return null;
   const bytes = new Uint8Array(await new Response(result.stream).arrayBuffer());
-  return await hasValidAssetChecksum(bytes, record) ? bytes : null;
+  return await hasValidAssetChecksum(bytes, record) && hasMatchingAssetSignature(bytes, record.contentType) ? bytes : null;
 }
