@@ -2584,3 +2584,16 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - No Neon schema migration or database write was made during this R0 pass. The earlier explicit owner membership bootstrap remains the only database data mutation recorded in this sequence.
 
 **Checkpoint: R0 code hardening and live anonymous-denial checks PASS / CI #413 PASS / API ESM runtime fixed / owner browser JWT acceptance BLOCKED until Preview origin is added to Neon Auth trusted origins / second real principal and private Blob ownership tests OPEN / GitHub branch protection unverified / Production auth configuration not ready.**
+
+
+## 13.56 — Production auth and least-privilege database configuration (14 December 2026)
+
+- Reconciled Production runtime configuration against the known-good Preview trial. Added Production-only `DATABASE_URL` using the existing Neon `edu3d_authz_reader` role on Neon main; it is stored as a Vercel sensitive variable and was not exposed in this roadmap. The role is non-superuser and its verified table privileges are SELECT only on `public.workspaces` and `public.workspace_memberships`; SELECT on project memberships and auth audit events is denied.
+- Verified the least-privilege role can query the active `edu3d-studio` workspace membership and sees the expected active owner membership.
+- Production already had matching `VITE_NEON_AUTH_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, and `NEON_AUTH_ISSUER` values aligned with the same Neon Auth service used by Preview. Neon Auth trusted origins include `https://edu3d-studio.vercel.app`.
+- Triggered a fresh Production redeployment from `main` commit `fab3e0d5238248de1645480abf70dcf9f7092376` after adding the database variable. Deployment `dpl_HyVFKd9MEvYfaTwCxHVy6kQUoHPj` at `https://edu3d-studio-r74zoi9zf-apphubsite.vercel.app` reached `READY`; Vercel assigned the primary alias `https://edu3d-studio.vercel.app` with no alias error.
+- Build log confirms TypeScript/Vite production build completed. Remaining non-blocking build warnings: oversized main JS chunk and npm install-script allowlist warning.
+- Production release is now configured and deployed, but final positive browser acceptance remains open: sign in with a fresh verified Neon Auth session and confirm `/api/auth/session` reports identity and active owner membership, then verify owner dashboard and a safe authenticated read/write operation. Anonymous runtime denial checks from the earlier R0 acceptance remain valid; do not mark full authenticated UAT complete until the live browser check passes.
+- No schema migration, new Git branch, or user/membership mutation was made in this pass.
+
+**Checkpoint: Production environment variables aligned with Preview / least-privilege DB reader verified / Production deployment READY and primary alias assigned / authenticated owner browser acceptance OPEN.**
