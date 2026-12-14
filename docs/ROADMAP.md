@@ -2362,3 +2362,17 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 **NOT YET PASS:** real OTP delivery; actual user sign-up and JWT issuer confirmation; server-only `DATABASE_URL` runtime connectivity; verified Super Admin membership bootstrap; legacy Blob ownership backfill; multi-identity cross-workspace IDOR acceptance.
 
 **Next action:** configure the private runtime database connection and have the designated Super Admin complete the Neon Auth sign-up/OTP flow. Only after those steps can the actual user UUID and JWT issuer be confirmed and the owner/admin membership be explicitly bootstrapped. Vercel deployment remains deferred until the complete live acceptance matrix passes and is separately approved.
+
+
+## 13.42 — Vercel Hobby function-count refactor (2026-12-14)
+
+**Scope:** Reduce the Vercel function inventory without changing the public AI API paths or weakening authorization.
+
+- Consolidated the seven `/api/ai/*` endpoints behind one dynamic Vercel route, `api/ai/[action].ts`.
+- Moved the seven original handler implementations to `src/server/ai/`; the router delegates to the same handlers, preserving their validation, authorization, HTTP methods, and response behavior.
+- Public endpoint names retained: `generate-learning`, `generate-project`, `generate`, `models`, `regenerate-section`, `tts`, and `voiceover`.
+- Function inventory is now **9** TypeScript API entrypoints (previously 15), within the Vercel Hobby limit of 12.
+- Validation on the cloud sandbox: `npm run typecheck` PASS; `npm test` PASS; `npm run build` PASS. Build emits existing dependency annotation and large-chunk warnings only.
+- No Neon schema/data changes; no new GitHub branch; no Production deployment or promotion.
+
+**Remaining verification:** deploy a Preview from existing `main`, confirm Vercel reports READY and 9 functions, resolve Preview access protection for the owner, then test signup/OTP delivery end-to-end. Neon Auth account creation and OTP delivery are not claimed complete until verified directly.
