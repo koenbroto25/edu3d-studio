@@ -3531,3 +3531,39 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 ## Release decision
 
 **NOT READY for production.** The successful PR CI is evidence for the exact tested PR commit only. It does not resolve merge approval, production deployment, live Neon/Blob acceptance, multi-principal authorization, browser/device UAT, or the unimplemented multimedia and collaboration capabilities. Vercel automatic deployment remains disabled; no deployment or production database/storage mutation is authorized by this audit.
+
+
+# AUDIT FOLLOW-UP — ZEN AI SESSION 2 RECONCILIATION — 15 DECEMBER 2026
+
+## Verified status
+- PR #1 remains OPEN and unmerged.
+- Commit 8f116bd1632cb89157dd64f3e6ddc62e424ecf61 is present on the PR branch.
+- The latest audited branch HEAD is 9776eabbda8662e7875539892069773aeed8c88a (roadmap reconciliation commit).
+- GitHub Actions run 49389805067 for that HEAD completed SUCCESS: validate and browser-e2e both succeeded. This verifies the branch snapshot at that SHA, including its ancestors; it does not establish a live YouTube integration or production deployment.
+- Vercel automatic Git deployment remains disabled in vercel.json. No deployment, Neon mutation, migration, or private Blob write was performed.
+
+## Additional implementation findings from review
+
+### Learner/export CSP — IMPLEMENTED, SECURITY REVIEW REQUIRED
+- The regular learner HTML renderer emits a CSP meta element. Its policy includes default-src 'self', script-src/style-src with 'unsafe-inline', connect-src 'none', object-src 'none', base-uri 'self', frame-ancestors 'none', and form-action 'none'.
+- The current CSP tests mostly assert that directive strings occur in the constant; they do not verify browser enforcement or all export entry points.
+- Important limitation: frame-ancestors is not enforced when delivered through a CSP meta element. Therefore the current meta tag does NOT prove anti-framing/clickjacking protection for downloaded static HTML. Server response headers are required for that control; static offline files need a separately documented threat model.
+- renderProjectSiteFiles also creates a fallback index.html when no root page exists, and the generated Three.js scene viewer is a separate HTML document. These paths must be audited for consistent policy and compatibility. The current evidence does not prove every exported HTML entry point has CSP.
+- 'unsafe-inline' is a deliberate compatibility compromise for renderer-authored inline practice code, but weakens script-src against any future HTML injection. Prefer nonces/hashes or externalized trusted scripts where feasible; do not claim strict CSP while it remains.
+- Do not add restrictive Studio-wide CSP until actual Neon Auth, YouTube, Canva, media, and Three.js origins and flows are inventoried and browser-tested.
+
+### YouTube adapter — CONTRACT/MOCK ONLY, NOT LIVE
+- src/domain/youtube-adapter.ts explicitly labels the integration PLANNED / NOT LIVE VERIFIED; actual Google OAuth client, consent configuration, and authorized channel are absent.
+- The mock implementation has a tenant-scope mismatch: completeOAuth stores the connection under the hard-coded key 'mock-workspace', and upload reads that same key, while getConnectionState/disconnect accept arbitrary workspaceId values. The current interface also does not carry workspace identity through OAuth completion or upload. This is insufficient evidence for per-workspace isolation.
+- The mock's completeOAuth only rejects a mismatched state when expectedState is truthy; it can accept completion without a prior initiateOAuth call. Authorization code is not validated, as expected for a mock, but tests must not be described as validating real OAuth security.
+- Before implementation, revise the contract to bind OAuth state and workspace identity end-to-end, reject missing/expired/replayed state, and test two workspaces for isolation. Keep credentials/tokens server-side. Then implement a real provider adapter only after OAuth credentials and a test channel are available.
+
+## Required next work
+1. Fix and test learner export CSP coverage across normal pages, fallback index, and scene viewer; distinguish browser-enforced response-header controls from meta-supported directives. Add browser tests that assert actual behavior rather than regex-only presence.
+2. Correct YouTube adapter workspace scoping and OAuth state lifecycle in the contract/mock; add two-workspace isolation and missing/replayed-state tests.
+3. Add Studio CSP only after enumerating required origins and proving auth, Three.js, media, YouTube, and Canva flows still work.
+4. Continue Canva adapter contract, MP4 render-job contract, and distributed rate-limit design as separate tested workstreams; none is live/production-ready yet.
+5. Keep PR #1 behind normal independent review and repository branch protection. Do not merge or bypass governance.
+
+## Release status
+NOT READY for production. CI is green for the audited branch SHA, but the CSP coverage/enforcement gaps, YouTube mock contract defects, external integration credentials, MP4 worker, collaboration, and live UAT remain open. Vercel deployment remains intentionally disabled pending explicit authorization.
