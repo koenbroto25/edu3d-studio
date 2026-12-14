@@ -2376,3 +2376,15 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - No Neon schema/data changes; no new GitHub branch; no Production deployment or promotion.
 
 **Remaining verification:** deploy a Preview from existing `main`, confirm Vercel reports READY and 9 functions, resolve Preview access protection for the owner, then test signup/OTP delivery end-to-end. Neon Auth account creation and OTP delivery are not claimed complete until verified directly.
+
+
+## 13.43 — Preview deployment acceptance checkpoint (2026-12-14)
+
+- Corrected refactor commit on existing `main`: `b23d1257227bb6ee0775dfba9db2b9bcd2b3edbf`.
+- Cloud sandbox validation on that exact `main` snapshot: `npm run typecheck`, `npm test`, and `npm run build` all exited successfully.
+- Vercel Preview deployment `dpl_7MgNcgHge77AiVqcVgEcvvwLaGbZ` reached **READY**. The previous Hobby-plan error for more than 12 Serverless Functions did not recur after consolidation; the source API entrypoint count is 9.
+- Added the public `VITE_NEON_AUTH_URL` environment variable to **Preview only**. No private database URL, API token, session secret, or other secret was added to browser-visible configuration.
+- Vercel SSO protection remains enabled. A user-scoped access grant was issued for the designated email; access requires the owner to authenticate with that Vercel identity.
+- No Production deployment or promotion; no Neon schema/data mutation; no Neon branch creation; no GitHub branch creation.
+
+**Still unverified:** browser signup completion, OTP email delivery, OTP verification, JWT issuer acceptance, `DATABASE_URL` runtime configuration, and owner membership bootstrap. These remain explicit live UAT gates; no account creation or OTP delivery is claimed.
