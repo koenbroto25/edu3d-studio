@@ -2475,3 +2475,14 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 **Corrective action:** created a fresh explicit Preview deployment from GitHub `main` at code commit `f44ed45a5c8c07c7b043b97adc73334edf6a73b5`. Deployment ID `dpl_EqYbUFcaBmyDWiSjTXiTPtP8fsQ2`, URL `https://edu3d-studio-2t0x040ac-apphubsite.vercel.app`, state READY, target Preview. Inspected its served lazy frontend auth bundle and confirmed it contains the configured Neon Auth base URL. This validates that the client bundle now has the config value; it does not yet prove a browser login or API JWT acceptance.
 
 **Release boundary:** this was an explicit Preview deployment only. No Production promotion, Neon schema/data change, membership grant, or role elevation was performed. Use this fresh Preview URL for the next browser acceptance test; do not use the older Preview deployment currently open in the Vercel panel.
+
+
+## 13.50 — Neon Auth Invalid origin on current Preview (14 December 2026)
+
+**UAT evidence:** browser screenshot showed Neon Auth `POST /sign-in/email` returning HTTP 403 and the UI displaying `Invalid origin`. The separate `/favicon.ico` 404 is unrelated to authentication.
+
+**Root cause confirmed:** Neon Auth trusted-origin allowlist contained the two older Preview hostnames but did not contain the newly created Preview deployment hostname `https://edu3d-studio-2t0x040ac-apphubsite.vercel.app`. This is distinct from the Vite build-time `VITE_NEON_AUTH_URL` configuration, which had already been verified in the new bundle.
+
+**Fix applied:** added the exact current Preview origin to Neon Auth trusted origins using the Neon Auth configuration API. Re-read configuration and verified the new origin is present alongside the two existing entries. No wildcard origin was added.
+
+**Next acceptance gate:** retry sign-in from the current Preview URL. Confirm the `Invalid origin`/403 response is gone; then verify session/JWT acceptance and workspace authorization separately. A successful sign-in alone does not confer workspace membership or Super Admin privileges.
