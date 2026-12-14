@@ -2724,3 +2724,30 @@ Priority: execute gate 1 first, then tenant isolation and private storage (gates
 - The non-blocking large JavaScript bundle warning remains a performance follow-up, not a P0 authorization gate.
 
 **Checkpoint: latest CI and Production deployment are aligned and PASS; anonymous denial PASS; P0 is not closed until the three explicitly assigned acceptance/governance tasks above have evidence.**
+
+## 13.61 — Authenticated Production owner browser evidence received (14 December 2026)
+
+**Evidence supplied by the user from the signed-in Production browser**
+- The response body for `GET /api/auth/session` is:
+  - `authenticated=true`
+  - `role=admin`
+  - `identityVerified=true`
+  - `membershipActive=true`
+  - `membershipRole=owner`
+  - `authorizationAvailable=true`
+- The accompanying DevTools Network screenshot shows successful HTTP 200 fetch requests named `get-session`, `session`, `projects`, `jobs`, and `assets` while the application displays an Admin Session.
+- This is direct user-provided browser evidence that the Production browser session is authenticated, the Neon identity is verified, the active owner membership is resolved, and the session endpoint authorizes the owner principal. The visible 200 statuses for projects/jobs/assets establish successful HTTP responses in that browser, but response bodies and request methods were not supplied; do not infer successful data mutation or full CRUD from these statuses alone.
+
+**P0 status update**
+- **CLOSED/PASS:** owner browser session identity and active owner membership proof.
+- **PARTIAL/PASS:** owner-facing projects/jobs/assets requests return HTTP 200 in the signed-in browser; payload correctness and operation semantics still need confirmation.
+- **OPEN:** harmless owner data read and controlled synthetic create/update/delete round-trip with cleanup; live second-principal cross-workspace IDOR and private Blob/object denial; GitHub `main` branch protection/required-check verification or approved governance exception.
+- The prior anonymous-denial tests remain valid and are complementary; they prove unauthenticated callers are denied, while this new evidence proves the signed-in owner session is accepted.
+
+**Next user acceptance tasks**
+1. In the signed-in Production app, confirm the Projects, Jobs, and Assets views actually render the expected records (or a valid empty state), not just HTTP 200.
+2. If the app has a disposable test workflow, create one clearly synthetic test record, update it, then delete it; confirm cleanup. Do not use real teaching/project data.
+3. Arrange an authorized second test identity and isolated second workspace for cross-workspace negative tests. Do not use or mutate real user data.
+4. Verify `main` branch rules in GitHub Settings → Rules → Rulesets and Settings → Branches; report the required CI checks or approve an explicit governance exception.
+
+**Checkpoint: Production owner session identity and membership are now LIVE VERIFIED from the user's browser; resource endpoint HTTP 200 statuses are visible but not yet semantically inspected; full P0 remains open for safe owner write/cleanup, two-principal isolation/private Blob, and branch governance.**
