@@ -2402,3 +2402,13 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - No new GitHub branch, Neon branch, schema migration, database data mutation, or Production deployment/promotion.
 
 **Checkpoint: OTP EMAIL DELIVERY LIVE-VERIFIED / OTP VERIFICATION BLOCKED BY PREVIEW ESM MODULE RESOLUTION / FIX COMMITTED, REDEPLOY AND RE-TEST REQUIRED.**
+
+
+### CI follow-up — 14 December 2026
+
+- GitHub Actions run #385 for checkpoint commit `97ab28945d1755da60cf7f040c4574ff33bad954` completed **FAILURE**. The `browser-e2e` job passed (Chromium install, production build, browser smoke tests); the `validate` job failed at `npm test`, so typecheck/build steps in that job were skipped.
+- Inspection of the test source identified the compatibility boundary: `authorization.test.mjs` imports TypeScript source files directly using `.ts` specifiers under Node's `--experimental-strip-types`. Changing those internal helper imports to `.js` breaks the test runtime even though Vercel API entrypoint imports need explicit runtime extensions.
+- Corrected `api/_lib/authorization.ts` to retain its direct-TypeScript `.ts` imports. Explicit `.js` specifiers remain limited to the three deployed API auth route files.
+- Follow-up commit: `ddb394292e18a41db65a3fe37b3fbbb9f2600487`. A new CI run is required; no pass is claimed until that run completes.
+
+**Current gate: API auth route import correction committed / CI re-run pending / Preview redeployment pending.**
