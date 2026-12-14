@@ -7,9 +7,9 @@
 
 > This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
 
-## Latest execution status — P0 authorization acceptance (14 December 2026)
+## Latest execution status — P0 authorization acceptance (14 December 2026, rechecked)
 
-**Latest evidence supersedes older control-panel snapshots below:** CI #416 for commit `546e320e83f12710adb6f1af8d62528cd907c16e` is SUCCESS; Production deployment `dpl_G8RHAtraJrcm8Q64AsxFZT31SzA3` is READY and aliased to `https://edu3d-studio.vercel.app`. Neon main confirms one active owner membership. Production anonymous `/api/projects`, `/api/jobs`, and `/api/assets` requests return 401, while `/api/auth/session` returns 200 with an anonymous identity state. These prove release readiness and anonymous denial only. Authenticated owner browser/API acceptance, live two-principal cross-workspace/private-Blob tests, and branch-protection verification remain open. See section 13.58 for the full evidence and closure criteria.
+**Current release evidence supersedes prior in-progress notes:** CI #417 for `e14c00329bc1e3cc58dc44dc3a4fd8907de26fed` is SUCCESS. Production deployment `dpl_A7zeCA9z56ptMCjNjASCktwVHrND` from the same commit is READY and the primary alias `https://edu3d-studio.vercel.app` is active. Neon still reports one active owner membership. Anonymous Production session probe returns an unauthenticated state and anonymous project API returns HTTP 401. Authenticated browser acceptance, two-principal cross-workspace/private-Blob acceptance, and GitHub branch protection remain open. See section 13.59.
 
 ## Current roadmap control panel — audited 14 December 2026
 
@@ -2654,3 +2654,37 @@ Priority: execute gate 1 first, then tenant isolation and private storage (gates
 **Single remaining owner-session evidence request:** from the already signed-in Main Production browser, inspect the response body (not request headers) for `GET /api/auth/session` and share only the JSON fields listed above; do not share Authorization headers, cookies, JWTs, OTPs, or other credentials. Then perform a harmless owner dashboard read and a disposable test-record round-trip with cleanup. A second authorized test principal/workspace is still required for the live tenant-isolation test.
 
 **Checkpoint: CI #416 PASS / Production deployment READY and primary alias active / Neon owner membership verified / anonymous API denial PASS / no current 30-minute error logs / authenticated owner acceptance, live cross-workspace + private Blob acceptance, and branch protection verification remain OPEN.**
+
+
+## 13.59 — P0 progress recheck and release reconciliation (14 December 2026)
+
+**Fresh status recheck**
+- Re-read the complete canonical roadmap before continuing. Its P0 closure conditions from section 13.58 remain controlling; no prior open acceptance item is silently downgraded.
+- CI run **#417** for commit `e14c00329bc1e3cc58dc44dc3a4fd8907de26fed` has now completed with conclusion **SUCCESS**.
+- Vercel Production deployment `dpl_A7zeCA9z56ptMCjNjASCktwVHrND`, built from that exact `main` commit, has now reached **READY**. It has no alias error and the production aliases include `https://edu3d-studio.vercel.app`.
+- The Vercel status check attached to the same commit is now **success**.
+- Repeated live anonymous probes against the primary Production alias: `GET /api/auth/session` returned HTTP 200 with `authenticated=false`, `identityVerified=false`, `membershipActive=false`, and `authorizationAvailable=true`; `GET /api/projects` returned HTTP 401. These are expected anonymous outcomes, not a test of the user's authenticated browser.
+- Re-queried Neon `main` with the restricted read-only authorization role: the configured active workspace still has exactly one active membership, role `owner`; workspace is active.
+- Re-read Neon Auth configuration: the primary Production origin remains trusted; email/password and email verification remain enabled. The shared Neon Auth email provider now reads successfully as `auth@mail.myneon.app`; no provider secrets were retrieved or exposed.
+- Re-read frontend token handling and API authorization code. The frontend obtains a Neon access token and attaches it as a Bearer token to API calls; the server verifies JWT issuer/signature and resolves active workspace membership before issuing the application admin principal. The frontend transitions to signed-in only after the API's authorization status is positive.
+- Re-read `api/jobs.ts`, `api/projects.ts`, and `api/assets.ts`: each route resolves a principal before serving requests; persisted jobs/projects/assets are stamped with ownership; GET/PATCH paths check workspace membership/ownership. Asset download requires a principal and checks the asset metadata workspace before returning bytes.
+
+**Progress since section 13.58**
+- The previous CI and deployment uncertainty is now closed: CI #417 PASS and the latest roadmap commit is deployed READY to Production.
+- Production anonymous denial and Neon owner membership were reconfirmed.
+- No new code, schema migration, membership mutation, branch, or destructive storage operation was introduced in this recheck.
+
+**P0 still not fully closed**
+1. The connected Vercel fetch executes without the user's browser session. It cannot independently observe the signed-in browser's `/api/auth/session` response or exercise owner-only dashboard interactions. User-reported login success remains recorded, but authenticated owner claims and a real owner data round-trip are still not evidenced in the connected test context.
+2. No second valid principal in a separate workspace is available in the current test evidence. Live cross-workspace IDOR denial for projects/jobs/assets and private Blob download remains open.
+3. GitHub `main` branch protection / required-check enforcement remains unverified: rulesets endpoint returned an empty list and branch protection endpoint returned HTTP 403 `Resource not accessible by integration`. This is an access limitation, not proof that protection is absent.
+4. Current build still emits a non-blocking main JavaScript chunk warning (~935 kB minified). This is a performance follow-up, not an authorization P0 blocker.
+
+**Next execution**
+- Keep current Production release in place; do not create a new branch or alter live owner data to simulate user activity.
+- Obtain only the sanitized JSON body from the already signed-in browser's `GET /api/auth/session` response (never request or accept cookies, bearer tokens, OTPs, or request headers). Then complete a harmless owner dashboard read and a disposable record create/update/delete with cleanup.
+- Provision/use a second explicitly authorized test identity and a separate test workspace only through an approved, non-production test setup; execute cross-workspace negative tests and private object download denial without touching real user data.
+- Have a repository owner verify branch protection and required checks in GitHub settings, or explicitly record an approved governance exception. The connected integration cannot inspect that setting.
+- After these acceptance results, revise the P0 disposition; until then retain status **IMPLEMENTED / CI PASS / PRODUCTION READY / ANONYMOUS DENIAL PASS / AUTHENTICATED AND TWO-PRINCIPAL ACCEPTANCE OPEN**.
+
+**Checkpoint: CI #417 PASS / Production deployment for commit e14c003 READY / primary alias active / Neon owner membership reconfirmed / anonymous API denial PASS / authenticated owner read-write, live two-principal private-storage isolation, and branch-protection evidence still OPEN.**
