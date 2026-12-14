@@ -1,3 +1,11 @@
+## SECURITY CONFIGURATION UPDATE — 14 DECEMBER 2026
+
+- `vercel.json` now retains `git.deploymentEnabled: false` and defines baseline response headers for all routes: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), geolocation=()`, and `Strict-Transport-Security: max-age=31536000`.
+- Commit: `4d85dce1e4a01a5c6b678b12fde60b839762ff45`.
+- Status: CONFIGURATION COMMITTED; NOT DEPLOYED; NOT RUNTIME VERIFIED. Vercel deployment was not invoked. The current project metadata reports `live=false`; its latest deployment is READY with `target=null`, so this does not establish a Production release.
+- A restrictive CSP is intentionally not added yet: the Studio and portable learner HTML have different execution requirements (including import maps and offline Three.js). CSP must be designed and tested separately rather than applying a global policy that breaks exported packages.
+- CI status remains unchanged: #461 is green only for `10fff5f`; no CI run is available for the subsequent source/config commits. The latest asset hardening and response-header changes remain TEST PENDING.
+
 ## MARATHON EXECUTION ADDENDUM — 14 DECEMBER 2026 (LATEST)
 
 > This addendum is the current execution record and supersedes older status panels below where dates, commits, or conclusions conflict. Historical entries are retained for traceability.
