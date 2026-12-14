@@ -36,7 +36,13 @@ export async function resolvePrincipal(req: ApiRequest): Promise<Principal | nul
 }
 
 export function belongsToWorkspace(resource: { workspaceId?: unknown } | null | undefined, principal: Principal): boolean {
-  const workspaceId = typeof resource?.workspaceId === "string" ? resource.workspaceId : DEFAULT_WORKSPACE_ID;
+  const workspaceId = resource?.workspaceId;
+  // Only genuinely legacy records (missing/null scope) inherit the single-admin workspace.
+  // A present but malformed scope must fail closed rather than silently becoming default-owned.
+  if (workspaceId === undefined || workspaceId === null) {
+    return principal.workspaceId === DEFAULT_WORKSPACE_ID;
+  }
+  if (typeof workspaceId !== "string" || workspaceId.trim().length === 0) return false;
   return workspaceId === principal.workspaceId;
 }
 
