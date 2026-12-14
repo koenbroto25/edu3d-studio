@@ -2751,3 +2751,67 @@ Priority: execute gate 1 first, then tenant isolation and private storage (gates
 4. Verify `main` branch rules in GitHub Settings → Rules → Rulesets and Settings → Branches; report the required CI checks or approve an explicit governance exception.
 
 **Checkpoint: Production owner session identity and membership are now LIVE VERIFIED from the user's browser; resource endpoint HTTP 200 statuses are visible but not yet semantically inspected; full P0 remains open for safe owner write/cleanup, two-principal isolation/private Blob, and branch governance.**
+
+## Product vision lock — source-to-learning-experience production engine (14 December 2026)
+
+**This is the product direction, not a claim that the full pipeline is already implemented.** The reference implementation and dossier are [CADAS G04-M01](https://github.com/saintmi/cadas-video-production/tree/main/production/chapters/mathematics/sd/g04-m01). Edu3D Studio must evolve beyond a generic HTML generator into an AI-directed multimedia learning production engine. The user expresses the desired learning outcome in ordinary language and can optionally add raw materials/references. The system, not the user, derives and manages the production settings.
+
+### Reference-derived production model (G04-M01)
+G04-M01 separates three key source dossiers:
+- `references.md`: pinned authoritative sources, source mapping, scope boundaries, prerequisite context, and verification status.
+- `raw-materials.md`: academic content, competencies, worked examples, methods, questions/answer keys, misconception patterns, hints, feedback, and student/teacher separation.
+- `thematic-concept.md`: student-facing theme/story, character and conflict, session plan, video design, interactive practice mechanics, art direction, and accessibility requirements.
+Its `chapter.json` links these dossiers and records chapter scope, production state, session architecture, and approval/audit gates.
+
+For G04-M01 specifically, the student experience is themed as **“Operasi Arsip Rahasia: Buka Kode Kota Numeria”**. It maps scanner/rack/ordering/decomposition mechanics to number reading, place value, compare/order, and composition/decomposition. It plans three online session segments (6 + 5 + 6 minutes) plus one manual Teacher Clinic for this chapter. These are chapter-specific planning decisions and must not be generalized as fixed counts for every subject or chapter.
+
+The chapter delivery invariant is: video demonstration embedded in the same integrated HTML lesson → a different guided HTML task immediately afterwards → staged hints → explanatory feedback → independent practice → transfer task. A teacher clinic uses saved evidence for diagnosis and intervention. Teacher answer keys/rubrics remain private and are removed from the student projection. Game rewards are motivational, not evidence of mastery. Timers are not used for initial concept introduction. The design also requires mobile/touch/keyboard support, visible focus, reduced-motion alternatives, captions/transcripts, and visual explanations that do not rely on color alone.
+
+**Reference readiness caveat:** the G04-M01 README records the chapter as academic DRAFT/HOLD: final MP4/audio and verified YouTube publication are unavailable; academic audit/approval and other release gates remain outstanding. Its CI PASS is technical evidence only, not academic approval or a media release. Edu3D must preserve this distinction.
+
+### Required end-to-end user journey
+1. **One natural-language request:** user describes the goal, learners, desired outcome, constraints, and quality expectation in one prompt. Optional source intake accepts text, PDF/document, image, audio, URL, and structured chapter files where technically supported. Missing details are inferred conservatively and surfaced as draft assumptions, not forced into a settings form.
+2. **AI source analyst:** extract and inventory all raw materials; identify source authority, version/commit, page/section anchors, rights/attribution and missing sources; distinguish facts, source statements, teacher-authored additions, and AI proposals.
+3. **AI instructional architect:** create a traceable learning blueprint: scope/crosswalk, learning objectives, prerequisites, concept sequence, worked examples, assessment blueprint, misconceptions, differentiated practice, transfer tasks, and teacher-only answer/rubric data.
+4. **AI thematic/art director:** propose an age-appropriate coherent theme, story, characters, visual system, interaction mechanics and accessibility plan. Each mechanic must serve a learning objective; visuals and gamification cannot substitute for conceptual evidence.
+5. **AI production planner:** derive lesson/session segmentation, scripts, storyboards, shot lists, narration, captions, asset requirements, interactive HTML activities, question banks, hints/feedback and export/package plan. Session counts/durations are generated from the source scope and validated workload rules; never hardcode G04-M01's 3+1 schedule across all topics.
+6. **Parallel production pipeline:** generate structured lesson content, safe HTML/Three.js scene data, student activities and question data, video/audio assets when provider capability is enabled, thumbnails/illustrations, and teacher resources. All artifacts share a single versioned chapter/project manifest and stable IDs.
+7. **Automated QA and repair:** run schema/source traceability checks, item/answer verification, prerequisite and scope checks, answer-key leakage checks, cross-artifact ID/link/timing consistency, HTML sanitization/security, mobile/browser/accessibility checks, captions/media integrity and export reproducibility. Repair bounded failures automatically, rerun tests, and preserve logs.
+8. **Integrated student experience:** deliver a single responsive learning module with video and transcript/captions, lesson content, embedded 2D/3D visualizations, guided practice, hint ladder, explanatory feedback, independent questions, transfer assessment, progress/resume and offline-capable export where feasible.
+9. **Teacher/author review and release:** show a clean preview and a concise QA/review summary. Keep teacher keys/rubrics private. Release labels must distinguish generated draft, source-verified, academically reviewed, media-QA passed, approved and published. Human approval and real learner/pilot evidence are never fabricated by AI.
+10. **Natural-language revision:** user can request "make it simpler", "change the theme", "add a simulation", "make the video shorter", or "add more challenging transfer questions". The AI updates only affected artifacts, revalidates dependencies and preserves prior revisions.
+
+### UX contract — user must not configure the production system
+- Primary interface is a single prompt/source drop-zone and a clear **Create learning experience** action.
+- No required manual fields for output type, HTML structure, scene manifest, camera, model name, video count, technical format, prompt templates, or AI pipeline steps.
+- Subject, grade, curriculum, audience, lesson count, theme, video segmentation, and output selection are auto-detected or proposed from user prompt and source dossier. Show assumptions only when materially uncertain and let the user correct them conversationally.
+- Advanced controls belong in an optional collapsed expert/admin area, not the standard creation flow.
+- Gemini API keys, model fallback, token budget, provider routing, retries, media tooling and storage are operator-managed server configuration. Users must never paste keys into the creation UI.
+- The UI should communicate progress in meaningful production stages (source analysis → learning design → theme/storyboard → content/media generation → QA/repair → preview), with actionable errors rather than technical stack traces.
+- The first useful result should be a complete reviewable draft; the system must not imply a final video exists until a real media asset has been rendered and passed media QA.
+
+### Edu3D current-state gap (based on inspected main source)
+- Current code has separate Gemini-backed `generate-project` and `generate-learning` endpoints, `regenerate-section`, TTS/voiceover handlers, a project manifest with HTML/learning/Three.js/video/YouTube output targets, and a safe student learning projection that strips answer keys/explanations.
+- The current `generate-project` contract accepts title, brief, kind and audience, then asks Gemini only for 1–6 HTML pages using a narrow set of safe section types. It does not analyze chapter source dossiers or orchestrate a complete learning/video/interactive package.
+- `generate-learning` separately requires title, brief, subject and grade and returns structured lessons/activities/questions; it does not on its own produce the G04-style source dossier, thematic concept, session delivery map, video assets, or integrated student chapter package.
+- Current `HtmlStudioPanel` asks users to fill title, output kind, audience and brief; the learning flow separately asks subject, grade and optional curriculum. This is the wrong default UX for the requested vision.
+- `.env.example` includes server-side `GOOGLE_API_KEY_1` and `GOOGLE_API_KEY_2`; their existence in the example file is not evidence that Production credentials are configured, reachable, quota-healthy, or successfully used. Verify provider readiness through a protected server-side health/generation test without exposing keys.
+- Current project manifest can describe several output targets, but target types alone do not prove that full video production, durable rendering, captions, session orchestration, or release QA exists.
+
+### Implementation workstreams and acceptance gates
+| Workstream | Required implementation | Acceptance evidence |
+|---|---|---|
+| W1 Natural-language intake | Unified prompt + multi-source upload; AI intent/context extraction; assumption detection | User can provide one plain-language brief and optional source files; no mandatory technical settings |
+| W2 Source dossier engine | Versioned sources, raw-material extraction, thematic concept and source mapping | Reproducible dossier with source anchors, provenance, rights and unresolved-source flags |
+| W3 Learning design | Objectives, prerequisites, scope, methods, worked examples, misconceptions, question/answer blueprint, hint/feedback ladder, transfer | Every student-facing element maps to objective/source or is labeled original; answer verification and leakage tests pass |
+| W4 Theme/story/art direction | Coherent learner narrative, visual language, interaction-to-objective mapping | Theme and mechanics remain consistent across lessons, video and HTML; age/accessibility review passes |
+| W5 Multimedia planning and production | Per-session script/storyboard, shot list, narration, captions, media generation/rendering and playlist/package | Actual playable media files, duration, caption synchronization, media QA; no placeholder claimed complete |
+| W6 Interactive learning runtime | Integrated HTML player with lessons, Three.js/2D, practice, hints, feedback, quiz, transfer and progress | Browser tests prove the whole learner journey, mobile/touch/keyboard/reduced-motion and safe offline export |
+| W7 Orchestration and resilience | Durable jobs/queue, dependency graph, stage progress, retries, cancellation, checkpoint/resume, partial repair | Jobs survive request lifecycle, retry safely, show real progress and retain deterministic artifact lineage |
+| W8 QA, governance and release | Academic/source checks, technical/accessibility/media QA, teacher/student separation, approval and release manifest | Fail-closed gates, reproducible evidence, role separation, no release on HOLD/PENDING gates |
+| W9 Natural-language revision | Change request planning and dependency-aware regeneration | Targeted edits preserve unaffected artifacts and re-run impacted QA only |
+| W10 Operator-managed AI | Gemini model discovery/default/fallback, key rotation, quota/error telemetry, server-side key security | Protected live provider smoke test + actual generation evidence; no secret in client bundle/logs |
+
+**Non-negotiable release invariant:** technical CI PASS, AI JSON validity, or successful HTML rendering must never automatically imply source validity, academic approval, video/media availability, student outcome efficacy, or publication approval. Use explicit states and evidence references for each.
+
+**Product direction locked:** Edu3D Studio is an AI-operated source-to-learning-experience production system. The user is a learning-product requester/reviewer, not a production technician.
