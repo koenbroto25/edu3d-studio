@@ -2388,3 +2388,17 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - No Production deployment or promotion; no Neon schema/data mutation; no Neon branch creation; no GitHub branch creation.
 
 **Still unverified:** browser signup completion, OTP email delivery, OTP verification, JWT issuer acceptance, `DATABASE_URL` runtime configuration, and owner membership bootstrap. These remain explicit live UAT gates; no account creation or OTP delivery is claimed.
+
+
+## 13.44 — Neon Auth Preview runtime import failure (2026-12-14)
+
+- Live signup successfully delivered an email OTP after the Preview origin was added to Neon Auth trusted origins. The user reached the email verification screen; this proves delivery, not verification or account activation.
+- The subsequent browser request to `GET /api/auth/session` returned HTTP 500. Vercel runtime logs identified the exact startup failure: `ERR_MODULE_NOT_FOUND`, unable to resolve `/var/task/api/_lib/http` imported from `api/auth/session.js`.
+- Root cause: ESM API handlers used extensionless relative imports for local modules; the Vercel Node.js runtime could not resolve them after TypeScript compilation.
+- Corrective changes on the existing `main` branch: change auth route imports to explicit `.js` specifiers and align the authorization helper's internal relative imports with ESM output.
+- Neon Auth trusted origin now includes the exact Preview deployment URL. Email/password signup with mandatory OTP remains enabled. No role, workspace membership, or Super Admin grant was created by this change.
+- Required re-acceptance: clean install, typecheck, unit tests, production build, CI; new Preview deployment; verify `/api/auth/session` no longer crashes; request a fresh OTP and complete verification from the browser; confirm the resulting Neon user and membership state independently.
+- Security note: the OTP displayed in the user's screenshot is considered exposed and must not be reused. No OTP or password is stored in this repository or roadmap.
+- No new GitHub branch, Neon branch, schema migration, database data mutation, or Production deployment/promotion.
+
+**Checkpoint: OTP EMAIL DELIVERY LIVE-VERIFIED / OTP VERIFICATION BLOCKED BY PREVIEW ESM MODULE RESOLUTION / FIX COMMITTED, REDEPLOY AND RE-TEST REQUIRED.**
