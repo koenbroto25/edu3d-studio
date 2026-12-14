@@ -3267,3 +3267,16 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 3. Make prompt-first the default creation flow and remove misleading dead controls.
 4. Add isolated private Blob API POST/GET/PATCH, ownership and revision-conflict tests.
 5. Merge PR #1 only after independent approval; then verify main CI and the auto-deploy guard.
+
+
+## 13.71 — Post-remediation checkpoint (14 December 2026)
+
+- Latest roadmap/source update on the existing PR branch: `026f5567482a174c8fc9d6473e0208eafeff86da`.
+- Included source commits: provider error sanitization (`522ca80`, `667ee83`, `c4623f1`); unrelated archive removal and ignore rule (`4be1463`, `1ee0389`); media signature validation and API enforcement (`fcbeb67`, `8946672`); media-signature regression tests (`d503ca5`).
+- Main remains at `99bd0e592ba43422db8a94ffd3b1a45b811cae82`; main CI #449 remains failed until PR #1 is independently approved and merged.
+- PR CI #456 completed successfully for the earlier reconciliation-only commit `b1f247b11029681e5855826fadc03c90694af0c0`. It does **not** cover the later security/storage source changes listed above.
+- No CI run was returned for the latest remediation head at this checkpoint. Therefore provider sanitization, magic-byte validation, and their new tests are **IMPLEMENTED / TEST PENDING**, not TESTED.
+- Direct update to `main` was rejected by GitHub repository rules: “Changes must be made through a pull request.” The work is therefore staged on the already-existing PR #1 branch; no new branch was created and no ruleset was bypassed.
+- No deployment, production DB mutation, private Blob write, or migration was performed.
+
+**Next gate:** obtain independent PR approval, merge PR #1 without bypass, then run/verify CI against the resulting exact `main` SHA. If the latest PR head has not triggered CI, a repository owner must trigger the workflow through the normal GitHub Actions path; do not count CI #456 as verification of later commits.
