@@ -3271,7 +3271,7 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 
 ## 13.71 — Post-remediation checkpoint (14 December 2026)
 
-- Latest roadmap/source update on the existing PR branch: `026f5567482a174c8fc9d6473e0208eafeff86da`.
+- Latest roadmap update on the existing PR branch: `0f49bddfab6bae4de14c3410d6e2ba8d0caaaee8`. The source remediation commits are listed below.
 - Included source commits: provider error sanitization (`522ca80`, `667ee83`, `c4623f1`); unrelated archive removal and ignore rule (`4be1463`, `1ee0389`); media signature validation and API enforcement (`fcbeb67`, `8946672`); media-signature regression tests (`d503ca5`).
 - Main remains at `99bd0e592ba43422db8a94ffd3b1a45b811cae82`; main CI #449 remains failed until PR #1 is independently approved and merged.
 - PR CI #456 completed successfully for the earlier reconciliation-only commit `b1f247b11029681e5855826fadc03c90694af0c0`. It does **not** cover the later security/storage source changes listed above.
