@@ -54,7 +54,7 @@ function renderLearningPractice(manifest: ProjectManifest): string {
  *  framing, plugins, and form submissions. Inline scripts and styles are
  *  allowed because the renderer produces app-authored (not AI-authored)
  *  practice interactions that must run in the exported package. */
-export const LEARNER_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'none'"
+export const LEARNER_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'
 
 /** Render validated project data to a self-contained, with locally-authored practice interactions HTML document. */
 export function renderProjectHtml(manifest: ProjectManifest, options: { includeSceneViewer?: boolean } = {}): string {
@@ -138,6 +138,12 @@ export function renderProjectSiteFiles(manifest: ProjectManifest): Record<string
       ? '<p><a href="scene/viewer.html">Buka visualisasi 3D ↗</a></p>'
       : ""
     files["index.html"] = `<!doctype html><html lang="${escapeHtml(manifest.project.language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(manifest.project.title)}</title></head><body><main><h1>${escapeHtml(manifest.project.title)}</h1><p>${escapeHtml(manifest.project.brief)}</p><nav aria-label="Halaman proyek"><ul>${links}</ul></nav>${viewer}</main></body></html>`
+  }
+  // Ensure every generated HTML entry (fallback index and Three.js viewer included) receives meta-compatible CSP.
+  for (const [path, content] of Object.entries(files)) {
+    if (path.toLowerCase().endsWith(".html") && !content.includes('http-equiv="Content-Security-Policy"')) {
+      files[path] = content.replace(/<head([^>]*)>/i, match => match + `\n<meta http-equiv="Content-Security-Policy" content="${LEARNER_CSP}">`)
+    }
   }
   files["README.txt"] = [
     manifest.project.title,
