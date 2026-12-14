@@ -32,13 +32,14 @@ export function isValidPrivateAssetRecord(value: unknown, expectedId?: string): 
   return true;
 }
 
-
 /** Verify that uploaded bytes match the media type selected by the client. */
 export function hasMatchingAssetSignature(bytes: Uint8Array, contentType: string): boolean {
   if (bytes.byteLength < 4) return false;
   const ascii = (start: number, value: string) =>
     start + value.length <= bytes.length
     && value.split("").every((character, index) => bytes[start + index] === character.charCodeAt(0));
+  const uint32le = (offset: number) =>
+    new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(offset, true);
   switch (contentType.toLowerCase()) {
     case "image/png":
       return bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
@@ -46,16 +47,21 @@ export function hasMatchingAssetSignature(bytes: Uint8Array, contentType: string
     case "image/jpeg":
       return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
     case "image/webp":
-      return bytes.length >= 12 && ascii(0, "RIFF") && ascii(8, "WEBP");
+      return bytes.length >= 12 && ascii(0, "RIFF") && ascii(8, "WEBP")
+        && uint32le(4) === bytes.length - 8;
     case "audio/wav":
-      return bytes.length >= 12 && ascii(0, "RIFF") && ascii(8, "WAVE");
+      return bytes.length >= 12 && ascii(0, "RIFF") && ascii(8, "WAVE")
+        && uint32le(4) === bytes.length - 8;
     case "audio/mpeg":
       return ascii(0, "ID3") || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
-    case "video/mp4":
-      return bytes.length >= 12 && ascii(4, "ftyp");
+    case "video/mp4": {
+      if (bytes.length < 12 || !ascii(4, "ftyp")) return false;
+      const boxSize = uint32le(0);
+      return boxSize >= 12 && boxSize <= bytes.length;
+    }
     case "model/gltf-binary":
       return bytes.length >= 12 && ascii(0, "glTF")
-        && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true) === 2;
+        && uint32le(4) === 2 && uint32le(8) === bytes.length;
     default:
       return false;
   }
