@@ -7,6 +7,10 @@
 
 > This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
 
+## Latest execution status — P0 authorization acceptance (14 December 2026)
+
+**Latest evidence supersedes older control-panel snapshots below:** CI #416 for commit `546e320e83f12710adb6f1af8d62528cd907c16e` is SUCCESS; Production deployment `dpl_G8RHAtraJrcm8Q64AsxFZT31SzA3` is READY and aliased to `https://edu3d-studio.vercel.app`. Neon main confirms one active owner membership. Production anonymous `/api/projects`, `/api/jobs`, and `/api/assets` requests return 401, while `/api/auth/session` returns 200 with an anonymous identity state. These prove release readiness and anonymous denial only. Authenticated owner browser/API acceptance, live two-principal cross-workspace/private-Blob tests, and branch-protection verification remain open. See section 13.58 for the full evidence and closure criteria.
+
 ## Current roadmap control panel — audited 14 December 2026
 
 **Audit target:** `main`  
@@ -2620,3 +2624,33 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 Priority: execute gate 1 first, then tenant isolation and private storage (gates 2–3); these are the critical authorization/data-protection checks. External providers, durable media processing, and release governance follow. Do not label the product fully production-accepted until these live gates have evidence.
 
 **Checkpoint: USER CONFIRMED MAIN PRODUCTION LOGIN SUCCESS / Production auth + least-privilege DB configuration deployed / exact session claims, owner dashboard and authenticated data round-trip still need evidence / tenant-isolation, live integrations, durable media worker and branch protection remain open.**
+
+
+## 13.58 — P0 acceptance re-audit after Main Production login (14 December 2026)
+
+**Latest verified source and release**
+- Canonical branch remains `main`; no new branch was created.
+- Roadmap/source commit checked: `546e320e83f12710adb6f1af8d62528cd907c16e`.
+- GitHub Actions run **#416** for that exact commit completed **SUCCESS**.
+- Vercel Production deployment `dpl_G8RHAtraJrcm8Q64AsxFZT31SzA3` is **READY**, built from that commit, and its aliases include `https://edu3d-studio.vercel.app`. No alias error was reported.
+- Vercel documents that commits to the configured production branch can automatically create/promote Production deployments; the observed Production target and alias are consistent with this behavior. This is deployment evidence, not a substitute for authenticated application acceptance.
+
+**P0 checks completed in this audit**
+- Read the deployed Production `GET /api/auth/session`: HTTP 200, `authorizationAvailable=true`, anonymous identity correctly remains unauthenticated.
+- Read the deployed Production `GET /api/projects`, `/api/jobs`, and `/api/assets` without credentials: all returned HTTP 401 `Unauthorized`. This confirms the current production handlers are reachable and deny anonymous access.
+- Re-read the authorization implementation: Neon JWT identity must verify; active workspace membership must exist; only `owner` and `admin` membership roles map to the application admin principal; write requests also enforce same-origin. Project and asset reads filter by workspace ownership.
+- Queried Neon `main` through the restricted `edu3d_authz_reader` role: exactly one active membership was returned for the configured `edu3d-studio` workspace, with role `owner`; workspace status is active.
+- Re-read Neon Auth configuration: the primary Production origin `https://edu3d-studio.vercel.app` is in the explicit trusted-origin list; email/password authentication and email verification are enabled.
+- Production runtime error scan for the latest 30 minutes returned no error logs. A separate aggregated 24-hour error group reported five `Application exited with code 1` occurrences on `/api/auth/session`, all attributed to an older deployment `dpl_CHEAZFsCL4wtAu8LUG869eafRuNK`; the 30-minute log query for current Production returned no matching error/fatal entries. Vercel Hobby retention prevented a 24-hour individual-log query, so do not infer that the older group belongs to the current deployment.
+
+**P0 remains OPEN — evidence that cannot be generated from an anonymous server-side probe**
+1. User-reported login success is recorded, but the connected deployment fetch cannot reuse the user's browser session. Therefore the authenticated browser response has not been independently observed with `identityVerified=true`, `membershipActive=true`, `membershipRole=owner`, and `authenticated=true`.
+2. Owner dashboard and authenticated data read/write round-trip have not been executed with the user's live browser session.
+3. Cross-workspace live IDOR denial and private Blob ownership/download denial have not been exercised using a second valid principal in a different workspace. Automated authorization tests do not replace this live two-principal acceptance.
+4. GitHub branch protection / required-check enforcement remains unverified because the repository protection API previously returned 403 and no ruleset was visible. CI passing does not itself prove branch protection is enforced.
+
+**P0 disposition:** code-level authorization, CI, deployment readiness, owner membership record, and anonymous-denial checks are verified. Do **not** mark P0 fully closed until the authenticated owner session and live two-principal/private-storage tests are evidenced, and branch protection is confirmed or explicitly accepted as a governance exception.
+
+**Single remaining owner-session evidence request:** from the already signed-in Main Production browser, inspect the response body (not request headers) for `GET /api/auth/session` and share only the JSON fields listed above; do not share Authorization headers, cookies, JWTs, OTPs, or other credentials. Then perform a harmless owner dashboard read and a disposable test-record round-trip with cleanup. A second authorized test principal/workspace is still required for the live tenant-isolation test.
+
+**Checkpoint: CI #416 PASS / Production deployment READY and primary alias active / Neon owner membership verified / anonymous API denial PASS / no current 30-minute error logs / authenticated owner acceptance, live cross-workspace + private Blob acceptance, and branch protection verification remain OPEN.**
