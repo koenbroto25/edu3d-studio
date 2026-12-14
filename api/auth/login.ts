@@ -1,8 +1,8 @@
-import type { ApiRequest, ApiResponse } from "../_lib/http";
+import type { ApiRequest, ApiResponse } from "../_lib/http.js";
 import {
   createSessionToken, getAdminPassword, isSameOrigin, jsonError, methodNotAllowed,
   readBody, secureEqual, SESSION_COOKIE_NAME, SESSION_TTL_SECONDS
-} from "../_lib/http";
+} from "../_lib/http.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
