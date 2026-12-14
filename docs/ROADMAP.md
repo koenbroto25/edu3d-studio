@@ -1,3 +1,11 @@
+## AUTHORIZATION HARDENING UPDATE — 14 DECEMBER 2026
+
+- `api/_lib/authorization.ts`: `belongsToWorkspace` now fails closed when a scope is present but malformed or empty. Only genuinely unscoped legacy records (`undefined`/ `null`) inherit the single-admin default workspace, and only a principal in that default workspace can read them.
+- `api/_lib/authorization.test.mjs`: added negative cases for empty scope, non-string scope and legacy unscoped records accessed from another workspace.
+- Commits: `b97b7c37206b7c8fd01dea488f08ce1c2f9a32c4` (authorization) and `3988b72d4cc3ada01571a4916dd278d2ca4a07b4` (tests).
+- Status: IMPLEMENTED; TEST PENDING. The latest available green CI #461 predates this change; no new run has been returned for this commit.
+- Current latest source/test commit at this update: `3988b72d4cc3ada01571a4916dd278d2ca4a07b4`.
+
 ## SECURITY CONFIGURATION UPDATE — 14 DECEMBER 2026
 
 - `vercel.json` now retains `git.deploymentEnabled: false` and defines baseline response headers for all routes: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), geolocation=()`, and `Strict-Transport-Security: max-age=31536000`.
