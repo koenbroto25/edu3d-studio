@@ -43,7 +43,7 @@ test("learner projection strips answer keys and teacher explanations at every qu
   assert.deepEqual(student.lessons[0].activities[0].questions[0].options, ["4", "40", "4000"])
   assert.deepEqual(Object.keys(student.lessons[0].activities[0].questions[0]).sort(), ["id", "options", "prompt", "type"])
   assert.deepEqual(Object.keys(student.assessment[0]).sort(), ["id", "prompt", "type"])
-  assert.doesNotMatch(JSON.stringify(student), /4000|3000|berada pada ribuan/i)
+  assert.doesNotMatch(JSON.stringify(student), /correctAnswer|explanation|berada pada ribuan/i)
 })
 
 test("learner projection copies arrays and cannot mutate teacher source data", () => {
