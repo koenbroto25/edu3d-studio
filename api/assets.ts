@@ -3,7 +3,7 @@ import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
 import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { validateProjectManifest } from "../src/domain/project-manifest.js";
-import { persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets.js";
+import { hasMatchingAssetSignature, persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets.js";
 
 const ASSET_PREFIX = "edu3d/assets/";
 const TYPES = new Set(["audio/wav", "audio/mpeg", "image/png", "image/jpeg", "image/webp", "video/mp4", "model/gltf-binary"]);
@@ -39,6 +39,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       if (raw.length > MAX_BYTES) return jsonError(res, 413, "Aset melewati batas ukuran 3 MiB.");
       const bytes = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+      if (!hasMatchingAssetSignature(bytes, contentType)) {
+        return jsonError(res, 415, "Isi file tidak sesuai dengan tipe aset yang dinyatakan.");
+      }
       const record = await persistPrivateAsset(bytes, contentType, filename, stampOwnership({
         source: "api-upload",
         ...(typeof body.projectId === "string" ? { projectId: body.projectId.slice(0, 100) } : {})
