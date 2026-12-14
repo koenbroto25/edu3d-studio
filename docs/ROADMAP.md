@@ -2966,3 +2966,39 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 8. Complete integrated learner runtime, accessibility and teacher approval/release gates.
 
 **Checkpoint:** the CI #443 failures were traced to three stale renderer tests, not to the typecheck/build path. Those assertions have been updated. CI #446 is pending; the latest answer-key isolation work is not yet declared verified.
+
+
+## 13.66 — Blueprint persistence round-trip regression coverage (14 December 2026)
+
+### CI #443 → #446 follow-up
+- CI #443 failed with 3 stale HTML renderer assertions after the deliberate removal of client-side answer-key grading. The failure report identified:
+  - a broad numeric regex that matched unrelated output;
+  - an expectation for the removed local auto-grading button/score;
+  - an expectation for answer-bearing DOM data and old feedback text.
+- Updated the renderer tests to reflect the security contract: questions/options remain available to learners, teacher keys/explanations are absent from exported HTML, and completion does not claim a score.
+- Corrected the regression fixture so teacher-only explanation text is unique and cannot be confused with visible question text.
+- CI #446 was queued when last checked; the latest renderer-test correction and roadmap update generated subsequent runs. Do not infer a pass from queued state.
+
+### Persistence coverage added
+- Added `src/domain/project-manifest-learning-experience.test.mjs`.
+- Test 1 creates a complete normalized learning blueprint, assigns it to a project manifest, validates it, JSON-serializes/deserializes it (the same representation boundary used by private Blob storage), validates the restored manifest and checks that thematic metadata and pending release gates survive.
+- Test 2 confirms backward compatibility: legacy manifests with no optional `learningExperience` still validate.
+- This is a manifest serialization/validation round-trip test. It does not replace a full API integration test against mocked Vercel Blob `POST/GET/PATCH` or a production storage write.
+- Test commit: `4714585e2ae6f1dac3ff77f39d6eb4e9c4a6e14d`.
+
+### Current verification
+- CI #448 (run `49294765093`) was queued/pending for the persistence-test commit at the time this section was written.
+- The security change is implemented, but it remains subject to passing the latest CI and browser E2E.
+- No production deployment or authenticated Gemini generation is claimed for these newest commits.
+
+### Next execution queue
+1. Poll CI #448 and its successor for full API tests, typecheck, build and browser E2E; fix failures before expanding.
+2. Add API-level tests around private Blob project create/read/revision update using isolated mocks, including authorization and optimistic revision conflict behavior.
+3. Add server-authorized grading submission with role-checked teacher key retrieval and no answer material in learner responses.
+4. Build source intake with strict file type/size validation and extraction adapters for PDF, DOCX, PPTX, images and URLs; attach page/section provenance, source attribution/rights and unresolved verification flags.
+5. Make prompt-first intake the default user journey.
+6. Implement durable production jobs, checkpoint/resume, retries, cancellation and idempotency.
+7. Implement real video/audio render, captions/transcripts and media QA.
+8. Integrate the student runtime, accessibility tests and fail-closed academic/teacher release workflow.
+
+**Checkpoint:** manifest-level persistence round-trip and legacy compatibility tests are now committed. API-level Blob persistence tests and all later production workstreams remain open; CI #448 is pending.
