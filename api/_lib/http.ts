@@ -16,6 +16,11 @@ export type ApiResponse = {
 export const SESSION_COOKIE_NAME = "edu3d_session";
 export const SESSION_TTL_SECONDS = 8 * 60 * 60;
 
+// Legacy shared-password sessions are disabled unless an operator explicitly opts in.
+export function isLegacyAdminSessionEnabled(): boolean {
+  return process.env.EDU3D_ALLOW_LEGACY_ADMIN_SESSION === "true";
+}
+
 export function header(req: ApiRequest, name: string): string {
   const key = Object.keys(req.headers).find((item) => item.toLowerCase() === name.toLowerCase());
   if (!key) return "";
@@ -131,7 +136,7 @@ export async function authorized(req: ApiRequest): Promise<boolean> {
     const supplied = header(req, "x-edu3d-api-token") || bearer;
     if (secureEqual(supplied, expected)) return true;
   }
-  const session = await sessionAuthorized(req);
+  const session = isLegacyAdminSessionEnabled() && await sessionAuthorized(req);
   if (!session) return false;
   const method = (req.method ?? "GET").toUpperCase();
   return ["GET", "HEAD", "OPTIONS"].includes(method) || isSameOrigin(req);
