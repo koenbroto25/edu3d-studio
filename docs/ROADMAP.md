@@ -1,11 +1,163 @@
-# Edu3D Studio — Product Strategy & Execution Roadmap
+## Authoritative reconciliation and finalization plan — 14 December 2026
 
-**Document status:** Product direction and delivery plan  
-**Last revised:** 14 December 2026  
-**Canonical branch:** `main`  
-**Product version baseline:** repository currently reports `0.3.0`; this is not a declaration that the roadmap capabilities are implemented.
+> This section supersedes the duplicated/stale status panels and conflicting next-action lists below. Historical execution notes remain evidence, not the current plan. Update this section after each implementation group.
 
-> This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
+### Verified repository baseline
+
+| Item | Verified state |
+|---|---|
+| Canonical branch | `main` |
+| Main HEAD | `99bd0e592ba43422db8a94ffd3b1a45b811cae82` |
+| Main CI | Run #449 (`49294847078`) — **FAILURE** |
+| Existing remediation PR | [#1 — Fix learner-safe renderer regression tests](https://github.com/koenbroto25/edu3d-studio/pull/1) |
+| PR head | `c66b9a1227ee66b7cfddb7e041cd3e6a3288149c` |
+| PR CI | Run #452 (`49302156392`) — **SUCCESS** for that reported PR head |
+| PR approval | No independent review recorded at last read; merge remains subject to repository governance |
+| Vercel guard | `vercel.json` exists on PR #1 but is absent from main; PR also records an Ignored Build Step configured off. Verify without creating a deployment. |
+| Production data | No production database/storage operation is authorized by this plan |
+
+PR #452 does not make main green. PR #1 contains learner-safe renderer regression corrections, browser E2E updates, roadmap changes and the Vercel deployment guard. Do not duplicate those fixes before reviewing the PR diff. Do not bypass required independent approval.
+
+### Reconciled product definition
+
+Edu3D Studio is an AI-assisted universal HTML content and learning-material generator with a native Three.js interactive engine. HTML is the delivery format; Three.js is the visual/interactive engine. A creator supplies a brief or source material, generates structured content and scene data, edits and previews it, then exports standalone HTML or a portable ZIP.
+
+The primary authenticated user is the creator/teacher/author. The learner is the recipient of an exported package. Core exported material must run independently in an ordinary browser without a student account, LMS enrollment, assignment service or live backend.
+
+**Learner runtime scope:** offline/local interactive content, media, 2D/3D interaction, staged hints, non-confidential feedback and local progress/resume are compatible with the vision. A static HTML package cannot keep an embedded answer key secret while also performing trusted grading entirely in the same browser. Server-side student identity, submission and grading are not MVP requirements; if introduced later, they must be a separate approved capability, not confused with offline package behavior.
+
+### Product status at this baseline
+
+| Workstream | Status | Evidence / remaining acceptance |
+|---|---|---|
+| Universal HTML Studio | IMPLEMENTED / TESTED (scoped) | Manifest, editing, preview and HTML/ZIP export exist; broaden acceptance across distinct output families and exported interactions. |
+| Learning blueprint | IMPLEMENTED / TESTED (scoped) | Generation, normalization, manifest persistence and learner-safe projection exist; source ingestion and offline runtime remain incomplete. |
+| Learner-safe export | IMPLEMENTED on main; PR adds regression/E2E corrections | Main CI #449 fails; PR #1 CI #452 succeeds. Merge only after independent approval and fresh verification. |
+| Three.js Studio | IMPLEMENTED / TESTED (scoped) | Scene editing, transforms, GLB path and offline viewer exist; representative external GLB and physical mobile/GPU acceptance remain open. |
+| Authentication | IMPLEMENTED / TESTED (scoped) | Neon Auth/JWT and owner membership are described in prior evidence; fresh authenticated owner browser/API round-trip remains unaccepted. |
+| Private project/asset storage | IMPLEMENTED (scoped), LIVE VERIFICATION OPEN | API path exists; isolated Blob POST/GET/PATCH tests, ownership, revision conflicts and malformed-manifest coverage remain required. |
+| Security hardening | PARTIAL | CSP, rate limits, magic-byte validation, error sanitization, audit logging and cross-user/workspace ownership need verification. |
+| Prompt-first creation | PARTIAL | Prompt generation is additive; make it the default and move technical fields to advanced controls. |
+| Source ingestion | NOT IMPLEMENTED (file/URL extraction) | Pasted text is not PDF/DOCX/PPTX/image/URL ingestion; provenance and rights are required. |
+| Offline learner runtime W6 | NOT IMPLEMENTED (full scope) | Implement offline hints, feedback, media/2D/3D interaction and local progress/resume; no student accounts or server grading in core. |
+| Durable job orchestration | NOT IMPLEMENTED | Synchronous requests and job-shaped records are not a durable queue/worker. |
+| Storyboard / MP4 | PARTIAL / PLANNED | Storyboard and bounded narration exist; no completed MP4 render worker. |
+| YouTube / Canva | PLANNED / NOT LIVE VERIFIED | Defer; do not expose placeholders as working integrations. |
+| Production release | NOT READY | Authenticated owner, private storage, live provider, security, recovery and exact-environment acceptance remain open. |
+
+### Consolidated blocker register
+
+| ID | Priority | Blocker | Closure evidence |
+|---|---|---|---|
+| CR-01 | HIGH | PR #1 not merged; independent approval/governance pending | Independent review; merge without bypass; verify main contains changes |
+| CR-02 | MEDIUM | Foreign project ZIP tracked in repository root | Remove `cadas-voice-studio-main.zip`; ignore rule; clean root |
+| CR-03 | HIGH | CSP/security headers incomplete or unverified on main | Separate studio and export policies; tested CSP/HSTS/frame/referrer controls |
+| CR-04 | HIGH | Shared rate limits not verified for AI/auth/assets/projects | Distributed/provider-backed limits and deterministic 429 tests |
+| CR-05 | HIGH | Workspace ownership boundary not accepted across principals | Explicit ownership model and cross-workspace API/database negative tests |
+| CR-06 | HIGH for production | Versioned migrations/RLS/least privilege not fully verified in repo | Idempotent migrations, RLS tests and role proof; explicit authorization before apply |
+| CR-07 | MEDIUM | Provider error detail may reach clients | Stable public errors; sanitized server diagnostics |
+| CR-08 | MEDIUM | Asset MIME trusts client claim | Magic-byte validation, size limits and rejection tests |
+| CR-09 | MEDIUM | Mutation audit trail incomplete | Structured traceable audit events without secrets |
+| CR-10 | MEDIUM | App shell/legacy SceneManifest/dead UI | One canonical manifest; remove misleading controls |
+| CR-11 | MEDIUM | AI/storage provider coupling | Narrow adapters only where useful and tested |
+| CR-12 | MEDIUM | Initial bundle loads modules not needed at startup | Lazy-load auth/Three.js; measure route bundle and LCP |
+| CR-13 | MEDIUM | Blob fan-out listing will not scale | Postgres metadata/indexes before multi-user scale |
+| CR-14 | MEDIUM for production | Durable job queue/worker absent | Jobs survive lifecycle; retry/idempotency/cancel/resume tests |
+| CR-15 | HIGH | Vercel Git auto-deploy guard absent from main | Merge reviewed guard; verify next Git event without creating deployment |
+| CR-16 | MEDIUM product | Offline learner runtime W6 incomplete | Offline E2E with interaction, hints, feedback, local progress/resume; no answer leakage |
+| CR-17 | MEDIUM product | File/URL ingestion and provenance absent | Validated ingestion creates traceable blueprint with rights/source anchors |
+| CR-18 | MEDIUM UX | Prompt-first not default | New project starts from one brief; technical options advanced |
+| CR-19 | LOW UAT / MEDIUM production | Generation is synchronous | Durable queue, stage progress, retry, cancel and recovery |
+| CR-20 | HIGH production | Live Gemini/Blob evidence absent/incomplete | Timestamped real provider/storage round-trip using protected credentials |
+| CR-21 | HIGH multi-user | Two-principal isolation not live accepted | Second identity proves cross-workspace/project/private-asset denial |
+| CR-22 | MEDIUM | Branch protection/required-check governance unverified | Ruleset/required checks recorded or owner-approved exception |
+| CR-23 | HIGH production | Owner browser session and safe write/read/cleanup not accepted | Real owner login, API bearer acceptance and project round-trip |
+| CR-24 | DEFER | YouTube, Canva and MP4 not implemented/live verified | Defer beyond core release |
+| CR-25 | DEFER | Multi-user collaboration/sharing not accepted | Defer until ownership/RLS foundations are proven |
+
+### Revised execution plan F0–F7
+
+**F0 — CI recovery and repository hygiene**
+- Inspect PR #1 diff and latest checks; do not duplicate its fixes.
+- Obtain independent approval and merge without bypassing governance.
+- Verify main contains learner-safe renderer tests, browser E2E corrections and Vercel Git auto-deploy guard.
+- Remove unrelated ZIP and add/verify ignore rules.
+- Run API/unit tests, typecheck, build, dependency audit and browser E2E on the resulting main commit.
+- Acceptance: exact main SHA has required application checks green; no Vercel deployment is triggered; repository root is clean.
+- Dependency: independent PR approval is an owner action.
+
+**F1 — Minimum security hardening**
+- Add studio security headers and deliberate CSP. Do not apply permissive global `unsafe-inline` merely to accommodate exported HTML.
+- Separate studio policy from exported-package policy; test importmap and offline Three.js.
+- Add shared/distributed rate limits for expensive AI, auth and upload/project operations.
+- Validate uploads by content signature, declared MIME, size and extension.
+- Return stable client errors; keep sanitized diagnostics server-side.
+- Add mutation audit events and document workspace/per-user ownership.
+- Acceptance: security regressions pass; malformed uploads rejected; limits deterministic; provider internals not leaked; ownership rules explicit.
+- Dependency: F0; may run partly in parallel with F2.
+
+**F2 — Core architecture and prompt-first UX**
+- Make a single natural-language brief the default new-project path; technical settings move to advanced controls.
+- Remove or disable dead YouTube, pipeline and static quiz controls until functional.
+- Converge on ProjectManifest; retire legacy SceneManifest after compatibility checks.
+- Extract shared Three.js scene builder only where editor and offline viewer can use the same tested contract.
+- Lazy-load Neon Auth and Three.js/editor modules; measure initial bundle and mobile LCP.
+- Add AIProvider/StorageAdapter only where they reduce real coupling.
+- Acceptance: prompt-first E2E, no misleading controls, manifest compatibility, scene round-trip and measured performance.
+- Dependency: F0; coordinate security boundaries with F1.
+
+**UAT MVP — creator-to-portable-package vertical slice**
+- Owner signs in; creates from prompt; generates manifest; edits content/scene; previews desktop/mobile; exports HTML/ZIP; opens package offline; reopens and revises saved project.
+- Require learner-safe export: no teacher answer key/explanation and no claim of trusted score.
+- Acceptance: complete browser E2E and owner safe persistence round-trip. No student accounts, server grading, YouTube, Canva or MP4 required.
+
+**F3 — Offline learner runtime and source ingestion**
+- Add offline/local media, 2D/3D interaction, staged hints, non-confidential feedback and local progress/resume.
+- Implement PDF/DOCX first, then PPTX, image/OCR and URL extraction.
+- Record page/section anchors, attribution, rights and unresolved verification.
+- Keep teacher answer keys out of learner packages.
+- Acceptance: full offline learner journey and source-to-blueprint provenance tests.
+- Dependency: stable F2 manifest and renderer.
+
+**F4 — Production data and durable jobs**
+- Add versioned idempotent Postgres migrations for workspace/project metadata, revisions, assets and jobs.
+- Enforce RLS and least-privilege roles; keep Blob for binary payloads.
+- Replace N+1 Blob listing with indexed metadata queries.
+- Add durable generation jobs with idempotency, retry, cancel, checkpoint and resume.
+- Acceptance: migrations run twice safely; database-level cross-workspace denial; jobs survive request lifecycle.
+- Dependency: F1 ownership model and F2/F3 schema contracts. No production migration without explicit authorization.
+
+**F5 — Live verification and governance**
+- Test real Gemini and Blob operations with server-side secrets; record timestamped results without exposing credentials.
+- Verify owner browser login/API bearer acceptance and harmless project create/read/update/cleanup.
+- Test a second principal and private-resource denial.
+- Verify branch protection and required checks.
+- Acceptance: reproducible evidence for live operations and negative security cases.
+- Dependency: F4 and owner-provided account/credential actions.
+
+**F6 — Production release**
+- Configure production Neon Auth trusted origin, least-privilege DB access and required environment.
+- Perform one deliberate manual deployment after approval; keep Git auto-deploy disabled.
+- Smoke-test anonymous denial, owner session, project persistence, private assets, Gemini and offline export.
+- Verify backup/restore and rollback.
+- Acceptance: exact commit deployed and production runtime accepted; Preview/CI alone are insufficient.
+
+**F7 — Deferred differentiation**
+- YouTube OAuth/publishing, Canva, MP4 render worker, multi-user collaboration, advanced 3D undo/redo and full WCAG AA.
+- Start only after F6 and provider/infrastructure approval. These do not block core creator-to-portable-package release.
+
+### Reconciliation and evidence rules
+
+- This file remains the single roadmap source of truth; historical execution notes remain history.
+- Every status names exact branch/commit, workflow run, job result and environment where relevant.
+- Use PLANNED, IMPLEMENTED, TESTED, LIVE VERIFIED, DEPLOYED, BLOCKED and DEFER precisely.
+- PR CI does not make main green; Preview does not prove Production; mocks do not prove live services.
+- No Vercel deployment during F0–F5 source repair/backtesting.
+- No new branches; use main and the already-existing PR #1 only to resolve its governance gate.
+- No production data mutation or migration without explicit authorization.
+- After each implementation group, update this roadmap with files, commit SHA, test run, result, blockers and next acceptance.
+
+---
 
 ## Latest execution status — P0 authorization acceptance (14 December 2026, latest recheck)
 
