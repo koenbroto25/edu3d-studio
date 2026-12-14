@@ -24,13 +24,14 @@ test("exported learner HTML includes a CSP meta tag", () => {
   assert.match(html, /<meta http-equiv="Content-Security-Policy"/, "CSP meta tag must be present in exported HTML")
 })
 
-test("learner CSP blocks external connections", () => {
-  assert.match(LEARNER_CSP, /connect-src 'none'/, "connect-src must be 'none' to block all external connections")
+test("learner CSP permits same-origin fetch and does not claim meta frame protection", () => {
+  assert.match(LEARNER_CSP, /connect-src 'self'/)
+  assert.doesNotMatch(LEARNER_CSP, /frame-ancestors/)
 })
 
-test("learner CSP blocks framing and plugins", () => {
-  assert.match(LEARNER_CSP, /frame-ancestors 'none'/, "frame-ancestors must be 'none' to prevent clickjacking")
-  assert.match(LEARNER_CSP, /object-src 'none'/, "object-src must be 'none' to block plugins")
+test("meta CSP blocks plugins; frame protection is provided by host headers", () => {
+  assert.match(LEARNER_CSP, /object-src 'none'/)
+  assert.doesNotMatch(LEARNER_CSP, /frame-ancestors/)
 })
 
 test("learner CSP blocks form submissions", () => {
@@ -50,4 +51,12 @@ test("learner CSP allows inline scripts and styles for app-authored interactions
 
 test("learner CSP restricts base URI", () => {
   assert.match(LEARNER_CSP, /base-uri 'self'/, "base-uri must be 'self' to prevent base URL hijacking")
+})
+
+test("every generated HTML entry receives learner CSP", async () => {
+ const {renderProjectSiteFiles}=await import("./html-renderer.ts")
+ const manifest={...MINIMAL_MANIFEST,content:{pages:[{...MINIMAL_MANIFEST.content.pages[0],path:"/lesson"}]}}
+ const files=renderProjectSiteFiles(manifest)
+ for(const [path,html] of Object.entries(files)) if(path.endsWith(".html")) assert.match(html,/http-equiv="Content-Security-Policy"/,path)
+ assert.ok(files["index.html"])
 })
