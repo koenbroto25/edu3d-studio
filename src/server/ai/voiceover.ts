@@ -97,6 +97,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Produksi voiceover gagal.";
-    return jsonError(res, /429|RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(message) ? 429 : 502, message);
+    // Include "batas penggunaan" so the sanitized Indonesian rate-limit message
+    // is correctly classified as 429 rather than falling through to 502.
+    return jsonError(res, /429|RESOURCE_EXHAUSTED|rate.?limit|quota|batas penggunaan/i.test(message) ? 429 : 502, message);
   }
 }
