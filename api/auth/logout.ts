@@ -1,5 +1,5 @@
-import type { ApiRequest, ApiResponse } from "../_lib/http";
-import { isSameOrigin, jsonError, methodNotAllowed, SESSION_COOKIE_NAME } from "../_lib/http";
+import type { ApiRequest, ApiResponse } from "../_lib/http.js";
+import { isSameOrigin, jsonError, methodNotAllowed, SESSION_COOKIE_NAME } from "../_lib/http.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
