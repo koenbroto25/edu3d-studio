@@ -1,3 +1,4 @@
+import type { LearningExperience } from "./learning-experience.js"
 export const PROJECT_MANIFEST_VERSION = "1.0.0" as const
 
 export type OutputTarget = "html" | "learning" | "threejs" | "video" | "youtube"
@@ -208,6 +209,8 @@ export interface ProjectManifest {
     tags: string[]
   }
   learning?: LearningArtifact
+  /** Complete source-to-learning blueprint; retained independently of rendered media. */
+  learningExperience?: LearningExperience
   html: {
     theme: "light" | "dark" | "system"
     accent: string
@@ -418,6 +421,16 @@ export function validateProjectManifest(value: unknown): string[] {
     if (shot.narration !== undefined && typeof shot.narration !== "string") errors.push("storyboard narration harus berupa teks.")
   })
 
+
+  if (value.learningExperience !== undefined) {
+    const experience = value.learningExperience
+    if (!record(experience) || !record(experience.sourceDossier) || !record(experience.thematicConcept)
+      || !Array.isArray(experience.videoPlan) || !Array.isArray(experience.deliveryPlan)
+      || !record(experience.releaseGates)
+      || !["sourceReview", "academicReview", "mediaQA", "teacherApproval"].every(key => experience.releaseGates[key] === "pending")) {
+      errors.push("learningExperience blueprint tidak valid atau release gate tidak fail-closed.")
+    }
+  }
 
   if (value.learning !== undefined) {
     const learning = value.learning
