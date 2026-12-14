@@ -3041,3 +3041,36 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 5. Lanjutkan pengujian isolasi workspace menggunakan identitas kedua yang sudah tersedia, tanpa meminta kredensial/OTP dan tanpa operasi destruktif.
 
 **Checkpoint:** CI #450 seluruh job aplikasi PASS; Vercel deployment check gagal karena limit dan kini sedang ditangani dengan mematikan Git auto-deploy. PR #1 masih terbuka; `main` belum memuat perubahan PR ini.
+
+
+## 13.69 — CI #452 green and learner projection regression coverage (14 December 2026)
+
+### Verification
+- CI #452 (run `49302156392`, PR head `c66b9a1227ee66b7cfddb7e041cd3e6a3288149c`) completed successfully:
+  - `validate`: dependency security gate, API/helper tests, TypeScript typecheck and production build all PASS.
+  - `browser-e2e`: Chromium setup, application build and browser smoke tests all PASS.
+- The green run verifies the six-commit PR head before the additional learner-projection unit test below. The new test requires its own follow-up CI run.
+- The PR merge attempt was rejected by GitHub with HTTP 405 because repository rules require approval from someone other than the last pusher. No ruleset bypass was attempted. The code remains on the PR branch and is not yet active on `main`.
+
+### Additional regression coverage
+- Added `src/domain/project-learning-student.test.mjs` to verify answer keys and teacher explanations are removed from both nested lesson activities and assessment questions.
+- The test also verifies the learner projection copies arrays so learner-side mutation cannot alter teacher source data.
+- This is domain-level projection coverage. It does not substitute for an authenticated API test or a browser test using two real workspace identities.
+
+### Vercel auto-deployment guard
+- Vercel project `edu3d-studio` accepted an Ignored Build Step command that exits successfully for Git-triggered builds and allows non-Git/manual CLI deployments to continue.
+- Repository `vercel.json` also sets `git.deploymentEnabled: false` on the PR branch.
+- The Vercel project read-back still shows the existing READY deployment and domains. No production deployment was created by the configuration update.
+- Treat Git auto-deploy as configured off, but continue to verify deployment history after future Git events; do not use a new production deployment as a test.
+
+### Remaining critical work
+1. Run CI for the newly added learner-projection test and repair all failures.
+2. Obtain independent approval for PR #1, then merge without bypassing repository rules. If the second account is not connected to the review workflow, the repository owner must approve from that account.
+3. Add isolated API-level tests for private Blob project POST/GET/PATCH/history, ownership stamping, cross-workspace denial, revision conflicts and malformed manifests. Tests must mock Blob operations and never write to production storage.
+4. Exercise authenticated workspace isolation using the second account after the code is merged; do not ask for or transmit passwords, OTPs, cookies or bearer tokens in chat.
+5. Convert prompt-first intake to the default user flow; implement validated file/URL extraction with page/section provenance, rights and attribution.
+6. Add durable generation jobs with idempotency, retry, cancellation and resume.
+7. Connect storyboard to actual audio/video rendering, captions, playable assets and media QA.
+8. Complete learner runtime and role-separated teacher review. Academic/source/media/teacher release gates remain fail-closed.
+
+**Checkpoint:** CI #452 is fully green for its commit. The new learner-projection test is added but pending CI. PR #1 is blocked by mandatory independent approval. API Blob integration tests, real second-identity UAT, source extraction, durable jobs, rendered media and full learner runtime remain unfinished; no application-final or production-release claim is made.
