@@ -242,3 +242,21 @@ export async function generateLearningDraft(input: {
   const payload = await readJson<{ learning: NonNullable<ProjectManifest["learning"]> }>(response)
   return payload.learning
 }
+
+export interface GeneratedLearningExperience {
+  learning: NonNullable<ProjectManifest["learning"]>
+  sourceDossier: { scope: string; sourceBasis: string[]; assumptions: string[]; verificationNeeded: string[] }
+  thematicConcept: { title: string; premise: string; learnerRole: string; guideCharacter: string; visualDirection: string; mechanics: Array<{ objective: string; interaction: string; feedback: string }> }
+  videoPlan: Array<{ id: string; title: string; objective: string; narrationOutline: string; durationMinutes: number }>
+  deliveryPlan: Array<{ id: string; mode: "online" | "teacher-clinic"; objective: string; videoId?: string; guidedActivity: string; independentPractice: string; transferTask: string; hints: [string,string,string]; feedback: string; evidence: string }>
+  releaseGates: { sourceReview: "pending"; academicReview: "pending"; mediaQA: "pending"; teacherApproval: "pending" }
+}
+export async function generateLearningExperience(input: { prompt: string; sourceText?: string; language?: string }): Promise<GeneratedLearningExperience> {
+  const response = await apiFetch('/api/ai/generate-experience', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+  const payload = await readJson<{ experience: GeneratedLearningExperience }>(response)
+  return payload.experience
+}
