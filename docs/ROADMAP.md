@@ -11,7 +11,7 @@
 
 **Audit target:** `main`  
 **Audited source commit:** `e749db381a56139e263ff13834f4c33d6ffa6319`  
-**Latest completed code CI evidence:** GitHub Actions run **#392** on `82a224c`, conclusion `success`; roadmap-only follow-up **#393** is running  
+**Latest completed CI evidence:** GitHub Actions run **#394** on `867e2eef`, conclusion `success`; both `validate` and `browser-e2e` passed  
 **Document rule:** this file remains the single source of truth. Historical execution notes below are retained; this control panel and the latest audit addendum govern current priority and status.
 
 ### Product status at a glance
@@ -2441,3 +2441,15 @@ Read-only scan performed against the current `main` tree (79 tracked paths). Exe
 - No new GitHub branch, no new Neon branch, no schema migration, and no Production deployment/promotion. Existing single Neon `main` branch remains the target.
 
 **Checkpoint: CI #392 PASS / Preview READY / Neon Auth email verified and account/session provisioned / least-privilege DB reader wired to Preview / real bearer-JWT acceptance and membership authorization remain open.**
+
+
+## 13.47 — Trusted-origin alignment and roadmap CI re-acceptance (2026-12-14)
+
+- Neon Auth configuration was re-read from the existing Neon `main` branch. Its authoritative `base_url` and `jwks_url` exactly match the Preview-only `NEON_AUTH_BASE_URL`, `NEON_AUTH_ISSUER`, and `NEON_AUTH_JWKS_URL` values configured for the app.
+- Added the current Preview deployment origin `https://edu3d-studio-f563raajp-apphubsite.vercel.app` to Neon Auth trusted origins. The previous Preview origin was retained; no wildcard origin was added.
+- Vercel Preview root returned HTTP 200 through the deployment fetch check. The Preview session endpoint continues to return HTTP 200 and `authorizationAvailable=true` when no bearer token is supplied.
+- GitHub Actions run #393 for roadmap commit `e749db3` completed SUCCESS. The refreshed control-panel commit `867e2eef7a8f5241212beef5252bf3c4e35e8397` was then validated by CI run #394; both `validate` and `browser-e2e` completed SUCCESS.
+- The Preview deployment currently tested remains `dpl_9MhiJLJPHi8AwwoBDsVhXynXyaqw`, READY on code commit `82a224c`; no Production promotion occurred.
+- No workspace membership was inserted. The verified user remains Neon Auth role `user`, with no workspace authorization. The remaining live gate is a browser-originated Neon JWT request to `/api/auth/session`, followed by explicit authorization policy approval before any owner/admin membership assignment.
+
+**Checkpoint: Neon Auth base/JWKS configuration aligned / current Preview trusted origin added / CI #394 PASS / Preview READY / workspace membership intentionally absent.**
