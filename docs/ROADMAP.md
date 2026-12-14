@@ -2897,3 +2897,42 @@ The chapter delivery invariant is: video demonstration embedded in the same inte
 10. Run an authenticated production smoke test for the new endpoint without exposing or requesting bearer tokens, cookies or provider secrets in chat.
 
 **Checkpoint:** the full blueprint now has a path into the durable project manifest and local draft recovery, and focused validator contract tests have been added. This sprint remains pending CI verification. No claim is made that file parsing, video rendering, durable job orchestration, the complete student runtime, or release approval is finished.
+
+
+## 13.64 — CI repair and learner answer-key isolation (14 December 2026)
+
+### Roadmap alignment
+This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and teacher/student separation) acceptance gates. It also closes the immediate verification blocker from 13.63 before moving deeper into source ingestion or media production. The sequence is intentional: persist the teacher blueprint, prove learner-safe projection, then expand intake and production.
+
+### CI #436 failure and repair
+- CI #436 (run `49292680881`) failed at TypeScript typecheck/build. API helper tests passed (84 tests), but the new domain test file was included in the application TypeScript compilation, Node test typings were not configured, a deliberately invalid hint fixture used an unsafe tuple cast, and the manifest validator did not narrow `releaseGates` before reading its keys.
+- Corrected the test layout to JavaScript `.test.mjs` executed by the Node test runner, removed the TypeScript test file from the application compilation path, and retained the five contract cases in the domain test glob.
+- Narrowed the release-gate object before reading its properties.
+- Follow-up CI #440 for commit `fa74b0689f17dab2c27b26489e8418489087fb9d`: dependency security gate, API helper tests, typecheck and build passed. Browser E2E was still running at the last observation. This is a partial green result, not a complete CI PASS.
+
+### Security issue found and fixed
+- Audit of `src/services/html-renderer.ts` found that static learner HTML included `correctAnswer` and teacher `explanation` in DOM data attributes, then used browser-side JavaScript to grade responses. This exposed the answer key to anyone inspecting the exported HTML, despite the separate learner projection helper.
+- Removed answer and explanation data attributes and removed client-side self-grading from the static export. The student package still displays the questions and answer controls, but now tells learners to submit/discuss their work with a teacher for review. Static offline HTML cannot securely conceal an answer key while also performing trusted grading entirely in the same browser; trusted automatic grading belongs in an authenticated server/runtime path.
+- Added `src/services/html-renderer-security.test.mjs` to assert that prompts remain visible while known answer keys, explanations and teacher-only data attributes do not appear in the learner HTML.
+- The learner-safe export change is committed separately and must pass CI before it is considered verified.
+
+### Commits in this continuation
+- `d04f5f826f1f7bfe8c8b16a175c5a934288e8f25` — move contract tests to JavaScript test runner.
+- `041cd5a00b2edc2ee5d5e3da3f1341c63af1c449` — update the test command glob.
+- `e8186ef081c3935d8d7187004a73bca8b6392028` — narrow manifest release-gate validation.
+- `fa74b0689f17dab2c27b26489e8418489087fb9d` — remove TypeScript test from application compilation.
+- `fbaf116bc697a4f8e37064ac24af6d71c59f44b3` — remove answer-key leakage from student HTML export.
+- `5cc07e27428d938a7df07be4959447965e57f14f` — add learner HTML leakage regression test.
+
+### Next work, still ordered by the roadmap
+1. Verify full CI including browser E2E for the latest commit; repair any failures and update this checkpoint with final evidence.
+2. Add server persistence round-trip tests for blueprint create/read/revision and backward compatibility for manifests without `learningExperience`.
+3. Keep teacher answer keys only in teacher-authorized views and introduce a trusted grading endpoint/runtime before restoring automatic scoring for students.
+4. Implement source file intake and extraction with page/section provenance, attribution, rights and source anchors.
+5. Convert prompt-first intake into the default creation flow.
+6. Implement durable job orchestration with retry/idempotency, cancellation and checkpoint/resume.
+7. Implement actual video/audio rendering and caption QA; storyboard alone remains a planning artifact.
+8. Build integrated student runtime and accessibility/browser evidence.
+9. Maintain fail-closed source, academic, media and teacher approval gates.
+
+**Checkpoint:** the latest observed validate/build jobs passed on CI #440, but its browser E2E was still running; the answer-key isolation fix and regression test were committed after that run and therefore require a newer CI run. No claim is made that the latest security change has passed CI, nor that static HTML has trusted automatic grading.
