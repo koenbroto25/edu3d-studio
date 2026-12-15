@@ -176,8 +176,7 @@ test("failed render artifacts are cleaned only after the worker wins fenced retr
   assert.ok(release >= 0, "failed job must perform a fenced release");
   assert.ok(cleanup > release, "artifact cleanup must follow successful fenced release");
   assert.ok(staleLease > cleanup, "lost-lease handling must remain separate from cleanup");
-  const cleanupBlock = worker.slice(cleanup, staleLease);
-  assert.match(cleanupBlock, /try\s*\{/);
-  assert.match(cleanupBlock, /catch\s*\(cleanupError\)/);
-  assert.match(cleanupBlock, /cleanup\.failed\.length/);
+  const cleanupBlock = worker.slice(release, staleLease);
+  assert.match(cleanupBlock, /try\\s*\\{[\\s\\S]*cleanupPrivateRenderArtifacts[\\s\\S]*catch\\s*\\(cleanupError\\)/);
+  assert.match(cleanupBlock, /cleanup\\.failed\\.length/);
 });
