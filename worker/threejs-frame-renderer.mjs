@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 const THREE_MODULE = new URL("../node_modules/three/build/three.module.js", import.meta.url);
+const GLTF_LOADER_MODULE = new URL("../node_modules/three/examples/jsm/loaders/GLTFLoader.js", import.meta.url);
+const GLTF_UTILS_MODULE = new URL("../node_modules/three/examples/jsm/utils/BufferGeometryUtils.js", import.meta.url);
 const MAX_FRAMES = 18000;
 
 function scenePage(scene) {
@@ -14,10 +16,16 @@ function scenePage(scene) {
 import * as THREE from "/three.module.js";
 import { GLTFLoader } from "/GLTFLoader.js";
 const spec=${payload};
+if(!window.WebGLRenderingContext){throw new Error("GLTF_SCENE_CAPTURE_NOT_SUPPORTED:WebGLRenderingContext unavailable");}
+const testCanvas=document.createElement("canvas");
+const gl=testCanvas.getContext("webgl")||testCanvas.getContext("experimental-webgl");
+if(!gl){throw new Error("GLTF_SCENE_CAPTURE_NOT_SUPPORTED:WebGL context creation failed");}
 const scene=new THREE.Scene(); scene.background=new THREE.Color(spec.background || "#101827");
 const camera=new THREE.PerspectiveCamera(spec.camera?.fov || 45, spec.width/spec.height, .1, 1000);
 camera.position.fromArray(spec.camera?.position || [0,4,10]); camera.lookAt(0,0,0);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});}
+catch(e){throw new Error("GLTF_SCENE_CAPTURE_NOT_SUPPORTED:"+e.message);}
 renderer.setPixelRatio(1); renderer.setSize(spec.width,spec.height); renderer.outputColorSpace=THREE.SRGBColorSpace; document.body.appendChild(renderer.domElement);
 const objects=new Map();
 function make(node){
@@ -67,8 +75,7 @@ export async function renderSceneFrames(scene, { width, height, fps, durationMs,
   const frameCount = Math.ceil(durationMs * fps / 1000);
   if (!Number.isSafeInteger(frameCount) || frameCount < 1 || frameCount > MAX_FRAMES) throw new Error("SCENE_FRAME_LIMIT");
   const html = scenePage({ ...scene, width, height });
-  const threePath = new URL(THREE_MODULE);
-  const threeBytes = await readFile(threePath);
+  const threeBytes = await readFile(THREE_MODULE);
   const loaderBytes = await readFile(GLTF_LOADER_MODULE);
   const utilsBytes = await readFile(GLTF_UTILS_MODULE);
   const server = createServer((req, res) => {
@@ -101,7 +108,10 @@ export async function renderSceneFrames(scene, { width, height, fps, durationMs,
     let pageError = null;
     page.on("pageerror", error => { pageError = error; });
     await page.goto("http://127.0.0.1:" + address.port + "/", { waitUntil: "load" });
-    await page.waitForFunction(() => window.__edu3dReady === true, { timeout: 15000 });
+    await page.waitForFunction(() => window.__edu3dReady === true, { timeout: 15000 }).catch(() => {
+      throw new Error("GLTF_SCENE_CAPTURE_NOT_SUPPORTED:page failed to initialize WebGL scene within timeout");
+    });
+    if (pageError) throw pageError;
     for (let frame = 0; frame < frameCount; frame++) {
       await page.evaluate(time => window.__renderFrame(time), frame / fps);
       await page.locator("canvas").screenshot({ path: join(outputDir, "frame-" + String(frame).padStart(6, "0") + ".png"), animations: "disabled" });
