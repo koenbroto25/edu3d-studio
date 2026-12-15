@@ -9,9 +9,10 @@ const MAX_FRAMES = 18000;
 function scenePage(scene) {
   const payload = JSON.stringify(scene).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827}canvas{display:block}</style></head><body>
-<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"/three.module.js","three/addons/":"/"}}</script>
 <script type="module">
 import * as THREE from "/three.module.js";
+import { GLTFLoader } from "/GLTFLoader.js";
 const spec=${payload};
 const scene=new THREE.Scene(); scene.background=new THREE.Color(spec.background || "#101827");
 const camera=new THREE.PerspectiveCamera(spec.camera?.fov || 45, spec.width/spec.height, .1, 1000);
