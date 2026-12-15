@@ -3919,3 +3919,11 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 
 
 - Follow-up correction: the first Playwright version assertion edit over-escaped the dots in the regex. Corrected in `a081f826daeb2b476ba5f365c24e86c6cf0db258`; the exact-head CI after this correction is required.
+
+
+### Worker correctness hardening — cancellation/lease race
+- Code audit found a race at finalization: a processing job could receive a cancellation request or lose its lease after the pre-upload check but before the success update. The prior final update was fenced only by `locked_by`, so it could overwrite a cancellation request.
+- Updated `updateJob` to require the job still be `processing`, have no `cancel_requested_at`, and retain the worker lease. A failed fenced update now distinguishes owner cancellation from lease loss and fails closed.
+- Added a regression contract test in `worker/mp4-worker.test.mjs`.
+- Commits: `f898665c50604ad1527f01002aa8b76678bbc061` and `7a17f5377b8950c3a83639a57546eebf9a1b9513`.
+- This correction requires exact-head CI and worker acceptance; it does not replace a disposable database/Blob race test. If a cancellation arrives after MP4 upload but before finalization, the private object may remain orphaned and needs a future cleanup/reconciliation policy; it remains inaccessible through the succeeded-only download endpoint.
