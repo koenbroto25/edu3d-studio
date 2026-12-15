@@ -328,7 +328,7 @@ async function loop() {
         // lease must never delete files potentially written by a new owner.
         if (cancelled.rows.length) {
           const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
-          await cleanupPrivateRenderArtifacts(pathname);
+          await cleanupPrivateRenderArtifacts(pathname, del);
         }
         console.log("render job cancelled:", job.id);
       } else {
