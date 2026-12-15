@@ -74,11 +74,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).json({ job: rows[0] });
       }
-      const current = await sql`SELECT status FROM mp4_render_jobs WHERE id = ${id}::uuid AND workspace_id = ${principal.workspaceId} LIMIT 1`;
+      const current = await sql`SELECT status, cancel_requested_at FROM mp4_render_jobs WHERE id = ${id}::uuid AND workspace_id = ${principal.workspaceId} LIMIT 1`;
       if (!current.length) return jsonError(res, 404, "Render job tidak ditemukan.");
-      return jsonError(res, 409, current[0].status === "processing"
-        ? "Render sedang diproses; pembatalan worker belum didukung."
-        : "Render job sudah berada pada status terminal.");
+      if (current[0].status === "processing") {
+        const requested = await sql`
+          UPDATE mp4_render_jobs SET cancel_requested_at = COALESCE(cancel_requested_at, now()), updated_at = now()
+          WHERE id = ${id}::uuid AND workspace_id = ${principal.workspaceId} AND status = 'processing'
+          RETURNING id, status, progress, cancel_requested_at
+        `;
+        if (requested.length) {
+          res.setHeader("Cache-Control", "no-store");
+          return res.status(202).json({ job: requested[0], cancellation: "requested" });
+        }
+      }
+      return jsonError(res, 409, "Render job sudah berada pada status terminal.");
     } catch {
       return jsonError(res, 503, "Pembatalan render belum tersedia.");
     }
