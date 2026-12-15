@@ -184,3 +184,18 @@ test("failed render artifacts are cleaned only after the worker wins fenced retr
     "cleanup must be guarded by try/catch after the fenced release");
   assert.ok(cleanupBlock.includes("cleanup.failed.length"));
 });
+
+
+test("durable orphan cleanup is transactionally enqueued and processed with fenced leases", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(worker, /CLEANUP_QUEUE_ENABLED/);
+  assert.match(worker, /INSERT INTO mp4_render_artifact_cleanup/);
+  assert.match(worker, /ON CONFLICT \(job_id\) DO UPDATE SET status='pending'/);
+  assert.match(worker, /FOR UPDATE SKIP LOCKED/);
+  assert.match(worker, /locked_by=\$2 RETURNING id/);
+  assert.match(worker, /attempts>=max_attempts THEN 'failed' ELSE 'pending'/);
+  assert.match(worker, /CLEANUP_LEASE_EXPIRED/);
+  assert.match(worker, /NOT EXISTS \(SELECT 1 FROM mp4_render_artifact_cleanup/);
+  assert.match(worker, /await enqueueArtifactCleanup\(client, released\.rows\[0\]\)/);
+  assert.match(worker, /await enqueueArtifactCleanup\(client, cancelled\)/);
+});
