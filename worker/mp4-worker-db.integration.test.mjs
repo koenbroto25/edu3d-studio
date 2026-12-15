@@ -82,7 +82,7 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
     psql(`
       INSERT INTO mp4_render_jobs (id, workspace_id, project_id, manifest_revision, request, idempotency_key, status)
       VALUES ('${exhaustedCleanupId}', 'workspace_lifecycle', '${projectId}', 1, '{"projectId":"${projectId}","manifestRevision":1,"shots":[]}', 'idem-cleanup-exhausted', 'queued');
-      INSERT INTO mp4_render_artifact_cleanup (job_id, workspace_id, mp4_path, srt_path, status, attempts, max_attempts)
+      INSERT INTO mp4_render_artifact_cleanup (job_id, workspace_id, mp4_path, srt_path, status, attempts, max_attempts, locked_at, locked_by)
       VALUES ('${exhaustedCleanupId}', 'workspace_lifecycle',
         'edu3d/renders/workspace_lifecycle/${exhaustedCleanupId}.mp4',
         'edu3d/renders/workspace_lifecycle/${exhaustedCleanupId}.srt', 'processing', 12, 12, now()-interval '10 minutes', 'dead-cleaner');
