@@ -143,7 +143,7 @@ test("private render cleanup rejects paths outside the deterministic render name
 test("worker invokes artifact cleanup only after its fenced cancellation update returns the row", async () => {
   const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
   assert.match(worker, /RETURNING id, workspace_id/);
-  assert.match(worker, /if \\(cancelled\\)/);
+  assert.ok(worker.includes("if (cancelled)"));
   assert.match(worker, /cleanupPrivateRenderArtifacts\(pathname, del\)/);
   // The executable cleanup helper has its own tests; this contract verifies
   // that only a successful fenced cancellation transition can invoke it.
@@ -199,7 +199,7 @@ test("durable orphan cleanup is transactionally enqueued and processed with fenc
   assert.match(worker, /CLEANUP_LEASE_EXPIRED/);
   assert.match(worker, /NOT EXISTS \(SELECT 1 FROM mp4_render_artifact_cleanup/);
   assert.match(worker, /await enqueueArtifactCleanup\(client, released\.rows\[0\]\)/);
-  assert.match(worker, /if \\(cancelled\\)/);
+  assert.ok(worker.includes("if (cancelled)"));
   assert.match(worker, /RETURNING id, workspace_id, cancel_requested_at/);
   assert.match(worker, /for \(const staleJob of stale\.rows\)/);
   assert.ok(worker.includes("available_at=now+($2 * interval " + String.fromCharCode(39) + "1 second" + String.fromCharCode(39) + ")"));
