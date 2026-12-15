@@ -5,7 +5,7 @@ import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.j
 import { belongsToWorkspace, resolvePrincipal } from "./_lib/authorization.js";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
 declare const process: { env: Record<string, string | undefined> };
-const ID = /^[0-9a-f-]{36}$/i;
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function database() {
   const url = process.env.DATABASE_URL ?? process.env.NEON_DATABASE_URL ?? "";
   if (!url) throw new Error("DATABASE_NOT_CONFIGURED");
@@ -18,9 +18,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const body = readBody(req);
     const projectId = typeof body?.projectId === "string" ? body.projectId : "";
     const idempotencyKey = typeof body?.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
-    const output = body?.output;
+    const outputValue = body?.output;
+    const output = outputValue && typeof outputValue === "object" && !Array.isArray(outputValue) ? outputValue as Record<string, unknown> : null;
     if (!ID.test(projectId) || !/^[a-zA-Z0-9:_-]{8,128}$/.test(idempotencyKey)) return jsonError(res, 400, "Project ID atau idempotency key tidak valid.");
-    if (!output || !((output.width === 1280 && output.height === 720) || (output.width === 1920 && output.height === 1080))
+    if (!output || typeof output.fps !== "number" || !((output.width === 1280 && output.height === 720) || (output.width === 1920 && output.height === 1080))
       || ![24,25,30,60].includes(output.fps)) return jsonError(res, 400, "Profil output MP4 tidak didukung.");
     try {
       const result = await get("edu3d/projects/" + projectId + "/current.json", { access: "private", useCache: false });
