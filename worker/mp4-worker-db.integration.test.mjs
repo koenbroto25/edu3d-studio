@@ -68,7 +68,7 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
     assert.equal(scalar(`
       UPDATE mp4_render_artifact_cleanup SET status='completed', locked_by=NULL, locked_at=NULL,
         completed_at=now(), last_error=NULL
-      WHERE job_id='${cleanupId}' AND status='processing' AND locked_by='cleanup-b' RETURNING id;
+      WHERE job_id='${cleanupId}' AND status='processing' AND locked_by='cleanup-b' RETURNING job_id;
     `), cleanupId);
     assert.equal(scalar(`SELECT status || ':' || attempts FROM mp4_render_artifact_cleanup WHERE job_id='${cleanupId}'`), "completed:2");
     assert.equal(scalar(`
