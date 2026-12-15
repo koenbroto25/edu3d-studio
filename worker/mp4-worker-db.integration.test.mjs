@@ -85,8 +85,17 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
       INSERT INTO mp4_render_artifact_cleanup (job_id, workspace_id, mp4_path, srt_path, status, attempts, max_attempts)
       VALUES ('${exhaustedCleanupId}', 'workspace_lifecycle',
         'edu3d/renders/workspace_lifecycle/${exhaustedCleanupId}.mp4',
-        'edu3d/renders/workspace_lifecycle/${exhaustedCleanupId}.srt', 'failed', 12, 12);
+        'edu3d/renders/workspace_lifecycle/${exhaustedCleanupId}.srt', 'processing', 12, 12, now()-interval '10 minutes', 'dead-cleaner');
     `);
+    psql(`
+      UPDATE mp4_render_artifact_cleanup
+      SET status=CASE WHEN attempts>=max_attempts THEN 'failed' ELSE 'pending' END,
+        locked_by=NULL, locked_at=NULL, available_at=now(),
+        last_error=COALESCE(last_error,'CLEANUP_LEASE_EXPIRED')
+      WHERE job_id='${exhaustedCleanupId}' AND status='processing'
+        AND locked_at < now()-interval '30 seconds';
+    `);
+    assert.equal(scalar(`SELECT status FROM mp4_render_artifact_cleanup WHERE job_id='${exhaustedCleanupId}'`), "failed");
     assert.equal(scalar(`
       SELECT count(*) FROM mp4_render_jobs j
       WHERE j.id='${exhaustedCleanupId}' AND NOT EXISTS (
