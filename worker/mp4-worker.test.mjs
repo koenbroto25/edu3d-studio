@@ -206,3 +206,13 @@ test("durable orphan cleanup is transactionally enqueued and processed with fenc
   assert.ok(worker.includes("available_at=now()+($2 * interval " + String.fromCharCode(39) + "1 second" + String.fromCharCode(39) + ")"));
 
 });
+
+test("worker does not mark MP4 render succeeded when private SRT sidecar upload fails", async () => {
+  const source = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  const srtUpload = source.indexOf('await put(pathname.replace(/\\.mp4$/, ".srt")');
+  const success = source.indexOf('await updateJob(job.id, { status: "succeeded"', srtUpload);
+  assert.ok(srtUpload >= 0, "private SRT sidecar upload must be present");
+  assert.ok(success > srtUpload, "job success must occur only after SRT upload");
+  const segment = source.slice(srtUpload, success);
+  assert.doesNotMatch(segment, /catch\\s*\\(/, "SRT upload errors must propagate and fail the render job");
+});
