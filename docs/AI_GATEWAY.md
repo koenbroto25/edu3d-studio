@@ -13,11 +13,12 @@ Environment variables used by the repository include:
 - `EDU3D_ADMIN_PASSWORD`: current single-administrator login.
 - `EDU3D_SESSION_SECRET`: signed session secret.
 - `GOOGLE_API_KEY_1`, `GOOGLE_API_KEY_2`, ...: numbered Google API key pool discovered by server code.
+- `GOOGLE_API_KEY_<N>_PROJECT`: non-secret quota-domain label grouping sibling keys of one Google AI Studio project.
 - `BLOB_READ_WRITE_TOKEN`: private Vercel Blob storage access.
 
 Never put these values in `VITE_*` variables, browser bundles, exported HTML, client storage, source control, or logs. Do not print or request secret values. A configured variable name does not prove its value is valid or enabled.
 
-The key-pool helper discovers non-empty numbered key variables, orders them numerically, and attempts fallback on selected authentication, quota, transient provider, and network failures. This is failover logic, not quota multiplication: keys under one Google project/account may share quota and billing limits. Do not claim the pool creates additional independent capacity without provider evidence.
+The key-pool helper (`api/_lib/gemini-key-pool.ts`, wired into `http.ts#fetchGemini`) discovers non-empty numbered key variables, orders them numerically, and schedules requests through a project-aware round-robin: 429 cools down the key and its whole project quota domain (sibling keys are skipped for the window), 401/403 quarantines only the offending key, 5xx/network failures apply bounded exponential backoff, and every request uses a bounded retry budget. This is failover logic, not quota multiplication: keys under one Google project share quota and billing limits. Do not claim the pool creates additional independent capacity without provider evidence. Configuration, tuning variables, observability, and owner actions are documented in `docs/AI_KEY_POOL.md`.
 
 ## 3. Current API capabilities — verify before release
 
