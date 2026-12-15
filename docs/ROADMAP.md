@@ -3610,3 +3610,15 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 
 
 - Queue API follow-up: reuse of an idempotency key with a different project/revision/render payload now returns HTTP 409 rather than silently returning an unrelated existing job. Commit: `c977971b94c7a71f85ebbfd014c8048e6c7e1199`.
+
+
+### MP4 lifecycle and CI remediation — 15 December 2026
+
+- Added queued-job cancellation in `DELETE /api/mp4-render?id=...`. Cancellation is intentionally limited to queued jobs; processing-job cancellation returns HTTP 409 until cooperative FFmpeg termination is implemented.
+- Added `GET /api/mp4-render-download?id=...`: requires an authenticated principal, workspace-owned succeeded job, canonical workspace/job output path, private Blob read, recorded byte-length match, MP4 `ftyp` signature, and attachment response.
+- Added lifecycle contract tests in `api/mp4-render-lifecycle.test.mjs`.
+- Hardened worker request validation to strict UUID project IDs and positive integer manifest revisions.
+- CI run #498 / `49438810122` failed on earlier head `f311a7b2...`: 2 CSP tests used invalid Project Manifest fixtures; TypeScript errors in the Canva and MP4 mock adapters. These are corrected in commits `e7330904...`, `3a33c13e...`, and `473cd3a4...`.
+- CI run #499 / `49453741769` was triggered for `473cd3a4...`; it was in progress at last check. Subsequent lifecycle changes are newer than that run and do not yet have CI evidence.
+- Current implementation remains a storyboard title-card renderer. It does not yet capture actual Three.js scene frames, mix narration/audio, generate captions, or cooperatively stop a running FFmpeg process.
+- No database migration has been applied, no worker process has been started, no MP4 has been generated, and no Vercel deployment or production write has occurred.
