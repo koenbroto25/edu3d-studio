@@ -102,5 +102,5 @@ test("confirmed owner cancellation cleans MP4 and SRT only after the current wor
   assert.match(worker, /RETURNING id, workspace_id/);
   assert.match(worker, /if \(cancelled\.rows\.length\)/);
   assert.match(worker, /await cleanupPrivateRenderArtifacts\(pathname\)/);
-  assert.match(worker, /A worker that lost its lease must never delete files/);
+  assert.match(worker, /lost its lease must never delete either artifact/);
 });
