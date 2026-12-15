@@ -56,14 +56,14 @@ async function renderMp4(request, outputPath, workdir, progress) {
     const seconds = (shot.durationMs / 1000).toFixed(3);
     const textPath = join(workdir, "shot-" + index + ".txt");
     const segmentPath = join(workdir, "segment-" + String(index).padStart(4, "0") + ".mp4");
-    await writeFile(textPath, shot.title + (shot.narration ? "\\n\\n" + shot.narration : ""), { mode: 0o600 });
+    await writeFile(textPath, shot.title + (shot.narration ? "\n\n" + shot.narration : ""), { mode: 0o600 });
     const filter = "drawtext=fontfile=" + font + ":textfile=" + textPath + ":fontcolor=white:fontsize=" + Math.max(28, Math.round(width / 32)) + ":line_spacing=16:x=(w-text_w)/2:y=(h-text_h)/2:box=1:boxcolor=black@0.42:boxborderw=32";
     await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","lavfi","-i","color=c=#101827:s="+width+"x"+height+":r="+fps+":d="+seconds,"-vf",filter,"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
     segmentPaths.push(segmentPath);
     await progress(Math.round(((index + 1) / request.shots.length) * 85));
   }
   const concatPath = join(workdir, "concat.txt");
-  await writeFile(concatPath, segmentPaths.map(path => "file '" + path.replace(/'/g, "'\\''") + "'").join("\\n") + "\\n", { mode: 0o600 });
+  await writeFile(concatPath, segmentPaths.map(path => "file '" + path.replace(/'/g, "'\\''") + "'").join("\n") + "\n", { mode: 0o600 });
   await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",concatPath,"-c","copy","-movflags","+faststart",outputPath]);
   const bytes = await readFile(outputPath);
   if (bytes.byteLength < 1024 || bytes.byteLength > MAX_OUTPUT_BYTES || bytes.toString("ascii", 4, 8) !== "ftyp") throw new Error("INVALID_RENDER_OUTPUT");
