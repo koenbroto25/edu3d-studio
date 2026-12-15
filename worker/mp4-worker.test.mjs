@@ -197,6 +197,7 @@ test("durable orphan cleanup is transactionally enqueued and processed with fenc
   assert.match(worker, /locked_by=\$2 RETURNING id/);
   assert.match(worker, /attempts>=max_attempts THEN 'failed' ELSE 'pending'/);
   assert.match(worker, /CLEANUP_LEASE_EXPIRED/);
+  assert.match(worker, /status=CASE WHEN attempts>=max_attempts THEN 'failed' ELSE 'pending' END/);
   assert.match(worker, /NOT EXISTS \(SELECT 1 FROM mp4_render_artifact_cleanup/);
   assert.match(worker, /await enqueueArtifactCleanup\(client, released\.rows\[0\]\)/);
   assert.ok(worker.includes("if (cancelled)"));
