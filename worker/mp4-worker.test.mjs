@@ -158,3 +158,11 @@ test("cancellation survives retry races and expired leases at the retry limit", 
   assert.match(worker, /if \(releaseCode === "RENDER_CANCELLED"\) await finalizeCancellation\(job\)/);
   assert.match(worker, /if \(releaseCode === "RENDER_LEASE_LOST"\)/);
 });
+
+test("expired cancellation is reclaimed for cleanup without consuming another render attempt", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(worker, /max_attempts, cancel_requested_at FROM mp4_render_jobs WHERE status = 'queued'/);
+  assert.match(worker, /attempts: Number\(row\.attempts\) \+ \(row\.cancel_requested_at \? 0 : 1\)/);
+  assert.match(worker, /if \(job\.cancel_requested_at\) \{/);
+  assert.match(worker, /await finalizeCancellation\(job\)/);
+});
