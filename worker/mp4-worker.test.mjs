@@ -43,3 +43,17 @@ test("scene rendering has a per-job aggregate frame budget and robust browser cl
   assert.match(renderer, /let pageError = null/);
   assert.match(renderer, /if \(pageError\) throw pageError/);
 });
+
+test("GLTF rendering uses local loader and verified workspace-owned private assets", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  const renderer = await readFile(new URL("./threejs-frame-renderer.mjs", import.meta.url), "utf8");
+  assert.match(worker, /readSceneAssets\(scene, manifest\.project\.workspaceId\)/);
+  assert.match(worker, /SCENE_ASSET_SCOPE_OR_METADATA_INVALID/);
+  assert.match(worker, /SCENE_ASSET_CHECKSUM_MISMATCH/);
+  assert.match(worker, /EXTERNAL_GLB_RESOURCE_NOT_ALLOWED/);
+  assert.match(worker, /SCENE_ASSET_TOTAL_SIZE_LIMIT/);
+  assert.match(renderer, /GLTFLoader/);
+  assert.match(renderer, /node\.assetUri = "assets\/" \+ node\.assetId \+ "\.glb"/);
+  assert.match(renderer, /GLTF_ASSET_NOT_AVAILABLE/);
+  assert.match(renderer, /type="importmap"/);
+});
