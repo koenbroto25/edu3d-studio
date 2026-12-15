@@ -1,0 +1,144 @@
+import { randomUUID } from "node:crypto";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
+import { Pool } from "@neondatabase/serverless";
+import { get, put } from "@vercel/blob";
+
+const DATABASE_URL = process.env.DATABASE_URL;
+const BLOB_READ_WRITE_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
+const FFMPEG_PATH = process.env.FFMPEG_PATH || "ffmpeg";
+const WORKER_ID = process.env.WORKER_ID || "mp4-" + randomUUID();
+const POLL_MS = Math.max(1000, Number(process.env.MP4_WORKER_POLL_MS || 4000));
+const LEASE_SECONDS = Math.max(30, Number(process.env.MP4_WORKER_LEASE_SECONDS || 180));
+const MAX_OUTPUT_BYTES = 1024 * 1024 * 1024;
+if (!DATABASE_URL || !BLOB_READ_WRITE_TOKEN) throw new Error("DATABASE_URL and BLOB_READ_WRITE_TOKEN are required.");
+
+const pool = new Pool({ connectionString: DATABASE_URL, max: 2 });
+let stopping = false;
+process.on("SIGTERM", () => { stopping = true; });
+process.on("SIGINT", () => { stopping = true; });
+
+function run(command, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.on("data", chunk => { stderr = (stderr + chunk.toString()).slice(-12000); });
+    child.once("error", reject);
+    child.once("close", code => code === 0 ? resolve() : reject(new Error("FFMPEG_EXIT_" + code + ": " + stderr.slice(-3000))));
+  });
+}
+function safeText(value) {
+  return String(value || "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 1200);
+}
+function validateRequest(value) {
+  if (!value || typeof value !== "object" || !/^[0-9a-f-]{36}$/i.test(value.projectId || "")) throw new Error("INVALID_RENDER_REQUEST");
+  const output = value.output || {};
+  const width = Number(output.width), height = Number(output.height), fps = Number(output.fps);
+  if (![1280, 1920].includes(width) || ![720, 1080].includes(height) || width % 2 || height % 2 || ![24, 25, 30, 60].includes(fps)) throw new Error("INVALID_OUTPUT_PROFILE");
+  if (!Array.isArray(value.shots) || value.shots.length < 1 || value.shots.length > 100) throw new Error("INVALID_STORYBOARD");
+  const shots = value.shots.map(shot => {
+    const durationMs = Number(shot.durationMs);
+    if (!Number.isFinite(durationMs) || durationMs < 1000 || durationMs > 120000) throw new Error("INVALID_SHOT_DURATION");
+    return { title: safeText(shot.title), narration: safeText(shot.narration), durationMs };
+  });
+  if (shots.reduce((sum, shot) => sum + shot.durationMs, 0) > 15 * 60 * 1000) throw new Error("RENDER_DURATION_LIMIT");
+  return { projectId: value.projectId, manifestRevision: Number(value.manifestRevision), output: { width, height, fps }, shots };
+}
+async function renderMp4(request, outputPath, workdir, progress) {
+  const { width, height, fps } = request.output;
+  const segmentPaths = [];
+  const font = process.env.MP4_FONT_FILE || "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+  for (let index = 0; index < request.shots.length; index++) {
+    const shot = request.shots[index];
+    const seconds = (shot.durationMs / 1000).toFixed(3);
+    const textPath = join(workdir, "shot-" + index + ".txt");
+    const segmentPath = join(workdir, "segment-" + String(index).padStart(4, "0") + ".mp4");
+    await writeFile(textPath, shot.title + (shot.narration ? "\\n\\n" + shot.narration : ""), { mode: 0o600 });
+    const filter = "drawtext=fontfile=" + font + ":textfile=" + textPath + ":fontcolor=white:fontsize=" + Math.max(28, Math.round(width / 32)) + ":line_spacing=16:x=(w-text_w)/2:y=(h-text_h)/2:box=1:boxcolor=black@0.42:boxborderw=32";
+    await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","lavfi","-i","color=c=#101827:s="+width+"x"+height+":r="+fps+":d="+seconds,"-vf",filter,"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
+    segmentPaths.push(segmentPath);
+    await progress(Math.round(((index + 1) / request.shots.length) * 85));
+  }
+  const concatPath = join(workdir, "concat.txt");
+  await writeFile(concatPath, segmentPaths.map(path => "file '" + path.replace(/'/g, "'\\''") + "'").join("\\n") + "\\n", { mode: 0o600 });
+  await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",concatPath,"-c","copy","-movflags","+faststart",outputPath]);
+  const bytes = await readFile(outputPath);
+  if (bytes.byteLength < 1024 || bytes.byteLength > MAX_OUTPUT_BYTES || bytes.toString("ascii", 4, 8) !== "ftyp") throw new Error("INVALID_RENDER_OUTPUT");
+  return bytes;
+}
+async function claimJob() {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const stale = await client.query(
+      "UPDATE mp4_render_jobs SET status = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END, locked_by = NULL, locked_at = NULL, heartbeat_at = NULL, available_at = now() + interval '10 seconds', error_code = 'WORKER_LEASE_EXPIRED', updated_at = now() WHERE status = 'processing' AND heartbeat_at < now() - ($1 * interval '1 second')",
+      [LEASE_SECONDS]
+    );
+    const selected = await client.query(
+      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND attempts < max_attempts ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"
+    );
+    if (!selected.rows.length) { await client.query("COMMIT"); return null; }
+    const row = selected.rows[0];
+    await client.query(
+      "UPDATE mp4_render_jobs SET status='processing', attempts=attempts+1, locked_by=$2, locked_at=now(), heartbeat_at=now(), updated_at=now() WHERE id=$1",
+      [row.id, WORKER_ID]
+    );
+    await client.query("COMMIT");
+    return { ...row, attempts: Number(row.attempts) + 1 };
+  } catch (error) { await client.query("ROLLBACK"); throw error; }
+  finally { client.release(); }
+}
+async function updateJob(id, fields) {
+  const allowed = ["progress","status","output_path","output_bytes","error_code","finished_at"];
+  const entries = Object.entries(fields).filter(([key]) => allowed.includes(key));
+  if (!entries.length) return;
+  const sets = entries.map(([key], index) => key + "=$" + (index + 2));
+  sets.push("updated_at=now()");
+  await pool.query("UPDATE mp4_render_jobs SET " + sets.join(",") + " WHERE id=$1 AND locked_by=$" + (entries.length + 2), [id, ...entries.map(([,value]) => value), WORKER_ID]);
+}
+async function heartbeat(id, progress) {
+  await pool.query("UPDATE mp4_render_jobs SET progress=$3, heartbeat_at=now(), updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing'", [id, WORKER_ID, progress]);
+}
+async function readProject(projectId) {
+  const path = "edu3d/projects/" + projectId + "/current.json";
+  const result = await get(path, { access: "private", useCache: false });
+  if (!result || result.statusCode !== 200) throw new Error("PROJECT_NOT_FOUND");
+  return JSON.parse(await new Response(result.stream).text());
+}
+async function processJob(job) {
+  const request = validateRequest(job.request);
+  if (request.projectId !== job.project_id || request.manifestRevision !== Number(job.manifest_revision)) throw new Error("JOB_SCOPE_MISMATCH");
+  const manifest = await readProject(job.project_id);
+  if (manifest?.project?.id !== job.project_id || manifest?.project?.workspaceId !== job.workspace_id) throw new Error("PROJECT_WORKSPACE_MISMATCH");
+  if (Number(manifest.revision) !== Number(job.manifest_revision)) throw new Error("PROJECT_REVISION_CHANGED");
+  if (JSON.stringify(manifest.storyboard?.shots) !== JSON.stringify(job.request.shots)) throw new Error("STORYBOARD_MISMATCH");
+  const workdir = await mkdtemp(join(tmpdir(), "edu3d-mp4-"));
+  try {
+    const outputPath = join(workdir, "render.mp4");
+    const bytes = await renderMp4(request, outputPath, workdir, value => heartbeat(job.id, value));
+    const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
+    await put(pathname, bytes, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "video/mp4", cacheControlMaxAge: 60 });
+    await updateJob(job.id, { status: "succeeded", progress: 100, output_path: pathname, output_bytes: bytes.byteLength, error_code: null, finished_at: new Date().toISOString() });
+  } finally { await rm(workdir, { recursive: true, force: true }); }
+}
+async function loop() {
+  console.log("Edu3D MP4 worker online:", WORKER_ID);
+  while (!stopping) {
+    let job;
+    try { job = await claimJob(); }
+    catch (error) { console.error("queue claim failed:", error instanceof Error ? error.message : "unknown"); await sleep(POLL_MS); continue; }
+    if (!job) { await sleep(POLL_MS); continue; }
+    try { await processJob(job); }
+    catch (error) {
+      const code = error instanceof Error ? error.message.slice(0, 120) : "RENDER_FAILED";
+      const retry = Number(job.attempts) < Number(job.max_attempts || 3);
+      await updateJob(job.id, { status: retry ? "queued" : "failed", error_code: code, ...(retry ? {} : { finished_at: new Date().toISOString() }) });
+      console.error("render job failed:", job.id, code);
+    }
+  }
+  await pool.end();
+}
+loop().catch(error => { console.error(error); process.exitCode = 1; });
