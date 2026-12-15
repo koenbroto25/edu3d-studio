@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
@@ -45,11 +44,11 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
     const claim = `
       WITH candidate AS (
         SELECT id FROM mp4_render_jobs
-        WHERE status='queued' AND available_at <= now() AND attempts < max_attempts
+        WHERE status='queued' AND available_at <= now() AND (attempts < max_attempts OR cancel_requested_at IS NOT NULL)
         ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED
       )
       UPDATE mp4_render_jobs j
-      SET status='processing', attempts=attempts+1, locked_by='${workerId}',
+      SET status='processing', attempts=CASE WHEN cancel_requested_at IS NULL THEN attempts+1 ELSE attempts END, locked_by='${workerId}',
           locked_at=now(), heartbeat_at=now(), updated_at=now()
       FROM candidate c WHERE j.id=c.id RETURNING j.id, j.attempts;
     `;
@@ -93,7 +92,8 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
     psql(`
       UPDATE mp4_render_jobs SET status='queued', error_code='TRANSIENT_RENDER_ERROR',
         available_at=now()-interval '1 second', locked_by=NULL, locked_at=NULL, heartbeat_at=NULL
-      WHERE id='${retryId}' AND locked_by='${workerId}' AND status='processing';
+      WHERE id='${retryId}' AND locked_by='${workerId}' AND status='processing'
+        AND cancel_requested_at IS NULL RETURNING id;
     `);
     assert.equal(scalar(`SELECT status || ':' || attempts || ':' || locked_by FROM mp4_render_jobs WHERE id='${retryId}'`), "queued:1:");
     assert.equal(scalar(retryClaim), retryId + "\t2");
@@ -102,9 +102,9 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
     psql(`
       UPDATE mp4_render_jobs SET heartbeat_at=now()-interval '10 minutes'
       WHERE id='${retryId}' AND locked_by='${workerId}';
-      UPDATE mp4_render_jobs SET status=CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
+      UPDATE mp4_render_jobs SET status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'queued' WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
         locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, available_at=now()-interval '1 second',
-        error_code='WORKER_LEASE_EXPIRED'
+        error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCEL_PENDING_AFTER_LEASE_EXPIRY' ELSE 'WORKER_LEASE_EXPIRED' END
       WHERE id='${retryId}' AND status='processing'
         AND heartbeat_at < now()-interval '30 seconds';
     `);
@@ -126,12 +126,56 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
     psql(`
       INSERT INTO mp4_render_jobs (id, workspace_id, project_id, manifest_revision, request, idempotency_key, status, attempts, max_attempts, locked_by, heartbeat_at)
       VALUES ('${exhaustedId}', 'workspace_lifecycle', '${projectId}', 1, '{"projectId":"${projectId}","manifestRevision":1,"shots":[]}', 'idem-exhausted', 'processing', 3, 3, 'dead-worker', now()-interval '10 minutes');
-      UPDATE mp4_render_jobs SET status=CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
-        locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, error_code='WORKER_LEASE_EXPIRED'
+      UPDATE mp4_render_jobs SET status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'queued' WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
+        locked_by=NULL, locked_at=NULL, heartbeat_at=NULL,
+        available_at=CASE WHEN cancel_requested_at IS NOT NULL THEN now()-interval '1 second' ELSE available_at END,
+        error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCEL_PENDING_AFTER_LEASE_EXPIRY' ELSE 'WORKER_LEASE_EXPIRED' END
       WHERE id='${exhaustedId}' AND status='processing'
         AND heartbeat_at < now()-interval '30 seconds';
     `);
     assert.equal(scalar(`SELECT status || ':' || error_code FROM mp4_render_jobs WHERE id='${exhaustedId}'`), "failed:WORKER_LEASE_EXPIRED");
+ 
+    // A cancellation requested before lease expiry remains claimable for terminal cleanup,
+    // even when the normal retry budget has already been exhausted.
+    const cancelledExpiredId = "123e4567-e89b-42d3-a456-426614174005";
+    psql(`
+      INSERT INTO mp4_render_jobs (id, workspace_id, project_id, manifest_revision, request, idempotency_key, status, attempts, max_attempts, locked_by, heartbeat_at, cancel_requested_at)
+      VALUES ('${cancelledExpiredId}', 'workspace_lifecycle', '${projectId}', 1, '{"projectId":"${projectId}","manifestRevision":1,"shots":[]}', 'idem-cancel-expired', 'processing', 3, 3, 'dead-worker', now()-interval '10 minutes', now()-interval '1 minute');
+      UPDATE mp4_render_jobs SET status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'queued' WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
+        locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, available_at=now()-interval '1 second',
+        error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCEL_PENDING_AFTER_LEASE_EXPIRY' ELSE 'WORKER_LEASE_EXPIRED' END
+      WHERE id='${cancelledExpiredId}' AND status='processing'
+        AND heartbeat_at < now()-interval '30 seconds';
+    `);
+    assert.equal(scalar(claim.replaceAll(jobId, cancelledExpiredId).replaceAll(workerId, "cleanup-worker")), cancelledExpiredId + "\\t3");
+    assert.equal(scalar(`
+      UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER',
+        finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL
+      WHERE id='${cancelledExpiredId}' AND locked_by='cleanup-worker' AND status='processing'
+        AND cancel_requested_at IS NOT NULL RETURNING id;
+    `), cancelledExpiredId);
+    assert.equal(scalar(`SELECT status FROM mp4_render_jobs WHERE id='${cancelledExpiredId}'`), "cancelled");
+
+    // If cancellation arrives just before a failed render is released, retry release must lose.
+    const cancelFailureId = "123e4567-e89b-42d3-a456-426614174006";
+    psql(`
+      INSERT INTO mp4_render_jobs (id, workspace_id, project_id, manifest_revision, request, idempotency_key, status, attempts, locked_by, heartbeat_at)
+      VALUES ('${cancelFailureId}', 'workspace_lifecycle', '${projectId}', 1, '{"projectId":"${projectId}","manifestRevision":1,"shots":[]}', 'idem-cancel-failure', 'processing', 1, '${workerId}', now());
+      UPDATE mp4_render_jobs SET cancel_requested_at=now() WHERE id='${cancelFailureId}';
+    `);
+    assert.equal(scalar(`
+      UPDATE mp4_render_jobs SET status='queued', error_code='TRANSIENT_RENDER_ERROR',
+        available_at=now()+interval '5 seconds', locked_by=NULL, locked_at=NULL, heartbeat_at=NULL
+      WHERE id='${cancelFailureId}' AND locked_by='${workerId}' AND status='processing'
+        AND cancel_requested_at IS NULL RETURNING id;
+    `), "");
+    assert.equal(scalar(`
+      UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER',
+        finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL
+      WHERE id='${cancelFailureId}' AND locked_by='${workerId}' AND status='processing'
+        AND cancel_requested_at IS NOT NULL RETURNING id;
+    `), cancelFailureId);
+
 
     // Workspace/idempotency isolation is enforced by the composite unique key, not a global key.
     psql(`
