@@ -214,5 +214,5 @@ test("worker does not mark MP4 render succeeded when private SRT sidecar upload 
   assert.ok(srtUpload >= 0, "private SRT sidecar upload must be present");
   assert.ok(success > srtUpload, "job success must occur only after SRT upload");
   const segment = source.slice(srtUpload, success);
-  assert.doesNotMatch(segment, /catch\\s*\\(/, "SRT upload errors must propagate and fail the render job");
+  assert.doesNotMatch(segment, /catch\s*\(/, "SRT upload errors must propagate and fail the render job");
 });
