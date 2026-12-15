@@ -7,7 +7,11 @@ test("queued MP4 jobs can be cancelled only within their workspace", async () =>
   assert.match(source, /req\.method === "DELETE"/);
   assert.match(source, /workspace_id = \$\{principal\.workspaceId\} AND status = 'queued'/);
   assert.match(source, /CANCELLED_BY_OWNER/);
-  assert.match(source, /pembatalan worker belum didukung/);
+  assert.match(source, /cancel_requested_at = COALESCE\(cancel_requested_at, now\(\)\)/);
+  assert.match(source, /cancellation: "requested"/);
+  const worker = await readFile(new URL("../worker/mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(worker, /RENDER_CANCELLED/);
+  assert.match(worker, /cancel_requested_at IS NULL/);
 });
 test("MP4 download requires an owned succeeded job and private Blob retrieval", async () => {
   const source = await readFile(new URL("../api/mp4-render-download.ts", import.meta.url), "utf8");
