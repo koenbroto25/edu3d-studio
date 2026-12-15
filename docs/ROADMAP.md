@@ -3826,3 +3826,12 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Do not read/write/mutate production private Blob data for testing.
 - No persistent worker host activation or paid infrastructure changes without separate explicit approval.
 - A source assertion, Dockerfile, green CI, configured credential or mock does not count as live integration evidence.
+
+### Worker image CI workflow status — 15 December 2026
+
+- Added `.github/workflows/mp4-worker-image.yml` in commit `3685691a8beaead1cd0025d7c0bc318844b71aec` to build without publishing, verify non-root execution and runtime binaries/imports, standby smoke-test, and scan the local image.
+- First workflow attempt `49537347762` failed during workflow setup because `aquasecurity/setup-trivy@v0.2.3` could not be resolved. This was a workflow action reference failure; Docker build did not start.
+- Replaced the unavailable action reference with the pinned Trivy container `aquasec/trivy:0.67.2`; corrected the shell line continuation. Follow-up commit: `8dd24a25c1d2c5972d695ad916122aad9fe0bdf8`.
+- Follow-up worker-image job `49537447735` was observed in progress at the last check: runner setup and checkout succeeded; Buildx setup was in progress; Docker build/runtime smoke/scan were not yet completed. Do not claim image acceptance PASS until all steps conclude successfully on this head (or a later exact head).
+- PR #1 remains open and unmerged. At latest metadata refresh it is mergeable=true, 139 commits ahead and 0 behind main; no independent review submissions or inline review threads were returned. No merge was performed.
+- Vercel remains untouched; no Neon migration, production Blob operation, persistent worker provisioning, or deployment was performed.
