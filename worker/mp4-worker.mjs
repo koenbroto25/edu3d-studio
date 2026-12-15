@@ -453,10 +453,17 @@ async function loop() {
   }
   await pool.end();
 }
+async function startWorker() {
+  if (CLEANUP_QUEUE_ENABLED) {
+    // Fail at startup rather than silently running with a missing cleanup migration.
+    await pool.query("SELECT 1 FROM mp4_render_artifact_cleanup LIMIT 0");
+  }
+  await loop();
+}
 if (process.env.EDU3D_MP4_WORKER_DISABLED === "true") {
   // Test/acceptance mode: import the render pipeline without starting the queue loop.
   console.log("Edu3D MP4 worker standby (queue loop disabled by EDU3D_MP4_WORKER_DISABLED).");
 } else {
-  loop().catch(error => { console.error(error); process.exitCode = 1; });
+  startWorker().catch(error => { console.error("MP4 worker startup/loop failed:", error); process.exitCode = 1; });
 }
 export { renderMp4, validateRequest, enqueueArtifactCleanup, claimArtifactCleanup, processArtifactCleanup };
