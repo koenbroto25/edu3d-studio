@@ -7,6 +7,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Pool } from "@neondatabase/serverless";
 import { get, put } from "@vercel/blob";
 import { renderSceneFrames } from "./threejs-frame-renderer.mjs";
+import { buildSrtFromShots } from "./srt-builder.mjs";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const BLOB_READ_WRITE_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
@@ -58,7 +59,10 @@ function validateRequest(value) {
   if (!Number.isSafeInteger(Number(value.manifestRevision)) || Number(value.manifestRevision) < 1) throw new Error("INVALID_MANIFEST_REVISION");
   return { projectId: value.projectId, manifestRevision: Number(value.manifestRevision), output: { width, height, fps }, shots };
 }
-async function renderMp4(request, manifest, outputPath, workdir, progress, signal) {
+async function renderMp4(request, manifest, outputPath, workdir, progress, signal, deps = {}) {
+  // Injected readers for isolated acceptance tests; default to the Blob-backed implementations.
+  const readAudio = deps.readNarrationAudioAsset || readNarrationAudioAsset;
+  const readScene = deps.readSceneAssets || readSceneAssets;
   const { width, height, fps } = request.output;
   const segmentPaths = [];
   let totalSceneFrames = 0;
@@ -69,7 +73,7 @@ async function renderMp4(request, manifest, outputPath, workdir, progress, signa
     const textPath = join(workdir, "shot-" + index + ".txt");
     const audioPath = join(workdir, "shot-" + index + ".wav");
     const segmentPath = join(workdir, "segment-" + String(index).padStart(4, "0") + ".mp4");
-    const audioBytes = shot.audioAssetId ? await readNarrationAudioAsset(shot.audioAssetId, manifest.project.workspaceId) : null;
+    const audioBytes = shot.audioAssetId ? await readAudio(shot.audioAssetId, manifest.project.workspaceId) : null;
     if (audioBytes) await writeFile(audioPath, audioBytes, { mode: 0o600 });
     if (shot.sceneId) {
       totalSceneFrames += Math.ceil(shot.durationMs * fps / 1000);
@@ -78,7 +82,7 @@ async function renderMp4(request, manifest, outputPath, workdir, progress, signa
       if (!manifest.threejs?.enabled || !scene) throw new Error("STORYBOARD_SCENE_NOT_FOUND");
       const frameDir = join(workdir, "frames-" + index);
       await mkdir(frameDir, { recursive: true, mode: 0o700 });
-      const sceneAssets = await readSceneAssets(scene, manifest.project.workspaceId);
+      const sceneAssets = await readScene(scene, manifest.project.workspaceId);
       await renderSceneFrames(scene, {
         width, height, fps, durationMs: shot.durationMs, outputDir: frameDir, assets: sceneAssets,
         progress: async value => progress(Math.round(((index + value / 100) / request.shots.length) * 85))
@@ -271,6 +275,15 @@ async function processJob(job) {
     if (!cancellation.rows.length || cancellation.rows[0].cancel_requested_at) throw new Error("RENDER_CANCELLED");
     const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
     await put(pathname, bytes, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "video/mp4", cacheControlMaxAge: 60 });
+    // SRT subtitle sidecar: deterministic path (output .srt), same private
+    // access and workspace scope as the MP4. Best-effort by design so a
+    // text-less storyboard still renders a valid video.
+    try {
+      const srtText = buildSrtFromShots(request.shots);
+      await put(pathname.replace(/\.mp4$/, ".srt"), Buffer.from(srtText, "utf8"), { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "application/x-subrip", cacheControlMaxAge: 60 });
+    } catch (error) {
+      console.warn("srt sidecar skipped:", error instanceof Error ? error.message : "unknown");
+    }
     await updateJob(job.id, { status: "succeeded", progress: 100, output_path: pathname, output_bytes: bytes.byteLength, error_code: null, finished_at: new Date().toISOString() });
   } finally {
     watcherStopped = true;
@@ -295,12 +308,17 @@ async function loop() {
         );
         console.log("render job cancelled:", job.id);
       } else {
-        const retry = Number(job.attempts) < Number(job.max_attempts || 3);
-        await releaseFailedJob(job.id, code, retry, Number(job.attempts));
+        const retry = Number(job.attempts) < Number(job.max_attempts || 3);\n        await releaseFailedJob(job.id, code, retry, Number(job.attempts));
         console.error("render job failed:", job.id, code);
       }
     }
   }
   await pool.end();
 }
-loop().catch(error => { console.error(error); process.exitCode = 1; });
+if (process.env.EDU3D_MP4_WORKER_DISABLED === "true") {
+  // Test/acceptance mode: import the render pipeline without starting the queue loop.
+  console.log("Edu3D MP4 worker standby (queue loop disabled by EDU3D_MP4_WORKER_DISABLED).");
+} else {
+  loop().catch(error => { console.error(error); process.exitCode = 1; });
+}
+export { renderMp4, validateRequest };

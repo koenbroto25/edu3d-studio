@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
 const THREE_MODULE = new URL("../node_modules/three/build/three.module.js", import.meta.url);
+const THREE_CORE_MODULE = new URL("../node_modules/three/build/three.core.js", import.meta.url);
 const GLTF_LOADER_MODULE = new URL("../node_modules/three/examples/jsm/loaders/GLTFLoader.js", import.meta.url);
 const GLTF_UTILS_MODULE = new URL("../node_modules/three/examples/jsm/utils/BufferGeometryUtils.js", import.meta.url);
 const MAX_FRAMES = 18000;
@@ -11,7 +12,7 @@ const MAX_FRAMES = 18000;
 function scenePage(scene) {
   const payload = JSON.stringify(scene).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827}canvas{display:block}</style></head><body>
-<script type="importmap">{"imports":{"three":"/three.module.js","three/addons/":"/"}}</script>
+<script type="importmap">{"imports":{"three":"/three.module.js","three/addons":"/"}}</script>
 <script type="module">
 import * as THREE from "/three.module.js";
 import { GLTFLoader } from "/GLTFLoader.js";
@@ -29,7 +30,7 @@ catch(e){throw new Error("GLTF_SCENE_CAPTURE_NOT_SUPPORTED:"+e.message);}
 renderer.setPixelRatio(1); renderer.setSize(spec.width,spec.height); renderer.outputColorSpace=THREE.SRGBColorSpace; document.body.appendChild(renderer.domElement);
 const objects=new Map();
 function make(node){
- if(node.type==="group"||node.type==="gltf-model") return new THREE.Group();
+ if(node.type=="group"||node.type==="gltf-model") return new THREE.Group();
  if(node.type==="ambient-light") return new THREE.AmbientLight(node.color||"#fff",node.intensity??1);
  if(node.type==="point-light") return new THREE.PointLight(node.color||"#fff",node.intensity??1);
  if(node.type==="directional-light") return new THREE.DirectionalLight(node.color||"#fff",node.intensity??1);
@@ -76,10 +77,14 @@ export async function renderSceneFrames(scene, { width, height, fps, durationMs,
   if (!Number.isSafeInteger(frameCount) || frameCount < 1 || frameCount > MAX_FRAMES) throw new Error("SCENE_FRAME_LIMIT");
   const html = scenePage({ ...scene, width, height });
   const threeBytes = await readFile(THREE_MODULE);
+  const coreBytes = await readFile(THREE_CORE_MODULE);
   const loaderBytes = await readFile(GLTF_LOADER_MODULE);
   const utilsBytes = await readFile(GLTF_UTILS_MODULE);
   const server = createServer((req, res) => {
-    if (req.url === "/three.module.js") {
+    if (req.url === "/three.core.js") {
+      res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(coreBytes);
+    } else if (req.url === "/three.module.js") {
       res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
       res.end(threeBytes);
     } else if (req.url === "/GLTFLoader.js") {
