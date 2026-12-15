@@ -4340,7 +4340,7 @@ Expose pool health metrics: configured/eligible/cooling/quarantined key counts, 
 
 ### Implementation status
 
-This is an owner-mandated architecture requirement recorded in the roadmap. It is **not** evidence that the 152 keys have already been loaded, validated, or exercised. Runtime implementation and acceptance tests must be tracked as pending until repository code and CI provide evidence. Live credential validation remains an operator-side action; no key should be pasted into chat or committed to Git.
+**IMPLEMENTED / TESTED — 16 December 2026.** The project-aware round-robin key pool is implemented in `api/_lib/gemini-key-pool.ts` and wired into `api/_lib/http.ts#fetchGemini`. All eight AI-KEY-POOL acceptance criteria are covered by `api/_lib/gemini-key-pool.test.mjs` (20 tests) and `api/_lib/http.test.mjs` (10 tests), using mocked provider responses and synthetic key metadata — no live secrets required in CI. Commits: `d416378` (pool module), `9df518b` (fetchGemini rewire + tests), `ab9aad0` (operator documentation in `docs/AI_KEY_POOL.md` and `.env.example`). Local verification on the exact pushed head: 193 tests / 192 pass / 0 fail / 1 skipped, typecheck pass, build pass, npm audit 0 vulnerabilities, browser E2E 10/10. Live credential validation (loading the real 152 keys, verifying project grouping in AI Studio, and exercising the pool against the live Gemini API) remains an operator-side action; no key should be pasted into chat or committed to Git. See `docs/AI_KEY_POOL.md` for configuration, tuning, observability, and owner actions.
 
 
 ## Visual production engines: Motion Graphics, Blender, Three.js, and Hybrid Studio — 16 December 2026
