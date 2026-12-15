@@ -3867,3 +3867,11 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Added a dedicated Docker-image CI step to execute this smoke test before worker standby and Trivy. This tests the browser/WebGL rendering dependency rather than only importing packages or generating an unrelated FFmpeg fixture.
 - Commits: `4c5246c43bf5d611d25f20c3744f7a1d7e0d3683` (smoke harness), `4212d1eb8c8b3ff72716004e80b28add372e793c` (CI integration).
 - Acceptance remains pending until a run on the latest branch head passes real scene capture, worker standby, and Trivy HIGH/CRITICAL scan. No production services or deployments were used.
+
+
+## CI SHELL ASSERTION FIX — 15 DECEMBER 2026
+
+- Edu3D CI run `49543873614` (#564) completed successfully: both `validate` and `browser-e2e` PASS, including dependency security gate, tests, typecheck, build, Chromium installation, and browser smoke tests.
+- MP4 worker image run `49543873589` built the image and passed runtime/non-root checks, but failed before the new Three.js scene test because the synthetic MP4 assertion used single quotes inside the outer single-quoted `sh -lc` script. This was a CI shell-quoting defect, not an FFmpeg codec failure.
+- Corrected the Node assertion quoting in commits `c35981b94e09b51b854f3277963d39d641419e65` and `7802f94fda0c179e8e10433fd5dcf004186b5ca7`; the latter leaves escaped double quotes for the container shell. A new worker acceptance run is required to verify the fix.
+- No deployment, production database/storage mutation, migration application, or paid worker provisioning.
