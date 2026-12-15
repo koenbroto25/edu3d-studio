@@ -364,15 +364,10 @@ async function processJob(job) {
     if (!cancellation.rows.length || cancellation.rows[0].cancel_requested_at) throw new Error("RENDER_CANCELLED");
     const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
     await put(pathname, bytes, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "video/mp4", cacheControlMaxAge: 60 });
-    // SRT subtitle sidecar: deterministic path (output .srt), same private
-    // access and workspace scope as the MP4. Best-effort by design so a
-    // text-less storyboard still renders a valid video.
-    try {
-      const srtText = buildSrtFromShots(request.shots);
-      await put(pathname.replace(/\.mp4$/, ".srt"), Buffer.from(srtText, "utf8"), { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "application/x-subrip", cacheControlMaxAge: 60 });
-    } catch (error) {
-      console.warn("srt sidecar skipped:", error instanceof Error ? error.message : "unknown");
-    }
+    // SRT is part of the accepted render artifact contract. Do not mark the
+    // job succeeded unless the private subtitle sidecar was also persisted.
+    const srtText = buildSrtFromShots(request.shots);
+    await put(pathname.replace(/\.mp4$/, ".srt"), Buffer.from(srtText, "utf8"), { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "application/x-subrip", cacheControlMaxAge: 60 });
     await updateJob(job.id, { status: "succeeded", progress: 100, output_path: pathname, output_bytes: bytes.byteLength, error_code: null, finished_at: new Date().toISOString() });
   } finally {
     watcherStopped = true;
