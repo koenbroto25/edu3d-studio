@@ -31,3 +31,15 @@ test("scene-linked storyboard shots use deterministic Three.js frame capture", a
   assert.match(renderer, /rotationSpeed/);
   assert.match(renderer, /GLTF_SCENE_CAPTURE_NOT_SUPPORTED/);
 });
+
+test("scene rendering has a per-job aggregate frame budget and robust browser cleanup", async () => {
+  const source = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  const renderer = await readFile(new URL("./threejs-frame-renderer.mjs", import.meta.url), "utf8");
+  assert.match(source, /MAX_SCENE_FRAMES_PER_JOB = 18000/);
+  assert.match(source, /SCENE_JOB_FRAME_LIMIT/);
+  assert.match(source, /mode: 0o600/);
+  assert.match(renderer, /let browser;/);
+  assert.match(renderer, /if \(browser\) await browser\.close\(\)/);
+  assert.match(renderer, /let pageError = null/);
+  assert.match(renderer, /if \(pageError\) throw pageError/);
+});
