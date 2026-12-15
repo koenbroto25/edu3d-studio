@@ -3751,3 +3751,10 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - UI explicitly tells the user that a worker must be running; queue submission is not represented as a completed render. All requests use same-origin credentials and status reads disable caching.
 - This closes the missing creator-side queue controls at source level. Exact-head CI and browser E2E are required; no production DB/Blob operation or Vercel deployment was performed.
 - Remaining acceptance: isolated DB migration/application and worker deployment plan, actual ffmpeg/ffprobe playback and audio-duration tests, SRT download round-trip, and live creator workflow. Production mutation and deployment remain separately gated.
+
+
+### Render UI request-limit alignment — 15 December 2026
+
+- Aligned storyboard shot editor limits with the MP4 API/worker contract: 1–120 seconds per shot, 1–100 shots, and a 15-minute total duration. The enqueue handler now rejects invalid local storyboard values before saving/enqueueing, with an actionable validation message.
+- This avoids a UI/API mismatch where the editor previously permitted 60-minute shots although the worker accepts at most 120 seconds per shot.
+- Exact-head CI pending for this correction. No deployment or production data operation performed.
