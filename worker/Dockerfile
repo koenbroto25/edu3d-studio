@@ -1,6 +1,6 @@
 # Playwright image is pinned to the same version used by package.json/package-lock.json.
 # This supplies Chromium and its Linux browser dependencies for real Three.js frame capture.
-FROM mcr.microsoft.com/playwright:v1.57.0-noble
+FROM mcr.microsoft.com/playwright:v1.66.0-noble
 
 USER root
 RUN apt-get update \
