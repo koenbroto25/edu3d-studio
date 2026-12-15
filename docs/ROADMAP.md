@@ -3607,3 +3607,6 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Corrected FFmpeg text/concat newline handling; queue claiming now uses `LIMIT 1 FOR UPDATE SKIP LOCKED`; failed jobs release their lease and use bounded exponential retry delay.
 - PR #1 head at this update: `195aaee8e5bb7ed82f0967050952bff3524d686f`. GitHub returned no Actions workflow run and no commit status for this exact SHA. Therefore worker/API tests, TypeScript, build and browser CI remain **UNVERIFIED**.
 - No FFmpeg process was run, no MP4 file was generated, no migration was applied, and no Vercel deployment was started.
+
+
+- Queue API follow-up: reuse of an idempotency key with a different project/revision/render payload now returns HTTP 409 rather than silently returning an unrelated existing job. Commit: `c977971b94c7a71f85ebbfd014c8048e6c7e1199`.
