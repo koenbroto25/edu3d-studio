@@ -3875,3 +3875,12 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - MP4 worker image run `49543873589` built the image and passed runtime/non-root checks, but failed before the new Three.js scene test because the synthetic MP4 assertion used single quotes inside the outer single-quoted `sh -lc` script. This was a CI shell-quoting defect, not an FFmpeg codec failure.
 - Corrected the Node assertion quoting in commits `c35981b94e09b51b854f3277963d39d641419e65` and `7802f94fda0c179e8e10433fd5dcf004186b5ca7`; the latter leaves escaped double quotes for the container shell. A new worker acceptance run is required to verify the fix.
 - No deployment, production database/storage mutation, migration application, or paid worker provisioning.
+
+
+## MULTI-SHOT MP4 PIPELINE ACCEPTANCE — 15 DECEMBER 2026
+
+- Added `worker/mp4-pipeline-acceptance.mjs`, which imports the actual exported `renderMp4` function in worker-disabled mode, encodes two storyboard shots with generated audio tracks, concatenates them, and asserts MP4 signature, H.264/AAC streams, 1280x720 dimensions, and expected total duration via ffprobe.
+- Added this real multi-shot encode/probe test to the Docker image acceptance workflow after the real Three.js scene capture test and before standby/Trivy.
+- Commits: `841da7ca125f6e5f8e2b38a1f89120687b394540` (pipeline harness), `ed15d6e1c3d009d52c525981d0a63f0628f95abc` (workflow step).
+- Latest prior worker run `49544246846` was still building Docker image when checked; no result is inferred from its in-progress status. The new pipeline harness requires a fresh run on the updated worker workflow.
+- CI #564 completed PASS for both validate and browser-e2e. No Production resources or Vercel deployment touched.
