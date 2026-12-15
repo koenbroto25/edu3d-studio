@@ -38,3 +38,30 @@ Existing unit tests cover principal mapping and two-workspace ownership rules. L
 ## Release gate
 
 Do not call the MP4 feature production-ready until all four gates have execution evidence on one exact source SHA. Do not merge, deploy, provision paid workers, or mutate Production as part of this runbook.
+
+
+## Operator setup for the two manual gates
+
+### Blob provider
+- Create a dedicated disposable Vercel Blob store with no production/user content.
+- Add its token to GitHub Actions Secrets as `EDU3D_BLOB_ACCEPTANCE_TOKEN`.
+- In Actions, run **Isolated Blob Provider Acceptance** and enter `I_CONFIRM_ISOLATED_BLOB_STORE`.
+- The workflow must report PASS and cleanup must not report orphan fixture paths.
+
+### Neon Auth two-workspace UAT
+Configure GitHub Actions Secrets using a disposable Neon Auth + Neon database environment:
+- `EDU3D_AUTH_UAT_BASE_URL`
+- `EDU3D_AUTH_UAT_JWKS_URL`
+- `EDU3D_AUTH_UAT_ISSUER`
+- `EDU3D_AUTH_UAT_DATABASE_URL`
+- `EDU3D_AUTH_UAT_USER_A_TOKEN`
+- `EDU3D_AUTH_UAT_USER_B_TOKEN`
+
+Configure GitHub Actions Variables:
+- `EDU3D_AUTH_UAT_WORKSPACE_A_ID`
+- `EDU3D_AUTH_UAT_WORKSPACE_B_ID`
+
+The two test users must be distinct, verified identities with active owner/admin membership in their own respective workspaces and no membership in the other workspace. In Actions, manually run **Edu3D CI** and enter `I_CONFIRM_DISPOSABLE_NEON_AUTH`. The script checks both positive memberships and both cross-workspace denials without printing tokens. Never use Production database credentials or production user tokens.
+
+### Worker deployment configuration (not performed here)
+After a separately approved isolated migration rehearsal, apply both MP4 migrations in order and set `EDU3D_MP4_CLEANUP_QUEUE_ENABLED=true` only on the worker environment where both tables exist. The application branch does not apply migrations or change environment variables. Keep the flag off until the migration and provider round-trip are verified.
