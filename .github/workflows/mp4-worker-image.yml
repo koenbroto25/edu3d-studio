@@ -51,7 +51,7 @@ jobs:
           docker run --rm --entrypoint sh edu3d-mp4-worker:ci -lc '
             ffmpeg -hide_banner -loglevel error -y -f lavfi -i color=c=blue:s=640x360:r=24:d=2 -f lavfi -i sine=frequency=440:sample_rate=48000:duration=2 -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac /tmp/acceptance.mp4
             ffprobe -v error -show_entries stream=codec_type,codec_name,width,height -show_entries format=duration -of json /tmp/acceptance.mp4 > /tmp/acceptance.json
-            node -e 'const p=require("/tmp/acceptance.json"); const v=p.streams.find(s=>s.codec_type==="video"); const a=p.streams.find(s=>s.codec_type==="audio"); if(v?.codec_name!=="h264" || v.width!==640 || v.height!==360 || a?.codec_name!=="aac" || Number(p.format?.duration)<1.9) process.exit(1); console.log("H264/AAC probe assertions PASS")'
+            node -e "const p=JSON.parse(require(\\"node:fs\\").readFileSync(\\"/tmp/acceptance.json\\")); const v=p.streams.find(s=>s.codec_type===\\"video\\"); const a=p.streams.find(s=>s.codec_type===\\"audio\\"); if(v?.codec_name!==\\"h264\\" || v.width!==640 || v.height!==360 || a?.codec_name!==\\"aac\\" || Number(p.format?.duration)<1.9) process.exit(1); console.log(\\"H264/AAC probe assertions PASS\\")"
             ffmpeg -v error -i /tmp/acceptance.mp4 -f null -
           '
 
