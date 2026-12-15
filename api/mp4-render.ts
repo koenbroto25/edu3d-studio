@@ -45,10 +45,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         RETURNING id, status, progress, created_at
       `;
       const rows = inserted.length ? inserted : await sql`
-        SELECT id, status, progress, created_at FROM mp4_render_jobs
+        SELECT id, project_id, manifest_revision, request, status, progress, created_at FROM mp4_render_jobs
         WHERE workspace_id = ${principal.workspaceId} AND idempotency_key = ${idempotencyKey} LIMIT 1
       `;
       if (!rows.length) return jsonError(res, 500, "Render job gagal dibuat.");
+      if (!inserted.length && (rows[0].project_id !== projectId || Number(rows[0].manifest_revision) !== manifest.revision
+        || JSON.stringify(rows[0].request) !== JSON.stringify(request))) return jsonError(res, 409, "Idempotency key sudah dipakai untuk permintaan render yang berbeda.");
       res.setHeader("Cache-Control", "no-store");
       return res.status(inserted.length ? 202 : 200).json({ job: rows[0] });
     } catch (error) {
