@@ -3995,3 +3995,25 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Worker Image Acceptance #39 / run `49548357354` passed on branch head `f71333f`: image build, non-root/runtime, synthetic H.264/AAC probe/decode, real Three.js Chromium capture, multi-shot MP4/ffprobe, standby, and Trivy HIGH/CRITICAL gate all passed.
 - Removed the stale comment-wording assertion. The regression test continues to verify that cleanup is called only after the fenced cancellation update returns a row; helper tests separately verify both artifact deletions, partial failure handling, and namespace validation.
 - This is a test-only correction. Await exact-head Edu3D CI and Worker Image Acceptance before marking the latest source fully accepted. No merge, Vercel deployment, Neon Production change, Production Blob access, migration, or paid worker provisioning.
+
+
+## CI #591 GREEN + DISPOSABLE QUEUE LIFECYCLE TEST — 15 DECEMBER 2026
+
+### Exact-head CI verification
+- Edu3D CI #591 / run `49549393636` completed SUCCESS on branch head `f24224666ae5e199f8226b6a940c0783c19981b5`: validate job passed dependency security gate, all API helper tests, TypeScript typecheck and production build; browser-e2e passed Chromium browser smoke tests.
+- MP4 Worker Image Acceptance #40 / run `49549393703` completed SUCCESS on the same SHA: Docker build, non-root/runtime checks, synthetic H.264/AAC probe/decode, real Three.js Chromium render, multi-shot MP4/ffprobe, standby smoke and Trivy HIGH/CRITICAL gate all passed.
+- The stale comment-dependent assertion was removed; the cleanup contract remains tested through executable helper tests and the fenced-call contract.
+
+### New isolated PostgreSQL lifecycle gate
+- Added `worker/mp4-worker-db.integration.test.mjs`. It provisions a uniquely named schema inside a disposable PostgreSQL database, applies the repository queue migration into that schema, runs lifecycle SQL checks, and drops the schema in a `finally` block.
+- Covered: workspace-scoped idempotent enqueue, row-claim/attempt increment, heartbeat/progress fencing, cancellation winning over success finalization, terminal cancellation transition, retry release, lease-expiry requeue, stale-owner finalization rejection, new-owner success, exhausted-attempt terminal failure, and idempotency-key isolation between workspaces.
+- Added the `worker-lifecycle-integration` CI job using an ephemeral PostgreSQL 16 service. It runs only against the disposable service database and does not read any Neon Production credentials or data.
+- Commits: `260f58798d2a6402258b01efb0138a72e13bc04c` (integration test) and `29fc13c5adf804d4c137e1626d29b90cebc89090` (CI service job).
+- **Status: implementation committed; lifecycle integration job is pending a run on the updated head.** This test validates the migration and queue SQL contract against PostgreSQL, but it is not yet an end-to-end test of the worker process with a real private Blob provider.
+
+### Remaining acceptance work
+1. Require the new PostgreSQL lifecycle job and all existing CI/worker image gates to pass on one exact latest SHA.
+2. Add isolated private Blob provider acceptance for upload/readback, MP4/SRT sidecar visibility, cancellation cleanup and failure reconciliation. Do not use Production Blob credentials.
+3. Add durable orphan reconciliation only with explicit age, job-state, workspace-scope and lease-safety rules; current cleanup failures are logged but not durably queued for retry.
+4. Exercise API download authorization and ensure only succeeded jobs expose private output; keep cancellation, failed and cross-workspace outputs inaccessible.
+5. No deployment, Neon Production mutation, Production Blob access, migration application, paid worker provisioning or PR merge.
