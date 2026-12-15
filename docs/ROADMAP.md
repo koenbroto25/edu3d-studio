@@ -4138,3 +4138,18 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - **Status: IMPLEMENTED; exact-head CI pending.** The Blob provider workflow remains manual and has not been dispatched because no dedicated isolated Blob token is available. No Blob operation was performed.
 - The latest verified CI/worker runs remain on earlier head `7b7c19bc49cd479c1126d5a2d6321f197f01db83`: Edu3D CI `49559724441` PASS (validate, browser E2E, disposable PostgreSQL lifecycle; live auth UAT skipped); MP4 Worker Image Acceptance `49559724596` PASS including Trivy. These are not evidence for the new commits.
 - No Neon Auth UAT, Production database/storage operation, Vercel deployment, worker publication, paid worker provisioning, or PR merge was performed.
+
+
+## MERGE READINESS AUDIT — 15 DECEMBER 2026
+
+- PR #1 remains open and unmerged. Current audit scope: 70 changed files; 266 commits ahead of `main`; branch was not behind `main` at audit start.
+- Restored the previously uploaded `cadas-voice-studio-main.zip` archive to the PR branch because the earlier ignore/removal change conflicted with the owner's explicit request to retain the source archive in this repository.
+- Fixed a correctness gap in MP4 completion: the worker previously swallowed private SRT sidecar upload errors and still marked the job `succeeded`, although the UI exposed an SRT download link. SRT upload is now required before success; upload failure follows the normal failed-job cleanup/retry path.
+- Added a regression test ensuring render success cannot be recorded before successful SRT upload.
+- The two MP4 migrations create private server-side queue tables without granting table privileges to PUBLIC. API access remains server-side and workspace-filtered; do not expose database credentials or table access to browsers. A separate role/grant/RLS review is still required before any database rollout.
+- Confirmed `vercel.json` sets Git deployment automation to disabled. No Vercel deployment was performed.
+- Confirmed the worker image workflow builds locally in CI with `push: false`; it does not publish the image.
+- Confirmed the isolated Blob workflow requires the dedicated `EDU3D_BLOB_ACCEPTANCE_TOKEN` secret and an explicit confirmation input. The secret is configured by the repository owner; no token was read or exposed by this audit.
+- Exact-head CI and worker-image checks must be rerun after the latest commits. Earlier PASS runs on `6635998` do not certify the newer branch head.
+- Live isolated Blob round-trip, live two-user/two-workspace Neon Auth UAT, and HTTP-level MP4/SRT authorization UAT remain external acceptance gates. No Production database/storage operation, migration, deployment, or worker provisioning was performed.
+- PR #2 duplicates the manual Blob workflow already present in PR #1. It is not required if PR #1 is merged; keep it unmerged and close it as redundant after the owner confirms the PR #1 merge sequence.
