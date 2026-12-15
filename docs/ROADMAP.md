@@ -4127,3 +4127,14 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - PR #1 remains OPEN and UNMERGED.
 - No Vercel deployment, no Production Neon migration, no Production Blob access, no worker image publication, no paid worker provisioning, and no production environment-variable changes.
 - Do not label MP4 production-ready until isolated Blob round-trip, provider-backed HTTP authorization, staged durable-cleanup migration/provider rehearsal, live Neon Auth UAT, and exact-head CI/Worker Acceptance all have recorded PASS evidence.
+
+## ISOLATED BLOB ACCEPTANCE HARNESS HARDENING — 15 DECEMBER 2026
+
+- Review of the manual isolated Blob workflow found that fixture deletion failures were logged but did not fail the workflow. This could produce a false-positive acceptance result with orphaned test objects.
+- Updated `worker/blob-provider-acceptance.mjs`: successful acceptance now requires byte-for-byte private MP4/SRT readback **and** successful deletion of every uploaded fixture. Cleanup errors cause a non-zero exit; if an earlier upload/readback step fails, already-uploaded objects are still cleaned up before the original error is surfaced.
+- Added `worker/blob-provider-acceptance.test.mjs` regression checks for cleanup-failure reporting, cleanup after a later operation fails, explicit isolated-store confirmation, and production-runtime refusal.
+- Updated `docs/BLOB_PROVIDER_ACCEPTANCE.md` with operator recovery steps for a failed cleanup.
+- Commits: `5c5ca631a630469d6114b9059ecb27412cdbfe6f` (initial strict cleanup), `6636a3562e5118825845e02e4ebe7ddfbf017b20` (SRT fixture escaping correction), `161721716a46fbb44cc3169fc87dc2eecc1236b0` (regression tests), `2ee5e0858008da78accb6b49a1411fbbc1a457f0` (runbook).
+- **Status: IMPLEMENTED; exact-head CI pending.** The Blob provider workflow remains manual and has not been dispatched because no dedicated isolated Blob token is available. No Blob operation was performed.
+- The latest verified CI/worker runs remain on earlier head `7b7c19bc49cd479c1126d5a2d6321f197f01db83`: Edu3D CI `49559724441` PASS (validate, browser E2E, disposable PostgreSQL lifecycle; live auth UAT skipped); MP4 Worker Image Acceptance `49559724596` PASS including Trivy. These are not evidence for the new commits.
+- No Neon Auth UAT, Production database/storage operation, Vercel deployment, worker publication, paid worker provisioning, or PR merge was performed.
