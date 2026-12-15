@@ -3599,3 +3599,11 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Security/consistency gates: workspace ID and manifest revision are rechecked before rendering; only private output is written; request payload is bounded; output MP4 signature and size are checked.
 - Status: IMPLEMENTED IN REPOSITORY; CI NOT YET VERIFIED; DATABASE MIGRATION NOT APPLIED; WORKER NOT RUN; NO MP4 ARTIFACT GENERATED.
 - Known next increments: durable cancellation endpoint, signed/private download route, actual scene-frame renderer, narration/audio mix, captions, quota enforcement, and isolated end-to-end acceptance with FFmpeg.
+
+
+### MP4 worker hardening follow-up — 15 December 2026
+
+- Latest worker hardening commit: `195aaee8e5bb7ed82f0967050952bff3524d686f`.
+- Corrected FFmpeg text/concat newline handling; queue claiming now uses `LIMIT 1 FOR UPDATE SKIP LOCKED`; failed jobs release their lease and use bounded exponential retry delay.
+- PR #1 head at this update: `195aaee8e5bb7ed82f0967050952bff3524d686f`. GitHub returned no Actions workflow run and no commit status for this exact SHA. Therefore worker/API tests, TypeScript, build and browser CI remain **UNVERIFIED**.
+- No FFmpeg process was run, no MP4 file was generated, no migration was applied, and no Vercel deployment was started.
