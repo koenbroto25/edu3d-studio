@@ -3847,3 +3847,14 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - New acceptance evidence: Docker image build itself has succeeded twice, and runtime binaries/imports have succeeded twice. Outstanding: worker standby smoke, synthetic MP4 probe/decode, vulnerability scan.
 - The standalone worker uses a top-level Neon Pool and requires DATABASE_URL + BLOB_READ_WRITE_TOKEN even in disabled/standby mode. The smoke test supplies dummy values and the disabled flag; it must never open a real database connection.
 - No Neon migration, private Blob operation, worker host provisioning, Vercel deployment, PR merge, or production data mutation was performed.
+
+
+## MP4 WORKER RETEST — 15 DECEMBER 2026 (FOLLOW-UP)
+
+- Rechecked worker image acceptance run `49542991620` and the subsequent run `49543045741`. Both successfully built the image, verified non-root execution, confirmed Node/npm/FFmpeg/ffprobe and Neon/Blob imports, and generated/probed/decoded a synthetic H.264 + AAC MP4 fixture.
+- Both runs failed at worker standby startup because `worker/threejs-frame-renderer.mjs` imported `@playwright/test`, a devDependency intentionally excluded by the production image's `npm ci --omit=dev`. The error was `ERR_MODULE_NOT_FOUND` from `/app/worker/threejs-frame-renderer.mjs`.
+- Corrected the runtime import to `playwright` (production dependency): commit `ac95c9fc10c132b9af382e7cfa2d3b0c17254806`.
+- Strengthened the synthetic fixture step to assert H.264 video, AAC audio, 640x360 dimensions, and minimum duration before decode: commit `69517c30f58ca7c4d06c2cbcab92db452611deea`.
+- **Current acceptance state:** fix committed; a new CI result is still required. Do not mark MP4 worker image acceptance PASS until standby startup and Trivy HIGH/CRITICAL scan both complete successfully.
+- Existing Edu3D CI on prior head `1dfd1d3ce551c53565c7ab1d14b42bdee617d875` was PASS (run `49543045462`, #560). Re-run on latest head is pending verification.
+- PR #1 remains OPEN and UNMERGED. No Vercel deployment, Neon Production mutation, private Blob Production access, migration application, or paid worker provisioning was performed.
