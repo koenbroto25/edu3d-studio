@@ -16,6 +16,7 @@ const FFMPEG_PATH = process.env.FFMPEG_PATH || "ffmpeg";
 const WORKER_ID = process.env.WORKER_ID || "mp4-" + randomUUID();
 const POLL_MS = Math.max(1000, Number(process.env.MP4_WORKER_POLL_MS || 4000));
 const LEASE_SECONDS = Math.max(30, Number(process.env.MP4_WORKER_LEASE_SECONDS || 180));
+const CLEANUP_QUEUE_ENABLED = process.env.EDU3D_MP4_CLEANUP_QUEUE_ENABLED === "true";
 const MAX_OUTPUT_BYTES = 1024 * 1024 * 1024;
 const MAX_SCENE_FRAMES_PER_JOB = 18000;
 if (!DATABASE_URL || !BLOB_READ_WRITE_TOKEN) throw new Error("DATABASE_URL and BLOB_READ_WRITE_TOKEN are required.");
@@ -115,7 +116,7 @@ async function claimJob() {
       [LEASE_SECONDS]
     );
     const selected = await client.query(
-      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts, cancel_requested_at FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND (attempts < max_attempts OR cancel_requested_at IS NOT NULL) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED"
+      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts, cancel_requested_at FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND (attempts < max_attempts OR cancel_requested_at IS NOT NULL) AND ($1::boolean = false OR NOT EXISTS (SELECT 1 FROM mp4_render_artifact_cleanup c WHERE c.job_id=mp4_render_jobs.id AND c.status <> 'completed')) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED", [CLEANUP_QUEUE_ENABLED]
     );
     if (!selected.rows.length) { await client.query("COMMIT"); return null; }
     const row = selected.rows[0];
@@ -246,21 +247,76 @@ async function readProject(projectId) {
   return JSON.parse(await new Response(result.stream).text());
 }
 
+async function enqueueArtifactCleanup(client, job) {
+  const workspace = String(job.workspace_id).replace(/[^a-zA-Z0-9_-]/g, "_");
+  const pathname = "edu3d/renders/" + workspace + "/" + job.id + ".mp4";
+  await client.query(
+    "INSERT INTO mp4_render_artifact_cleanup (job_id, workspace_id, mp4_path, srt_path) VALUES ($1,$2,$3,$4) ON CONFLICT (job_id) DO UPDATE SET status='pending', attempts=0, available_at=now(), locked_by=NULL, locked_at=NULL, last_error=NULL, completed_at=NULL, updated_at=now() WHERE mp4_render_artifact_cleanup.status <> 'completed'",
+    [job.id, job.workspace_id, pathname, pathname.replace(/\.mp4$/, ".srt")]
+  );
+}
 async function releaseFailedJob(id, code, retry, attempts) {
   const delaySeconds = Math.min(60, 5 * (2 ** Math.max(0, attempts - 1)));
-  const released = await pool.query(
-    "UPDATE mp4_render_jobs SET status=$3, error_code=$4, available_at=CASE WHEN $3='queued' THEN now()+($5 * interval '1 second') ELSE available_at END, locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, finished_at=CASE WHEN $3='failed' THEN now() ELSE NULL END, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing' AND cancel_requested_at IS NULL RETURNING id",
-    [id, WORKER_ID, retry ? "queued" : "failed", code, delaySeconds]
-  );
-  if (!released.rows.length) {
-    const state = await pool.query(
-      "SELECT status, cancel_requested_at FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2",
-      [id, WORKER_ID]
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const released = await client.query(
+      "UPDATE mp4_render_jobs SET status=$3, error_code=$4, available_at=CASE WHEN $3='queued' THEN now()+($5 * interval '1 second') ELSE available_at END, locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, finished_at=CASE WHEN $3='failed' THEN now() ELSE NULL END, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing' AND cancel_requested_at IS NULL RETURNING id, workspace_id",
+      [id, WORKER_ID, retry ? "queued" : "failed", code, delaySeconds]
     );
-    if (state.rows[0]?.cancel_requested_at || state.rows[0]?.status === "cancelled") throw new Error("RENDER_CANCELLED");
-    throw new Error("RENDER_LEASE_LOST");
+    if (!released.rows.length) {
+      const state = await client.query("SELECT status, cancel_requested_at FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2", [id, WORKER_ID]);
+      await client.query("ROLLBACK");
+      if (state.rows[0]?.cancel_requested_at || state.rows[0]?.status === "cancelled") throw new Error("RENDER_CANCELLED");
+      throw new Error("RENDER_LEASE_LOST");
+    }
+    if (CLEANUP_QUEUE_ENABLED) await enqueueArtifactCleanup(client, released.rows[0]);
+    await client.query("COMMIT");
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch {}
+    throw error;
+  } finally { client.release(); }
+}
+async function claimArtifactCleanup() {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      "UPDATE mp4_render_artifact_cleanup SET status='pending', locked_by=NULL, locked_at=NULL, available_at=now(), updated_at=now(), last_error=COALESCE(last_error,'CLEANUP_LEASE_EXPIRED') WHERE status='processing' AND locked_at < now()-($1 * interval '1 second')",
+      [LEASE_SECONDS]
+    );
+    const claimed = await client.query(
+      "WITH candidate AS (SELECT id FROM mp4_render_artifact_cleanup WHERE status='pending' AND available_at<=now() AND attempts<max_attempts ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE mp4_render_artifact_cleanup q SET status='processing', attempts=q.attempts+1, locked_by=$1, locked_at=now(), updated_at=now() FROM candidate c WHERE q.id=c.id RETURNING q.*",
+      [WORKER_ID]
+    );
+    await client.query("COMMIT");
+    return claimed.rows[0] || null;
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch {}
+    throw error;
+  } finally { client.release(); }
+}
+async function processArtifactCleanup(task) {
+  try {
+    const result = await cleanupPrivateRenderArtifacts(task.mp4_path, del);
+    if (result.failed.length) throw new Error("BLOB_DELETE_FAILED:" + result.failed.join(","));
+    const done = await pool.query(
+      "UPDATE mp4_render_artifact_cleanup SET status='completed', locked_by=NULL, locked_at=NULL, last_error=NULL, completed_at=now(), updated_at=now() WHERE id=$1 AND status='processing' AND locked_by=$2 RETURNING id",
+      [task.id, WORKER_ID]
+    );
+    if (!done.rows.length) console.warn("cleanup completion lost lease:", task.id);
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 500) : "CLEANUP_FAILED";
+    const delay = Math.min(3600, 5 * (2 ** Math.max(0, Number(task.attempts) - 1)));
+    const failed = await pool.query(
+      "UPDATE mp4_render_artifact_cleanup SET status=CASE WHEN attempts>=max_attempts THEN 'failed' ELSE 'pending' END, available_at=now()+($3 * interval '1 second'), locked_by=NULL, locked_at=NULL, last_error=$4, updated_at=now() WHERE id=$1 AND status='processing' AND locked_by=$2 RETURNING status, attempts",
+      [task.id, WORKER_ID, delay, message]
+    );
+    if (failed.rows[0]?.status === "failed") console.error("render artifact cleanup exhausted retries:", task.id, failed.rows[0].attempts, message);
+    else if (failed.rows.length) console.warn("render artifact cleanup scheduled for retry:", task.id, message);
   }
 }
+
 async function processJob(job) {
   const request = validateRequest(job.request);
   if (request.projectId !== job.project_id || request.manifestRevision !== Number(job.manifest_revision)) throw new Error("JOB_SCOPE_MISMATCH");
@@ -317,22 +373,41 @@ async function processJob(job) {
   }
 }
 async function finalizeCancellation(job) {
-  const cancelled = await pool.query(
-    "UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER', finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing' AND cancel_requested_at IS NOT NULL RETURNING id, workspace_id",
-    [job.id, WORKER_ID]
-  );
-  // Only the worker that wins the fenced terminal transition may delete artifacts.
-  if (cancelled.rows.length) {
-    const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
-    await cleanupPrivateRenderArtifacts(pathname, del);
+  const client = await pool.connect();
+  let cancelled;
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      "UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER', finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing' AND cancel_requested_at IS NOT NULL RETURNING id, workspace_id",
+      [job.id, WORKER_ID]
+    );
+    cancelled = result.rows[0];
+    if (cancelled && CLEANUP_QUEUE_ENABLED) await enqueueArtifactCleanup(client, cancelled);
+    await client.query("COMMIT");
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch {}
+    throw error;
+  } finally { client.release(); }
+  if (cancelled) {
+    if (!CLEANUP_QUEUE_ENABLED) {
+      const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
+      await cleanupPrivateRenderArtifacts(pathname, del);
+    }
     console.log("render job cancelled:", job.id);
     return;
   }
   console.warn("render cancellation no longer owned by worker:", job.id);
 }
+
 async function loop() {
   console.log("Edu3D MP4 worker online:", WORKER_ID);
   while (!stopping) {
+    if (CLEANUP_QUEUE_ENABLED) {
+      try {
+        const cleanupTask = await claimArtifactCleanup();
+        if (cleanupTask) { await processArtifactCleanup(cleanupTask); continue; }
+      } catch (error) { console.error("artifact cleanup queue failed:", error instanceof Error ? error.message : "unknown"); await sleep(POLL_MS); continue; }
+    }
     let job;
     try { job = await claimJob(); }
     catch (error) { console.error("queue claim failed:", error instanceof Error ? error.message : "unknown"); await sleep(POLL_MS); continue; }
@@ -353,13 +428,10 @@ async function loop() {
           // Only after that transition succeeds may it remove deterministic artifacts;
           // a stale worker must never delete files written by a newer lease owner.
           await releaseFailedJob(job.id, code, retry, Number(job.attempts));
-          const artifactPath = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
-          try {
-            const cleanup = await cleanupPrivateRenderArtifacts(artifactPath, del);
-            if (cleanup.failed.length) console.warn("render retry cleanup left orphan candidates:", job.id, cleanup.failed.length);
-          } catch (cleanupError) {
-            console.warn("render retry artifact cleanup failed:", job.id,
-              cleanupError instanceof Error ? cleanupError.message : "unknown");
+          if (!CLEANUP_QUEUE_ENABLED) {
+            const artifactPath = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
+            try { await cleanupPrivateRenderArtifacts(artifactPath, del); }
+            catch (cleanupError) { console.warn("render retry artifact cleanup failed:", job.id, cleanupError instanceof Error ? cleanupError.message : "unknown"); }
           }
           console.error("render job failed:", job.id, code);
         } catch (releaseError) {
@@ -379,4 +451,4 @@ if (process.env.EDU3D_MP4_WORKER_DISABLED === "true") {
 } else {
   loop().catch(error => { console.error(error); process.exitCode = 1; });
 }
-export { renderMp4, validateRequest };
+export { renderMp4, validateRequest, enqueueArtifactCleanup, claimArtifactCleanup, processArtifactCleanup };
