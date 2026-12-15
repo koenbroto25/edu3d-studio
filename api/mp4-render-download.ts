@@ -3,7 +3,7 @@ import { neon } from "@neondatabase/serverless";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam } from "./_lib/http.js";
 import { resolvePrincipal } from "./_lib/authorization.js";
-import { validateMp4DownloadRecord } from "./_lib/mp4-render-download-policy.mjs";
+import { MAX_MP4_OUTPUT_BYTES, validateMp4DownloadRecord } from "./_lib/mp4-render-download-policy.mjs";
 declare const process: { env: Record<string, string | undefined> };
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -26,7 +26,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const blob = await get(expectedPath, { access: "private", useCache: false });
     if (!blob || blob.statusCode !== 200) return jsonError(res, 404, "File MP4 tidak ditemukan.");
     const bytes = new Uint8Array(await new Response(blob.stream).arrayBuffer());
-    if (bytes.byteLength !== Number(rows[0].output_bytes) || bytes.byteLength > MAX_OUTPUT_BYTES
+    if (bytes.byteLength !== Number(rows[0].output_bytes) || bytes.byteLength > MAX_MP4_OUTPUT_BYTES
       || bytes.byteLength < 12 || String.fromCharCode(...bytes.slice(4, 8)) !== "ftyp") {
       return jsonError(res, 502, "Validasi file MP4 gagal.");
     }
