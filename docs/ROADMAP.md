@@ -3751,3 +3751,9 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - UI explicitly tells the user that a worker must be running; queue submission is not represented as a completed render. All requests use same-origin credentials and status reads disable caching.
 - This closes the missing creator-side queue controls at source level. Exact-head CI and browser E2E are required; no production DB/Blob operation or Vercel deployment was performed.
 - Remaining acceptance: isolated DB migration/application and worker deployment plan, actual ffmpeg/ffprobe playback and audio-duration tests, SRT download round-trip, and live creator workflow. Production mutation and deployment remain separately gated.
+
+
+### SRT builder unit acceptance — 15 December 2026
+
+- Added executable tests for SRT timestamp formatting (including hour rollover), cumulative timeline alignment, sequential cue numbering, title fallback, blank-cue omission without timeline drift, whitespace/control-character normalization, and invalid/empty input rejection.
+- Tests are included by the existing `worker/*.test.mjs` test glob. Exact-head CI is pending; no production Blob or worker execution is implied by these unit tests.
