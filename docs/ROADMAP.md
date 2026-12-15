@@ -3934,3 +3934,27 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Corrective approach: npm is build-time tooling only. The worker runtime executes Node directly, so the Dockerfile now removes the global npm package and npm/npx launchers after `npm ci --omit=dev`. The workflow no longer expects npm to be present at runtime. Added a Dockerfile contract assertion for removal.
 - Commits: `328f97a0c16630b18820517969e0d35b3ae6f773`, `c5b2d6ce0e5d29147550d9da61179c604321f578`, `5d7bce88e19152bbd748bc2880bdcae0551f8add`.
 - The new Trivy scan must confirm the findings are actually absent. Do not lower the severity threshold, add ignore rules, or claim the gate passed before evidence.
+
+
+## VERIFIED CI AND CANCELLATION ARTIFACT CLEANUP — 15 DECEMBER 2026
+
+### Exact-head verification before this work
+- Edu3D CI #581 / run `49546341949` completed SUCCESS on `5a076c162089e2656f29b1f9382aa674f1e4c5c6`: validation and browser-e2e jobs both completed successfully, including API helper tests, TypeScript typecheck, application build, dependency security gate, and Chromium browser smoke tests.
+- MP4 Worker Image Acceptance #30 / run `49546341969` completed SUCCESS on the same SHA: Docker image build, non-root/runtime checks, synthetic H.264/AAC fixture probe/decode, real Three.js Chromium render, real multi-shot MP4 render/ffprobe checks, standby smoke, and Trivy HIGH/CRITICAL gate all passed.
+- These are verified results for SHA `5a076c1`; subsequent commits below require fresh CI and worker-image acceptance.
+
+### Cancellation artifact cleanup implementation
+- Worker commit `0836085e582bafb6b0f1d1452df606edfa405266` imports the private Blob delete operation and adds deterministic cleanup for the job's MP4 and SRT paths.
+- Cleanup is attempted only after the current worker successfully commits the fenced terminal transition to `cancelled` with its matching lease and a non-null owner cancellation request. The SQL returns the cancelled row; only a returned row authorizes deletion.
+- A worker that has lost its lease does not delete either artifact, avoiding deletion of output potentially owned or rewritten by another worker.
+- Cleanup failures are logged for later reconciliation. The job remains terminal and inaccessible through succeeded-only download endpoints; a durable periodic orphan reconciliation process is still not implemented.
+- Test commit `3293bc818a115ce96e66eca4adc65181088e90e9` adds a regression contract for the lease-fenced deletion rule.
+- Status of this implementation: COMMITTED; TEST PENDING until CI completes on the new head.
+- No disposable PostgreSQL/private Blob lifecycle test has been run yet. No Production database, Production Blob, migration, Vercel deployment, paid worker host, or PR merge was touched.
+
+### Next acceptance gates
+1. Run full Edu3D CI on the exact latest head, including the new worker cleanup regression.
+2. Run MP4 Worker Image Acceptance on that same head; require Trivy HIGH/CRITICAL gate to remain clean.
+3. Add an isolated integration test with mocked Blob deletion and a disposable database to prove cancellation, lease loss, and cleanup-failure behavior.
+4. Implement durable orphan reconciliation only after its ownership/age rules are explicit and tested; never delete based solely on a deterministic pathname while a job may be processing or retried.
+5. Complete disposable PostgreSQL + private Blob queue lifecycle acceptance before calling the worker operationally ready.
