@@ -3884,3 +3884,12 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Commits: `841da7ca125f6e5f8e2b38a1f89120687b394540` (pipeline harness), `ed15d6e1c3d009d52c525981d0a63f0628f95abc` (workflow step).
 - Latest prior worker run `49544246846` was still building Docker image when checked; no result is inferred from its in-progress status. The new pipeline harness requires a fresh run on the updated worker workflow.
 - CI #564 completed PASS for both validate and browser-e2e. No Production resources or Vercel deployment touched.
+
+
+## PLAYWRIGHT IMAGE VERSION ALIGNMENT — 15 DECEMBER 2026
+
+- Worker image run #19 / `49544357056` built successfully, passed non-root/runtime import checks and synthetic H.264/AAC fixture generation/probe/decode.
+- Real Three.js browser capture then failed before rendering because the Docker base image pinned Playwright `1.57.0`, while the installed production `playwright` package resolved to `1.66.0`; Playwright requires the browser image and package versions to match.
+- Updated `worker/Dockerfile` to `mcr.microsoft.com/playwright:v1.66.0-noble` in commit `97acbfe10416a7908d8f708f49c64680422c50ad`. This changes only the CI-built image definition; no image is published.
+- The multi-shot MP4 pipeline, standby smoke, and Trivy scan were skipped by fail-fast after the browser mismatch. They remain OPEN until a fresh run passes.
+- PR #1 remains open/unmerged. Vercel automatic deployment remains disabled; no deployment, Neon Production mutation, Production Blob access, migration, or paid worker provisioning.
