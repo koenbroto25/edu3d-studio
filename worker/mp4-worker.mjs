@@ -48,7 +48,11 @@ function validateRequest(value) {
   const shots = value.shots.map(shot => {
     const durationMs = Number(shot.durationMs);
     if (!Number.isFinite(durationMs) || durationMs < 1000 || durationMs > 120000) throw new Error("INVALID_SHOT_DURATION");
-    return { title: safeText(shot.title), narration: safeText(shot.narration), durationMs, ...(typeof shot.sceneId === "string" && shot.sceneId.length <= 128 ? { sceneId: shot.sceneId } : {}) };
+    return {
+      title: safeText(shot.title), narration: safeText(shot.narration), durationMs,
+      ...(typeof shot.sceneId === "string" && shot.sceneId.length <= 128 ? { sceneId: shot.sceneId } : {}),
+      ...(typeof shot.audioAssetId === "string" && /^[0-9a-f-]{36}$/i.test(shot.audioAssetId) ? { audioAssetId: shot.audioAssetId } : {})
+    };
   });
   if (shots.reduce((sum, shot) => sum + shot.durationMs, 0) > 15 * 60 * 1000) throw new Error("RENDER_DURATION_LIMIT");
   if (!Number.isSafeInteger(Number(value.manifestRevision)) || Number(value.manifestRevision) < 1) throw new Error("INVALID_MANIFEST_REVISION");
@@ -152,6 +156,30 @@ function validateGlb(bytes, assetId) {
       throw new Error("EXTERNAL_GLB_RESOURCE_NOT_ALLOWED:" + assetId);
     }
   }
+}
+async function readNarrationAudioAsset(id, workspaceId) {
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) throw new Error("INVALID_AUDIO_ASSET_REFERENCE");
+  const prefix = "edu3d/assets/" + id + "/";
+  const manifestResult = await get(prefix + "manifest.json", { access: "private", useCache: false });
+  if (!manifestResult || manifestResult.statusCode !== 200) throw new Error("NARRATION_ASSET_NOT_FOUND");
+  const record = JSON.parse(await new Response(manifestResult.stream).text());
+  if (!record || record.id !== id || record.manifestPath !== prefix + "manifest.json"
+    || typeof record.filename !== "string" || !/^[a-zA-Z0-9._-]{1,100}$/.test(record.filename)
+    || record.pathname !== prefix + record.filename || record.contentType !== "audio/wav"
+    || record.metadata?.workspaceId !== workspaceId || !Number.isSafeInteger(record.sizeBytes)
+    || record.sizeBytes < 44 || record.sizeBytes > 15 * 1024 * 1024
+    || typeof record.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(record.sha256)) {
+    throw new Error("NARRATION_ASSET_SCOPE_OR_METADATA_INVALID");
+  }
+  const blob = await get(record.pathname, { access: "private", useCache: false });
+  if (!blob || blob.statusCode !== 200) throw new Error("NARRATION_ASSET_BYTES_NOT_FOUND");
+  const bytes = Buffer.from(await new Response(blob.stream).arrayBuffer());
+  if (bytes.byteLength !== record.sizeBytes || createHash("sha256").update(bytes).digest("hex") !== record.sha256.toLowerCase()) {
+    throw new Error("NARRATION_ASSET_CHECKSUM_MISMATCH");
+  }
+  if (bytes.toString("ascii", 0, 4) !== "RIFF" || bytes.toString("ascii", 8, 12) !== "WAVE"
+    || bytes.readUInt32LE(4) !== bytes.byteLength - 8) throw new Error("INVALID_NARRATION_WAV");
+  return bytes;
 }
 async function readSceneAssets(scene, workspaceId) {
   const ids = [...new Set(scene.nodes.filter(node => node.type === "gltf-model").map(node => node.assetId))];
