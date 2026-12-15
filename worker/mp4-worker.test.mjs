@@ -57,3 +57,12 @@ test("GLTF rendering uses local loader and verified workspace-owned private asse
   assert.match(renderer, /GLTF_ASSET_NOT_AVAILABLE/);
   assert.match(renderer, /type="importmap"/);
 });
+
+test("owner cancellation aborts the active FFmpeg subprocess and watcher fails closed", async () => {
+  const source = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(source, /new AbortController\(\)/);
+  assert.match(source, /signal \? \{ signal \} : \{\}/);
+  assert.match(source, /controller\.abort\(\)/);
+  assert.match(source, /await watcher\.catch\(\(\) => \{\}\)/);
+  assert.match(source, /RENDER_CANCELLED/);
+});
