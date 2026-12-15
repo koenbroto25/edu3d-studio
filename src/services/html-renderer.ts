@@ -54,7 +54,7 @@ function renderLearningPractice(manifest: ProjectManifest): string {
  *  framing, plugins, and form submissions. Inline scripts and styles are
  *  allowed because the renderer produces app-authored (not AI-authored)
  *  practice interactions that must run in the exported package. */
-export const LEARNER_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'
+export const LEARNER_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
 
 /** Render validated project data to a self-contained, with locally-authored practice interactions HTML document. */
 export function renderProjectHtml(manifest: ProjectManifest, options: { includeSceneViewer?: boolean } = {}): string {
