@@ -18,7 +18,7 @@ permissions:
 # Let the current validation finish; GitHub retains the newest pending run.
 # This prevents frequent commits from cancelling tests before they produce evidence.
 concurrency:
-  group: edu3d-ci-v3-${{ github.ref }}
+  group: edu3d-ci-v4-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
