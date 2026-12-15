@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { chromium } from "@playwright/test";
+import { chromium } from "playwright";
 
 const THREE_MODULE = new URL("../node_modules/three/build/three.module.js", import.meta.url);
 const THREE_CORE_MODULE = new URL("../node_modules/three/build/three.core.js", import.meta.url);
