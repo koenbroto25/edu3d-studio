@@ -115,7 +115,7 @@ async function claimJob() {
       [LEASE_SECONDS]
     );
     const selected = await client.query(
-      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND (attempts < max_attempts OR cancel_requested_at IS NOT NULL) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED"
+      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts, cancel_requested_at FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND (attempts < max_attempts OR cancel_requested_at IS NOT NULL) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED"
     );
     if (!selected.rows.length) { await client.query("COMMIT"); return null; }
     const row = selected.rows[0];
@@ -124,7 +124,7 @@ async function claimJob() {
       [row.id, WORKER_ID]
     );
     await client.query("COMMIT");
-    return { ...row, attempts: Number(row.attempts) + 1 };
+    return { ...row, attempts: Number(row.attempts) + (row.cancel_requested_at ? 0 : 1) };
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
 }
@@ -337,6 +337,10 @@ async function loop() {
     try { job = await claimJob(); }
     catch (error) { console.error("queue claim failed:", error instanceof Error ? error.message : "unknown"); await sleep(POLL_MS); continue; }
     if (!job) { await sleep(POLL_MS); continue; }
+    if (job.cancel_requested_at) {
+      await finalizeCancellation(job);
+      continue;
+    }
     try { await processJob(job); }
     catch (error) {
       const code = error instanceof Error ? error.message.slice(0, 120) : "RENDER_FAILED";
