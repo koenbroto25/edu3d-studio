@@ -3858,3 +3858,12 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - **Current acceptance state:** fix committed; a new CI result is still required. Do not mark MP4 worker image acceptance PASS until standby startup and Trivy HIGH/CRITICAL scan both complete successfully.
 - Existing Edu3D CI on prior head `1dfd1d3ce551c53565c7ab1d14b42bdee617d875` was PASS (run `49543045462`, #560). Re-run on latest head is pending verification.
 - PR #1 remains OPEN and UNMERGED. No Vercel deployment, Neon Production mutation, private Blob Production access, migration application, or paid worker provisioning was performed.
+
+
+## REAL THREE.JS IMAGE ACCEPTANCE GATE — 15 DECEMBER 2026
+
+- Follow-up worker image runs `49543643451` (#11) and `49543686174` (#12) were observed while Docker Buildx/image build was still in progress; logs were not yet available from GitHub at that check. Do not infer a pass from a running build.
+- Added `worker/acceptance-smoke.mjs`: launches the production Playwright Chromium runtime, renders a real Three.js scene with lights and a rotating sphere, and asserts that two captured frame files are valid PNGs.
+- Added a dedicated Docker-image CI step to execute this smoke test before worker standby and Trivy. This tests the browser/WebGL rendering dependency rather than only importing packages or generating an unrelated FFmpeg fixture.
+- Commits: `4c5246c43bf5d611d25f20c3744f7a1d7e0d3683` (smoke harness), `4212d1eb8c8b3ff72716004e80b28add372e793c` (CI integration).
+- Acceptance remains pending until a run on the latest branch head passes real scene capture, worker standby, and Trivy HIGH/CRITICAL scan. No production services or deployments were used.
