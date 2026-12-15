@@ -211,11 +211,16 @@ async function processJob(job) {
   let watcherStopped = false;
   const watcher = (async () => {
     while (!watcherStopped) {
-      const state = await pool.query(
-        "SELECT cancel_requested_at, status FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2",
-        [job.id, WORKER_ID]
-      );
-      if (!state.rows.length || state.rows[0].cancel_requested_at || state.rows[0].status !== "processing") {
+      try {
+        const state = await pool.query(
+          "SELECT cancel_requested_at, status FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2",
+          [job.id, WORKER_ID]
+        );
+        if (!state.rows.length || state.rows[0].cancel_requested_at || state.rows[0].status !== "processing") {
+          controller.abort();
+          return;
+        }
+      } catch {
         controller.abort();
         return;
       }
