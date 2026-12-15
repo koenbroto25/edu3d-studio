@@ -111,16 +111,16 @@ async function claimJob() {
   try {
     await client.query("BEGIN");
     const stale = await client.query(
-      "UPDATE mp4_render_jobs SET status = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END, locked_by = NULL, locked_at = NULL, heartbeat_at = NULL, available_at = now() + interval '10 seconds', error_code = 'WORKER_LEASE_EXPIRED', updated_at = now() WHERE status = 'processing' AND heartbeat_at < now() - ($1 * interval '1 second')",
+      "UPDATE mp4_render_jobs SET status = CASE WHEN cancel_requested_at IS NOT NULL THEN 'queued' WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END, locked_by = NULL, locked_at = NULL, heartbeat_at = NULL, available_at = CASE WHEN cancel_requested_at IS NOT NULL THEN now() ELSE now() + interval '10 seconds' END, error_code = CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCEL_PENDING_AFTER_LEASE_EXPIRY' ELSE 'WORKER_LEASE_EXPIRED' END, updated_at = now() WHERE status = 'processing' AND heartbeat_at < now() - ($1 * interval '1 second')",
       [LEASE_SECONDS]
     );
     const selected = await client.query(
-      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND attempts < max_attempts ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED"
+      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND (attempts < max_attempts OR cancel_requested_at IS NOT NULL) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED"
     );
     if (!selected.rows.length) { await client.query("COMMIT"); return null; }
     const row = selected.rows[0];
     await client.query(
-      "UPDATE mp4_render_jobs SET status='processing', attempts=attempts+1, locked_by=$2, locked_at=now(), heartbeat_at=now(), updated_at=now() WHERE id=$1",
+      "UPDATE mp4_render_jobs SET status='processing', attempts=CASE WHEN cancel_requested_at IS NULL THEN attempts+1 ELSE attempts END, locked_by=$2, locked_at=now(), heartbeat_at=now(), updated_at=now() WHERE id=$1",
       [row.id, WORKER_ID]
     );
     await client.query("COMMIT");
@@ -248,10 +248,18 @@ async function readProject(projectId) {
 
 async function releaseFailedJob(id, code, retry, attempts) {
   const delaySeconds = Math.min(60, 5 * (2 ** Math.max(0, attempts - 1)));
-  await pool.query(
-    "UPDATE mp4_render_jobs SET status=$3, error_code=$4, available_at=CASE WHEN $3='queued' THEN now()+($5 * interval '1 second') ELSE available_at END, locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, finished_at=CASE WHEN $3='failed' THEN now() ELSE NULL END, updated_at=now() WHERE id=$1 AND locked_by=$2",
+  const released = await pool.query(
+    "UPDATE mp4_render_jobs SET status=$3, error_code=$4, available_at=CASE WHEN $3='queued' THEN now()+($5 * interval '1 second') ELSE available_at END, locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, finished_at=CASE WHEN $3='failed' THEN now() ELSE NULL END, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing' AND cancel_requested_at IS NULL RETURNING id",
     [id, WORKER_ID, retry ? "queued" : "failed", code, delaySeconds]
   );
+  if (!released.rows.length) {
+    const state = await pool.query(
+      "SELECT status, cancel_requested_at FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2",
+      [id, WORKER_ID]
+    );
+    if (state.rows[0]?.cancel_requested_at || state.rows[0]?.status === "cancelled") throw new Error("RENDER_CANCELLED");
+    throw new Error("RENDER_LEASE_LOST");
+  }
 }
 async function processJob(job) {
   const request = validateRequest(job.request);
@@ -308,6 +316,20 @@ async function processJob(job) {
     await rm(workdir, { recursive: true, force: true });
   }
 }
+async function finalizeCancellation(job) {
+  const cancelled = await pool.query(
+    "UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER', finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing' AND cancel_requested_at IS NOT NULL RETURNING id, workspace_id",
+    [job.id, WORKER_ID]
+  );
+  // Only the worker that wins the fenced terminal transition may delete artifacts.
+  if (cancelled.rows.length) {
+    const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
+    await cleanupPrivateRenderArtifacts(pathname, del);
+    console.log("render job cancelled:", job.id);
+    return;
+  }
+  console.warn("render cancellation no longer owned by worker:", job.id);
+}
 async function loop() {
   console.log("Edu3D MP4 worker online:", WORKER_ID);
   while (!stopping) {
@@ -319,22 +341,18 @@ async function loop() {
     catch (error) {
       const code = error instanceof Error ? error.message.slice(0, 120) : "RENDER_FAILED";
       if (code === "RENDER_CANCELLED") {
-        const cancelled = await pool.query(
-          "UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER', finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing' AND cancel_requested_at IS NOT NULL RETURNING id, workspace_id",
-          [job.id, WORKER_ID]
-        );
-        // Only the worker that successfully commits the terminal cancellation
-        // may delete the deterministic job artifacts. A worker that lost its
-        // lease must never delete files potentially written by a new owner.
-        if (cancelled.rows.length) {
-          const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
-          await cleanupPrivateRenderArtifacts(pathname, del);
-        }
-        console.log("render job cancelled:", job.id);
+        await finalizeCancellation(job);
       } else {
         const retry = Number(job.attempts) < Number(job.max_attempts || 3);
-        await releaseFailedJob(job.id, code, retry, Number(job.attempts));
-        console.error("render job failed:", job.id, code);
+        try {
+          await releaseFailedJob(job.id, code, retry, Number(job.attempts));
+          console.error("render job failed:", job.id, code);
+        } catch (releaseError) {
+          const releaseCode = releaseError instanceof Error ? releaseError.message : "";
+          if (releaseCode === "RENDER_CANCELLED") await finalizeCancellation(job);
+          else if (releaseCode === "RENDER_LEASE_LOST") console.warn("render failure belongs to a stale worker:", job.id);
+          else throw releaseError;
+        }
       }
     }
   }
