@@ -3652,3 +3652,5 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Initial renderer supports native primitive geometry and lights. GLTF nodes are explicitly rejected with `GLTF_SCENE_CAPTURE_NOT_SUPPORTED` until private GLB asset retrieval/package support is implemented. Browser runtime requires Playwright Chromium plus WebGL/SwiftShader; provision and verify this in the persistent worker image.
 - Frame cap is 18,000 per shot to bound CPU/disk use. This does not replace a global render quota or queue concurrency policy.
 - Automated contract test added. This is repository implementation only until CI and isolated FFmpeg/Chromium acceptance pass. No database, Blob, worker runtime, or deployment was touched.
+
+- Runtime dependency follow-up: Playwright is promoted to a production dependency so a worker installed with production dependencies can launch Chromium. The persistent worker image must still install the matching Playwright Chromium browser and system libraries (the CI browser install step is not a worker-image provisioning step).
