@@ -34,7 +34,6 @@ function make(node){
  return new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:node.color||"#94a3b8",emissive:node.emissive||"#000",emissiveIntensity:node.emissiveIntensity??1,roughness:node.roughness??.72,metalness:node.metalness??.08}));
 }
 for(const node of spec.nodes||[]) {
- if(node.type==="gltf-model") throw new Error("GLTF_SCENE_CAPTURE_NOT_SUPPORTED");
  const object=make(node); object.name=node.name||node.id;
  if(node.position)object.position.fromArray(node.position);
  if(node.rotation)object.rotation.set(...node.rotation);
@@ -42,6 +41,12 @@ for(const node of spec.nodes||[]) {
  objects.set(node.id,object);
 }
 for(const node of spec.nodes||[]){const object=objects.get(node.id);const parent=node.parentId?objects.get(node.parentId):scene;(parent||scene).add(object);}
+const loader=new GLTFLoader();
+await Promise.all((spec.nodes||[]).filter(node=>node.type==="gltf-model").map(async node=>{
+ if(!node.assetUri) throw new Error("GLTF_ASSET_URI_MISSING");
+ const gltf=await loader.loadAsync("/"+node.assetUri);
+ objects.get(node.id).add(gltf.scene);
+}));
 window.__edu3dReady=true;
 window.__renderFrame=(timeSeconds)=>{
  for(const node of spec.nodes||[]){const speed=node.rotationSpeed;const object=objects.get(node.id);if(!speed||!object)continue;object.rotation.x=(node.rotation?.[0]||0)+speed[0]*timeSeconds;object.rotation.y=(node.rotation?.[1]||0)+speed[1]*timeSeconds;object.rotation.z=(node.rotation?.[2]||0)+speed[2]*timeSeconds;}
@@ -51,18 +56,31 @@ window.__renderFrame(0);
 </script></body></html>`;
 }
 
-export async function renderSceneFrames(scene, { width, height, fps, durationMs, outputDir, progress = async () => {} }) {
+export async function renderSceneFrames(scene, { width, height, fps, durationMs, outputDir, assets = {}, progress = async () => {} }) {
   if (!scene || !Array.isArray(scene.nodes) || scene.nodes.length > 500) throw new Error("INVALID_SCENE_SPEC");
-  if (scene.nodes.some(node => node.type === "gltf-model")) throw new Error("GLTF_SCENE_CAPTURE_NOT_SUPPORTED");
+  for (const node of scene.nodes.filter(item => item.type === "gltf-model")) {
+    if (!node.assetId || !assets[node.assetId]) throw new Error("GLTF_ASSET_NOT_AVAILABLE");
+    node.assetUri = "assets/" + node.assetId + ".glb";
+  }
   const frameCount = Math.ceil(durationMs * fps / 1000);
   if (!Number.isSafeInteger(frameCount) || frameCount < 1 || frameCount > MAX_FRAMES) throw new Error("SCENE_FRAME_LIMIT");
   const html = scenePage({ ...scene, width, height });
   const threePath = new URL(THREE_MODULE);
   const threeBytes = await readFile(threePath);
+  const loaderBytes = await readFile(GLTF_LOADER_MODULE);
   const server = createServer((req, res) => {
     if (req.url === "/three.module.js") {
       res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
       res.end(threeBytes);
+    } else if (req.url === "/GLTFLoader.js") {
+      res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(loaderBytes);
+    } else if (req.url && /^\/assets\/[0-9a-f-]{36}\.glb$/i.test(req.url)) {
+      const id = req.url.slice("/assets/".length, -".glb".length);
+      const bytes = assets[id];
+      if (!bytes) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { "Content-Type": "model/gltf-binary", "Content-Length": String(bytes.byteLength), "Cache-Control": "no-store" });
+      res.end(bytes);
     } else if (req.url === "/") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
       res.end(html);
