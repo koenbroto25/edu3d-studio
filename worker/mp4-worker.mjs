@@ -290,7 +290,7 @@ async function claimArtifactCleanup() {
   try {
     await client.query("BEGIN");
     await client.query(
-      "UPDATE mp4_render_artifact_cleanup SET status='pending', locked_by=NULL, locked_at=NULL, available_at=now(), updated_at=now(), last_error=COALESCE(last_error,'CLEANUP_LEASE_EXPIRED') WHERE status='processing' AND locked_at < now()-($1 * interval '1 second')",
+      "UPDATE mp4_render_artifact_cleanup SET status=CASE WHEN attempts>=max_attempts THEN 'failed' ELSE 'pending' END, locked_by=NULL, locked_at=NULL, available_at=now(), updated_at=now(), last_error=COALESCE(last_error,'CLEANUP_LEASE_EXPIRED') WHERE status='processing' AND locked_at < now()-($1 * interval '1 second')",
       [LEASE_SECONDS]
     );
     const claimed = await client.query(
