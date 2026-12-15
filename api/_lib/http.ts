@@ -1,5 +1,7 @@
 declare const process: { env: Record<string, string | undefined> };
 
+import { discoverGeminiKeyEntries, getSharedGeminiKeyPool } from "./gemini-key-pool.js";
+
 export type ApiRequest = {
   method?: string;
   headers: Record<string, string | string[] | undefined>;
@@ -161,43 +163,77 @@ export function jsonError(res: ApiResponse, status: number, message: string): vo
 // Numeric suffixes are sorted so GOOGLE_API_KEY_2 follows GOOGLE_API_KEY_1,
 // while missing numbers do not prevent later keys from being used.
 export function getGeminiApiKeys(): string[] {
-  return Object.entries(process.env)
-    .filter(([name, value]) => /^GOOGLE_API_KEY(?:_\d+)?$/.test(name) && typeof value === "string" && value.trim().length > 0)
-    .sort(([a], [b]) => {
-      const number = (name: string) => {
-        const match = name.match(/^GOOGLE_API_KEY(?:_(\d+))?$/);
-        return match?.[1] ? Number(match[1]) : 0;
-      };
-      return number(a) - number(b);
-    })
-    .map(([, value]) => (value ?? "").trim());
+  return discoverGeminiKeyEntries().map((entry) => entry.key);
 }
 
-let geminiKeyCursor = 0;
+// Extract a non-secret model name from a Gemini URL for pool telemetry only.
+function geminiModelFromUrl(input: string): string | undefined {
+  const match = input.match(/\/models\/([A-Za-z0-9._-]+)(?::[A-Za-z]+)?/);
+  return match?.[1];
+}
 
-// Rotate keys between requests and retry another key only for authentication,
-// quota, transient provider, or network failures. Client/request errors are not retried.
+/*
+ * Send a Gemini request through the project-aware round-robin key pool.
+ *
+ * Each attempt selects the next eligible key. 429 cools down the key and its
+ * whole project quota domain (sibling keys in that project are skipped for
+ * the window); 401/403 quarantines only the offending key; 5xx/network
+ * failures apply a bounded per-key backoff cooldown. The retry budget is
+ * bounded per request and never sleeps, so request latency is not blocked.
+ * When every key is ineligible the last provider response (if any) is
+ * returned to the caller unchanged.
+ */
 export async function fetchGemini(input: string, init: RequestInit = {}): Promise<Response> {
-  const keys = getGeminiApiKeys();
-  if (keys.length === 0) throw new Error("No Google API keys are configured.");
-  const start = geminiKeyCursor % keys.length;
-  geminiKeyCursor = (start + 1) % keys.length;
+  const pool = getSharedGeminiKeyPool();
+  if (pool.configuredSize() === 0) throw new Error("No Google API keys are configured.");
+  const maxAttempts = pool.maxAttempts();
   let lastResponse: Response | undefined;
   let lastError: unknown;
-  for (let attempt = 0; attempt < keys.length; attempt += 1) {
-    const apiKey = keys[(start + attempt) % keys.length];
+  let sentAny = false;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const entry = pool.acquire();
+    if (!entry) {
+      if (pool.isPaused()) throw new Error("Gemini key pool is paused by the operator.");
+      pool.recordRetryExhausted();
+      break;
+    }
     const headers = new Headers(init.headers);
-    headers.set("x-goog-api-key", apiKey);
+    headers.set("x-goog-api-key", entry.key);
     try {
       const response = await fetch(input, { ...init, headers });
-      if (![401, 403, 429, 500, 502, 503, 504].includes(response.status)) return response;
-      lastResponse = response;
+      sentAny = true;
+      const status = response.status;
+      const model = geminiModelFromUrl(input);
+      if (status === 429) {
+        pool.reportQuota(entry.id, { model });
+        lastResponse = response;
+        continue;
+      }
+      if (status === 401 || status === 403) {
+        pool.reportAuth(entry.id, { model });
+        lastResponse = response;
+        continue;
+      }
+      if (status >= 500) {
+        pool.reportTransient(entry.id, { model });
+        lastResponse = response;
+        continue;
+      }
+      if (status >= 400) {
+        pool.reportClientError(entry.id, { model });
+        return response;
+      }
+      pool.reportSuccess(entry.id, { model });
+      return response;
     } catch (error) {
+      pool.reportTransient(entry.id, {});
       lastError = error;
     }
   }
   if (lastResponse) return lastResponse;
-  throw lastError instanceof Error ? lastError : new Error("All configured Google API keys failed.");
+  if (lastError instanceof Error) throw lastError;
+  if (!sentAny) throw new Error("No eligible Google API keys are currently available.");
+  throw new Error("All configured Google API keys failed.");
 }
 
 export function isSafeModelName(model: string): boolean {

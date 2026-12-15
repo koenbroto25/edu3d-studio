@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { resetSharedGeminiKeyPool } from "./gemini-key-pool.ts";
 import {
   authorized,
   createSessionToken,
@@ -94,6 +95,7 @@ test("Gemini fetch rotates to the next key after a quota response", async () => 
   const calls = [];
   try {
     for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?$/.test(key)) delete process.env[key];
+    resetSharedGeminiKeyPool();
     process.env.GOOGLE_API_KEY_1 = "first-key";
     process.env.GOOGLE_API_KEY_2 = "second-key";
     globalThis.fetch = async (_input, init) => {
@@ -107,6 +109,7 @@ test("Gemini fetch rotates to the next key after a quota response", async () => 
     globalThis.fetch = originalFetch;
     for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?$/.test(key)) delete process.env[key];
     for (const [key, value] of Object.entries(saved)) process.env[key] = value;
+    resetSharedGeminiKeyPool();
   }
 });
 
@@ -116,6 +119,7 @@ test("Gemini fetch does not retry non-retryable request errors", async () => {
   let calls = 0;
   try {
     for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?$/.test(key)) delete process.env[key];
+    resetSharedGeminiKeyPool();
     process.env.GOOGLE_API_KEY_1 = "first-key";
     process.env.GOOGLE_API_KEY_2 = "second-key";
     globalThis.fetch = async () => { calls += 1; return new Response("bad request", { status: 400 }); };
@@ -126,6 +130,7 @@ test("Gemini fetch does not retry non-retryable request errors", async () => {
     globalThis.fetch = originalFetch;
     for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?$/.test(key)) delete process.env[key];
     for (const [key, value] of Object.entries(saved)) process.env[key] = value;
+    resetSharedGeminiKeyPool();
   }
 });
 
