@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Pool } from "@neondatabase/serverless";
 import { get, put } from "@vercel/blob";
+import { renderSceneFrames } from "./threejs-frame-renderer.mjs";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const BLOB_READ_WRITE_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
@@ -42,13 +43,13 @@ function validateRequest(value) {
   const shots = value.shots.map(shot => {
     const durationMs = Number(shot.durationMs);
     if (!Number.isFinite(durationMs) || durationMs < 1000 || durationMs > 120000) throw new Error("INVALID_SHOT_DURATION");
-    return { title: safeText(shot.title), narration: safeText(shot.narration), durationMs };
+    return { title: safeText(shot.title), narration: safeText(shot.narration), durationMs, ...(typeof shot.sceneId === "string" && shot.sceneId.length <= 128 ? { sceneId: shot.sceneId } : {}) };
   });
   if (shots.reduce((sum, shot) => sum + shot.durationMs, 0) > 15 * 60 * 1000) throw new Error("RENDER_DURATION_LIMIT");
   if (!Number.isSafeInteger(Number(value.manifestRevision)) || Number(value.manifestRevision) < 1) throw new Error("INVALID_MANIFEST_REVISION");
   return { projectId: value.projectId, manifestRevision: Number(value.manifestRevision), output: { width, height, fps }, shots };
 }
-async function renderMp4(request, outputPath, workdir, progress) {
+async function renderMp4(request, manifest, outputPath, workdir, progress) {
   const { width, height, fps } = request.output;
   const segmentPaths = [];
   const font = process.env.MP4_FONT_FILE || "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
@@ -57,9 +58,21 @@ async function renderMp4(request, outputPath, workdir, progress) {
     const seconds = (shot.durationMs / 1000).toFixed(3);
     const textPath = join(workdir, "shot-" + index + ".txt");
     const segmentPath = join(workdir, "segment-" + String(index).padStart(4, "0") + ".mp4");
-    await writeFile(textPath, shot.title + (shot.narration ? "\n\n" + shot.narration : ""), { mode: 0o600 });
-    const filter = "drawtext=fontfile=" + font + ":textfile=" + textPath + ":fontcolor=white:fontsize=" + Math.max(28, Math.round(width / 32)) + ":line_spacing=16:x=(w-text_w)/2:y=(h-text_h)/2:box=1:boxcolor=black@0.42:boxborderw=32";
-    await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","lavfi","-i","color=c=#101827:s="+width+"x"+height+":r="+fps+":d="+seconds,"-vf",filter,"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
+    if (shot.sceneId) {
+      const scene = manifest.threejs?.scenes?.find(item => item.id === shot.sceneId);
+      if (!manifest.threejs?.enabled || !scene) throw new Error("STORYBOARD_SCENE_NOT_FOUND");
+      const frameDir = join(workdir, "frames-" + index);
+      await mkdir(frameDir, { recursive: true, mode: 0o700 });
+      await renderSceneFrames(scene, {
+        width, height, fps, durationMs: shot.durationMs, outputDir: frameDir,
+        progress: async value => progress(Math.round(((index + value / 100) / request.shots.length) * 85))
+      });
+      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-framerate",String(fps),"-i",join(frameDir,"frame-%06d.png"),"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
+    } else {
+      await writeFile(textPath, shot.title + (shot.narration ? "\n\n" + shot.narration : ""), { mode: "0600" });
+      const filter = "drawtext=fontfile=" + font + ":textfile=" + textPath + ":fontcolor=white:fontsize=" + Math.max(28, Math.round(width / 32)) + ":line_spacing=16:x=(w-text_w)/2:y=(h-text_h)/2:box=1:boxcolor=black@0.42:boxborderw=32";
+      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","lavfi","-i","color=c=#101827:s="+width+"x"+height+":r="+fps+":d="+seconds,"-vf",filter,"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
+    }
     segmentPaths.push(segmentPath);
     await progress(Math.round(((index + 1) / request.shots.length) * 85));
   }
@@ -134,7 +147,7 @@ async function processJob(job) {
   const workdir = await mkdtemp(join(tmpdir(), "edu3d-mp4-"));
   try {
     const outputPath = join(workdir, "render.mp4");
-    const bytes = await renderMp4(request, outputPath, workdir, value => heartbeat(job.id, value));
+    const bytes = await renderMp4(request, manifest, outputPath, workdir, value => heartbeat(job.id, value));
     const cancellation = await pool.query(
       "SELECT cancel_requested_at FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2 AND status='processing'",
       [job.id, WORKER_ID]
