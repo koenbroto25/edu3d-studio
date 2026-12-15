@@ -166,3 +166,18 @@ test("expired cancellation is reclaimed for cleanup without consuming another re
   assert.match(worker, /if \(job\.cancel_requested_at\) \{/);
   assert.match(worker, /await finalizeCancellation\(job\)/);
 });
+
+
+test("failed render artifacts are cleaned only after the worker wins fenced retry release", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  const release = worker.indexOf("await releaseFailedJob(job.id, code, retry, Number(job.attempts));");
+  const cleanup = worker.indexOf("await cleanupPrivateRenderArtifacts(artifactPath, del);", release);
+  const staleLease = worker.indexOf('else if (releaseCode === "RENDER_LEASE_LOST")', release);
+  assert.ok(release >= 0, "failed job must perform a fenced release");
+  assert.ok(cleanup > release, "artifact cleanup must follow successful fenced release");
+  assert.ok(staleLease > cleanup, "lost-lease handling must remain separate from cleanup");
+  const cleanupBlock = worker.slice(cleanup, staleLease);
+  assert.match(cleanupBlock, /try\s*\{/);
+  assert.match(cleanupBlock, /catch\s*\(cleanupError\)/);
+  assert.match(cleanupBlock, /cleanup\.failed\.length/);
+});
