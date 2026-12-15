@@ -68,3 +68,18 @@ test("owner cancellation aborts the active FFmpeg subprocess and watcher fails c
   assert.match(source, /await watcher\.catch\(\(\) => \{\}\)/);
   assert.match(source, /RENDER_CANCELLED/);
 });
+
+test("storyboard WAV narration is workspace-verified and mixed into every MP4 segment", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  const manifest = await readFile(new URL("../src/domain/project-manifest.ts", import.meta.url), "utf8");
+  assert.match(worker, /audioAssetId/);
+  assert.match(worker, /readNarrationAudioAsset/);
+  assert.match(worker, /NARRATION_ASSET_SCOPE_OR_METADATA_INVALID/);
+  assert.match(worker, /NARRATION_ASSET_CHECKSUM_MISMATCH/);
+  assert.match(worker, /INVALID_NARRATION_WAV/);
+  assert.match(worker, /anullsrc=channel_layout=stereo:sample_rate=48000/);
+  assert.match(worker, /aresample=48000,apad/);
+  assert.match(worker, /"-c:a","aac"/);
+  assert.match(manifest, /audioAssetId\?: string/);
+  assert.match(manifest, /storyboard audioAssetId harus berupa UUID aset audio/);
+});
