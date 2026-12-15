@@ -148,3 +148,13 @@ test("worker invokes artifact cleanup only after its fenced cancellation update 
   // The executable cleanup helper has its own tests; this contract verifies
   // that only a successful fenced cancellation transition can invoke it.
 });
+
+test("cancellation survives retry races and expired leases at the retry limit", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(worker, /cancel_requested_at IS NOT NULL THEN 'queued'/);
+  assert.match(worker, /attempts < max_attempts OR cancel_requested_at IS NOT NULL/);
+  assert.match(worker, /attempts=CASE WHEN cancel_requested_at IS NULL THEN attempts\+1 ELSE attempts END/);
+  assert.match(worker, /status='processing' AND cancel_requested_at IS NULL RETURNING id/);
+  assert.match(worker, /if \(releaseCode === "RENDER_CANCELLED"\) await finalizeCancellation\(job\)/);
+  assert.match(worker, /if \(releaseCode === "RENDER_LEASE_LOST"\)/);
+});
