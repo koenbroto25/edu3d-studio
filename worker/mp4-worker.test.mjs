@@ -203,6 +203,6 @@ test("durable orphan cleanup is transactionally enqueued and processed with fenc
   assert.ok(worker.includes("if (cancelled)"));
   assert.match(worker, /RETURNING id, workspace_id, cancel_requested_at/);
   assert.match(worker, /for \(const staleJob of stale\.rows\)/);
-  assert.ok(worker.includes("available_at=now+($2 * interval " + String.fromCharCode(39) + "1 second" + String.fromCharCode(39) + ")"));
+  assert.ok(worker.includes("available_at=now()+($2 * interval " + String.fromCharCode(39) + "1 second" + String.fromCharCode(39) + ")"));
 
 });
