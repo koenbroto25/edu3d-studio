@@ -20,4 +20,5 @@ test("MP4 download requires an owned succeeded job and private Blob retrieval", 
   assert.match(source, /get\(expectedPath, \{ access: "private"/);
   assert.match(source, /Content-Disposition/);
   assert.match(source, /bytes\.byteLength !== Number\(rows\[0\]\.output_bytes\)/);
+  assert.match(source, /validateMp4DownloadRecord/);
 });
