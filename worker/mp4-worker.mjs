@@ -309,7 +309,8 @@ async function loop() {
         console.log("render job cancelled:", job.id);
       } else {
         const retry = Number(job.attempts) < Number(job.max_attempts || 3);
-        await releaseFailedJob(job.id, code, retry, Number(job.attempts));\n        console.error("render job failed:", job.id, code);
+        await releaseFailedJob(job.id, code, retry, Number(job.attempts));
+        console.error("render job failed:", job.id, code);
       }
     }
   }
