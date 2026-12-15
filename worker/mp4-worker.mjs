@@ -8,6 +8,7 @@ import { Pool } from "@neondatabase/serverless";
 import { del, get, put } from "@vercel/blob";
 import { renderSceneFrames } from "./threejs-frame-renderer.mjs";
 import { buildSrtFromShots } from "./srt-builder.mjs";
+import { cleanupPrivateRenderArtifacts } from "./render-artifact-cleanup.mjs";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const BLOB_READ_WRITE_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
@@ -244,19 +245,7 @@ async function readProject(projectId) {
   if (!result || result.statusCode !== 200) throw new Error("PROJECT_NOT_FOUND");
   return JSON.parse(await new Response(result.stream).text());
 }
-async function cleanupPrivateRenderArtifacts(pathname) {
-  if (typeof pathname !== "string" || !pathname.endsWith(".mp4")) return;
-  const artifacts = [pathname, pathname.replace(/\.mp4$/, ".srt")];
-  for (const artifact of artifacts) {
-    try {
-      await del(artifact);
-    } catch (error) {
-      // The job is already terminal and downloads require status=succeeded;
-      // failed deletion is logged for later private-storage reconciliation.
-      console.warn("cancelled render artifact cleanup failed:", artifact, error instanceof Error ? error.message : "unknown");
-    }
-  }
-}
+
 async function releaseFailedJob(id, code, retry, attempts) {
   const delaySeconds = Math.min(60, 5 * (2 ** Math.max(0, attempts - 1)));
   await pool.query(
