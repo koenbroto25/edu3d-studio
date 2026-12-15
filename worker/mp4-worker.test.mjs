@@ -182,7 +182,7 @@ test("failed render artifacts are cleaned only after the worker wins fenced retr
   const cleanupCatch = cleanupBlock.indexOf("catch (cleanupError)", cleanupCall);
   assert.ok(tryStart >= 0 && cleanupCall > tryStart && cleanupCatch > cleanupCall,
     "cleanup must be guarded by try/catch after the fenced release");
-  assert.ok(cleanupBlock.includes("cleanup.failed.length"));
+  assert.ok(cleanupBlock.includes("if (!CLEANUP_QUEUE_ENABLED)"));
 });
 
 
@@ -202,6 +202,6 @@ test("durable orphan cleanup is transactionally enqueued and processed with fenc
   assert.match(worker, /await enqueueArtifactCleanup\(client, cancelled\)/);
   assert.match(worker, /RETURNING id, workspace_id, cancel_requested_at/);
   assert.match(worker, /for \(const staleJob of stale\.rows\)/);
-  assert.match(worker, /available_at=now\+\(\$2 \* interval '1 second'\)/);
+  assert.ok(worker.includes("available_at=now+($2 * interval " + String.fromCharCode(39) + "1 second" + String.fromCharCode(39) + ")"));
 
 });
