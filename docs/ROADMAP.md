@@ -3689,3 +3689,13 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 
 
 - GLTFLoader dependency follow-up: Three.js r182's GLTFLoader imports `BufferGeometryUtils.js` from its sibling utils directory. The worker now serves that module through an explicit loopback-only route as well; a contract assertion covers the dependency. This prevents a missing relative module from being mistaken for successful GLTF support. Source reference: Three.js r182 loader dependency noted in the upstream GLTFLoader source comparison. Runtime browser acceptance remains pending.
+
+
+### Storyboard narration audio integration — 15 December 2026
+
+- Extended the canonical storyboard shot contract with optional `audioAssetId` (UUID) and manifest validation. The existing authenticated Gemini TTS/voiceover endpoints can produce private WAV assets; the worker consumes an explicitly attached asset reference and does not call the TTS provider itself.
+- MP4 worker retrieves each WAV from the canonical private asset namespace, verifies workspace ownership, exact paths/type, byte length, SHA-256, RIFF/WAVE signature and a 15 MiB per-clip cap. Temporary WAV files are written with restrictive permissions and removed with the job workspace.
+- Each segment now has a consistent AAC audio stream: verified narration WAV is resampled and padded to the shot duration; shots without narration receive a silent audio stream so concat-copy has consistent stream layout. FFmpeg subprocess cancellation remains wired through AbortSignal.
+- Added contract tests for audio reference validation, private asset integrity and audio stream mixing. Commits: manifest `582020d35bd104a5a1fc7543117a2031b6d66e16`, worker private WAV retrieval `86be7f22a186ea483473321da2e95b6475fc7a81`, MP4 mix `121d3fc1a86d785ac361b7239f4cbafb4277c71a`, tests `589b86a74e3232e90cb3a2afb71339203df743cf`.
+- Status: IMPLEMENTED; CI and actual FFmpeg audio/video mux acceptance pending. No TTS request, private Blob read/write, worker execution, DB migration, or deployment was performed.
+- Remaining: SRT sidecar generation/download and optional burn-in (subject to FFmpeg libass availability), real tiny-GLB browser fixture, ffprobe and playback validation, worker image provisioning, and isolated full-pipeline acceptance.
