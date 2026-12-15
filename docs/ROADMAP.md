@@ -3706,3 +3706,14 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - GitHub Actions run #526 (`49457255859`) completed: `browser-e2e` SUCCESS; `validate` FAILURE. The failing cause was a syntax error in the newly added GLTFLoader utility-path contract assertion (`Invalid regular expression flags`); the application build and 131 other test cases in that run completed before the worker test module parse failure.
 - Replaced the malformed regular-expression assertion with a literal path inclusion assertion in commit `58e9ddef0bcf508f2c7c665450e2e6d7e8b6b0d6`.
 - The failing run was on earlier head `74a13074215fc4d34fecd0ca3e17d40c74f6cb01`, before the latest audio integration. A fresh CI run for the corrected current head is required; no passing CI claim is made for the latest source yet.
+
+
+## CI FOLLOW-UP — 15 DECEMBER 2026
+
+- PR #1 CI run #533 / run ID `49457557650` executed against the previous branch head. `browser-e2e` passed; `validate` failed in the API helper test stage before typecheck/build could run.
+- The failure was isolated to `worker/mp4-worker.test.mjs`: after the earlier replacement of the first GLTF utility-path regex assertion with a literal `includes` assertion, a second malformed regex assertion remained on the following line. Node 22 parsed it as `SyntaxError: Invalid regular expression flags`. The run reported 131 passing tests and one failing test module.
+- Removed the stale duplicate regex assertion while retaining the literal path assertion. Fix commit: `419ca4c0dfa25be313d62353681093cf587fb850`.
+- The browser E2E job on run #533 passed. The API helper test job is expected to rerun on the new exact head; typecheck and build were skipped after the test failure, so neither is currently verified for this commit.
+- Current branch comparison before this fix: 118 commits ahead of `main`, zero behind. PR #1 remains open and unmerged. Independent review and repository branch protection remain in force.
+- Next gate: verify fresh CI for commit `419ca4c0dfa25be313d62353681093cf587fb850`; if green, inspect review feedback and continue with actual renderer/FFmpeg acceptance fixtures, SRT sidecar delivery, and worker runtime packaging. Static contract tests alone do not prove a GLB-to-MP4 render.
+- No Vercel deployment, production Neon migration, production Blob write, or worker execution was performed.
