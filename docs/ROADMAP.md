@@ -3622,3 +3622,15 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - CI run #499 / `49453741769` was triggered for `473cd3a4...`; it was in progress at last check. Subsequent lifecycle changes are newer than that run and do not yet have CI evidence.
 - Current implementation remains a storyboard title-card renderer. It does not yet capture actual Three.js scene frames, mix narration/audio, generate captions, or cooperatively stop a running FFmpeg process.
 - No database migration has been applied, no worker process has been started, no MP4 has been generated, and no Vercel deployment or production write has occurred.
+
+
+### MP4 worker lifecycle completion increment — 15 December 2026
+
+- Added `DELETE /api/mp4-render?id=...` for workspace-scoped cancellation of queued jobs. Processing jobs return 409 because FFmpeg process cancellation is not yet cooperative; this avoids falsely reporting a running job as cancelled.
+- Added `GET /api/mp4-render-download?id=...` for authenticated downloads. It checks job ownership, succeeded status, canonical private Blob path, recorded size, and MP4 container signature before returning an attachment.
+- Added `api/mp4-render-lifecycle.test.mjs` contract tests for cancellation and download authorization.
+- Tightened worker validation to strict UUID project IDs and positive integer manifest revisions.
+- CI run #499 (`49453741769`) proved browser build and browser smoke tests PASS, but `validate` still failed one CSP test because the nested-route fixture dropped required `content.tags`. Fixed by preserving the rest of the valid content object in commit `2f9e0e2e26b9504b701c7ea40be69bb369d291c1`.
+- Latest commit after lifecycle additions and this roadmap note requires fresh CI. No CI PASS is claimed for that exact HEAD until both jobs complete.
+- Current MP4 renderer still emits storyboard title cards, not animated Three.js scene captures; narration/audio mixing, caption generation, and running-job cancellation remain outstanding.
+- No migration applied, no worker started, no MP4 artifact generated, no production DB or Blob write, and no Vercel deployment.
