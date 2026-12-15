@@ -78,7 +78,7 @@ async function claimJob() {
       [LEASE_SECONDS]
     );
     const selected = await client.query(
-      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND attempts < max_attempts ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"
+      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND attempts < max_attempts ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"
     );
     if (!selected.rows.length) { await client.query("COMMIT"); return null; }
     const row = selected.rows[0];
