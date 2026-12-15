@@ -39,7 +39,6 @@ jobs:
           docker run --rm --entrypoint sh edu3d-mp4-worker:ci -lc '
             test "$(id -u)" -ne 0
             node --version
-            npm --version
             ffmpeg -version
             ffprobe -version
             node -e "import(\"@neondatabase/serverless\").then(() => import(\"@vercel/blob\")).then(() => console.log(\"runtime imports OK\"))"
