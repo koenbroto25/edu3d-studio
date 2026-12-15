@@ -4066,3 +4066,13 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - No Neon Production or private Blob Production data was read or modified; no Vercel deployment was triggered; no worker image was published; no paid persistent worker was provisioned; PR #1 was not merged.
 - **Next acceptance blockers:** implement and test a provider-backed isolated Blob round-trip and failure/recovery path; verify MP4/SRT download authorization and cross-workspace denial; design durable orphan reconciliation; complete live auth/owner and second-workspace UAT in an isolated environment; obtain independent PR approval. Do not label the product release-ready until the relevant end-to-end gates have evidence.
 - Because this roadmap update creates a new commit, rerun CI and Worker Image Acceptance against the resulting new head before treating the documentation commit as fully verified.
+
+
+## WORKER FAILURE-ARTIFACT CLEANUP HARDENING — 15 DECEMBER 2026
+
+- Found a failure window: after a successful private MP4 upload, a later database finalization failure could cause the job to be released for retry while leaving deterministic MP4/SRT sidecars behind.
+- Updated `worker/mp4-worker.mjs`: after `releaseFailedJob` successfully returns (its SQL update is fenced by job ID, worker ID, processing state and no pending cancellation), the same lease owner attempts deterministic MP4/SRT cleanup using the existing namespace-validating helper.
+- Cleanup failure is non-fatal to the worker loop and logs an orphan candidate for later reconciliation. A worker whose release loses the lease does not invoke cleanup, preventing deletion of artifacts belonging to a newer lease owner.
+- Added a regression contract test in `worker/mp4-worker.test.mjs` asserting cleanup ordering and separate stale-lease handling.
+- Commits: `0900a8f9db7476e5c39815d6133c0ae09cff4274` (worker change), `9161bac059a61fd39be3faa74212a0d52438e912` (test).
+- Status: IMPLEMENTED; CI PENDING on the resulting head. This is best-effort cleanup, not durable orphan reconciliation. A persistent reconciler still requires a safe inventory/ownership design and isolated Blob-provider acceptance tests.
