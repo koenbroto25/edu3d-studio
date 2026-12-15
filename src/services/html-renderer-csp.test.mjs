@@ -58,7 +58,7 @@ test("learner CSP restricts base URI", () => {
 })
 
 test("every generated HTML entry receives learner CSP", async () => {
- const manifest={...MINIMAL_MANIFEST,content:{pages:[{...MINIMAL_MANIFEST.content.pages[0],path:"/lesson"}]}}
+ const manifest={...MINIMAL_MANIFEST,content:{...MINIMAL_MANIFEST.content,pages:[{...MINIMAL_MANIFEST.content.pages[0],path:"/lesson"}]}}
  const files=renderProjectSiteFiles(manifest)
  for(const [path,html] of Object.entries(files)) if(path.endsWith(".html")) assert.match(html,/http-equiv="Content-Security-Policy"/,path)
  assert.ok(files["index.html"])
