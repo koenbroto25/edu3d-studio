@@ -15,7 +15,7 @@ const prefix = "edu3d/acceptance/" + nonce + "/";
 const mp4Path = prefix + "roundtrip.mp4";
 const srtPath = prefix + "roundtrip.srt";
 const mp4Bytes = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.from("edu3d-acceptance")]);
-const srtBytes = Buffer.from("1\\n00:00:00,000 --> 00:00:01,000\\nEdu3D isolated Blob acceptance\\n", "utf8");
+const srtBytes = Buffer.from("1\n00:00:00,000 --> 00:00:01,000\nEdu3D isolated Blob acceptance\n", "utf8");
 const equal = (a, b) => Buffer.from(a).equals(Buffer.from(b));
 const uploaded = [];
 
