@@ -111,6 +111,7 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
       WITH candidate AS (
         SELECT id FROM mp4_render_jobs
         WHERE status='queued' AND available_at <= now() AND (attempts < max_attempts OR cancel_requested_at IS NOT NULL)
+          AND NOT EXISTS (SELECT 1 FROM mp4_render_artifact_cleanup q WHERE q.job_id=mp4_render_jobs.id AND q.status <> 'completed')
         ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED
       )
       UPDATE mp4_render_jobs j
