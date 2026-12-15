@@ -54,9 +54,7 @@ jobs:
             -e EDU3D_MP4_WORKER_DISABLED=true \
             edu3d-mp4-worker:ci worker/mp4-worker.mjs
 
-      - name: Install Trivy
-        uses: aquasecurity/setup-trivy@v0.2.3
-
-      - name: Scan worker image
+      - name: Scan worker image with pinned Trivy container
         run: |
-          trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 edu3d-mp4-worker:ci
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \\
+            aquasec/trivy:0.67.2 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 edu3d-mp4-worker:ci
