@@ -95,7 +95,7 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
       WHERE id='${retryId}' AND locked_by='${workerId}' AND status='processing'
         AND cancel_requested_at IS NULL RETURNING id;
     `);
-    assert.equal(scalar(`SELECT status || ':' || attempts || ':' || locked_by FROM mp4_render_jobs WHERE id='${retryId}'`), "queued:1:");
+    assert.equal(scalar(`SELECT status || ':' || attempts || ':' || COALESCE(locked_by, '') FROM mp4_render_jobs WHERE id='${retryId}'`), "queued:1:");
     assert.equal(scalar(retryClaim), retryId + "\t2");
 
     // Lease expiry requeues a retryable job and makes the old owner unable to finalize it.
