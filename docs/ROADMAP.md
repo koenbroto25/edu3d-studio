@@ -4341,3 +4341,113 @@ Expose pool health metrics: configured/eligible/cooling/quarantined key counts, 
 ### Implementation status
 
 This is an owner-mandated architecture requirement recorded in the roadmap. It is **not** evidence that the 152 keys have already been loaded, validated, or exercised. Runtime implementation and acceptance tests must be tracked as pending until repository code and CI provide evidence. Live credential validation remains an operator-side action; no key should be pasted into chat or committed to Git.
+
+
+## Visual production engines: Motion Graphics, Blender, Three.js, and Hybrid Studio — 16 December 2026
+
+### Product decision and user experience
+
+Edu3D Studio supports two primary delivery families: **interactive web experiences (HTML)** and **rendered video (MP4)**. The initial creation flow remains deliberately simple:
+
+1. Learning material / topic.
+2. Learning approach: conventional/direct explanation, story-based, game-based, visual exploration, experiment/simulation, comic/quest, or a mixed approach.
+3. Output template: Auto (recommended), interactive lesson, educational video, 3D animation, presentation, mini-game, comic, or learning module.
+
+An optional **Visual Production Style** setting is available as Auto by default. Advanced users may explicitly select Motion Graphics, Blender 3D, Interactive 3D (Three.js), or Hybrid Studio. Do not force beginners to choose a rendering engine before generation. Auto mode recommends a production route based on the learning objectives, material, interaction requirements, target output, performance constraints, and available worker capabilities.
+
+The UX must distinguish three independent concepts:
+- **Learning approach**: how the learner experiences and understands the material.
+- **Template/output format**: the structure and delivery form of the artifact.
+- **Production engine/style**: how visuals and motion are created and rendered.
+
+This separation prevents confusing choices and allows the same learning design to be delivered through different engines.
+
+### Supported production engines
+
+| Engine / mode | Primary responsibility | Output / integration |
+|---|---|---|
+| Motion Graphics | Typography, diagrams, icons, charts, transitions, kinetic typography, 2D explainer sequences | HTML/SVG/Canvas and rendered video |
+| Blender 3D | High-quality 3D scenes, objects, characters, lighting, camera animation, simulation, offline rendering | Rendered frames/video and reusable 3D assets |
+| Three.js Interactive 3D | Browser-native interactive 3D, manipulable objects, spatial demonstrations, interactive scenes | HTML/WebGL experience |
+| Hybrid Studio | Compose two or more production engines within a unified timeline and scene plan | HTML interactive project and/or MP4 |
+
+Preferred free/open-source technology candidates:
+- Blender for 3D creation and offline rendering (GPL; verify distribution obligations for any bundled or modified components).
+- Three.js for browser 3D (MIT).
+- Motion Canvas for code-driven motion graphics (MIT; verify project fit and current maintenance before adoption).
+- Standard web technologies (HTML, CSS, SVG, Canvas) for lightweight motion and presentation.
+- FFmpeg for media assembly, transcoding, and muxing (license obligations depend on the exact build configuration; verify the deployed binary and enabled codecs).
+
+"Free software" does not mean zero operating cost. Rendering consumes compute, memory, storage, electricity, and worker capacity. All fonts, textures, models, audio, plugins, and downloaded assets must have documented usage rights compatible with the intended distribution. The project must not label third-party assets "free" or "royalty-free" without verifying their actual licenses.
+
+### Engine selection and orchestration
+
+The AI must not generate an entire bespoke rendering codebase for every request. It should produce a versioned, validated **Production Specification** describing scenes, assets, timing, camera, animation, narration, captions, interactions, and engine capabilities. Deterministic adapters translate this specification into engine-specific jobs.
+
+High-level workflow:
+
+1. Material understanding and learning-objective extraction.
+2. Pedagogical and creative direction.
+3. Storyboard and scene specification.
+4. Production engine recommendation (Auto) or validation of the user's explicit engine choice.
+5. Engine-specific job generation through deterministic adapters.
+6. Asset/license validation and preflight.
+7. Rendering / browser build.
+8. Unified composition: timeline, narration, audio, subtitles, transitions, and encoding as applicable.
+9. Automated quality checks and preview.
+10. User approval, revision, and artifact packaging.
+
+The production planner must understand engine capability boundaries. For example, browser interactions belong in the Three.js/web runtime; Blender output is primarily rendered media or exported assets, not automatically an interactive browser experience. Hybrid mode may combine Blender-rendered sequences with Three.js interactive scenes and Motion Graphics overlays, but must define timing, resolution, color, camera, and asset hand-off contracts.
+
+### Blender full production capability
+
+Blender is a first-class production path, not merely an asset generator for Three.js. The roadmap target includes a complete MP4 path:
+- Generate or select a validated Blender scene specification.
+- Run Blender headlessly on an isolated worker with pinned Blender version and approved Python scripts.
+- Validate scene, dependencies, output resolution, frame range, and resource budget before rendering.
+- Render to an isolated job directory with progress, cancellation, timeout, and retry controls.
+- Assemble frames/audio/subtitles with the media composition pipeline.
+- Validate the final MP4 (container, codec, duration, dimensions, audio/subtitle expectations, and successful playback probe).
+- Store artifacts privately with workspace-scoped access, retention, and cleanup.
+- Never execute untrusted generated Python or Blender project files on the application host; isolate worker execution and restrict filesystem/network access.
+
+Blender worker acceptance must cover deterministic fixtures, cancellation, retry/idempotency, resource exhaustion, artifact privacy, cleanup, and an end-to-end synthetic MP4. Live production credentials are not required for CI.
+
+### Motion Graphics production capability
+
+Motion Graphics is a priority early production path because many educational topics benefit from clear diagrams, labels, charts, typography, and concise animated explanations without full 3D rendering. Build reusable, data-driven components and templates rather than generating arbitrary code for every scene. The same validated scene/timeline specification should support browser preview and deterministic video rendering where feasible.
+
+### Production profiles and cost controls
+
+- Auto is the default and selects the least complex engine that meets the learning and output requirements.
+- Motion Graphics is preferred for diagrammatic, text-led, chart-led, and lightweight explainer content.
+- Three.js is preferred when the learner must manipulate or explore objects in the browser.
+- Blender is preferred for cinematic 3D sequences, detailed object animation, and scenes that need offline rendering.
+- Hybrid is selected when a meaningful learning benefit justifies the extra orchestration and render cost.
+- Users may override Auto, but the UI should explain trade-offs in rendering time, interactivity, output type, and worker availability.
+- Engine choice must not silently trigger paid AI services. Local/open-source rendering is distinct from Gemini API usage and has its own compute budget.
+
+### Acceptance criteria (PRODUCTION-ENGINES)
+
+1. UX tests prove learning approach, output template, and production engine are separate settings, with Auto as the beginner-friendly default.
+2. Production Specification schema validates engine-neutral scene intent and engine-specific capability requirements.
+3. Motion Graphics can produce a browser preview and a validated video artifact from a deterministic fixture.
+4. Three.js can produce an accessible, workspace-scoped interactive HTML artifact with interaction tests.
+5. Blender worker can render a deterministic fixture to MP4 in an isolated environment and pass media validation.
+6. Hybrid composition can combine at least two engine outputs with aligned timing and validated hand-offs.
+7. Tests cover unsupported engine capabilities, unavailable workers, resource limits, cancellation, retries, idempotency, cleanup, and private artifact access.
+8. Asset provenance records license/source metadata; CI rejects fixtures or bundled assets with missing or incompatible license metadata where applicable.
+9. No generated Blender Python, scene file, or arbitrary render script executes on the application host.
+10. User can regenerate a selected scene without rebuilding unrelated scenes, while preserving learning objectives and continuity constraints.
+
+### Implementation priority
+
+- **PE-0 — Contracts and UX:** engine-neutral Production Specification, engine capability registry, Auto recommendation contract, separate UX dimensions, asset provenance schema.
+- **PE-1 — Motion Graphics:** reusable 2D components, preview, deterministic export, media validation.
+- **PE-2 — Three.js:** interactive scene adapter, HTML packaging, accessibility and browser tests.
+- **PE-3 — Blender worker:** isolated headless rendering, MP4 pipeline, resource/cancellation/privacy tests.
+- **PE-4 — Hybrid Studio:** synchronized composition across engines, unified preview/timeline, partial scene regeneration.
+
+### Status and scope note
+
+This section records the approved product direction and target acceptance criteria; it does not claim that all four engines are already implemented or production-ready. Each engine remains pending until repository code, CI evidence, and end-to-end acceptance tests demonstrate the relevant capability. The use of Blender, Three.js, Motion Canvas, and FFmpeg is a proposed free/open-source stack subject to license, maintenance, security, and deployment verification before adoption.
