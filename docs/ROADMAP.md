@@ -3893,3 +3893,26 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Updated `worker/Dockerfile` to `mcr.microsoft.com/playwright:v1.66.0-noble` in commit `97acbfe10416a7908d8f708f49c64680422c50ad`. This changes only the CI-built image definition; no image is published.
 - The multi-shot MP4 pipeline, standby smoke, and Trivy scan were skipped by fail-fast after the browser mismatch. They remain OPEN until a fresh run passes.
 - PR #1 remains open/unmerged. Vercel automatic deployment remains disabled; no deployment, Neon Production mutation, Production Blob access, migration, or paid worker provisioning.
+
+
+## WORKER ACCEPTANCE FOLLOW-UP — 15 DECEMBER 2026
+
+### Verified results from Worker Image Acceptance #21 (`49544905541`)
+- Docker image build: PASS.
+- Non-root runtime and required binaries/imports: PASS.
+- Synthetic H.264/AAC fixture probe and decode: PASS.
+- Real Three.js scene capture in headless Chromium: PASS.
+- Real multi-shot MP4 render and ffprobe assertions: PASS.
+- Worker standby smoke: PASS.
+- Trivy HIGH/CRITICAL gate: FAIL; 22 HIGH findings, 0 CRITICAL, all reported against bundled npm `tar` 7.5.22 (the base image's npm installation), with fixed versions indicated by the scanner.
+### Verified results from Edu3D CI #572 (`49544905594`)
+- Browser E2E job: PASS.
+- Validation job: 154/155 tests passed; the sole failure was a stale test assertion expecting Playwright image `v1.57.0` after the image was intentionally aligned to `v1.66.0`.
+### Corrective commits
+- `8f36c235ad3a1087a6043897641ac40a17601216`: update Docker image version assertion to v1.66.0.
+- `ee9bc80f3dd15cc4a90ebca65f130154d47aa27d`: refresh the base image's global npm to latest before installing production dependencies, targeting the vulnerable npm-bundled `tar` dependency. The Trivy gate remains authoritative; do not suppress findings or lower severity.
+- Awaiting fresh CI and worker image runs before closing these gates.
+### Still not production-accepted
+- No live disposable PostgreSQL + private Blob end-to-end worker lifecycle has been run. Unit tests and image-level render tests do not establish queue/database/Blob integration.
+- No production deployment, production database mutation, production Blob access, migration application, paid worker provisioning, or PR merge is authorized by this workstream.
+- YouTube/Canva provider authorization and publishing flows remain dependent on external credentials and provider-side verification; UI placeholders are not accepted as live integrations.
