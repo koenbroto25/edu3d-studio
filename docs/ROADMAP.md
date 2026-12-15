@@ -3717,3 +3717,12 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Current branch comparison before this fix: 118 commits ahead of `main`, zero behind. PR #1 remains open and unmerged. Independent review and repository branch protection remain in force.
 - Next gate: verify fresh CI for commit `419ca4c0dfa25be313d62353681093cf587fb850`; if green, inspect review feedback and continue with actual renderer/FFmpeg acceptance fixtures, SRT sidecar delivery, and worker runtime packaging. Static contract tests alone do not prove a GLB-to-MP4 render.
 - No Vercel deployment, production Neon migration, production Blob write, or worker execution was performed.
+
+
+## GLTF RUNTIME WIRING REVIEW — 15 DECEMBER 2026
+
+- Follow-up source inspection found a runtime defect not caught by the static contract test: the renderer instantiated `GLTFLoader` without importing it, and the import map did not map the `three/addons/` namespace used by the Three.js loader utility dependency.
+- Added the explicit `GLTFLoader` module import and `three/addons/` import-map prefix mapping to the renderer page. Added contract assertions for both. Commits: renderer `e0462a2bb6cc6754471673145337972f42689ba4`; test `7899208c79dc9087f0fbdd15671cbf009bcdec81`.
+- This is a code-level correction only. The worker has not yet been executed with Chromium/SwiftShader and a real GLB fixture; GLTF runtime acceptance remains unverified until a browser render test passes.
+- Exact-head CI has not yet reported for the new commits. The previous run #533 / `49457557650` remains failed because of the malformed test regex subsequently removed in `419ca4c0dfa25be313d62353681093cf587fb850`. Its browser E2E job passed, but validate stopped before typecheck/build.
+- Next: run fresh CI for the current head, then add a minimal valid GLB browser fixture that proves loader import, addon dependency resolution, asset fetch and rendered canvas output. Continue with ffprobe/audio/subtitle acceptance only after that runtime foundation is demonstrated.
