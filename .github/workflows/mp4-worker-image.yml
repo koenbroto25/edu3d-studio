@@ -1,0 +1,62 @@
+name: MP4 Worker Image Acceptance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "worker/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mp4-worker-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  worker-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build worker image without publishing
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: worker/Dockerfile
+          push: false
+          load: true
+          tags: edu3d-mp4-worker:ci
+
+      - name: Verify runtime binaries and non-root user
+        run: |
+          docker run --rm --entrypoint sh edu3d-mp4-worker:ci -lc '
+            test "$(id -u)" -ne 0
+            node --version
+            npm --version
+            ffmpeg -version
+            ffprobe -version
+            node -e "import(\"@neondatabase/serverless\").then(() => import(\"@vercel/blob\")).then(() => console.log(\"runtime imports OK\"))"
+            test -d /ms-playwright
+          '
+
+      - name: Smoke-test worker standby mode
+        run: |
+          docker run --rm --entrypoint node \
+            -e DATABASE_URL=postgresql://ci:ci@127.0.0.1:5432/ci \
+            -e BLOB_READ_WRITE_TOKEN=ci-placeholder \
+            -e EDU3D_MP4_WORKER_DISABLED=true \
+            edu3d-mp4-worker:ci worker/mp4-worker.mjs
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.2.3
+
+      - name: Scan worker image
+        run: |
+          trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 edu3d-mp4-worker:ci
