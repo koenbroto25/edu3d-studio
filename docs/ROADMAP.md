@@ -4029,3 +4029,11 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Added source-contract tests and extended the disposable PostgreSQL lifecycle test for cancellation-vs-retry and cancellation-vs-expired-lease-at-max-attempts.
 - Commits: `f991eea4cd671544efbe9b427b75192ba3dea663`, `578acfa6a61a72f6b5c2138dfc5e892bcdeba3bc`, `45a0ae820dd52d4c45043af94bcb98b6b4d33a6f`, `d21359b7013a3400a933f6abf640e0abf0cee5d3`, `462051f604530a24477dd186b7674c3c8f19d8f9`.
 - Status: code and tests committed; exact-head CI, disposable PostgreSQL execution, and worker image acceptance are pending. No Production DB/Blob access or migration execution was performed.
+
+
+## DISPOSABLE POSTGRESQL TEST FIX — 15 DECEMBER 2026
+
+- Edu3D CI #595 on `f991eea` reported one failure in the disposable lifecycle test, not in application build or browser tests: the assertion concatenated nullable `locked_by` with text. PostgreSQL returns NULL for the whole concatenation, so psql emitted an empty string even though the job was correctly queued and its attempt count retained.
+- Corrected the assertion to use `COALESCE(locked_by, '')`, preserving the intended verification of `queued:1:` after retry release.
+- Commit: `dfc1da93d6c0fbe4e354ba5ba132bb45856fe2dc`.
+- Status: correction committed; latest-head lifecycle integration, complete CI, and worker image acceptance remain pending. The isolated service DB was automatically discarded after the failed run; no persistent or Production database was touched.
