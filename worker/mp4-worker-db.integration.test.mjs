@@ -147,7 +147,7 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
       WHERE id='${cancelledExpiredId}' AND status='processing'
         AND heartbeat_at < now()-interval '30 seconds';
     `);
-    assert.equal(scalar(claim.replaceAll(jobId, cancelledExpiredId).replaceAll(workerId, "cleanup-worker")), cancelledExpiredId + "\\t3");
+    assert.equal(scalar(claim.replaceAll(jobId, cancelledExpiredId).replaceAll(workerId, "cleanup-worker")), cancelledExpiredId + "\t3");
     assert.equal(scalar(`
       UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER',
         finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL
