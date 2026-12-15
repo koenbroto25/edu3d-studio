@@ -182,5 +182,5 @@ test("failed render artifacts are cleaned only after the worker wins fenced retr
   const cleanupCatch = cleanupBlock.indexOf("catch (cleanupError)", cleanupCall);
   assert.ok(tryStart >= 0 && cleanupCall > tryStart && cleanupCatch > cleanupCall,
     "cleanup must be guarded by try/catch after the fenced release");
-  assert.match(cleanupBlock, /cleanup\\.failed\\.length/);
+  assert.ok(cleanupBlock.includes("cleanup.failed.length"));
 });
