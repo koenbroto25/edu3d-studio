@@ -3699,3 +3699,10 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Added contract tests for audio reference validation, private asset integrity and audio stream mixing. Commits: manifest `582020d35bd104a5a1fc7543117a2031b6d66e16`, worker private WAV retrieval `86be7f22a186ea483473321da2e95b6475fc7a81`, MP4 mix `121d3fc1a86d785ac361b7239f4cbafb4277c71a`, tests `589b86a74e3232e90cb3a2afb71339203df743cf`.
 - Status: IMPLEMENTED; CI and actual FFmpeg audio/video mux acceptance pending. No TTS request, private Blob read/write, worker execution, DB migration, or deployment was performed.
 - Remaining: SRT sidecar generation/download and optional burn-in (subject to FFmpeg libass availability), real tiny-GLB browser fixture, ffprobe and playback validation, worker image provisioning, and isolated full-pipeline acceptance.
+
+
+### CI diagnosis and repair — 15 December 2026
+
+- GitHub Actions run #526 (`49457255859`) completed: `browser-e2e` SUCCESS; `validate` FAILURE. The failing cause was a syntax error in the newly added GLTFLoader utility-path contract assertion (`Invalid regular expression flags`); the application build and 131 other test cases in that run completed before the worker test module parse failure.
+- Replaced the malformed regular-expression assertion with a literal path inclusion assertion in commit `58e9ddef0bcf508f2c7c665450e2e6d7e8b6b0d6`.
+- The failing run was on earlier head `74a13074215fc4d34fecd0ca3e17d40c74f6cb01`, before the latest audio integration. A fresh CI run for the corrected current head is required; no passing CI claim is made for the latest source yet.
