@@ -14,3 +14,8 @@ The script uploads synthetic MP4-signature and SRT fixtures beneath a unique `ed
 ## Evidence boundary
 
 A successful workflow run proves the configured isolated provider token can create, privately read, and delete these fixture objects. It does not prove production credentials, production bucket policy, or full application worker/API end-to-end authorization. The workflow remains blocked until the dedicated secret and explicit manual confirmation are supplied.
+
+
+## Cleanup failure is a failed acceptance
+
+The acceptance script records cleanup failures and exits non-zero if any uploaded fixture cannot be deleted. A PASS now explicitly reports `cleanup: "verified"`; a readback/upload failure still triggers cleanup of every successfully uploaded fixture before the original error is surfaced. The workflow's final status must be SUCCESS before treating fixture cleanup as accepted. If cleanup fails, inspect the unique `edu3d/acceptance/<uuid>/` prefix in the disposable store and remove the remaining synthetic objects manually; do not reuse or broaden the token to Production.
