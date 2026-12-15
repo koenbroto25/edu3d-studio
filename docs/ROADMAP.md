@@ -3835,3 +3835,15 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Follow-up worker-image job `49537447735` was observed in progress at the last check: runner setup and checkout succeeded; Buildx setup was in progress; Docker build/runtime smoke/scan were not yet completed. Do not claim image acceptance PASS until all steps conclude successfully on this head (or a later exact head).
 - PR #1 remains open and unmerged. At latest metadata refresh it is mergeable=true, 139 commits ahead and 0 behind main; no independent review submissions or inline review threads were returned. No merge was performed.
 - Vercel remains untouched; no Neon migration, production Blob operation, persistent worker provisioning, or deployment was performed.
+
+### Worker image acceptance findings — follow-up, 15 December 2026
+
+- Run `49537447735` and subsequent run `49537510888` successfully built the Docker image and passed runtime binary checks, including non-root user, FFmpeg, ffprobe and production imports for Neon serverless + Vercel Blob.
+- Both runs then failed at the worker standby smoke test. The exact runtime exception was a JavaScript `SyntaxError: Invalid or unexpected token` in `worker/mp4-worker.mjs` around the retry handler: a literal escaped newline sequence had been committed into executable source. This was a real worker startup defect, not an infrastructure failure.
+- Corrected the retry handler in commits `6256d2d0d947da83664b0a59003b526fc056df09` and `440591944d0d70613ed5c6109f99766311c7d22a`; the current fetched source now has normal JavaScript line breaks. The final correction is the source of truth.
+- Added deterministic synthetic H.264/AAC generation, ffprobe metadata inspection and full decode-to-null step to the image workflow. It does not use production assets or credentials.
+- Latest head `440591944d0d70613ed5c6109f99766311c7d22a` has a queued `worker-image` check at last observation (run `49542991620`). No PASS is claimed until build, non-root/runtime imports, synthetic MP4 probe/decode, standby startup and Trivy scan all pass.
+- The image workflow's Trivy command was simplified to one shell line to avoid YAML block continuation ambiguity.
+- New acceptance evidence: Docker image build itself has succeeded twice, and runtime binaries/imports have succeeded twice. Outstanding: worker standby smoke, synthetic MP4 probe/decode, vulnerability scan.
+- The standalone worker uses a top-level Neon Pool and requires DATABASE_URL + BLOB_READ_WRITE_TOKEN even in disabled/standby mode. The smoke test supplies dummy values and the disabled flag; it must never open a real database connection.
+- No Neon migration, private Blob operation, worker host provisioning, Vercel deployment, PR merge, or production data mutation was performed.
