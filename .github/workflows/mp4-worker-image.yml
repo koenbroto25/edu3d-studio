@@ -55,6 +55,10 @@ jobs:
             ffmpeg -v error -i /tmp/acceptance.mp4 -f null -
           '
 
+      - name: Render a real Three.js scene in headless Chromium
+        run: |
+          docker run --rm --entrypoint node edu3d-mp4-worker:ci worker/acceptance-smoke.mjs
+
       - name: Smoke-test worker standby mode
         run: |
           docker run --rm --entrypoint node \
