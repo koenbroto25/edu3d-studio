@@ -1,6 +1,6 @@
 name: Isolated Blob Provider Acceptance
 
-on:
+'on':
   workflow_dispatch:
     inputs:
       confirm_isolated_store:
