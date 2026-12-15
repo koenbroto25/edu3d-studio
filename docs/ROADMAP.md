@@ -3586,3 +3586,16 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - First CI attempt for the implementation batch (run 49392725522, initial head 1ea6c74c) failed in unit tests and browser build because the generated Three.js viewer template literal had an invalid opening delimiter.
 - Corrected the viewer HTML string delimiter in commit 163a480b6816084cb30aaebe9599bc592d4cf38b and added explicit TypeScript result annotations in the YouTube mock in commit 29d7dd193a05721d68617c5c8235f9e57e75945f.
 - CI for the corrected HEAD has not yet been returned by GitHub at this checkpoint. Do not mark this implementation batch TESTED until validate and browser-e2e pass on the exact current HEAD.
+
+
+## MP4 WORKER IMPLEMENTATION — 15 DECEMBER 2026
+
+- Added `worker/mp4-worker.mjs`: a separate Node worker process using Neon Postgres row-lock claiming (`FOR UPDATE SKIP LOCKED`), worker leases/heartbeats, bounded retries, FFmpeg subprocess execution without a shell, private Blob output, temporary-file cleanup, and shutdown handling.
+- The first rendering profile produces a storyboard title-card MP4 (H.264/yuv420p) from the versioned project storyboard. It does **not yet** render Three.js scene frames, synthesize narration, mix audio, or burn captions; those remain subsequent worker capabilities, not implied by this first functional slice.
+- Added `api/mp4-render.ts` for authenticated, workspace-scoped enqueue/status operations. It snapshots the exact project revision/storyboard into the durable queue and uses workspace-scoped idempotency.
+- Added unapplied schema `db/migrations/20261215_mp4_render_jobs.sql`. It is committed only; no database migration was executed. The worker must not be started until this schema is reviewed and applied in an isolated database.
+- Added `npm run worker:mp4` and worker contract tests.
+- Runtime requirements: Node.js 22+, FFmpeg with libx264 and drawtext enabled, a compatible font file, `DATABASE_URL`, and `BLOB_READ_WRITE_TOKEN`. Run as a persistent worker service/container, not as a Vercel request function.
+- Security/consistency gates: workspace ID and manifest revision are rechecked before rendering; only private output is written; request payload is bounded; output MP4 signature and size are checked.
+- Status: IMPLEMENTED IN REPOSITORY; CI NOT YET VERIFIED; DATABASE MIGRATION NOT APPLIED; WORKER NOT RUN; NO MP4 ARTIFACT GENERATED.
+- Known next increments: durable cancellation endpoint, signed/private download route, actual scene-frame renderer, narration/audio mix, captions, quota enforcement, and isolated end-to-end acceptance with FFmpeg.
