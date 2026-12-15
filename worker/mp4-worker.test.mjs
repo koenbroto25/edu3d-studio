@@ -94,13 +94,56 @@ test("worker finalization is fenced against cancellation and lost leases", async
   assert.match(worker, /throw new Error\("RENDER_LEASE_LOST"\)/);
 });
 
-test("confirmed owner cancellation cleans MP4 and SRT only after the current worker wins the fenced transition", async () => {
+
+test("private render cleanup deletes both deterministic sidecars for a validated job path", async () => {
+  const { cleanupPrivateRenderArtifacts } = await import("./render-artifact-cleanup.mjs");
+  const deleted = [];
+  const result = await cleanupPrivateRenderArtifacts(
+    "edu3d/renders/workspace_1/123e4567-e89b-42d3-a456-426614174000.mp4",
+    async path => deleted.push(path),
+    { warn() {} }
+  );
+  assert.deepEqual(deleted, [
+    "edu3d/renders/workspace_1/123e4567-e89b-42d3-a456-426614174000.mp4",
+    "edu3d/renders/workspace_1/123e4567-e89b-42d3-a456-426614174000.srt"
+  ]);
+  assert.deepEqual(result, { deleted: 2, failed: [] });
+});
+
+test("private render cleanup continues after one Blob deletion failure", async () => {
+  const { cleanupPrivateRenderArtifacts } = await import("./render-artifact-cleanup.mjs");
+  const deleted = [];
+  const warnings = [];
+  const result = await cleanupPrivateRenderArtifacts(
+    "edu3d/renders/workspace_1/123e4567-e89b-42d3-a456-426614174000.mp4",
+    async path => {
+      deleted.push(path);
+      if (path.endsWith(".mp4")) throw new Error("temporary Blob failure");
+    },
+    { warn(...args) { warnings.push(args); } }
+  );
+  assert.equal(deleted.length, 2);
+  assert.deepEqual(result, {
+    deleted: 1,
+    failed: ["edu3d/renders/workspace_1/123e4567-e89b-42d3-a456-426614174000.mp4"]
+  });
+  assert.equal(warnings.length, 1);
+});
+
+test("private render cleanup rejects paths outside the deterministic render namespace", async () => {
+  const { cleanupPrivateRenderArtifacts } = await import("./render-artifact-cleanup.mjs");
+  let calls = 0;
+  await assert.rejects(
+    cleanupPrivateRenderArtifacts("../other-workspace/output.mp4", async () => { calls++; }),
+    /INVALID_PRIVATE_RENDER_PATH/
+  );
+  assert.equal(calls, 0);
+});
+
+test("worker invokes artifact cleanup only after its fenced cancellation update returns the row", async () => {
   const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
-  assert.match(worker, /import \{ del, get, put \} from "@vercel\/blob"/);
-  assert.match(worker, /async function cleanupPrivateRenderArtifacts\(pathname\)/);
-  assert.match(worker, /await del\(artifact\)/);
   assert.match(worker, /RETURNING id, workspace_id/);
   assert.match(worker, /if \(cancelled\.rows\.length\)/);
-  assert.match(worker, /await cleanupPrivateRenderArtifacts\(pathname\)/);
-  assert.match(worker, /lost its lease must never delete either artifact/);
+  assert.match(worker, /cleanupPrivateRenderArtifacts\(pathname, del\)/);
+  assert.match(worker, /A worker that has lost its lease must never delete either artifact/);
 });
