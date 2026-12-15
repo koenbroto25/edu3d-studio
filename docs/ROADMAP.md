@@ -3757,3 +3757,11 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 
 - Added executable tests for SRT timestamp formatting (including hour rollover), cumulative timeline alignment, sequential cue numbering, title fallback, blank-cue omission without timeline drift, whitespace/control-character normalization, and invalid/empty input rejection.
 - Tests are included by the existing `worker/*.test.mjs` test glob. Exact-head CI is pending; no production Blob or worker execution is implied by these unit tests.
+
+
+### Persistent MP4 worker image definition — 15 December 2026
+
+- Added a dedicated worker Dockerfile based on the Playwright 1.57.0 Ubuntu Noble image to match the locked npm Playwright version and provide Chromium/browser dependencies for Three.js frame capture.
+- Installs FFmpeg/ffprobe and DejaVu Sans, installs production dependencies only, copies only the worker runtime, excludes secrets/build artifacts via `.dockerignore`, and runs as the image's unprivileged `pwuser`.
+- Added a Dockerfile contract test. This is a reproducible image definition, not a claim that the image has been built, pushed, or deployed. Runtime secrets (DATABASE_URL and BLOB_READ_WRITE_TOKEN) must be injected by the eventual worker host's secret manager, never baked into the image.
+- Remaining before activation: build and scan the image in CI, verify Chromium/SwiftShader and ffprobe inside the built image, apply the render-job migration only in an explicitly authorized isolated database, then run isolated end-to-end media acceptance. No worker host provisioned, no migration applied, no private Blob operation, and no Vercel deployment.
