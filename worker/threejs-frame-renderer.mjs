@@ -69,6 +69,7 @@ export async function renderSceneFrames(scene, { width, height, fps, durationMs,
   const threePath = new URL(THREE_MODULE);
   const threeBytes = await readFile(threePath);
   const loaderBytes = await readFile(GLTF_LOADER_MODULE);
+  const utilsBytes = await readFile(GLTF_UTILS_MODULE);
   const server = createServer((req, res) => {
     if (req.url === "/three.module.js") {
       res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
@@ -76,6 +77,9 @@ export async function renderSceneFrames(scene, { width, height, fps, durationMs,
     } else if (req.url === "/GLTFLoader.js") {
       res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
       res.end(loaderBytes);
+    } else if (req.url === "/utils/BufferGeometryUtils.js") {
+      res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(utilsBytes);
     } else if (req.url && /^\/assets\/[0-9a-f-]{36}\.glb$/i.test(req.url)) {
       const id = req.url.slice("/assets/".length, -".glb".length);
       const bytes = assets[id];
