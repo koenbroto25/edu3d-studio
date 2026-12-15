@@ -3927,3 +3927,10 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Added a regression contract test in `worker/mp4-worker.test.mjs`.
 - Commits: `f898665c50604ad1527f01002aa8b76678bbc061` and `7a17f5377b8950c3a83639a57546eebf9a1b9513`.
 - This correction requires exact-head CI and worker acceptance; it does not replace a disposable database/Blob race test. If a cancellation arrives after MP4 upload but before finalization, the private object may remain orphaned and needs a future cleanup/reconciliation policy; it remains inaccessible through the succeeded-only download endpoint.
+
+
+### Trivy remediation iteration
+- Worker Image Acceptance #23 (`49545819060`) confirmed all runtime/render/standby acceptance steps PASS, but Trivy still found the same 22 HIGH findings in the global npm installation even after npm was upgraded. The finding path was `/usr/local/lib/node_modules/npm/node_modules/...`; updating npm did not remove the affected bundled package.
+- Corrective approach: npm is build-time tooling only. The worker runtime executes Node directly, so the Dockerfile now removes the global npm package and npm/npx launchers after `npm ci --omit=dev`. The workflow no longer expects npm to be present at runtime. Added a Dockerfile contract assertion for removal.
+- Commits: `328f97a0c16630b18820517969e0d35b3ae6f773`, `c5b2d6ce0e5d29147550d9da61179c604321f578`, `5d7bce88e19152bbd748bc2880bdcae0551f8add`.
+- The new Trivy scan must confirm the findings are actually absent. Do not lower the severity threshold, add ignore rules, or claim the gate passed before evidence.
