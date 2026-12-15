@@ -3665,3 +3665,14 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Commits: renderer f6fd037af8acee90b1adc04e7dbdc7e552610ea1; worker 3f24622f58483fad9a14f532c7fe788bdc8c0c19; tests 1a974463561567796f7c3cc9cd3dfdd290f99a49.
 - Status: IMPLEMENTED; fresh CI for the updated head is pending verification. Tests are contract-level; no real Chromium/FFmpeg MP4 acceptance has been performed.
 - Still outstanding: GLTF scene capture, narration/audio mix, captions, immediate FFmpeg subprocess termination, isolated worker-image provisioning and end-to-end acceptance. Migration remains unapplied; no worker, Neon, Blob, or Vercel deployment action was performed.
+
+
+### GLTF worker integration — 15 December 2026
+
+- Added local Three.js GLTFLoader module serving and import-map resolution; model bytes are served only from the worker's in-memory asset map on the loopback HTTP server. No arbitrary remote URL fetch is used.
+- MP4 worker now resolves GLTF node asset IDs against the scene asset allowlist, loads private asset manifests from the canonical UUID namespace, verifies exact path/type/workspace ownership, enforces 25 MiB per-asset and 45 MiB aggregate limits, checks byte length and SHA-256, and validates GLB 2.0 header/JSON metadata.
+- GLB JSON is rejected when buffers/images reference external URIs; this first worker integration accepts self-contained GLB assets only.
+- Added static contract tests for workspace scope, checksum, external-resource rejection, aggregate size limit, and local loader usage.
+- Commits: renderer `bfeb02584756a3de16ca4dc1d286a39f7878cefc`, import-map `ce3af665af951034265f5d6218bf500072fc4251`, worker `3a1fb80b96683652f9c395e89afac456eb1afba7`, tests `e2e113858373e531d6e6e6bb9a7e32d2d65888aa`.
+- Status: IMPLEMENTED; CI and browser/FFmpeg execution acceptance pending. No actual private Blob asset was read during this change; all asset checks are code-path implementation only.
+- Remaining: verify GLTFLoader module resolution against installed Three.js version in a real Chromium worker, add runtime fixture tests with a valid tiny GLB, implement audio/narration and SRT captions, and direct FFmpeg child-process cancellation. Migration remains unapplied; worker not started; no production DB/Blob writes or Vercel deployment.
