@@ -3987,3 +3987,11 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Disposable PostgreSQL + private Blob full queue lifecycle test remains unrun.
 - Durable periodic orphan reconciliation remains unimplemented; cleanup failures are logged and returned but no Production deletion or scheduled cleanup is authorized.
 - No Vercel deployment, Neon Production mutation, Production Blob access, migration application, paid worker provisioning, or PR merge.
+
+
+## EXACT-HEAD CI FOLLOW-UP — 15 DECEMBER 2026
+
+- Edu3D CI #590 / run `49548357366` ran against PR merge commit `ba0d71434892379bf50b221352805df31dff9530`, which includes branch head `f71333fe125daa04fa08c5265d40b563ad5c4ff8`. Browser E2E and dependency security gate passed; API helper tests failed 159/160. The sole failure was another brittle source-comment assertion in `worker/mp4-worker.test.mjs` expecting the phrase `A worker that has lost its lease must never delete either artifact`; the implementation had already moved the lease safety rule into the extracted cleanup helper and its executable tests. Typecheck/build were skipped by fail-fast.
+- Worker Image Acceptance #39 / run `49548357354` passed on branch head `f71333f`: image build, non-root/runtime, synthetic H.264/AAC probe/decode, real Three.js Chromium capture, multi-shot MP4/ffprobe, standby, and Trivy HIGH/CRITICAL gate all passed.
+- Removed the stale comment-wording assertion. The regression test continues to verify that cleanup is called only after the fenced cancellation update returns a row; helper tests separately verify both artifact deletions, partial failure handling, and namespace validation.
+- This is a test-only correction. Await exact-head Edu3D CI and Worker Image Acceptance before marking the latest source fully accepted. No merge, Vercel deployment, Neon Production change, Production Blob access, migration, or paid worker provisioning.
