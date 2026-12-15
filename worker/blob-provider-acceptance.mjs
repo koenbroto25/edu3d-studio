@@ -14,11 +14,12 @@ const nonce = randomUUID();
 const prefix = "edu3d/acceptance/" + nonce + "/";
 const mp4Path = prefix + "roundtrip.mp4";
 const srtPath = prefix + "roundtrip.srt";
-const mp4Bytes = Buffer.concat([Buffer.from([0,0,0,24]), Buffer.from("ftypisom"), Buffer.from("edu3d-acceptance")]);
-const srtBytes = Buffer.from("1\n00:00:00,000 --> 00:00:01,000\nEdu3D isolated Blob acceptance\n", "utf8");
+const mp4Bytes = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.from("edu3d-acceptance")]);
+const srtBytes = Buffer.from("1\\n00:00:00,000 --> 00:00:01,000\\nEdu3D isolated Blob acceptance\\n", "utf8");
 const equal = (a, b) => Buffer.from(a).equals(Buffer.from(b));
-let uploaded = [];
+const uploaded = [];
 
+let acceptanceError = null;
 try {
   await put(mp4Path, mp4Bytes, { access: "private", addRandomSuffix: false, allowOverwrite: false, contentType: "video/mp4" });
   uploaded.push(mp4Path);
@@ -31,11 +32,30 @@ try {
     const actual = Buffer.from(await new Response(object.stream).arrayBuffer());
     if (!equal(actual, expected)) throw new Error("PRIVATE_READBACK_MISMATCH:" + pathname);
   }
+} catch (error) {
+  acceptanceError = error;
+}
 
-  console.log(JSON.stringify({ status: "PASS", access: "private", objectsVerified: uploaded.length, namespace: "edu3d/acceptance/<uuid>/" }));
-} finally {
-  for (const pathname of uploaded.reverse()) {
-    try { await del(pathname); }
-    catch (error) { console.error("ACCEPTANCE_CLEANUP_FAILED", pathname, error instanceof Error ? error.message : "unknown"); }
+const cleanupFailures = [];
+for (const pathname of uploaded.reverse()) {
+  try {
+    await del(pathname);
+  } catch (error) {
+    cleanupFailures.push(pathname);
+    console.error("ACCEPTANCE_CLEANUP_FAILED", pathname,
+      error instanceof Error ? error.message : "unknown");
   }
 }
+
+if (acceptanceError) throw acceptanceError;
+if (cleanupFailures.length) {
+  throw new Error("ACCEPTANCE_CLEANUP_INCOMPLETE:" + cleanupFailures.length);
+}
+
+console.log(JSON.stringify({
+  status: "PASS",
+  access: "private",
+  objectsVerified: uploaded.length,
+  cleanup: "verified",
+  namespace: "edu3d/acceptance/<uuid>/"
+}));
