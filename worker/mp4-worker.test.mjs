@@ -86,3 +86,10 @@ test("storyboard WAV narration is workspace-verified and mixed into every MP4 se
   assert.match(manifest, /audioAssetId\?: string/);
   assert.match(manifest, /storyboard audioAssetId harus berupa UUID aset audio/);
 });
+
+test("worker finalization is fenced against cancellation and lost leases", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(worker, /AND status='processing' AND cancel_requested_at IS NULL RETURNING id/);
+  assert.match(worker, /throw new Error\("RENDER_CANCELLED"\)/);
+  assert.match(worker, /throw new Error\("RENDER_LEASE_LOST"\)/);
+});
