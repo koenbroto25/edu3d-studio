@@ -3916,3 +3916,6 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - No live disposable PostgreSQL + private Blob end-to-end worker lifecycle has been run. Unit tests and image-level render tests do not establish queue/database/Blob integration.
 - No production deployment, production database mutation, production Blob access, migration application, paid worker provisioning, or PR merge is authorized by this workstream.
 - YouTube/Canva provider authorization and publishing flows remain dependent on external credentials and provider-side verification; UI placeholders are not accepted as live integrations.
+
+
+- Follow-up correction: the first Playwright version assertion edit over-escaped the dots in the regex. Corrected in `a081f826daeb2b476ba5f365c24e86c6cf0db258`; the exact-head CI after this correction is required.
