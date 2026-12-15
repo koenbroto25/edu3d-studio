@@ -4017,3 +4017,15 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 3. Add durable orphan reconciliation only with explicit age, job-state, workspace-scope and lease-safety rules; current cleanup failures are logged but not durably queued for retry.
 4. Exercise API download authorization and ensure only succeeded jobs expose private output; keep cancellation, failed and cross-workspace outputs inaccessible.
 5. No deployment, Neon Production mutation, Production Blob access, migration application, paid worker provisioning or PR merge.
+
+
+## WORKER LIFECYCLE RACE HARDENING — 15 DECEMBER 2026
+
+- Code review of the new queue lifecycle scenarios identified two cancellation races not covered by the earlier happy-path checks:
+  1. A cancellation could arrive just before a failed render released its lease; the old retry-release update did not require `cancel_requested_at IS NULL`, so it could requeue work that the owner had cancelled.
+  2. If a cancellation request existed when a worker lease expired at the retry limit, stale-lease recovery could mark the job `failed`, preventing any worker from claiming it to complete terminal cancellation and cleanup.
+- Updated failed-job release to be fenced by `status='processing'`, the current worker ID, and `cancel_requested_at IS NULL`. If the update loses because cancellation arrived, the worker follows the cancellation finalization path; if it loses the lease, it does not mutate the job.
+- Updated stale-lease recovery so cancellation-pending jobs return to the queue immediately even when the normal retry budget is exhausted. Claiming such a job does not consume another render attempt; the new lease owner finalizes cancellation before reading project assets or starting FFmpeg.
+- Added source-contract tests and extended the disposable PostgreSQL lifecycle test for cancellation-vs-retry and cancellation-vs-expired-lease-at-max-attempts.
+- Commits: `f991eea4cd671544efbe9b427b75192ba3dea663`, `578acfa6a61a72f6b5c2138dfc5e892bcdeba3bc`, `45a0ae820dd52d4c45043af94bcb98b6b4d33a6f`, `d21359b7013a3400a933f6abf640e0abf0cee5d3`, `462051f604530a24477dd186b7674c3c8f19d8f9`.
+- Status: code and tests committed; exact-head CI, disposable PostgreSQL execution, and worker image acceptance are pending. No Production DB/Blob access or migration execution was performed.
