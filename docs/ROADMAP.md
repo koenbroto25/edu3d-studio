@@ -3654,3 +3654,14 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Automated contract test added. This is repository implementation only until CI and isolated FFmpeg/Chromium acceptance pass. No database, Blob, worker runtime, or deployment was touched.
 
 - Runtime dependency follow-up: Playwright is promoted to a production dependency so a worker installed with production dependencies can launch Chromium. The persistent worker image must still install the matching Playwright Chromium browser and system libraries (the CI browser install step is not a worker-image provisioning step).
+
+
+### Three.js worker hardening — 15 December 2026
+
+- Hardened Chromium lifecycle: browser launch failures now still close the local HTTP server; browser cleanup is guarded; page exceptions are captured and propagated from the render loop rather than thrown from an asynchronous event callback.
+- Added an aggregate ceiling of 18,000 scene frames per MP4 job (in addition to the per-shot ceiling), preventing a multi-shot storyboard from multiplying the full frame budget. This applies only to Three.js scene shots; title-card-only requests retain their existing duration limit.
+- Corrected the temporary title-card text file permission mode to numeric 0o600.
+- Added worker contract assertions for the aggregate frame budget and renderer cleanup.
+- Commits: renderer f6fd037af8acee90b1adc04e7dbdc7e552610ea1; worker 3f24622f58483fad9a14f532c7fe788bdc8c0c19; tests 1a974463561567796f7c3cc9cd3dfdd290f99a49.
+- Status: IMPLEMENTED; fresh CI for the updated head is pending verification. Tests are contract-level; no real Chromium/FFmpeg MP4 acceptance has been performed.
+- Still outstanding: GLTF scene capture, narration/audio mix, captions, immediate FFmpeg subprocess termination, isolated worker-image provisioning and end-to-end acceptance. Migration remains unapplied; no worker, Neon, Blob, or Vercel deployment action was performed.
