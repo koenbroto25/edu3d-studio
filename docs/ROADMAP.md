@@ -4076,3 +4076,19 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Added a regression contract test in `worker/mp4-worker.test.mjs` asserting cleanup ordering and separate stale-lease handling.
 - Commits: `0900a8f9db7476e5c39815d6133c0ae09cff4274` (worker change), `9161bac059a61fd39be3faa74212a0d52438e912` (test).
 - Status: IMPLEMENTED; CI PENDING on the resulting head. This is best-effort cleanup, not durable orphan reconciliation. A persistent reconciler still requires a safe inventory/ownership design and isolated Blob-provider acceptance tests.
+
+
+## MP4 ACCEPTANCE BLOCKER FOLLOW-UP — 15 DECEMBER 2026
+
+- Corrected the retry-artifact regression assertion to use literal source-position checks instead of an incorrectly escaped regular expression. The previous exact-head CI #610 failure was isolated to this assertion; browser E2E and disposable PostgreSQL lifecycle jobs passed. Follow-up commits: `6a877c65dc7ba2387912da975c70c515f1780f13` and `d9d6122aff061b9d1647e66acc2670a88db2ba93`.
+- Added an opt-in provider-backed private Blob acceptance script and manual GitHub Actions workflow. It uses a dedicated secret `EDU3D_BLOB_ACCEPTANCE_TOKEN`, explicit operator confirmation, unique disposable fixture paths, private upload/readback byte comparisons, and best-effort fixture deletion. It must not use a Production Blob token. Added runbook: `docs/BLOB_PROVIDER_ACCEPTANCE.md`.
+- The Blob workflow guard was corrected to avoid referencing the secrets context directly in a job-level `if`, and the YAML trigger key was quoted. A prior workflow run failed before creating jobs; no provider operation was executed and no Blob credentials were exposed. The workflow still needs a manual run with the dedicated isolated token to prove provider connectivity.
+- Added `docs/MP4_ACCEPTANCE_UAT.md` with explicit two-workspace download authorization and live Neon Auth UAT procedures. Existing tests cover authorization mapping and cross-workspace ownership contracts, but no live test identities or isolated Neon Auth credentials were available in this execution.
+- Durable orphan reconciliation remains NOT IMPLEMENTED. A schema-only draft was deliberately removed rather than leave an unused migration that the worker did not consume. Current cleanup remains best-effort; do not apply any cleanup migration or claim this blocker closed.
+- Current blocker status:
+  1. Provider-backed Blob round-trip: harness committed; execution PENDING dedicated isolated token + manual dispatch.
+  2. MP4/SRT authorization: existing contract tests and workspace-scoping code present; full provider-backed HTTP UAT PENDING.
+  3. Durable orphan reconciliation: OPEN; requires atomic enqueue, lease-safe retry worker, and disposable-PostgreSQL tests.
+  4. Live auth/workspace UAT: runbook and unit-level two-workspace checks present; live UAT PENDING isolated Neon Auth identities.
+- No PR merge, Vercel deployment, Neon Production mutation, Production Blob access, migration application, or paid worker provisioning.
+- Do not label the MP4 feature release-ready until the four gates have successful execution evidence on one exact latest SHA.
