@@ -130,8 +130,10 @@ test("Gemini fetch does not retry non-retryable request errors", async () => {
 });
 
 test("Google Gemini key pool discovers and orders every configured numbered key", () => {
-  const originals = Object.fromEntries(["GOOGLE_API_KEY_1","GOOGLE_API_KEY_2","GOOGLE_API_KEY_10","GOOGLE_API_KEY_35","GOOGLE_API_KEY_152","GOOGLE_API_KEY_BAD","GEMINI_API_KEY"].map((key) => [key, process.env[key]]));
+  const keyNames = Object.keys(process.env).filter((key) => /^GOOGLE_API_KEY(?:_\d+)?$/.test(key));
+  const originals = Object.fromEntries([...keyNames, "GEMINI_API_KEY"].map((key) => [key, process.env[key]]));
   try {
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?$/.test(key)) delete process.env[key];
     process.env.GOOGLE_API_KEY_1 = " key-one ";
     process.env.GOOGLE_API_KEY_2 = "key-two";
     process.env.GOOGLE_API_KEY_10 = "key-ten";

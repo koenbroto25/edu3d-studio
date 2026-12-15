@@ -47,7 +47,8 @@ test("scene rendering has a per-job aggregate frame budget and robust browser cl
 test("GLTF rendering uses local loader and verified workspace-owned private assets", async () => {
   const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
   const renderer = await readFile(new URL("./threejs-frame-renderer.mjs", import.meta.url), "utf8");
-  assert.match(worker, /readSceneAssets\(scene, manifest\.project\.workspaceId\)/);
+  assert.match(worker, /const readScene = deps\.readSceneAssets \|\| readSceneAssets/);
+  assert.match(worker, /await readScene\(scene, manifest\.project\.workspaceId\)/);
   assert.match(worker, /SCENE_ASSET_SCOPE_OR_METADATA_INVALID/);
   assert.match(worker, /SCENE_ASSET_CHECKSUM_MISMATCH/);
   assert.match(worker, /EXTERNAL_GLB_RESOURCE_NOT_ALLOWED/);
