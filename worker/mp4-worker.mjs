@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -67,8 +67,9 @@ async function renderMp4(request, manifest, outputPath, workdir, progress) {
       if (!manifest.threejs?.enabled || !scene) throw new Error("STORYBOARD_SCENE_NOT_FOUND");
       const frameDir = join(workdir, "frames-" + index);
       await mkdir(frameDir, { recursive: true, mode: 0o700 });
+      const sceneAssets = await readSceneAssets(scene, manifest.project.workspaceId);
       await renderSceneFrames(scene, {
-        width, height, fps, durationMs: shot.durationMs, outputDir: frameDir,
+        width, height, fps, durationMs: shot.durationMs, outputDir: frameDir, assets: sceneAssets,
         progress: async value => progress(Math.round(((index + value / 100) / request.shots.length) * 85))
       });
       await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-framerate",String(fps),"-i",join(frameDir,"frame-%06d.png"),"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
@@ -127,6 +128,59 @@ async function heartbeat(id, progress) {
     if (state.rows[0]?.cancel_requested_at || state.rows[0]?.status === "cancelled") throw new Error("RENDER_CANCELLED");
     throw new Error("RENDER_LEASE_LOST");
   }
+}
+function validateGlb(bytes, assetId) {
+  if (bytes.byteLength < 20 || bytes.toString("ascii", 0, 4) !== "glTF"
+    || bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.byteLength) {
+    throw new Error("INVALID_GLB_CONTAINER:" + assetId);
+  }
+  const jsonLength = bytes.readUInt32LE(12);
+  const jsonType = bytes.readUInt32LE(16);
+  if (jsonType !== 0x4e4f534a || jsonLength < 2 || 20 + jsonLength > bytes.byteLength) {
+    throw new Error("INVALID_GLB_JSON_CHUNK:" + assetId);
+  }
+  let document;
+  try { document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).trim()); }
+  catch { throw new Error("INVALID_GLB_METADATA:" + assetId); }
+  if (!document || document.asset?.version !== "2.0") throw new Error("INVALID_GLB_VERSION:" + assetId);
+  for (const key of ["buffers", "images"]) {
+    if (Array.isArray(document[key]) && document[key].some(item => item && typeof item.uri === "string")) {
+      throw new Error("EXTERNAL_GLB_RESOURCE_NOT_ALLOWED:" + assetId);
+    }
+  }
+}
+async function readSceneAssets(scene, workspaceId) {
+  const ids = [...new Set(scene.nodes.filter(node => node.type === "gltf-model").map(node => node.assetId))];
+  const assets = Object.create(null);
+  let totalBytes = 0;
+  for (const id of ids) {
+    if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id) || !scene.assetIds.includes(id)) {
+      throw new Error("INVALID_SCENE_ASSET_REFERENCE");
+    }
+    const prefix = "edu3d/assets/" + id + "/";
+    const manifestResult = await get(prefix + "manifest.json", { access: "private", useCache: false });
+    if (!manifestResult || manifestResult.statusCode !== 200) throw new Error("SCENE_ASSET_NOT_FOUND");
+    const record = JSON.parse(await new Response(manifestResult.stream).text());
+    if (!record || record.id !== id || record.manifestPath !== prefix + "manifest.json"
+      || typeof record.filename !== "string" || !/^[a-zA-Z0-9._-]{1,100}$/.test(record.filename)
+      || record.pathname !== prefix + record.filename || record.contentType !== "model/gltf-binary"
+      || record.metadata?.workspaceId !== workspaceId || !Number.isSafeInteger(record.sizeBytes)
+      || record.sizeBytes < 20 || record.sizeBytes > 25 * 1024 * 1024
+      || typeof record.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(record.sha256)) {
+      throw new Error("SCENE_ASSET_SCOPE_OR_METADATA_INVALID");
+    }
+    const blob = await get(record.pathname, { access: "private", useCache: false });
+    if (!blob || blob.statusCode !== 200) throw new Error("SCENE_ASSET_BYTES_NOT_FOUND");
+    const bytes = Buffer.from(await new Response(blob.stream).arrayBuffer());
+    if (bytes.byteLength !== record.sizeBytes || createHash("sha256").update(bytes).digest("hex") !== record.sha256.toLowerCase()) {
+      throw new Error("SCENE_ASSET_CHECKSUM_MISMATCH");
+    }
+    validateGlb(bytes, id);
+    totalBytes += bytes.byteLength;
+    if (totalBytes > 45 * 1024 * 1024) throw new Error("SCENE_ASSET_TOTAL_SIZE_LIMIT");
+    assets[id] = bytes;
+  }
+  return assets;
 }
 async function readProject(projectId) {
   const path = "edu3d/projects/" + projectId + "/current.json";
