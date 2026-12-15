@@ -59,6 +59,10 @@ jobs:
         run: |
           docker run --rm --entrypoint node edu3d-mp4-worker:ci worker/acceptance-smoke.mjs
 
+      - name: Render and probe multi-shot MP4 pipeline
+        run: |
+          docker run --rm --entrypoint node edu3d-mp4-worker:ci worker/mp4-pipeline-acceptance.mjs
+
       - name: Smoke-test worker standby mode
         run: |
           docker run --rm --entrypoint node \
