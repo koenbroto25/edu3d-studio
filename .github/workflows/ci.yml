@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_auth_uat:
+        description: Type I_CONFIRM_DISPOSABLE_NEON_AUTH only for a disposable Neon Auth environment
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -89,3 +95,31 @@ jobs:
         env:
           MP4_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/edu3d_test
         run: node --test worker/mp4-worker-db.integration.test.mjs
+
+  auth-workspace-uat:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_auth_uat == 'I_CONFIRM_DISPOSABLE_NEON_AUTH' }}
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      EDU3D_AUTH_UAT_CONFIRM: I_CONFIRM_DISPOSABLE_NEON_AUTH
+      EDU3D_AUTH_UAT_ENVIRONMENT: isolated
+      NEON_AUTH_BASE_URL: ${{ secrets.EDU3D_AUTH_UAT_BASE_URL }}
+      NEON_AUTH_JWKS_URL: ${{ secrets.EDU3D_AUTH_UAT_JWKS_URL }}
+      NEON_AUTH_ISSUER: ${{ secrets.EDU3D_AUTH_UAT_ISSUER }}
+      DATABASE_URL: ${{ secrets.EDU3D_AUTH_UAT_DATABASE_URL }}
+      EDU3D_AUTH_UAT_USER_A_TOKEN: ${{ secrets.EDU3D_AUTH_UAT_USER_A_TOKEN }}
+      EDU3D_AUTH_UAT_USER_B_TOKEN: ${{ secrets.EDU3D_AUTH_UAT_USER_B_TOKEN }}
+      EDU3D_AUTH_UAT_WORKSPACE_A_ID: ${{ vars.EDU3D_AUTH_UAT_WORKSPACE_A_ID }}
+      EDU3D_AUTH_UAT_WORKSPACE_B_ID: ${{ vars.EDU3D_AUTH_UAT_WORKSPACE_B_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify two real identities and cross-workspace denial
+        run: node --experimental-strip-types --experimental-loader ./api/_lib/ts-source-loader.mjs api/_lib/neon-auth-workspace-acceptance.mjs
