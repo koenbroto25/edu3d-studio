@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Pool } from "@neondatabase/serverless";
-import { get, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 import { renderSceneFrames } from "./threejs-frame-renderer.mjs";
 import { buildSrtFromShots } from "./srt-builder.mjs";
 
@@ -244,6 +244,19 @@ async function readProject(projectId) {
   if (!result || result.statusCode !== 200) throw new Error("PROJECT_NOT_FOUND");
   return JSON.parse(await new Response(result.stream).text());
 }
+async function cleanupPrivateRenderArtifacts(pathname) {
+  if (typeof pathname !== "string" || !pathname.endsWith(".mp4")) return;
+  const artifacts = [pathname, pathname.replace(/\\.mp4$/, ".srt")];
+  for (const artifact of artifacts) {
+    try {
+      await del(artifact);
+    } catch (error) {
+      // The job is already terminal and downloads require status=succeeded;
+      // failed deletion is logged for later private-storage reconciliation.
+      console.warn("cancelled render artifact cleanup failed:", artifact, error instanceof Error ? error.message : "unknown");
+    }
+  }
+}
 async function releaseFailedJob(id, code, retry, attempts) {
   const delaySeconds = Math.min(60, 5 * (2 ** Math.max(0, attempts - 1)));
   await pool.query(
@@ -317,10 +330,17 @@ async function loop() {
     catch (error) {
       const code = error instanceof Error ? error.message.slice(0, 120) : "RENDER_FAILED";
       if (code === "RENDER_CANCELLED") {
-        await pool.query(
-          "UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER', finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing'",
+        const cancelled = await pool.query(
+          "UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER', finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing' AND cancel_requested_at IS NOT NULL RETURNING id, workspace_id",
           [job.id, WORKER_ID]
         );
+        // Only the worker that successfully commits the terminal cancellation
+        // may delete the deterministic job artifacts. A worker that lost its
+        // lease must never delete files potentially written by a new owner.
+        if (cancelled.rows.length) {
+          const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
+          await cleanupPrivateRenderArtifacts(pathname);
+        }
         console.log("render job cancelled:", job.id);
       } else {
         const retry = Number(job.attempts) < Number(job.max_attempts || 3);
