@@ -28,3 +28,6 @@ CREATE INDEX IF NOT EXISTS mp4_render_jobs_claim_idx
 CREATE INDEX IF NOT EXISTS mp4_render_jobs_lease_idx
   ON mp4_render_jobs (heartbeat_at)
   WHERE status = 'processing';
+
+-- Cooperative cancellation checkpoint; worker stops after the current storyboard segment.
+ALTER TABLE mp4_render_jobs ADD COLUMN IF NOT EXISTS cancel_requested_at timestamptz;
