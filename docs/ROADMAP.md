@@ -4153,3 +4153,143 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Exact-head CI and worker-image checks must be rerun after the latest commits. Earlier PASS runs on `6635998` do not certify the newer branch head.
 - Live isolated Blob round-trip, live two-user/two-workspace Neon Auth UAT, and HTTP-level MP4/SRT authorization UAT remain external acceptance gates. No Production database/storage operation, migration, deployment, or worker provisioning was performed.
 - PR #2 adds the same manual Blob workflow to the default branch. This is a distinct operational prerequisite: GitHub generally exposes manual `workflow_dispatch` only when the workflow definition exists on the default branch. Keep PR #2 open until the owner chooses whether to merge this minimal workflow-enablement PR first; do not close it as redundant. PR #1 remains the full implementation PR.
+
+
+---
+
+## AI support architecture and Gemini quota strategy — 15 December 2026
+
+**Status:** Research and code-level audit addendum. This section extends the product vision above and is the current authority for AI automation design. It does not claim that all proposed AI capabilities are implemented or live-verified.
+
+### 1. Evidence-based code audit
+
+The current source inspected on this branch establishes:
+
+- `src/server/ai/generate.ts` exposes an authenticated text-generation endpoint. It accepts a caller-selected model name after a syntactic safety check, uses `:generateContent`, bounds prompt/system-instruction sizes, limits output tokens, and returns model/text/finish reason.
+- `src/server/ai/tts.ts` and `src/server/ai/voiceover.ts` use the Gemini Interactions endpoint for TTS. Both restrict TTS models to `gemini-3.8-flash-lite-tts` and `gemini-3.8-flash-tts`, restrict voice names, and persist generated WAV assets privately. Voiceover parses SRT and limits cue/group counts.
+- `api/_lib/http.ts` discovers `GOOGLE_API_KEY` and numbered variants, rotates among configured keys, and retries other keys for authentication, quota, transient provider, and network failures.
+- The roadmap branch already identifies Learning Studio live Gemini quality/credential acceptance as open.
+
+**Gaps and risks requiring implementation/audit:**
+
+1. There is no evidence in the inspected generation endpoint of a central task-to-model router, model capability registry, prompt version registry, structured JSON schema validation, token budgeting, project-level usage accounting, or explicit AI job orchestration.
+2. The generic text endpoint permits any syntactically safe model identifier supplied by the caller. Replace this with a server-side task allowlist and route policy; callers should select a task/profile, not arbitrary provider model IDs.
+3. Text generation uses the legacy `:generateContent` endpoint, while TTS uses `/v1beta/interactions`. Google documentation now identifies Interactions API as its default interface for new agent/model integrations (June 2026). Plan a tested migration of text generation to Interactions API; do not perform a blind endpoint swap.
+4. Key rotation improves resilience only when keys genuinely belong to independently configured projects with separate quotas. Gemini rate limits are project-scoped, not key-scoped. Multiple keys in the same project do **not** multiply RPM, TPM, or RPD. Do not create or rotate keys to evade quota limits.
+5. Retry logic must distinguish 429 quota exhaustion from transient network/5xx failures. Rotating through keys in the same project after a quota 429 wastes requests and does not restore quota. Add bounded exponential backoff, jitter, Retry-After handling where provided, a project-level circuit breaker, and a queued retry-after-reset state.
+6. TTS is a distinct quota/cost domain from text generation. The TTS endpoints and pricing/availability must be verified in the exact Gemini API project before enabling high-volume voiceover. Do not assume text free-tier allowance covers audio generation.
+7. Free-tier data handling requires a privacy review. Do not send learner names, account identifiers, sensitive records, private classroom data, or other identifying information to a free-tier model. Use synthetic/anonymized test material until the applicable data terms and deployment tier are approved.
+
+### 2. Gemini model selection and routing policy
+
+**Primary low-cost text model for the free-tier prototype:** `gemini-3.5-flash-lite` (stable/GA model identifier). Google describes it as optimized for high-volume, low-latency, cost-sensitive and agentic tasks. The published Gemini Developer API pricing material lists standard input/output as free of charge on the Free Tier. This is the default candidate for routine Edu3D tasks, subject to the actual project quota shown in AI Studio.
+
+Use it for:
+- brief normalization and project metadata extraction;
+- curriculum/topic classification and tagging;
+- outline, lesson-section and storyboard first drafts;
+- scene/shot JSON drafting and schema repair;
+- subtitle cleanup, translation, title/description/metadata drafts;
+- simple content transformations and low-risk quality checklists.
+
+**Quality escalation candidate:** `gemini-3.8-flash` only when a task needs deeper reasoning, multi-step planning, or complex multimodal analysis and only after the exact project’s AI Studio quota and pricing page confirm access. Keep it out of routine background calls so it does not consume scarce capacity. If unavailable on the Free Tier, do not silently fall back to a paid model.
+
+**Compatibility candidate:** `gemini-2.5-flash` may be retained temporarily for comparison/regression where the project shows Free Tier availability. It is not the preferred new integration target when a stable current model is available. Avoid preview/experimental model IDs in production routing.
+
+**TTS:** Current source uses `gemini-3.8-flash-lite-tts` and `gemini-3.8-flash-tts`. Keep the Lite TTS model as the first candidate for short synthetic voice tests, but gate all real usage behind a quota/billing preflight. Public pricing sources differ in how they surface free-tier TTS availability; Google Cloud Text-to-Speech pricing lists Gemini 3.8 TTS free usage as unavailable. Therefore classify TTS as **NOT CONFIRMED FREE** until the exact Gemini API project's AI Studio rate-limit and billing screens and a small approved test establish otherwise. Never assume it is covered by the text model's free allowance.
+
+**Do not use image/video generation models as a free-tier assumption.** Image and video generation may be paid-only or have separate modality quotas. For the free prototype, use existing/local licensed assets, procedural Three.js geometry, and text-generated scene specifications. Enable image/video model calls only after a separately approved cost and quota check.
+
+### 3. Free quota: what can and cannot be promised
+
+Gemini limits are measured per project and can include requests per minute (RPM), input tokens per minute (TPM), and requests per day (RPD). RPD resets at midnight Pacific Time. Limits vary by model, account/project, and can change. Google does not publish one universal daily token allowance that can safely be promised for every free project.
+
+A Google AI Developers Forum response dated 11 December 2026 specifically states that `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite` use the project's Free Tier RPM/TPM/RPD counters, shared between Interactions and GenerateContent. One example project showed 15 RPM, 250,000 input TPM, and 500 RPD for `gemini-3.1-flash-lite`; this is an account-specific example, **not a guaranteed quota for Edu3D**. The same forum response says `gemini-3.1-flash-lite` is scheduled for shutdown on 7 May 2027 and recommends `gemini-3.5-flash-lite` for new work.
+
+**Required owner-side verification:** open Google AI Studio → the exact project used by Edu3D → Rate limits / Usage and record the live model-specific RPM, input TPM, output constraints (if shown), RPD, billing tier, and current usage. Do not paste the API key into GitHub issues, source files, logs, or chat. The application must not infer quota from a model name.
+
+### 4. Quota-preserving execution policy
+
+Adopt these initial conservative application controls, then tune them from observed AI Studio metrics:
+
+- Default concurrency: 1 request per project; allow at most 2 only after observing stable quota headroom.
+- Application pacing: no more than 10 requests/minute for the primary Flash-Lite model until the project's actual RPM is verified.
+- Daily application budget: initially cap at 60% of the live RPD shown in AI Studio; reserve the remainder for manual testing and recovery. If quota is not visible, fail closed to a small configurable test budget rather than assuming a number.
+- Token budgets: count/estimate input tokens before dispatch when supported; keep system instructions concise; send only the context needed for the current task; cap output by task schema.
+- Cache deterministic inputs/outputs by project revision, task type, prompt version, model ID and normalized input hash. Do not reuse output after its dependencies change.
+- Batch related short operations into one structured request where quality allows; do not split a single task into many tiny calls.
+- Use deterministic code for file checks, scene validation, rendering, audio assembly, ZIP creation, permissions, retries and cleanup. Reserve AI calls for semantic work.
+- On 429, respect provider retry information, pause the affected project/model queue, and surface quota exhaustion. Do not cycle keys in the same project.
+- Add an owner-configurable hard daily request/token budget and a kill switch. Paid fallback is disabled by default and requires explicit owner approval.
+- Log model ID, task, prompt version, input/output token usage when returned, latency, status, retry count and estimated cost. Never log API keys or full private learner content.
+
+### 5. AI workflow ownership by module
+
+| Module | AI responsibility | Deterministic responsibility | Acceptance evidence |
+|---|---|---|---|
+| Project Assistant | Normalize brief; infer missing production fields | Validate required fields and project state | Valid brief JSON; no invented source facts |
+| Curriculum/Learning Designer | Draft learning objectives, explanation and checks | Schema, age/grade bounds, answer-key privacy | Subject/grade/language test set; educator review |
+| Script Generator | Narration and on-screen text | Duration/length limits and revision graph | Fact/reading-level review; script-to-scene traceability |
+| Storyboard | Scene/shot/transition proposal | Timing arithmetic and manifest validation | Every script segment mapped to a scene |
+| Scene Designer | Three.js scene specification | Three.js object creation, bounds, asset loading | Valid manifest and renderable deterministic scene |
+| Asset Assistant | Asset descriptions, prompts, alt text | License/provenance, file signature and size validation | Asset provenance and safe file tests |
+| Animation Assistant | Motion/transition parameters | Timeline execution and frame scheduling | Reproducible scene timeline |
+| Voice/TTS | Voice style and optional speech generation | WAV validation, duration, cue timing, private storage | Audio format and SRT synchronization tests; quota proof |
+| MP4 Worker | Optional render-plan assistance | Queue, worker, render, retry, cancellation, cleanup | Existing worker acceptance plus provider-backed tests |
+| AI Quality Control | Semantic review of accuracy, clarity and alignment | File integrity, duration, codecs, HTML/CSP/security checks | Rubric results plus deterministic test suite |
+| HTML/Interactive Studio | Content/interaction specification | Sanitization, CSP, accessibility and export packaging | Browser E2E, accessibility and security tests |
+| Publishing Assistant | Metadata, chapter and description drafts | OAuth, user authorization, upload and publish state | Provider-authorized sandbox round-trip; human approval |
+
+### 6. Implementation phases and gates
+
+**AI-P0 — Safe foundation**
+1. Add a central `ai/model-registry` and task-based model router. Default text task route: `gemini-3.5-flash-lite`.
+2. Replace arbitrary client model selection with a server-side task/profile allowlist.
+3. Add structured-output schemas and validation for brief, learning content, script, storyboard and scene specifications.
+4. Add prompt registry/versioning, token budgets, usage ledger, quota-aware queue, bounded retry/backoff, cache and kill switch.
+5. Move text generation from `:generateContent` to Interactions API after contract tests; keep compatibility tests for existing clients.
+6. Add unit tests proving no key leakage, no paid fallback, no cross-project quota assumptions, and correct 429 handling.
+
+**AI-P1 — End-to-end content pipeline**
+1. Connect Project Assistant → Learning Designer → Script → Storyboard → Scene Specification using versioned project artifacts.
+2. Add dependency invalidation: changing source/learning objectives invalidates dependent script/storyboard/voice/render artifacts.
+3. Add source attribution and uncertainty markers; AI must not fabricate citations or curriculum requirements.
+4. Require educator approval before a generated lesson is marked ready for export.
+
+**AI-P2 — Multimedia**
+1. Validate TTS availability and quota independently; then implement short-clip and full narration acceptance.
+2. Integrate storyboard/scene specifications with the existing MP4 queue and worker contract.
+3. Add semantic video/audio review alongside deterministic media probes.
+4. Add image/video generation only after a separate quota/cost/privacy approval.
+
+**AI-P3 — Production operations**
+1. Add per-workspace budgets, rate limits, usage dashboards and alerts.
+2. Add model-version regression set and prompt evaluation suite.
+3. Add provider outage fallback, but only to an explicitly approved eligible model; never silently upgrade to paid usage.
+4. Complete data retention, privacy and learner-safety review before using real student data.
+
+### 7. Definition of done
+
+AI automation is not complete until:
+- each AI task has a named model, prompt version, input/output schema, token budget and owner;
+- model calls are server-side and authenticated;
+- no client can choose an arbitrary model or bypass budgets;
+- free-tier exhaustion pauses queued work safely and does not trigger billing;
+- multiple API keys in one project are not treated as additional quota;
+- every generated artifact is versioned and traceable to its inputs;
+- schema-invalid or unsafe output is rejected before execution;
+- deterministic tests cover retry, timeout, 429, provider outage, duplicate jobs and stale artifacts;
+- quality acceptance includes educator review and traceable examples;
+- live Gemini tests use synthetic/anonymized content and record the exact model/project quota evidence.
+
+### 8. Research references
+
+- Google Gemini API model catalog: https://ai.google.dev/gemini-api/docs/models
+- Google Gemini API rate limits: https://ai.google.dev/gemini-api/docs/rate-limits
+- Google Gemini API pricing: https://ai.google.dev/gemini-api/docs/pricing
+- Google Gemini API billing: https://ai.google.dev/gemini-api/docs/billing
+- Google Gemini API overview / Interactions API: https://ai.google.dev/gemini-api/docs
+- Google AI Developers Forum, Free Tier Interactions v1 quota applicability (9–11 December 2026): https://discuss.ai.google.dev/t/gemini-free-tier-interactions-v1-quota-applicability/211328
+- Google Cloud Text-to-Speech pricing (Gemini TTS modality pricing and free usage status): https://cloud.google.com/text-to-speech/pricing
+
+**Research caveat:** quotas are project-specific and dynamic. Model availability and prices can change; verify the exact project in AI Studio before enabling any workflow. The roadmap recommendation is a routing policy, not a promise of a fixed daily allowance.
