@@ -220,7 +220,7 @@ export interface ProjectManifest {
     scenes: ProjectScene[]
   }
   storyboard: {
-    shots: Array<{ id: string; title: string; durationMs: number; sceneId?: string; narration?: string }>
+    shots: Array<{ id: string; title: string; durationMs: number; sceneId?: string; narration?: string; audioAssetId?: string }>
   }
   artifacts: Array<{ id: string; kind: string; uri: string; manifestRevision: number; checksum?: string }>
   revision: number
@@ -419,6 +419,7 @@ export function validateProjectManifest(value: unknown): string[] {
     if (shot.sceneId !== undefined && typeof shot.sceneId !== "string") errors.push("storyboard sceneId harus berupa teks.")
     else if (typeof shot.sceneId === "string" && !availableSceneIds.has(shot.sceneId)) errors.push(`storyboard sceneId tidak ditemukan: ${shot.sceneId}.`)
     if (shot.narration !== undefined && typeof shot.narration !== "string") errors.push("storyboard narration harus berupa teks.")
+    if (shot.audioAssetId !== undefined && (typeof shot.audioAssetId !== "string" || !/^[0-9a-f-]{36}$/i.test(shot.audioAssetId))) errors.push("storyboard audioAssetId harus berupa UUID aset audio.")
   })
 
 
