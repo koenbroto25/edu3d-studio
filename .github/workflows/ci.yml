@@ -27,6 +27,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci
+      - name: Install Chromium for runtime acceptance tests
+        run: npx playwright install --with-deps chromium
       - name: Dependency security gate
         run: |
           npm audit --audit-level=high

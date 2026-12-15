@@ -3726,3 +3726,10 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - This is a code-level correction only. The worker has not yet been executed with Chromium/SwiftShader and a real GLB fixture; GLTF runtime acceptance remains unverified until a browser render test passes.
 - Exact-head CI has not yet reported for the new commits. The previous run #533 / `49457557650` remains failed because of the malformed test regex subsequently removed in `419ca4c0dfa25be313d62353681093cf587fb850`. Its browser E2E job passed, but validate stopped before typecheck/build.
 - Next: run fresh CI for the current head, then add a minimal valid GLB browser fixture that proves loader import, addon dependency resolution, asset fetch and rendered canvas output. Continue with ffprobe/audio/subtitle acceptance only after that runtime foundation is demonstrated.
+
+
+### GitHub Actions Chromium provisioning — 15 December 2026
+
+- PR CI run #542 / run ID 49524215069: browser-e2e passed. The validate job passed dependency security gate but failed two GLTF runtime acceptance tests because Playwright Chromium was not installed in the validate runner; the local workstation had Chromium, explaining the local 149/149 pass versus CI 147/149.
+- Added an explicit `npx playwright install --with-deps chromium` step to the validate job before `npm test`, matching the browser provisioning already present in browser-e2e. This is CI environment provisioning only; no application behavior changed.
+- Exact-head rerun is required. Typecheck/build were skipped on run #542 after test failure. No Vercel deployment, Neon migration, production Blob access, or merge performed.
