@@ -23,7 +23,7 @@ export async function resolvePrincipal(req: ApiRequest): Promise<Principal | nul
     return { id: SERVICE_PRINCIPAL_ID, role: "service", workspaceId: DEFAULT_WORKSPACE_ID };
   }
   if (bearer) {
-    const principal = neonStateToPrincipal(await inspectNeonIdentityToken(bearer));
+    const principal = neonStateToPrincipal(await inspectNeonIdentityToken(bearer, header(req, "x-edu3d-workspace-id") || undefined));
     if (!principal) return null;
     const method = (req.method ?? "GET").toUpperCase();
     if (!["GET", "HEAD", "OPTIONS"].includes(method) && !isSameOrigin(req)) return null;
