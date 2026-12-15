@@ -53,7 +53,7 @@ test("GLTF rendering uses local loader and verified workspace-owned private asse
   assert.match(worker, /EXTERNAL_GLB_RESOURCE_NOT_ALLOWED/);
   assert.match(worker, /SCENE_ASSET_TOTAL_SIZE_LIMIT/);
   assert.match(renderer, /GLTFLoader/);
-  assert.match(renderer, /BufferGeometryUtils/);
+  assert.ok(renderer.includes("/utils/BufferGeometryUtils.js"));
   assert.match(renderer, /utils\\/BufferGeometryUtils\\.js/);
   assert.match(renderer, /node\.assetUri = "assets\/" \+ node\.assetId \+ "\.glb"/);
   assert.match(renderer, /GLTF_ASSET_NOT_AVAILABLE/);
