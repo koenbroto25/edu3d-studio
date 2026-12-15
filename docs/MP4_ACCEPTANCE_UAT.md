@@ -23,9 +23,13 @@ The repository has automated authorization and endpoint contract tests; these do
 
 ## 3. Durable orphan reconciliation
 
-Current worker cleanup is best-effort and fenced by lease ownership. A durable reconciler is not implemented yet. Do not mark this gate complete until the implementation has an atomic durable enqueue with terminal state transitions, lease-safe claims, idempotent MP4/SRT deletion, bounded exponential retry, observability for exhausted cleanup attempts, and disposable-PostgreSQL race tests. A schema-only migration is not sufficient and must not be applied.
+The durable queue is implemented in `db/migrations/20261215_mp4_render_artifact_cleanup.sql` and `worker/mp4-worker.mjs`. It atomically enqueues cleanup after fenced failure/cancellation transitions and stale lease recovery; claims with `FOR UPDATE SKIP LOCKED`; fences completion by worker lease; retries with bounded exponential backoff; and records exhausted attempts as `failed`. A queued render retry is blocked until its prior cleanup is `completed`.
+
+To enable it in an isolated environment, apply `20261215_mp4_render_jobs.sql` followed by `20261215_mp4_render_artifact_cleanup.sql`, then set `EDU3D_MP4_CLEANUP_QUEUE_ENABLED=true` for the worker. Do not enable the flag before both migrations are applied. CI applies both migrations in a disposable PostgreSQL schema and tests claim, stale-owner fencing, retry, completion, and exhausted-cleanup blocking. Production rollout remains separately gated and is not performed by this branch.
 
 ## 4. Live auth and workspace isolation UAT
+
+Neon Auth membership lookup now accepts an optional `x-edu3d-workspace-id` request header. The value is only a workspace selector: the backend still verifies the signed identity token and active owner/admin membership for that exact workspace in Neon before issuing a principal. If omitted, the configured `EDU3D_WORKSPACE_ID` (or default workspace) remains in effect.
 
 Use two disposable verified Neon Auth identities with active owner/admin membership in separate workspaces. Exercise login/session resolution and API calls from both identities. Verify each principal can list/read/create/cancel only resources within its workspace, while viewer/editor roles and inactive/unverified memberships are denied where required. Record sanitized request IDs, status codes, workspace IDs, and job IDs; never record session tokens or secrets.
 
