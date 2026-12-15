@@ -3958,3 +3958,10 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 3. Add an isolated integration test with mocked Blob deletion and a disposable database to prove cancellation, lease loss, and cleanup-failure behavior.
 4. Implement durable orphan reconciliation only after its ownership/age rules are explicit and tested; never delete based solely on a deterministic pathname while a job may be processing or retried.
 5. Complete disposable PostgreSQL + private Blob queue lifecycle acceptance before calling the worker operationally ready.
+
+
+### Follow-up correction and CI tracking
+- Corrected the SRT suffix expression in the cleanup helper so it replaces the literal `.mp4` extension (not a backslash-prefixed sequence): commit `6576401b6aa34483d0c3d0b59abee27b087fb25f`.
+- CI #582 / run `49547755567` and Worker Image Acceptance #31 / run `49547755335` were started for the preceding implementation head `3293bc8`; both were still running at the time of the next poll and do not verify the suffix correction.
+- CI #583 / run `49547804762` and Worker Image Acceptance #32 / run `49547804795` started on the roadmap-updated head `f821128`; they likewise predate the final suffix correction.
+- A fresh workflow run on the final head, including this roadmap update, is required before marking cancellation cleanup tested.
