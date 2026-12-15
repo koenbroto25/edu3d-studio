@@ -4037,3 +4037,11 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Corrected the assertion to use `COALESCE(locked_by, '')`, preserving the intended verification of `queued:1:` after retry release.
 - Commit: `dfc1da93d6c0fbe4e354ba5ba132bb45856fe2dc`.
 - Status: correction committed; latest-head lifecycle integration, complete CI, and worker image acceptance remain pending. The isolated service DB was automatically discarded after the failed run; no persistent or Production database was touched.
+
+
+## LIFECYCLE TEST ASSERTION FOLLOW-UP — 15 DECEMBER 2026
+
+- Edu3D CI #602 confirmed the previous nullable-owner assertion was fixed; the test advanced further and failed only at the new expired-cancellation claim assertion because its expected tab separator was double-escaped. PostgreSQL returned the correct UUID, tab, and unchanged attempt count (3); the test expected the literal characters backslash+t.
+- Corrected the expected string to contain the actual tab character escape. This is a test assertion correction; worker lifecycle logic is unchanged by this commit.
+- Commit: `1a4350b7932be51d600cfbe9ed237997d39d4fed`.
+- Status: fresh exact-head CI and worker image acceptance are required. In CI #602, the validate and browser-E2E jobs were still running when the lifecycle job exposed this assertion failure; no full CI pass can be claimed yet.
