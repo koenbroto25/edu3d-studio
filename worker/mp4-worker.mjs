@@ -349,7 +349,18 @@ async function loop() {
       } else {
         const retry = Number(job.attempts) < Number(job.max_attempts || 3);
         try {
+          // The fenced release proves this worker still owned the failed attempt.
+          // Only after that transition succeeds may it remove deterministic artifacts;
+          // a stale worker must never delete files written by a newer lease owner.
           await releaseFailedJob(job.id, code, retry, Number(job.attempts));
+          const artifactPath = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
+          try {
+            const cleanup = await cleanupPrivateRenderArtifacts(artifactPath, del);
+            if (cleanup.failed.length) console.warn("render retry cleanup left orphan candidates:", job.id, cleanup.failed.length);
+          } catch (cleanupError) {
+            console.warn("render retry artifact cleanup failed:", job.id,
+              cleanupError instanceof Error ? cleanupError.message : "unknown");
+          }
           console.error("render job failed:", job.id, code);
         } catch (releaseError) {
           const releaseCode = releaseError instanceof Error ? releaseError.message : "";
