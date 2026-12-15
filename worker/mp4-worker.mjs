@@ -78,7 +78,7 @@ async function claimJob() {
       [LEASE_SECONDS]
     );
     const selected = await client.query(
-      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND attempts < max_attempts ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"
+      "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND attempts < max_attempts ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED"
     );
     if (!selected.rows.length) { await client.query("COMMIT"); return null; }
     const row = selected.rows[0];
@@ -108,6 +108,13 @@ async function readProject(projectId) {
   if (!result || result.statusCode !== 200) throw new Error("PROJECT_NOT_FOUND");
   return JSON.parse(await new Response(result.stream).text());
 }
+async function releaseFailedJob(id, code, retry, attempts) {
+  const delaySeconds = Math.min(60, 5 * (2 ** Math.max(0, attempts - 1)));
+  await pool.query(
+    "UPDATE mp4_render_jobs SET status=$3, error_code=$4, available_at=CASE WHEN $3='queued' THEN now()+($5 * interval '1 second') ELSE available_at END, locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, finished_at=CASE WHEN $3='failed' THEN now() ELSE NULL END, updated_at=now() WHERE id=$1 AND locked_by=$2",
+    [id, WORKER_ID, retry ? "queued" : "failed", code, delaySeconds]
+  );
+}
 async function processJob(job) {
   const request = validateRequest(job.request);
   if (request.projectId !== job.project_id || request.manifestRevision !== Number(job.manifest_revision)) throw new Error("JOB_SCOPE_MISMATCH");
@@ -135,7 +142,7 @@ async function loop() {
     catch (error) {
       const code = error instanceof Error ? error.message.slice(0, 120) : "RENDER_FAILED";
       const retry = Number(job.attempts) < Number(job.max_attempts || 3);
-      await updateJob(job.id, { status: retry ? "queued" : "failed", error_code: code, ...(retry ? {} : { finished_at: new Date().toISOString() }) });
+      await releaseFailedJob(job.id, code, retry, Number(job.attempts));
       console.error("render job failed:", job.id, code);
     }
   }
