@@ -133,7 +133,22 @@ async function updateJob(id, fields) {
   if (!entries.length) return;
   const sets = entries.map(([key], index) => key + "=$" + (index + 2));
   sets.push("updated_at=now()");
-  await pool.query("UPDATE mp4_render_jobs SET " + sets.join(",") + " WHERE id=$1 AND locked_by=$" + (entries.length + 2), [id, ...entries.map(([,value]) => value), WORKER_ID]);
+  const result = await pool.query(
+    "UPDATE mp4_render_jobs SET " + sets.join(",") +
+      " WHERE id=$1 AND locked_by=$" + (entries.length + 2) +
+      " AND status='processing' AND cancel_requested_at IS NULL RETURNING id",
+    [id, ...entries.map(([,value]) => value), WORKER_ID]
+  );
+  if (!result.rows.length) {
+    const state = await pool.query(
+      "SELECT status, cancel_requested_at FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2",
+      [id, WORKER_ID]
+    );
+    if (state.rows[0]?.cancel_requested_at || state.rows[0]?.status === "cancelled") {
+      throw new Error("RENDER_CANCELLED");
+    }
+    throw new Error("RENDER_LEASE_LOST");
+  }
 }
 async function heartbeat(id, progress) {
   const result = await pool.query(
