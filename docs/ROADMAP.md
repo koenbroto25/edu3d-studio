@@ -3765,3 +3765,64 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Installs FFmpeg/ffprobe and DejaVu Sans, installs production dependencies only, copies only the worker runtime, excludes secrets/build artifacts via `.dockerignore`, and runs as the image's unprivileged `pwuser`.
 - Added a Dockerfile contract test. This is a reproducible image definition, not a claim that the image has been built, pushed, or deployed. Runtime secrets (DATABASE_URL and BLOB_READ_WRITE_TOKEN) must be injected by the eventual worker host's secret manager, never baked into the image.
 - Remaining before activation: build and scan the image in CI, verify Chromium/SwiftShader and ffprobe inside the built image, apply the render-job migration only in an explicitly authorized isolated database, then run isolated end-to-end media acceptance. No worker host provisioned, no migration applied, no private Blob operation, and no Vercel deployment.
+
+## MARATHON GAP AUDIT — 15 DECEMBER 2026 (CI #550 VERIFIED)
+
+### Exact-head CI evidence
+
+- PR #1 head: `c4d2bd4a23e16c85d216ff0d5467af1587d3c14a`.
+- GitHub Actions run #550 / run ID `49533621927`: `success`.
+- `validate`: SUCCESS. Job log confirms dependency security gate, API/helper test suite **155/155 passed**, TypeScript typecheck, and production build.
+- `browser-e2e`: SUCCESS. Job log confirms **10/10 Playwright tests passed**.
+- Build still reports a Three.js chunk of approximately 549 kB (above the configured 500 kB warning threshold); this is a non-blocking performance optimization, not a failed build.
+- This CI run verifies the configured checks on the exact current head; it does not run a Docker build, MP4 output probe/playback, real private-Blob round-trip, database migration, or a persistent worker host.
+
+### Current MP4 pipeline implementation review
+
+- Present in branch: authenticated render enqueue/status/cancel API; workspace-scoped idempotency; durable queue migration SQL; separate Node worker; row-level queue claim with `FOR UPDATE SKIP LOCKED`; lease/heartbeat; bounded retry; FFmpeg invocation; Three.js frame capture and private GLB/WAV reads with checksum and workspace checks; private MP4 output; SRT sidecar builder and authenticated download endpoint; storyboard UI polling/cancel/download controls.
+- Tests present: worker lifecycle source-contract checks, GLTF browser rendering using a small local GLB fixture, SRT timeline/sanitization unit tests, API lifecycle checks, Dockerfile contract checks. The GLTF runtime acceptance test exercises Chromium rendering of PNG frames; it is not a full MP4 mux/playback test.
+- **Important static/runtime gap:** `worker/mp4-worker.mjs` creates a worker-scoped `Pool` at module initialization and imports it even for standby/test import. The image's `npm ci --omit=dev` is valid only if all runtime imports (including `@neondatabase/serverless` and `@vercel/blob`) remain production dependencies; the lockfile/package manifest must be treated as the source of truth.
+- The CI workflow does not include Docker buildx build, image vulnerability scan, container smoke test, ffprobe, or MP4 playback verification.
+- Render worker image exists only as a Dockerfile. No build/push/provisioning/runtime evidence is recorded.
+- Migration `db/migrations/20261215_mp4_render_jobs.sql` exists but is unapplied. It must only be tested against a disposable isolated database. Do not point test execution at Neon Production.
+- The worker's SRT sidecar is best-effort: its failure is caught and logged while the job can still be marked succeeded. The UI/download endpoint must therefore tolerate a missing subtitle and clearly distinguish MP4 success from optional sidecar availability.
+- The subtitle endpoint infers SRT pathname from a succeeded workspace-owned render row and validates UTF-8/cue prefix; a live private-Blob round-trip remains outstanding.
+- The worker's source currently uses ffmpeg to mux video/audio and checks MP4 `ftyp` after output; this is not a substitute for `ffprobe` stream/duration checks or decoding playback.
+- Confirm output timing edge cases: per-shot video duration, WAV duration/padding, AAC encoder delay, concatenation stream compatibility, final duration tolerance, and cancellation while encoding/uploading.
+
+### Updated blocker register
+
+| ID | Priority | Status | Closure evidence required |
+|---|---|---|---|
+| E3D-01 | P0 | PASS | CI #550 exact head: 155/155 API/helper tests; typecheck/build; 10/10 browser E2E. |
+| E3D-02 | P1 | OPEN | Build worker image with pinned inputs; record image digest; verify non-root user, ffmpeg, ffprobe, Chromium/SwiftShader, runtime dependency imports. |
+| E3D-03 | P1 | OPEN | Scan built image (e.g. Trivy or equivalent); triage OS and npm findings; retain machine-readable report and fail on agreed severity threshold. |
+| E3D-04 | P1 | OPEN | Isolated DB migration apply + schema verification + rollback/disposable-db proof; no Production target. |
+| E3D-05 | P1 | OPEN | End-to-end worker acceptance with synthetic project/fixture and isolated Blob: enqueue → claim → render → private MP4/SRT writes → succeeded → authenticated downloads → cleanup. |
+| E3D-06 | P1 | OPEN | ffprobe verifies H.264/AAC streams, dimensions, frame rate, duration; decode/playback succeeds; compare audio/video duration within documented tolerance. |
+| E3D-07 | P1 | OPEN | Test cancellation in queued and processing states, duplicate idempotency requests, two concurrent workers, lease expiry/retry, restart recovery, and upload failure. |
+| E3D-08 | P1 | OPEN | Verify actual private Blob MP4/SRT readback, SHA/length/container, workspace isolation and cleanup lifecycle. |
+| E3D-09 | P1 | OPEN | Provision persistent worker host with managed secrets, health/heartbeat monitoring, restart policy, concurrency/quotas and runbook. |
+| E3D-10 | P1 | OPEN | Validate auth/owner + second-principal isolation, CSP for Studio/export, shared rate limiting and runtime response headers in a separate authorized test environment. |
+| E3D-11 | P2 | OPEN | Reduce/lazy-load Three.js chunk (currently ~549 kB); retain browser and offline compatibility checks. |
+| E3D-12 | P2 | OPEN | Complete real YouTube/Canva provider workflows, collaboration, teacher/learner UAT and portable/offline package acceptance according to phases 5–7. |
+
+### Marathon work order
+
+1. Add a dedicated worker-image workflow that builds (without pushing/deploying) the image, records its digest, runs a container smoke test, checks ffmpeg/ffprobe/browser availability, and scans the image. Keep it independent of Vercel deployment.
+2. Add a separate acceptance script/container harness for ffprobe and decode/playback on synthetic, deterministic MP4 fixtures. Check video/audio streams, codec, dimensions, frame rate and duration; test narration and silent-shot mixes.
+3. Build an isolated acceptance harness for the render worker using a disposable PostgreSQL/Neon test database and isolated private object storage. Refuse to run if environment identifiers indicate Production or if required disposable credentials are missing.
+4. Apply the migration only to that isolated test database; verify constraints/indexes and exercise concurrent claims, cancellation, idempotency, retry and stale-lease recovery.
+5. Execute full worker → private MP4/SRT → API download lifecycle and verify ownership boundaries with two principals/workspaces.
+6. Add operational deployment configuration/runbook for a persistent worker, including secret manager injection, health checks, graceful shutdown, restart and resource limits. Do not provision or activate a paid/production host without explicit authorization.
+7. Continue Phases 2, 4, 6 and 7 gaps (auth/isolation, CSP, distributed rate limiting, collaboration, learner accessibility/offline and full UAT) with exact acceptance evidence.
+8. Update this roadmap after every work group with changed paths, commit SHA, CI run, artifacts, test results and remaining blockers.
+
+### Governance and safety boundaries
+
+- PR #1 remains open and unmerged; independent review is still required. No merge or branch protection bypass.
+- Vercel automatic Git deployment must remain disabled; do not invoke Vercel deploy/production promotion.
+- Do not apply the MP4 queue migration to Neon Production.
+- Do not read/write/mutate production private Blob data for testing.
+- No persistent worker host activation or paid infrastructure changes without separate explicit approval.
+- A source assertion, Dockerfile, green CI, configured credential or mock does not count as live integration evidence.
