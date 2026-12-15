@@ -3,6 +3,7 @@ import { neon } from "@neondatabase/serverless";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam } from "./_lib/http.js";
 import { resolvePrincipal } from "./_lib/authorization.js";
+import { validateSrtDownloadRecord } from "./_lib/mp4-render-download-policy.mjs";
 declare const process: { env: Record<string, string | undefined> };
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_SRT_BYTES = 256 * 1024;
@@ -20,12 +21,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       SELECT output_path, status FROM mp4_render_jobs
       WHERE id = ${id}::uuid AND workspace_id = ${principal.workspaceId} LIMIT 1
     `;
-    if (!rows.length || rows[0].status !== "succeeded" || typeof rows[0].output_path !== "string") {
-      return jsonError(res, 404, "Subtitle render tidak ditemukan.");
-    }
-    const expectedPath = "edu3d/renders/" + principal.workspaceId.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + id + ".mp4";
-    if (rows[0].output_path !== expectedPath) return jsonError(res, 404, "Metadata hasil render tidak valid.");
-    const subtitlePath = expectedPath.replace(/\.mp4$/, ".srt");
+    if (!rows.length) return jsonError(res, 404, "Subtitle render tidak ditemukan.");
+    const subtitlePath = validateSrtDownloadRecord(rows[0], principal.workspaceId, id);
+    if (!subtitlePath) return jsonError(res, 404, "Metadata hasil render tidak valid.");
     const blob = await get(subtitlePath, { access: "private", useCache: false });
     if (!blob || blob.statusCode !== 200) return jsonError(res, 404, "Subtitle belum tersedia untuk render ini.");
     const bytes = new Uint8Array(await new Response(blob.stream).arrayBuffer());
