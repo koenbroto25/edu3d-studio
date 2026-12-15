@@ -37,7 +37,7 @@ export function buildSrtFromShots(shots) {
     // Keep timeline alignment: shots without any text still advance the clock
     // but emit no cue (keeps sidecar sync with the video timeline).
     if (text) {
-      const safeText = text.replace(/[\u0000-\u0008\u000b-\u001f]/g, " ");
+      const safeText = text.replace(/[\u0000-\u0008\u000b-\u001f]/g, " ").replace(/\s+/g, " ").trim();
       blocks.push(`${blocks.length + 1}\n${formatSrtTimestamp(startMs)} --> ${formatSrtTimestamp(endMs)}\n${safeText}\n`);
     }
     cursorMs = endMs;
