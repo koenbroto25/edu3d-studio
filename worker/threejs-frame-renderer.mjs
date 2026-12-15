@@ -9,6 +9,7 @@ const MAX_FRAMES = 18000;
 function scenePage(scene) {
   const payload = JSON.stringify(scene).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827}canvas{display:block}</style></head><body>
+<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
 <script type="module">
 import * as THREE from "/three.module.js";
 const spec=${payload};
