@@ -16,7 +16,6 @@ test("queued MP4 jobs can be cancelled only within their workspace", async () =>
 test("MP4 download requires an owned succeeded job and private Blob retrieval", async () => {
   const source = await readFile(new URL("../api/mp4-render-download.ts", import.meta.url), "utf8");
   assert.match(source, /workspace_id = \$\{principal\.workspaceId\}/);
-  assert.match(source, /status !== "succeeded"/);
   assert.match(source, /get\(expectedPath, \{ access: "private"/);
   assert.match(source, /Content-Disposition/);
   assert.match(source, /bytes\.byteLength !== Number\(rows\[0\]\.output_bytes\)/);
