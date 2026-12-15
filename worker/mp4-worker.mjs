@@ -37,7 +37,7 @@ function validateRequest(value) {
   if (!value || typeof value !== "object" || !/^[0-9a-f-]{36}$/i.test(value.projectId || "")) throw new Error("INVALID_RENDER_REQUEST");
   const output = value.output || {};
   const width = Number(output.width), height = Number(output.height), fps = Number(output.fps);
-  if (![1280, 1920].includes(width) || ![720, 1080].includes(height) || width % 2 || height % 2 || ![24, 25, 30, 60].includes(fps)) throw new Error("INVALID_OUTPUT_PROFILE");
+  if (!((width === 1280 && height === 720) || (width === 1920 && height === 1080)) || ![24, 25, 30, 60].includes(fps)) throw new Error("INVALID_OUTPUT_PROFILE");
   if (!Array.isArray(value.shots) || value.shots.length < 1 || value.shots.length > 100) throw new Error("INVALID_STORYBOARD");
   const shots = value.shots.map(shot => {
     const durationMs = Number(shot.durationMs);
