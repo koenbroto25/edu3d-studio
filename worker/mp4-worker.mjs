@@ -23,13 +23,17 @@ let stopping = false;
 process.on("SIGTERM", () => { stopping = true; });
 process.on("SIGINT", () => { stopping = true; });
 
-function run(command, args) {
+function run(command, args, signal) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(command, args, { stdio: ["ignore", "ignore", "pipe"], ...(signal ? { signal } : {}) });
     let stderr = "";
     child.stderr.on("data", chunk => { stderr = (stderr + chunk.toString()).slice(-12000); });
-    child.once("error", reject);
-    child.once("close", code => code === 0 ? resolve() : reject(new Error("FFMPEG_EXIT_" + code + ": " + stderr.slice(-3000))));
+    child.once("error", error => reject(signal?.aborted ? new Error("RENDER_CANCELLED") : error));
+    child.once("close", code => {
+      if (signal?.aborted) reject(new Error("RENDER_CANCELLED"));
+      else if (code === 0) resolve();
+      else reject(new Error("FFMPEG_EXIT_" + code + ": " + stderr.slice(-3000)));
+    });
   });
 }
 function safeText(value) {
@@ -50,7 +54,7 @@ function validateRequest(value) {
   if (!Number.isSafeInteger(Number(value.manifestRevision)) || Number(value.manifestRevision) < 1) throw new Error("INVALID_MANIFEST_REVISION");
   return { projectId: value.projectId, manifestRevision: Number(value.manifestRevision), output: { width, height, fps }, shots };
 }
-async function renderMp4(request, manifest, outputPath, workdir, progress) {
+async function renderMp4(request, manifest, outputPath, workdir, progress, signal) {
   const { width, height, fps } = request.output;
   const segmentPaths = [];
   let totalSceneFrames = 0;
@@ -72,18 +76,18 @@ async function renderMp4(request, manifest, outputPath, workdir, progress) {
         width, height, fps, durationMs: shot.durationMs, outputDir: frameDir, assets: sceneAssets,
         progress: async value => progress(Math.round(((index + value / 100) / request.shots.length) * 85))
       });
-      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-framerate",String(fps),"-i",join(frameDir,"frame-%06d.png"),"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
+      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-framerate",String(fps),"-i",join(frameDir,"frame-%06d.png"),"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath], signal);
     } else {
       await writeFile(textPath, shot.title + (shot.narration ? "\n\n" + shot.narration : ""), { mode: 0o600 });
       const filter = "drawtext=fontfile=" + font + ":textfile=" + textPath + ":fontcolor=white:fontsize=" + Math.max(28, Math.round(width / 32)) + ":line_spacing=16:x=(w-text_w)/2:y=(h-text_h)/2:box=1:boxcolor=black@0.42:boxborderw=32";
-      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","lavfi","-i","color=c=#101827:s="+width+"x"+height+":r="+fps+":d="+seconds,"-vf",filter,"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
+      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","lavfi","-i","color=c=#101827:s="+width+"x"+height+":r="+fps+":d="+seconds,"-vf",filter,"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath], signal);
     }
     segmentPaths.push(segmentPath);
     await progress(Math.round(((index + 1) / request.shots.length) * 85));
   }
   const concatPath = join(workdir, "concat.txt");
   await writeFile(concatPath, segmentPaths.map(path => "file '" + path.replace(/'/g, "'\\''") + "'").join("\n") + "\n", { mode: 0o600 });
-  await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",concatPath,"-c","copy","-movflags","+faststart",outputPath]);
+  await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",concatPath,"-c","copy","-movflags","+faststart",outputPath], signal);
   const bytes = await readFile(outputPath);
   if (bytes.byteLength < 1024 || bytes.byteLength > MAX_OUTPUT_BYTES || bytes.toString("ascii", 4, 8) !== "ftyp") throw new Error("INVALID_RENDER_OUTPUT");
   return bytes;
@@ -203,9 +207,25 @@ async function processJob(job) {
   if (Number(manifest.revision) !== Number(job.manifest_revision)) throw new Error("PROJECT_REVISION_CHANGED");
   if (JSON.stringify(manifest.storyboard?.shots) !== JSON.stringify(job.request.shots)) throw new Error("STORYBOARD_MISMATCH");
   const workdir = await mkdtemp(join(tmpdir(), "edu3d-mp4-"));
+  const controller = new AbortController();
+  let watcherStopped = false;
+  const watcher = (async () => {
+    while (!watcherStopped) {
+      const state = await pool.query(
+        "SELECT cancel_requested_at, status FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2",
+        [job.id, WORKER_ID]
+      );
+      if (!state.rows.length || state.rows[0].cancel_requested_at || state.rows[0].status !== "processing") {
+        controller.abort();
+        return;
+      }
+      await sleep(1500);
+    }
+  })();
   try {
     const outputPath = join(workdir, "render.mp4");
-    const bytes = await renderMp4(request, manifest, outputPath, workdir, value => heartbeat(job.id, value));
+    const bytes = await renderMp4(request, manifest, outputPath, workdir, value => heartbeat(job.id, value), controller.signal);
+    if (controller.signal.aborted) throw new Error("RENDER_CANCELLED");
     const cancellation = await pool.query(
       "SELECT cancel_requested_at FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2 AND status='processing'",
       [job.id, WORKER_ID]
@@ -214,7 +234,11 @@ async function processJob(job) {
     const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
     await put(pathname, bytes, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "video/mp4", cacheControlMaxAge: 60 });
     await updateJob(job.id, { status: "succeeded", progress: 100, output_path: pathname, output_bytes: bytes.byteLength, error_code: null, finished_at: new Date().toISOString() });
-  } finally { await rm(workdir, { recursive: true, force: true }); }
+  } finally {
+    watcherStopped = true;
+    await watcher.catch(() => {});
+    await rm(workdir, { recursive: true, force: true });
+  }
 }
 async function loop() {
   console.log("Edu3D MP4 worker online:", WORKER_ID);
