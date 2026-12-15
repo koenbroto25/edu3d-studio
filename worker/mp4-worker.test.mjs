@@ -20,3 +20,14 @@ test("worker uploads MP4 as a private asset and checks MP4 container signature",
   assert.match(source, /bytes\.toString\("ascii", 4, 8\) !== "ftyp"/);
   assert.match(source, /contentType: "video\/mp4"/);
 });
+
+test("scene-linked storyboard shots use deterministic Three.js frame capture", async () => {
+  const source = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  const renderer = await readFile(new URL("./threejs-frame-renderer.mjs", import.meta.url), "utf8");
+  assert.match(source, /renderSceneFrames\(scene/);
+  assert.match(source, /STORYBOARD_SCENE_NOT_FOUND/);
+  assert.match(source, /-framerate/);
+  assert.match(renderer, /window\.__renderFrame/);
+  assert.match(renderer, /rotationSpeed/);
+  assert.match(renderer, /GLTF_SCENE_CAPTURE_NOT_SUPPORTED/);
+});
