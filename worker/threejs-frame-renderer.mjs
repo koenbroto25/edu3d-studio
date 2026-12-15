@@ -70,21 +70,24 @@ export async function renderSceneFrames(scene, { width, height, fps, durationMs,
   });
   await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
   const address = server.address();
-  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader"] });
+  let browser;
   try {
+    browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader"] });
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-    page.on("pageerror", error => { throw error; });
+    let pageError = null;
+    page.on("pageerror", error => { pageError = error; });
     await page.goto("http://127.0.0.1:" + address.port + "/", { waitUntil: "load" });
     await page.waitForFunction(() => window.__edu3dReady === true, { timeout: 15000 });
     for (let frame = 0; frame < frameCount; frame++) {
       await page.evaluate(time => window.__renderFrame(time), frame / fps);
       await page.locator("canvas").screenshot({ path: join(outputDir, "frame-" + String(frame).padStart(6, "0") + ".png"), animations: "disabled" });
+      if (pageError) throw pageError;
       if (frame % Math.max(1, Math.floor(fps)) === 0) await progress(frameCount ? Math.round((frame / frameCount) * 80) : 80);
     }
     await progress(85);
     return frameCount;
   } finally {
-    await browser.close();
+    if (browser) await browser.close().catch(() => {});
     await new Promise(resolve => server.close(resolve));
   }
 }
