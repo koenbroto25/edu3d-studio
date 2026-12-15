@@ -251,7 +251,7 @@ async function enqueueArtifactCleanup(client, job) {
   const workspace = String(job.workspace_id).replace(/[^a-zA-Z0-9_-]/g, "_");
   const pathname = "edu3d/renders/" + workspace + "/" + job.id + ".mp4";
   await client.query(
-    "INSERT INTO mp4_render_artifact_cleanup (job_id, workspace_id, mp4_path, srt_path) VALUES ($1,$2,$3,$4) ON CONFLICT (job_id) DO UPDATE SET status='pending', attempts=0, available_at=now(), locked_by=NULL, locked_at=NULL, last_error=NULL, completed_at=NULL, updated_at=now() WHERE mp4_render_artifact_cleanup.status <> 'completed'",
+    "INSERT INTO mp4_render_artifact_cleanup (job_id, workspace_id, mp4_path, srt_path) VALUES ($1,$2,$3,$4) ON CONFLICT (job_id) DO UPDATE SET status='pending', attempts=0, available_at=now(), locked_by=NULL, locked_at=NULL, last_error=NULL, completed_at=NULL, updated_at=now() ",
     [job.id, job.workspace_id, pathname, pathname.replace(/\.mp4$/, ".srt")]
   );
 }
