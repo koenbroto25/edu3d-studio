@@ -112,9 +112,16 @@ async function claimJob() {
   try {
     await client.query("BEGIN");
     const stale = await client.query(
-      "UPDATE mp4_render_jobs SET status = CASE WHEN cancel_requested_at IS NOT NULL THEN 'queued' WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END, locked_by = NULL, locked_at = NULL, heartbeat_at = NULL, available_at = CASE WHEN cancel_requested_at IS NOT NULL THEN now() ELSE now() + interval '10 seconds' END, error_code = CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCEL_PENDING_AFTER_LEASE_EXPIRY' ELSE 'WORKER_LEASE_EXPIRED' END, updated_at = now() WHERE status = 'processing' AND heartbeat_at < now() - ($1 * interval '1 second')",
+      "UPDATE mp4_render_jobs SET status = CASE WHEN cancel_requested_at IS NOT NULL THEN 'queued' WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END, locked_by = NULL, locked_at = NULL, heartbeat_at = NULL, available_at = CASE WHEN cancel_requested_at IS NOT NULL THEN now() ELSE now() + interval '10 seconds' END, error_code = CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCEL_PENDING_AFTER_LEASE_EXPIRY' ELSE 'WORKER_LEASE_EXPIRED' END, updated_at = now() WHERE status = 'processing' AND heartbeat_at < now() - ($1 * interval '1 second') RETURNING id, workspace_id, cancel_requested_at",
       [LEASE_SECONDS]
     );
+    if (CLEANUP_QUEUE_ENABLED) {
+      for (const staleJob of stale.rows) {
+        if (staleJob.cancel_requested_at) continue;
+        await enqueueArtifactCleanup(client, staleJob);
+        await client.query("UPDATE mp4_render_artifact_cleanup SET available_at=now()+($2 * interval '1 second') WHERE job_id=$1 AND status='pending'", [staleJob.id, LEASE_SECONDS]);
+      }
+    }
     const claimSql = CLEANUP_QUEUE_ENABLED
       ? "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts, cancel_requested_at FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND (attempts < max_attempts OR cancel_requested_at IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM mp4_render_artifact_cleanup c WHERE c.job_id=mp4_render_jobs.id AND c.status <> 'completed') ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED"
       : "SELECT id, workspace_id, project_id, manifest_revision, request, attempts, max_attempts, cancel_requested_at FROM mp4_render_jobs WHERE status = 'queued' AND available_at <= now() AND (attempts < max_attempts OR cancel_requested_at IS NOT NULL) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED";
