@@ -4092,3 +4092,38 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
   4. Live auth/workspace UAT: runbook and unit-level two-workspace checks present; live UAT PENDING isolated Neon Auth identities.
 - No PR merge, Vercel deployment, Neon Production mutation, Production Blob access, migration application, or paid worker provisioning.
 - Do not label the MP4 feature release-ready until the four gates have successful execution evidence on one exact latest SHA.
+
+## MP4 FOUR-BLOCKER MARATHON UPDATE — 15 DECEMBER 2026
+
+### Implemented in this branch
+
+- Durable orphan reconciliation is now implemented in db/migrations/20261215_mp4_render_artifact_cleanup.sql and worker/mp4-worker.mjs.
+  - Failed render release, cancellation finalization, and stale render-lease recovery enqueue deterministic MP4/SRT cleanup records transactionally with the fenced state transition.
+  - Cleanup claims use FOR UPDATE SKIP LOCKED; completion and retry updates are fenced by cleanup task ID and worker ID.
+  - MP4/SRT deletion is idempotent and retries use bounded exponential backoff. Exhausted attempts and exhausted stale leases become failed with a recorded error.
+  - Render retries are blocked while an earlier cleanup task is pending, processing, or failed. The worker refuses to start with EDU3D_MP4_CLEANUP_QUEUE_ENABLED=true if the cleanup migration is missing.
+  - Enable only after applying 20261215_mp4_render_jobs.sql followed by 20261215_mp4_render_artifact_cleanup.sql in the target isolated environment. The feature flag is intentionally not enabled in any Production environment by this branch.
+- Added disposable PostgreSQL integration coverage for cleanup enqueue records, claim/retry, stale-owner fencing, successful completion, exhausted cleanup lease recovery, and blocking a render while cleanup is unresolved.
+- MP4/SRT download validation is centralized in api/_lib/mp4-render-download-policy.mjs with typed declarations and unit tests for cross-workspace denial, non-succeeded states, malformed paths/IDs, and unsafe output sizes. Both download handlers use this policy and retain private Blob reads plus secure response headers.
+- Neon Auth now accepts an optional x-edu3d-workspace-id selector. The requested workspace is never trusted by itself: the server verifies the signed user identity and active owner/admin membership for that exact workspace. If no selector is sent, the configured/default workspace remains in effect.
+- Added an opt-in two-user/two-workspace Neon Auth UAT script and a manual workflow_dispatch job on Edu3D CI. It checks two positive memberships and both cross-workspace denials without printing tokens.
+- Added an opt-in private Blob round-trip script and manual workflow. It uses a dedicated non-production token, unique synthetic MP4/SRT objects, byte-for-byte readback, and cleanup in a finally block.
+
+### Automated verification evidence
+
+- Edu3D CI run 49559268231 on SHA 74083bacedc56bc9e96c5216f5c6b9ff7c812efc: SUCCESS. API helper tests, dependency security gate, TypeScript typecheck, build, browser E2E, and disposable PostgreSQL lifecycle/cleanup integration all passed. The optional live Neon Auth UAT job was skipped because isolated UAT secrets and workspace variables were not configured.
+- MP4 Worker Image Acceptance run 49559268253 on the same SHA: image build, non-root/runtime checks, synthetic H.264/AAC probe, real Three.js Chromium rendering, multi-shot MP4/ffprobe, and standby smoke test passed; Trivy HIGH/CRITICAL scan was still running when this note was authored. Do not mark the worker image gate PASS until the Trivy job concludes.
+- These results are for the exact SHA shown above; any subsequent commit requires fresh exact-head CI. No image was published.
+
+### Remaining external acceptance dependencies
+
+1. Private Blob provider round-trip: harness is implemented, but the manual run still requires the operator to create a disposable Blob store, add EDU3D_BLOB_ACCEPTANCE_TOKEN, and dispatch Isolated Blob Provider Acceptance with I_CONFIRM_ISOLATED_BLOB_STORE. No provider token was available here; no Production Blob was accessed.
+2. Full MP4/SRT HTTP authorization UAT: policy and endpoint contract tests pass in CI. Full provider-backed HTTP round-trip and two-identity cross-workspace API UAT still require the isolated Blob and Neon Auth credentials/identities.
+3. Durable orphan reconciliation: implementation and disposable PostgreSQL integration tests are present and passing in CI. Still require a staged isolated migration rehearsal plus provider-backed delete/retry evidence before enabling the worker feature flag in a deployed environment.
+4. Live Neon Auth/workspace UAT: script and manual CI job are ready. Requires secrets EDU3D_AUTH_UAT_BASE_URL, EDU3D_AUTH_UAT_JWKS_URL, EDU3D_AUTH_UAT_ISSUER, EDU3D_AUTH_UAT_DATABASE_URL, EDU3D_AUTH_UAT_USER_A_TOKEN, EDU3D_AUTH_UAT_USER_B_TOKEN, and variables EDU3D_AUTH_UAT_WORKSPACE_A_ID, EDU3D_AUTH_UAT_WORKSPACE_B_ID. Use only a disposable Neon Auth/database environment and then manually dispatch Edu3D CI with I_CONFIRM_DISPOSABLE_NEON_AUTH.
+
+### Safety and release boundary
+
+- PR #1 remains OPEN and UNMERGED.
+- No Vercel deployment, no Production Neon migration, no Production Blob access, no worker image publication, no paid worker provisioning, and no production environment-variable changes.
+- Do not label MP4 production-ready until isolated Blob round-trip, provider-backed HTTP authorization, staged durable-cleanup migration/provider rehearsal, live Neon Auth UAT, and exact-head CI/Worker Acceptance all have recorded PASS evidence.
