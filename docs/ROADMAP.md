@@ -3634,3 +3634,12 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Latest commit after lifecycle additions and this roadmap note requires fresh CI. No CI PASS is claimed for that exact HEAD until both jobs complete.
 - Current MP4 renderer still emits storyboard title cards, not animated Three.js scene captures; narration/audio mixing, caption generation, and running-job cancellation remain outstanding.
 - No migration applied, no worker started, no MP4 artifact generated, no production DB or Blob write, and no Vercel deployment.
+
+
+### MP4 cooperative cancellation checkpoint — 15 December 2026
+
+- Processing-job DELETE now records `cancel_requested_at` and returns HTTP 202; queued jobs still transition immediately to cancelled.
+- Worker heartbeat/progress checkpoints detect the cancellation request and mark the owned processing job cancelled, releasing its lease. A final pre-upload check prevents a cancelled render from being published to private Blob storage.
+- Cancellation is cooperative at storyboard-segment boundaries: an FFmpeg segment already executing is allowed to finish (maximum configured shot duration 120 seconds) before the worker observes the request. Immediate subprocess termination is still outstanding.
+- Migration `20261215_mp4_render_jobs.sql` now includes the nullable cancellation timestamp. It remains unapplied; existing environments must apply the complete migration before running the updated API/worker.
+- Actual Three.js scene-frame capture, narration/audio mix, captions, render quota enforcement, and isolated end-to-end MP4 acceptance remain open. No worker, database, Blob, or deployment operation was run.
