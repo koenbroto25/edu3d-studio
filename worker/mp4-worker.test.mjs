@@ -189,6 +189,8 @@ test("failed render artifacts are cleaned only after the worker wins fenced retr
 test("durable orphan cleanup is transactionally enqueued and processed with fenced leases", async () => {
   const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
   assert.match(worker, /CLEANUP_QUEUE_ENABLED/);
+  assert.match(worker, /SELECT 1 FROM mp4_render_artifact_cleanup LIMIT 0/);
+  assert.match(worker, /MP4 worker startup\/loop failed/);
   assert.match(worker, /INSERT INTO mp4_render_artifact_cleanup/);
   assert.match(worker, /ON CONFLICT \(job_id\) DO UPDATE SET status='pending'/);
   assert.match(worker, /FOR UPDATE SKIP LOCKED/);
