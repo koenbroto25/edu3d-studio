@@ -34,7 +34,7 @@ function safeText(value) {
   return String(value || "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 1200);
 }
 function validateRequest(value) {
-  if (!value || typeof value !== "object" || !/^[0-9a-f-]{36}$/i.test(value.projectId || "")) throw new Error("INVALID_RENDER_REQUEST");
+  if (!value || typeof value !== "object" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.projectId || "")) throw new Error("INVALID_RENDER_REQUEST");
   const output = value.output || {};
   const width = Number(output.width), height = Number(output.height), fps = Number(output.fps);
   if (!((width === 1280 && height === 720) || (width === 1920 && height === 1080)) || ![24, 25, 30, 60].includes(fps)) throw new Error("INVALID_OUTPUT_PROFILE");
@@ -45,6 +45,7 @@ function validateRequest(value) {
     return { title: safeText(shot.title), narration: safeText(shot.narration), durationMs };
   });
   if (shots.reduce((sum, shot) => sum + shot.durationMs, 0) > 15 * 60 * 1000) throw new Error("RENDER_DURATION_LIMIT");
+  if (!Number.isSafeInteger(Number(value.manifestRevision)) || Number(value.manifestRevision) < 1) throw new Error("INVALID_MANIFEST_REVISION");
   return { projectId: value.projectId, manifestRevision: Number(value.manifestRevision), output: { width, height, fps }, shots };
 }
 async function renderMp4(request, outputPath, workdir, progress) {
