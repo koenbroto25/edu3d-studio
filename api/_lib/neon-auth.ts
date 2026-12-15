@@ -10,6 +10,9 @@ export type NeonAuthorizationState = {
 };
 type MembershipRow = { workspaceId: string; role: string; status: string };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export function normalizeWorkspaceId(value: string | null | undefined): string | null {
+  return typeof value === "string" && UUID_PATTERN.test(value) ? value : null;
+}
 let cachedJwks: JWTVerifyGetKey | null = null;
 let cachedJwksUrl = "";
 
@@ -36,10 +39,11 @@ export async function verifyNeonIdentityToken(token: string): Promise<NeonIdenti
   } catch { return null; }
 }
 
-async function loadWorkspaceMembership(userId: string): Promise<MembershipRow | null> {
+async function loadWorkspaceMembership(userId: string, requestedWorkspaceId?: string): Promise<MembershipRow | null> {
   const databaseUrl = process.env.DATABASE_URL ?? process.env.NEON_DATABASE_URL ?? "";
   if (!databaseUrl) throw new Error("Database authorization is not configured.");
-  const workspaceId = process.env.EDU3D_WORKSPACE_ID ?? EDU3D_WORKSPACE_ID;
+  const workspaceId = normalizeWorkspaceId(requestedWorkspaceId ?? process.env.EDU3D_WORKSPACE_ID ?? EDU3D_WORKSPACE_ID);
+  if (!workspaceId) return null;
   const sql = neon(databaseUrl);
   const rows = await sql`
     SELECT wm.workspace_id::text AS "workspaceId", wm.role, wm.status
@@ -52,14 +56,14 @@ async function loadWorkspaceMembership(userId: string): Promise<MembershipRow | 
   return rows[0] ?? null;
 }
 
-export async function inspectNeonIdentityToken(token: string): Promise<NeonAuthorizationState> {
+export async function inspectNeonIdentityToken(token: string, requestedWorkspaceId?: string): Promise<NeonAuthorizationState> {
   const identity = await verifyNeonIdentityToken(token);
   if (!identity) return {
     identityVerified: false, userId: null, membershipActive: false, membershipRole: null,
     workspaceId: null, authorizationAvailable: Boolean(process.env.DATABASE_URL || process.env.NEON_DATABASE_URL)
   };
   try {
-    const membership = await loadWorkspaceMembership(identity.userId);
+    const membership = await loadWorkspaceMembership(identity.userId, requestedWorkspaceId);
     return {
       identityVerified: true, userId: identity.userId, membershipActive: membership?.status === "active",
       membershipRole: membership?.role ?? null, workspaceId: membership?.workspaceId ?? null, authorizationAvailable: true
