@@ -145,5 +145,6 @@ test("worker invokes artifact cleanup only after its fenced cancellation update 
   assert.match(worker, /RETURNING id, workspace_id/);
   assert.match(worker, /if \(cancelled\.rows\.length\)/);
   assert.match(worker, /cleanupPrivateRenderArtifacts\(pathname, del\)/);
-  assert.match(worker, /A worker that has lost its lease must never delete either artifact/);
+  // The executable cleanup helper has its own tests; this contract verifies
+  // that only a successful fenced cancellation transition can invoke it.
 });
