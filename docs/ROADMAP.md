@@ -4045,3 +4045,12 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Corrected the expected string to contain the actual tab character escape. This is a test assertion correction; worker lifecycle logic is unchanged by this commit.
 - Commit: `1a4350b7932be51d600cfbe9ed237997d39d4fed`.
 - Status: fresh exact-head CI and worker image acceptance are required. In CI #602, the validate and browser-E2E jobs were still running when the lifecycle job exposed this assertion failure; no full CI pass can be claimed yet.
+
+
+## SECOND POSTGRESQL LIFECYCLE ASSERTION CORRECTION — 15 DECEMBER 2026
+
+- Edu3D CI #602 / run `49550697441` on `e9b3c44013d59fa8d31406a82613ed995406f3a0`: browser E2E, dependency security, API helper tests, typecheck and application build passed. The disposable PostgreSQL lifecycle job progressed through migration, enqueue, claim, retry, lease expiry and cancellation scenarios, then failed at the cancelled-expired-job claim assertion because the expected delimiter contained a literal backslash plus `t`, while psql correctly emitted an actual tab.
+- Corrected the expected value to use the JavaScript tab escape. Commit: `7ca065fbe402628c860ee11362276bb29daf0ae3`.
+- This is another assertion formatting correction; the earlier lifecycle steps in the same PostgreSQL run passed up to the failing assertion. The corrected latest-head lifecycle rerun is pending.
+- Worker Image Acceptance #51 on `e9b3c44` has passed image build, non-root/runtime, synthetic H.264/AAC, Three.js Chromium, multi-shot MP4/ffprobe and worker standby; Trivy scan is still in progress at this record. Do not call the worker image gate complete until Trivy concludes.
+- No production database, private Production Blob, Vercel deployment, migration application, paid worker provisioning or PR merge.
