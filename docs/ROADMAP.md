@@ -4293,3 +4293,51 @@ AI automation is not complete until:
 - Google Cloud Text-to-Speech pricing (Gemini TTS modality pricing and free usage status): https://cloud.google.com/text-to-speech/pricing
 
 **Research caveat:** quotas are project-specific and dynamic. Model availability and prices can change; verify the exact project in AI Studio before enabling any workflow. The roadmap recommendation is a routing policy, not a promise of a fixed daily allowance.
+
+
+## AI API key pool and round-robin execution policy — 15 December 2026
+
+### Owner-mandated operating requirement
+
+The AI runtime MUST use round-robin scheduling across the configured pool of **152 Google AI Studio API keys**, reported by the owner as originating from nearly **140 distinct Google AI Studio projects**. This requirement supersedes the earlier conservative single-project assumptions (including a global 10 RPM pacing rule or a 60% daily-request cap). Do not collapse the pool into one project-level quota bucket.
+
+### Key-pool architecture
+
+- Load all configured keys from the existing secret configuration; never commit keys, print them, return them through diagnostics, or include them in logs.
+- Maintain a stable, deterministic round-robin cursor over eligible key records. Each outbound AI request selects the next eligible key; concurrent workers must advance the cursor atomically so requests do not all select the same key.
+- Preserve key-to-project identity as non-secret metadata where available. The scheduler must treat keys from distinct projects as separate quota domains; keys belonging to the same project share that project's effective quota and must not be counted as independent quota capacity.
+- Do not assume that 152 keys means 152 independent quota pools. The owner-reported project count is approximately 140; actual project grouping must be derived from configured metadata or safely verified without exposing credentials.
+- A failed request may be retried against the next eligible key only for retryable failures and within a bounded retry budget. Do not retry non-idempotent operations blindly.
+- On HTTP 429 or provider quota exhaustion, apply cooldown/backoff to the affected key and, where project identity is known, to the affected project quota domain. Continue round robin with other eligible projects. Do not repeatedly cycle through sibling keys from the same exhausted project.
+- On authentication/permission errors, quarantine the affected key pending validation; do not silently delete or permanently discard it. On transient network/5xx errors, use bounded exponential backoff with jitter.
+- Re-admit cooled-down keys automatically after their cooldown window, with health state retained for observability.
+- Provide an operator-controlled pause/disable switch and a safe configuration reload path. Never silently disable round robin or fall back to a single key.
+
+### Required telemetry and safeguards
+
+Record non-secret key identifiers, project grouping identifiers (non-secret), selected model/task, latency, status class, retry count, cooldown/quarantine transitions, and aggregate token/request usage where the provider returns it. Never log API key values, authorization headers, raw learner prompts, or sensitive learner data.
+
+Expose pool health metrics: configured/eligible/cooling/quarantined key counts, distinct known project count, requests per project, 429/auth/transient error rates, retry exhaustion, and per-model usage. Avoid claiming the pool is healthy solely because the key count is 152.
+
+### Model and quota policy
+
+- Keep `gemini-3.5-flash-lite` as the default high-volume text model unless the owner-approved configuration selects another supported model.
+- Keep task-to-model allowlisting and capability checks; key rotation must not bypass model availability, terms, or project-level quota restrictions.
+- Do not silently switch to a paid model or paid fallback. TTS, image, and video generation retain separate capability and pricing controls.
+- Remove earlier roadmap guidance that imposed a fixed global RPM ceiling or a fixed percentage of one project's RPD. Capacity should be governed by per-project scheduling, provider responses, bounded retries, and owner-configurable safeguards.
+- The system must remain resilient if some keys are invalid, revoked, exhausted, or temporarily unavailable; the usable pool is the currently eligible set, not the configured count.
+
+### Acceptance criteria (AI-KEY-POOL)
+
+1. Unit tests prove deterministic round-robin distribution across eligible keys, including concurrent cursor advancement.
+2. Tests prove keys sharing a project are grouped for quota cooldown and are not treated as independent quota pools.
+3. Tests prove 429 on one project moves work to a different eligible project without repeatedly retrying sibling keys from the exhausted project.
+4. Tests prove authentication failures quarantine only the affected key unless project-level evidence requires broader quarantine.
+5. Tests prove automatic cooldown recovery, bounded retries, retry exhaustion behavior, and safe handling of an empty eligible pool.
+6. Tests prove logs and telemetry never contain key material, authorization headers, or raw learner content.
+7. Integration tests use mocked provider responses and synthetic key metadata; no live secret values are required in CI.
+8. Operational documentation explains how to configure the 152-key pool and project grouping using existing secret storage, without exposing key values.
+
+### Implementation status
+
+This is an owner-mandated architecture requirement recorded in the roadmap. It is **not** evidence that the 152 keys have already been loaded, validated, or exercised. Runtime implementation and acceptance tests must be tracked as pending until repository code and CI provide evidence. Live credential validation remains an operator-side action; no key should be pasted into chat or committed to Git.
