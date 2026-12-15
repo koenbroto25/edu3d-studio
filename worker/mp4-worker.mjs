@@ -67,7 +67,10 @@ async function renderMp4(request, manifest, outputPath, workdir, progress, signa
     const shot = request.shots[index];
     const seconds = (shot.durationMs / 1000).toFixed(3);
     const textPath = join(workdir, "shot-" + index + ".txt");
+    const audioPath = join(workdir, "shot-" + index + ".wav");
     const segmentPath = join(workdir, "segment-" + String(index).padStart(4, "0") + ".mp4");
+    const audioBytes = shot.audioAssetId ? await readNarrationAudioAsset(shot.audioAssetId, manifest.project.workspaceId) : null;
+    if (audioBytes) await writeFile(audioPath, audioBytes, { mode: 0o600 });
     if (shot.sceneId) {
       totalSceneFrames += Math.ceil(shot.durationMs * fps / 1000);
       if (totalSceneFrames > MAX_SCENE_FRAMES_PER_JOB) throw new Error("SCENE_JOB_FRAME_LIMIT");
@@ -80,11 +83,13 @@ async function renderMp4(request, manifest, outputPath, workdir, progress, signa
         width, height, fps, durationMs: shot.durationMs, outputDir: frameDir, assets: sceneAssets,
         progress: async value => progress(Math.round(((index + value / 100) / request.shots.length) * 85))
       });
-      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-framerate",String(fps),"-i",join(frameDir,"frame-%06d.png"),"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath], signal);
+      const audioInput = audioBytes ? ["-i", audioPath] : ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"];
+      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-framerate",String(fps),"-i",join(frameDir,"frame-%06d.png"),...audioInput,"-map","0:v:0","-map","1:a:0","-af","aresample=48000,apad","-t",seconds,"-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",segmentPath], signal);
     } else {
       await writeFile(textPath, shot.title + (shot.narration ? "\n\n" + shot.narration : ""), { mode: 0o600 });
       const filter = "drawtext=fontfile=" + font + ":textfile=" + textPath + ":fontcolor=white:fontsize=" + Math.max(28, Math.round(width / 32)) + ":line_spacing=16:x=(w-text_w)/2:y=(h-text_h)/2:box=1:boxcolor=black@0.42:boxborderw=32";
-      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","lavfi","-i","color=c=#101827:s="+width+"x"+height+":r="+fps+":d="+seconds,"-vf",filter,"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath], signal);
+      const audioInput = audioBytes ? ["-i", audioPath] : ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"];
+      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","lavfi","-i","color=c=#101827:s="+width+"x"+height+":r="+fps+":d="+seconds,...audioInput,"-vf",filter,"-map","0:v:0","-map","1:a:0","-af","aresample=48000,apad","-t",seconds,"-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",segmentPath], signal);
     }
     segmentPaths.push(segmentPath);
     await progress(Math.round(((index + 1) / request.shots.length) * 85));
