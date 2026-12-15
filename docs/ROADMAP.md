@@ -3743,3 +3743,11 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Added lifecycle security contract test for subtitle retrieval. New endpoint still requires CI on its exact commit and UI wiring/real private-Blob acceptance; do not classify subtitle delivery as live-verified yet.
 - Remaining media acceptance: verify ffprobe metadata and actual MP4 playback/audio duration, SRT sidecar round-trip and download in isolated test storage, optional libass burn-in only when available, and persistent worker image/runtime provisioning. No worker was started, no Neon migration or production Blob write/read was performed, and no Vercel deployment was triggered.
 - PR #1 remains open and unmerged; preserve independent review. No merge or production mutation is authorized by this update.
+
+
+### Storyboard-to-render queue UI — 15 December 2026
+
+- Connected the storyboard editor to the authenticated MP4 render API: save the canonical project revision first, enqueue a 720p/30fps render with an idempotency key, poll job status, request cancellation, and expose MP4/SRT downloads only after the job reports succeeded.
+- UI explicitly tells the user that a worker must be running; queue submission is not represented as a completed render. All requests use same-origin credentials and status reads disable caching.
+- This closes the missing creator-side queue controls at source level. Exact-head CI and browser E2E are required; no production DB/Blob operation or Vercel deployment was performed.
+- Remaining acceptance: isolated DB migration/application and worker deployment plan, actual ffmpeg/ffprobe playback and audio-duration tests, SRT download round-trip, and live creator workflow. Production mutation and deployment remain separately gated.

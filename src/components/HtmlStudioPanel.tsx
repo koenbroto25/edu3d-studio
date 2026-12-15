@@ -93,6 +93,9 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [createdAt, setCreatedAt] = useState(() => new Date().toISOString())
   const [revision, setRevision] = useState(0)
   const [saving, setSaving] = useState(false)
+  const [renderJob, setRenderJob] = useState<{ id: string; status: string; progress: number; error_code?: string | null } | null>(null)
+  const [renderBusy, setRenderBusy] = useState(false)
+  const [renderMessage, setRenderMessage] = useState("")
   const [exportingZip, setExportingZip] = useState(false)
   const [savedMessage, setSavedMessage] = useState("")
   const [projects, setProjects] = useState<Awaited<ReturnType<typeof listProjectManifests>>["projects"]>([])
@@ -525,6 +528,88 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     }
   }
 
+  async function startVideoRender() {
+    if (!shots.length || !title.trim() || !brief.trim()) {
+      setError("Simpan proyek dan tambahkan storyboard sebelum memulai render.")
+      return
+    }
+    setRenderBusy(true)
+    setError("")
+    setRenderMessage("")
+    try {
+      const saved = await saveProjectManifest(buildManifest(), revision || undefined)
+      setRevision(saved.revision)
+      setCreatedAt(saved.project.createdAt)
+      await refreshProjects()
+      setHistory(await listProjectRevisions(saved.project.id))
+      const response = await fetch("/api/mp4-render", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: saved.project.id,
+          idempotencyKey: crypto.randomUUID(),
+          output: { width: 1280, height: 720, fps: 30 }
+        })
+      })
+      const payload = await response.json() as { job?: { id?: string; status?: string; progress?: number }; error?: string; message?: string }
+      if (!response.ok || !payload.job?.id) throw new Error(payload.message || payload.error || "Render job gagal dimasukkan ke antrean.")
+      setRenderJob({ id: payload.job.id, status: payload.job.status || "queued", progress: payload.job.progress || 0 })
+      setRenderMessage("Proyek tersimpan dan render masuk antrean. Worker harus aktif agar proses dapat berjalan.")
+    } catch (renderError) {
+      setError(renderError instanceof Error ? renderError.message : "Render video gagal dimulai.")
+    } finally {
+      setRenderBusy(false)
+    }
+  }
+
+  async function refreshRenderJob() {
+    if (!renderJob) return
+    try {
+      const response = await fetch("/api/mp4-render?id=" + encodeURIComponent(renderJob.id), {
+        credentials: "same-origin",
+        cache: "no-store"
+      })
+      const payload = await response.json() as { job?: { id?: string; status?: string; progress?: number; error_code?: string | null }; message?: string }
+      if (!response.ok || !payload.job) throw new Error(payload.message || "Status render gagal dimuat.")
+      setRenderJob({
+        id: renderJob.id,
+        status: payload.job.status || renderJob.status,
+        progress: Number(payload.job.progress || 0),
+        error_code: payload.job.error_code
+      })
+      setRenderMessage("")
+    } catch (statusError) {
+      setRenderMessage(statusError instanceof Error ? statusError.message : "Status render belum tersedia.")
+    }
+  }
+
+  async function cancelVideoRender() {
+    if (!renderJob) return
+    setRenderBusy(true)
+    try {
+      const response = await fetch("/api/mp4-render?id=" + encodeURIComponent(renderJob.id), {
+        method: "DELETE",
+        credentials: "same-origin"
+      })
+      const payload = await response.json() as { job?: { status?: string; progress?: number }; message?: string }
+      if (!response.ok) throw new Error(payload.message || "Pembatalan render gagal.")
+      setRenderJob(current => current ? { ...current, status: payload.job?.status || current.status, progress: Number(payload.job?.progress ?? current.progress) } : current)
+      setRenderMessage("Permintaan pembatalan diterima.")
+      await refreshRenderJob()
+    } catch (cancelError) {
+      setRenderMessage(cancelError instanceof Error ? cancelError.message : "Pembatalan render gagal.")
+    } finally {
+      setRenderBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!renderJob || !["queued", "processing"].includes(renderJob.status)) return
+    const timer = window.setInterval(() => { void refreshRenderJob() }, 4000)
+    return () => window.clearInterval(timer)
+  }, [renderJob?.id, renderJob?.status])
+
   async function downloadSiteZip() {
     if (!title.trim() || !brief.trim()) {
       setError("Isi judul dan brief terlebih dahulu.")
@@ -685,7 +770,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       </div>
       <section className="storyboard-editor">
         <div className="panel-heading"><span>VIDEO STUDIO / STORYBOARD TIMELINE</span><span className="tag">{shots.length} shot · {(shots.reduce((sum, shot) => sum + shot.durationMs, 0) / 1000).toFixed(1)} detik</span></div>
-        <p className="muted">Susun urutan shot, durasi, scene, dan narasi. Ini adalah timeline produksi; rendering MP4 masih memerlukan worker video terpisah.</p>
+        <p className="muted">Susun urutan shot, durasi, scene, dan narasi. Simpan proyek untuk mengirim storyboard ke antrean MP4; status render bergantung pada worker yang aktif.</p>
         <div className="storyboard-toolbar">
           <button className="secondary" type="button" onClick={addShot}>+ Tambah shot</button>
           <button className="text-button" type="button" onClick={() => {
@@ -698,6 +783,23 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
             URL.revokeObjectURL(url)
           }} disabled={!shots.length}>Ekspor storyboard JSON</button>
         </div>
+        <div className="storyboard-toolbar">
+          <button className="primary" type="button" onClick={() => void startVideoRender()} disabled={renderBusy || saving || shots.length === 0 || !title.trim() || !brief.trim()}>
+            {renderBusy ? "Memproses…" : "Simpan & antrekan MP4"}
+          </button>
+          {renderJob && <button className="secondary" type="button" onClick={() => void refreshRenderJob()} disabled={renderBusy}>Perbarui status</button>}
+          {renderJob && ["queued", "processing"].includes(renderJob.status) && <button className="secondary" type="button" onClick={() => void cancelVideoRender()} disabled={renderBusy}>Batalkan render</button>}
+        </div>
+        {renderJob && <div className="job-card" role="status">
+          <b>Render {renderJob.status.toUpperCase()}</b>
+          <div className="progress"><i style={{ width: Math.max(0, Math.min(100, renderJob.progress)) + "%" }} /></div>
+          <small>{renderJob.progress}% · Job {renderJob.id.slice(0, 8)}{renderJob.error_code ? " · " + renderJob.error_code : ""}</small>
+          {renderJob.status === "succeeded" && <div className="storyboard-toolbar">
+            <a className="secondary" href={"/api/mp4-render-download?id=" + encodeURIComponent(renderJob.id)}>Unduh MP4</a>
+            <a className="secondary" href={"/api/mp4-render-subtitles?id=" + encodeURIComponent(renderJob.id)}>Unduh subtitle SRT</a>
+          </div>}
+        </div>}
+        {renderMessage && <p className="muted" role="status">{renderMessage}</p>}
         {shots.length === 0 && <p className="muted">Belum ada shot. Tambahkan shot untuk menyusun video.</p>}
         <div className="storyboard-list">
           {shots.map((shot, index) => <article className="storyboard-card" key={shot.id}>
