@@ -3643,3 +3643,12 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Cancellation is cooperative at storyboard-segment boundaries: an FFmpeg segment already executing is allowed to finish (maximum configured shot duration 120 seconds) before the worker observes the request. Immediate subprocess termination is still outstanding.
 - Migration `20261215_mp4_render_jobs.sql` now includes the nullable cancellation timestamp. It remains unapplied; existing environments must apply the complete migration before running the updated API/worker.
 - Actual Three.js scene-frame capture, narration/audio mix, captions, render quota enforcement, and isolated end-to-end MP4 acceptance remain open. No worker, database, Blob, or deployment operation was run.
+
+
+### Three.js MP4 frame-rendering increment — 15 December 2026
+
+- Added `worker/threejs-frame-renderer.mjs`, a headless Chromium + Three.js renderer that renders deterministic PNG frames at the requested output dimensions/FPS, applies scene-node transforms and `rotationSpeed` over timeline time, and feeds those frames to FFmpeg as an H.264 shot segment.
+- MP4 worker now resolves storyboard `sceneId` against the same revision-locked manifest. A missing scene fails the job rather than silently substituting a title card. Shots without `sceneId` retain the title-card path.
+- Initial renderer supports native primitive geometry and lights. GLTF nodes are explicitly rejected with `GLTF_SCENE_CAPTURE_NOT_SUPPORTED` until private GLB asset retrieval/package support is implemented. Browser runtime requires Playwright Chromium plus WebGL/SwiftShader; provision and verify this in the persistent worker image.
+- Frame cap is 18,000 per shot to bound CPU/disk use. This does not replace a global render quota or queue concurrency policy.
+- Automated contract test added. This is repository implementation only until CI and isolated FFmpeg/Chromium acceptance pass. No database, Blob, worker runtime, or deployment was touched.
