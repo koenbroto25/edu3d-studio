@@ -3965,3 +3965,25 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - CI #582 / run `49547755567` and Worker Image Acceptance #31 / run `49547755335` were started for the preceding implementation head `3293bc8`; both were still running at the time of the next poll and do not verify the suffix correction.
 - CI #583 / run `49547804762` and Worker Image Acceptance #32 / run `49547804795` started on the roadmap-updated head `f821128`; they likewise predate the final suffix correction.
 - A fresh workflow run on the final head, including this roadmap update, is required before marking cancellation cleanup tested.
+
+
+## CANCELLATION CLEANUP TEST FAILURE AND REPAIR — 15 DECEMBER 2026
+
+### CI finding
+- Edu3D CI #582 / run `49547755567` failed in API helper tests: 156/157 passed. The new cleanup regression test asserted a comment phrase that differed from the actual comment wording; this was a brittle test-contract failure, not a runtime worker failure.
+- Browser E2E in that run passed. Dependency security gate passed. Typecheck/build were skipped due to fail-fast after the test failure.
+- Worker Image Acceptance #31 / run `49547755335` completed SUCCESS for the worker image/runtime/render/Trivy gates, but it predates the later helper extraction.
+- Edu3D CI #585 and Worker Image Acceptance #34 were still running when last polled; their exact-head verification must be refreshed after the commits below.
+
+### Improved cleanup implementation
+- Extracted deterministic private artifact deletion into `worker/render-artifact-cleanup.mjs`, with an injected Blob delete function and logger. This enables executable unit tests without Production Blob access.
+- The helper validates the exact `edu3d/renders/<workspace>/<job-uuid>.mp4` namespace, attempts both MP4 and SRT deletion, continues after an individual failure, and returns explicit deleted/failed results.
+- Worker invokes this helper only after its database update successfully wins the fenced transition to terminal `cancelled`. A worker that loses its lease cannot enter this deletion path.
+- Added executable tests for: successful two-sidecar deletion, continuing after one deletion failure, rejecting out-of-namespace paths without deletion, and verifying the worker's fenced invocation.
+- Commits: `38b23f0589464fec0dabf3c5c73c5d8e87f3dea1`, `e8a5216e842894601b2173d11f4e50d74db7cdf2`, `8602250b095f7284c8d2b960c4f5ddfa292b7fd3`, `5934e1bd6277047c3bc2c2df1e4dab0215d8f7e5`.
+- Status: implementation and executable tests committed; fresh CI and worker image acceptance required.
+
+### Still open
+- Disposable PostgreSQL + private Blob full queue lifecycle test remains unrun.
+- Durable periodic orphan reconciliation remains unimplemented; cleanup failures are logged and returned but no Production deletion or scheduled cleanup is authorized.
+- No Vercel deployment, Neon Production mutation, Production Blob access, migration application, paid worker provisioning, or PR merge.
