@@ -1,0 +1,30 @@
+name: Isolated Blob Provider Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_isolated_store:
+        description: Type I_CONFIRM_ISOLATED_BLOB_STORE only after configuring a dedicated non-production Blob token
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  private-blob-roundtrip:
+    if: ${{ inputs.confirm_isolated_store == 'I_CONFIRM_ISOLATED_BLOB_STORE' && secrets.EDU3D_BLOB_ACCEPTANCE_TOKEN != '' }}
+    runs-on: ubuntu-latest
+    env:
+      BLOB_READ_WRITE_TOKEN: ${{ secrets.EDU3D_BLOB_ACCEPTANCE_TOKEN }}
+      EDU3D_BLOB_ACCEPTANCE_CONFIRM: I_CONFIRM_ISOLATED_BLOB_STORE
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify private MP4 and SRT round-trip and delete fixtures
+        run: node worker/blob-provider-acceptance.mjs
