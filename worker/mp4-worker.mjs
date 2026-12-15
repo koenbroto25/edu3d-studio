@@ -246,7 +246,7 @@ async function readProject(projectId) {
 }
 async function cleanupPrivateRenderArtifacts(pathname) {
   if (typeof pathname !== "string" || !pathname.endsWith(".mp4")) return;
-  const artifacts = [pathname, pathname.replace(/\\.mp4$/, ".srt")];
+  const artifacts = [pathname, pathname.replace(/\.mp4$/, ".srt")];
   for (const artifact of artifacts) {
     try {
       await del(artifact);
