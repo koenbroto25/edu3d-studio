@@ -3758,3 +3758,9 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - Aligned storyboard shot editor limits with the MP4 API/worker contract: 1–120 seconds per shot, 1–100 shots, and a 15-minute total duration. The enqueue handler now rejects invalid local storyboard values before saving/enqueueing, with an actionable validation message.
 - This avoids a UI/API mismatch where the editor previously permitted 60-minute shots although the worker accepts at most 120 seconds per shot.
 - Exact-head CI pending for this correction. No deployment or production data operation performed.
+
+
+### SRT builder unit acceptance — 15 December 2026
+
+- Added executable tests for SRT timestamp formatting (including hour rollover), cumulative timeline alignment, sequential cue numbering, title fallback, blank-cue omission without timeline drift, whitespace/control-character normalization, and invalid/empty input rejection.
+- Tests are included by the existing `worker/*.test.mjs` test glob. Exact-head CI is pending; no production Blob or worker execution is implied by these unit tests.

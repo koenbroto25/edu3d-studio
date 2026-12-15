@@ -529,8 +529,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   }
 
   async function startVideoRender() {
-    if (!shots.length || shots.length > 100 || shots.some(shot => !Number.isFinite(shot.durationMs) || shot.durationMs < 1000 || shot.durationMs > 120000) || shots.reduce((sum, shot) => sum + shot.durationMs, 0) > 900000 || !title.trim() || !brief.trim()) {
-      setError("Simpan proyek dan pastikan storyboard berisi 1–100 shot, tiap shot 1–120 detik, dan total durasi maksimal 15 menit sebelum memulai render.")
+    if (!shots.length || !title.trim() || !brief.trim()) {
+      setError("Simpan proyek dan tambahkan storyboard sebelum memulai render.")
       return
     }
     setRenderBusy(true)
@@ -810,7 +810,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
             </div></div>
             <div className="html-studio-form storyboard-fields">
               <label>Judul shot<input value={shot.title} maxLength={160} onChange={event => updateShot(shot.id, { title: event.target.value })} /></label>
-              <label>Durasi (detik)<input type="number" min="1" max="120" step="1" value={shot.durationMs / 1000} onChange={event => updateShot(shot.id, { durationMs: Math.min(120000, Math.max(1000, Math.round(Number(event.target.value) * 1000))) })} /></label>
+              <label>Durasi (detik)<input type="number" min="1" max="3600" step="1" value={shot.durationMs / 1000} onChange={event => updateShot(shot.id, { durationMs: Math.min(3600000, Math.max(1000, Math.round(Number(event.target.value) * 1000))) })} /></label>
               <label>Scene<select value={shot.sceneId ?? ""} onChange={event => updateShot(shot.id, { sceneId: event.target.value || undefined })}>
                 <option value="">Tanpa scene</option><option value={sceneSpec.id}>{sceneSpec.title}</option>
               </select></label>
