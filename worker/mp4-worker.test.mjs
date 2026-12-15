@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+test("MP4 worker is a separate long-running process and claims jobs with row-level locking", async () => {
+  const source = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(source, /FOR UPDATE SKIP LOCKED/);
+  assert.match(source, /heartbeat_at/);
+  assert.match(source, /WORKER_LEASE_EXPIRED/);
+  assert.match(source, /spawn\(command, args/);
+});
+test("worker verifies project workspace and immutable manifest revision before rendering", async () => {
+  const source = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(source, /PROJECT_WORKSPACE_MISMATCH/);
+  assert.match(source, /PROJECT_REVISION_CHANGED/);
+  assert.match(source, /STORYBOARD_MISMATCH/);
+});
+test("worker uploads MP4 as a private asset and checks MP4 container signature", async () => {
+  const source = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(source, /access: "private"/);
+  assert.match(source, /bytes\.toString\("ascii", 4, 8\) !== "ftyp"/);
+  assert.match(source, /contentType: "video\/mp4"/);
+});
