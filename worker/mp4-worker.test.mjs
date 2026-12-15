@@ -198,4 +198,8 @@ test("durable orphan cleanup is transactionally enqueued and processed with fenc
   assert.match(worker, /NOT EXISTS \(SELECT 1 FROM mp4_render_artifact_cleanup/);
   assert.match(worker, /await enqueueArtifactCleanup\(client, released\.rows\[0\]\)/);
   assert.match(worker, /await enqueueArtifactCleanup\(client, cancelled\)/);
+  assert.match(worker, /RETURNING id, workspace_id, cancel_requested_at/);
+  assert.match(worker, /for \(const staleJob of stale\.rows\)/);
+  assert.match(worker, /available_at=now\+\(\$2 \* interval '1 second'\)/);
+
 });
