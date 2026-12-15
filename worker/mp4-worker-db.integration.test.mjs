@@ -37,14 +37,14 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
     const cleanupId = "123e4567-e89b-42d3-a456-426614174007";
     const cleanupMp4 = "edu3d/renders/workspace_lifecycle/" + cleanupId + ".mp4";
     const cleanupSrt = cleanupMp4.replace(/\.mp4$/, ".srt");
-    psql(\`
+    psql(`
       INSERT INTO mp4_render_jobs (id, workspace_id, project_id, manifest_revision, request, idempotency_key, status)
-      VALUES ('\${cleanupId}', 'workspace_lifecycle', '\${projectId}', 1, '{"projectId":"\${projectId}","manifestRevision":1,"shots":[]}', 'idem-cleanup', 'failed');
+      VALUES ('${cleanupId}', 'workspace_lifecycle', '${projectId}', 1, '{"projectId":"${projectId}","manifestRevision":1,"shots":[]}', 'idem-cleanup', 'failed');
       INSERT INTO mp4_render_artifact_cleanup (job_id, workspace_id, mp4_path, srt_path)
-      VALUES ('\${cleanupId}', 'workspace_lifecycle', '\${cleanupMp4}', '\${cleanupSrt}');
-    \`);
-    assert.equal(scalar(\`SELECT status || ':' || attempts FROM mp4_render_artifact_cleanup WHERE job_id='\${cleanupId}'\`), "pending:0");
-    const cleanupClaim = \`
+      VALUES ('${cleanupId}', 'workspace_lifecycle', '${cleanupMp4}', '${cleanupSrt}');
+    `);
+    assert.equal(scalar(`SELECT status || ':' || attempts FROM mp4_render_artifact_cleanup WHERE job_id='${cleanupId}'`), "pending:0");
+    const cleanupClaim = `
       WITH candidate AS (
         SELECT id FROM mp4_render_artifact_cleanup
         WHERE status='pending' AND available_at<=now() AND attempts<max_attempts
@@ -53,46 +53,46 @@ test("MP4 queue lifecycle against disposable PostgreSQL", { skip: !databaseUrl }
       UPDATE mp4_render_artifact_cleanup q
       SET status='processing', attempts=q.attempts+1, locked_by='cleanup-a', locked_at=now()
       FROM candidate c WHERE q.id=c.id RETURNING q.id, q.attempts;
-    \`;
-    assert.equal(scalar(cleanupClaim), cleanupId + "\\t1");
-    assert.equal(scalar(\`
+    `;
+    assert.equal(scalar(cleanupClaim), cleanupId + "\t1");
+    assert.equal(scalar(`
       UPDATE mp4_render_artifact_cleanup SET status='completed'
-      WHERE job_id='\${cleanupId}' AND status='processing' AND locked_by='stale-cleaner' RETURNING id;
-    \`), "");
-    psql(\`
+      WHERE job_id='${cleanupId}' AND status='processing' AND locked_by='stale-cleaner' RETURNING id;
+    `), "");
+    psql(`
       UPDATE mp4_render_artifact_cleanup SET status='pending', available_at=now()-interval '1 second',
         locked_by=NULL, locked_at=NULL, last_error='SIMULATED_BLOB_FAILURE'
-      WHERE job_id='\${cleanupId}' AND status='processing' AND locked_by='cleanup-a';
-    \`);
-    assert.equal(scalar(cleanupClaim.replaceAll("cleanup-a", "cleanup-b")), cleanupId + "\\t2");
-    assert.equal(scalar(\`
+      WHERE job_id='${cleanupId}' AND status='processing' AND locked_by='cleanup-a';
+    `);
+    assert.equal(scalar(cleanupClaim.replaceAll("cleanup-a", "cleanup-b")), cleanupId + "\t2");
+    assert.equal(scalar(`
       UPDATE mp4_render_artifact_cleanup SET status='completed', locked_by=NULL, locked_at=NULL,
         completed_at=now(), last_error=NULL
-      WHERE job_id='\${cleanupId}' AND status='processing' AND locked_by='cleanup-b' RETURNING id;
-    \`), cleanupId);
-    assert.equal(scalar(\`SELECT status || ':' || attempts FROM mp4_render_artifact_cleanup WHERE job_id='\${cleanupId}'\`), "completed:2");
-    assert.equal(scalar(\`
+      WHERE job_id='${cleanupId}' AND status='processing' AND locked_by='cleanup-b' RETURNING id;
+    `), cleanupId);
+    assert.equal(scalar(`SELECT status || ':' || attempts FROM mp4_render_artifact_cleanup WHERE job_id='${cleanupId}'`), "completed:2");
+    assert.equal(scalar(`
       SELECT count(*) FROM mp4_render_jobs j
-      WHERE j.id='\${cleanupId}' AND NOT EXISTS (
+      WHERE j.id='${cleanupId}' AND NOT EXISTS (
         SELECT 1 FROM mp4_render_artifact_cleanup q WHERE q.job_id=j.id AND q.status <> 'completed'
       );
-    \`), "1");
+    `), "1");
 
     const exhaustedCleanupId = "123e4567-e89b-42d3-a456-426614174008";
-    psql(\`
+    psql(`
       INSERT INTO mp4_render_jobs (id, workspace_id, project_id, manifest_revision, request, idempotency_key, status)
-      VALUES ('\${exhaustedCleanupId}', 'workspace_lifecycle', '\${projectId}', 1, '{"projectId":"\${projectId}","manifestRevision":1,"shots":[]}', 'idem-cleanup-exhausted', 'queued');
+      VALUES ('${exhaustedCleanupId}', 'workspace_lifecycle', '${projectId}', 1, '{"projectId":"${projectId}","manifestRevision":1,"shots":[]}', 'idem-cleanup-exhausted', 'queued');
       INSERT INTO mp4_render_artifact_cleanup (job_id, workspace_id, mp4_path, srt_path, status, attempts, max_attempts)
-      VALUES ('\${exhaustedCleanupId}', 'workspace_lifecycle',
-        'edu3d/renders/workspace_lifecycle/\${exhaustedCleanupId}.mp4',
-        'edu3d/renders/workspace_lifecycle/\${exhaustedCleanupId}.srt', 'failed', 12, 12);
-    \`);
-    assert.equal(scalar(\`
+      VALUES ('${exhaustedCleanupId}', 'workspace_lifecycle',
+        'edu3d/renders/workspace_lifecycle/${exhaustedCleanupId}.mp4',
+        'edu3d/renders/workspace_lifecycle/${exhaustedCleanupId}.srt', 'failed', 12, 12);
+    `);
+    assert.equal(scalar(`
       SELECT count(*) FROM mp4_render_jobs j
-      WHERE j.id='\${exhaustedCleanupId}' AND NOT EXISTS (
+      WHERE j.id='${exhaustedCleanupId}' AND NOT EXISTS (
         SELECT 1 FROM mp4_render_artifact_cleanup q WHERE q.job_id=j.id AND q.status <> 'completed'
       );
-    \`), "0");
+    `), "0");
 
     // Enqueue idempotency: repeated submission of the same workspace/key creates one row.
     const enqueue = `
