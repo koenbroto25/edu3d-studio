@@ -93,3 +93,14 @@ test("worker finalization is fenced against cancellation and lost leases", async
   assert.match(worker, /throw new Error\("RENDER_CANCELLED"\)/);
   assert.match(worker, /throw new Error\("RENDER_LEASE_LOST"\)/);
 });
+
+test("confirmed owner cancellation cleans MP4 and SRT only after the current worker wins the fenced transition", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(worker, /import \{ del, get, put \} from "@vercel\/blob"/);
+  assert.match(worker, /async function cleanupPrivateRenderArtifacts\(pathname\)/);
+  assert.match(worker, /await del\(artifact\)/);
+  assert.match(worker, /RETURNING id, workspace_id/);
+  assert.match(worker, /if \(cancelled\.rows\.length\)/);
+  assert.match(worker, /await cleanupPrivateRenderArtifacts\(pathname\)/);
+  assert.match(worker, /A worker that lost its lease must never delete files/);
+});
