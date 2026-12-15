@@ -15,6 +15,7 @@ const WORKER_ID = process.env.WORKER_ID || "mp4-" + randomUUID();
 const POLL_MS = Math.max(1000, Number(process.env.MP4_WORKER_POLL_MS || 4000));
 const LEASE_SECONDS = Math.max(30, Number(process.env.MP4_WORKER_LEASE_SECONDS || 180));
 const MAX_OUTPUT_BYTES = 1024 * 1024 * 1024;
+const MAX_SCENE_FRAMES_PER_JOB = 18000;
 if (!DATABASE_URL || !BLOB_READ_WRITE_TOKEN) throw new Error("DATABASE_URL and BLOB_READ_WRITE_TOKEN are required.");
 
 const pool = new Pool({ connectionString: DATABASE_URL, max: 2 });
@@ -52,6 +53,7 @@ function validateRequest(value) {
 async function renderMp4(request, manifest, outputPath, workdir, progress) {
   const { width, height, fps } = request.output;
   const segmentPaths = [];
+  let totalSceneFrames = 0;
   const font = process.env.MP4_FONT_FILE || "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
   for (let index = 0; index < request.shots.length; index++) {
     const shot = request.shots[index];
@@ -59,6 +61,8 @@ async function renderMp4(request, manifest, outputPath, workdir, progress) {
     const textPath = join(workdir, "shot-" + index + ".txt");
     const segmentPath = join(workdir, "segment-" + String(index).padStart(4, "0") + ".mp4");
     if (shot.sceneId) {
+      totalSceneFrames += Math.ceil(shot.durationMs * fps / 1000);
+      if (totalSceneFrames > MAX_SCENE_FRAMES_PER_JOB) throw new Error("SCENE_JOB_FRAME_LIMIT");
       const scene = manifest.threejs?.scenes?.find(item => item.id === shot.sceneId);
       if (!manifest.threejs?.enabled || !scene) throw new Error("STORYBOARD_SCENE_NOT_FOUND");
       const frameDir = join(workdir, "frames-" + index);
@@ -69,7 +73,7 @@ async function renderMp4(request, manifest, outputPath, workdir, progress) {
       });
       await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-framerate",String(fps),"-i",join(frameDir,"frame-%06d.png"),"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
     } else {
-      await writeFile(textPath, shot.title + (shot.narration ? "\n\n" + shot.narration : ""), { mode: "0600" });
+      await writeFile(textPath, shot.title + (shot.narration ? "\n\n" + shot.narration : ""), { mode: 0o600 });
       const filter = "drawtext=fontfile=" + font + ":textfile=" + textPath + ":fontcolor=white:fontsize=" + Math.max(28, Math.round(width / 32)) + ":line_spacing=16:x=(w-text_w)/2:y=(h-text_h)/2:box=1:boxcolor=black@0.42:boxborderw=32";
       await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-f","lavfi","-i","color=c=#101827:s="+width+"x"+height+":r="+fps+":d="+seconds,"-vf",filter,"-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-movflags","+faststart",segmentPath]);
     }
