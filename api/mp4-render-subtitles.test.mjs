@@ -11,5 +11,5 @@ test("SRT download requires an authenticated owner and a succeeded workspace-own
   assert.match(source, /MAX_SRT_BYTES/);
   assert.match(source, /application\/x-subrip/);
   assert.match(source, /Cache-Control", "private, no-store"/);
-  assert.match(source, /subtitlePath = expectedPath\.replace/);
+  assert.match(source, /validateSrtDownloadRecord/);
 });
