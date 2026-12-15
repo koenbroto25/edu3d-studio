@@ -3733,3 +3733,13 @@ No production deployment, Neon mutation, migration, or Blob write was performed.
 - PR CI run #542 / run ID 49524215069: browser-e2e passed. The validate job passed dependency security gate but failed two GLTF runtime acceptance tests because Playwright Chromium was not installed in the validate runner; the local workstation had Chromium, explaining the local 149/149 pass versus CI 147/149.
 - Added an explicit `npx playwright install --with-deps chromium` step to the validate job before `npm test`, matching the browser provisioning already present in browser-e2e. This is CI environment provisioning only; no application behavior changed.
 - Exact-head rerun is required. Typecheck/build were skipped on run #542 after test failure. No Vercel deployment, Neon migration, production Blob access, or merge performed.
+
+
+### Exact-head CI green and subtitle delivery closure — 15 December 2026
+
+- Exact branch head `ffa8d896d056187b936fa47915caf483466bd79e` completed PR CI run #543 / run ID `49526313833`: both `validate` and `browser-e2e` SUCCESS. The validate job completed Chromium provisioning, dependency security gate, API helper tests, TypeScript typecheck, and production build. Browser E2E smoke tests also passed.
+- This closes the earlier Chromium-missing CI blocker. Local acceptance had 149/149 tests; CI now confirms the browser-backed GLTF tests run in the hosted validate runner as well.
+- Source review found the worker already writes an SRT sidecar beside the private MP4, but there was no authenticated download endpoint. Added `api/mp4-render-subtitles.ts` to derive the SRT path only from a succeeded, workspace-owned render record; require principal authentication; read only private Blob content; cap payload size; validate UTF-8/SRT cue structure; and return no-store attachment headers.
+- Added lifecycle security contract test for subtitle retrieval. New endpoint still requires CI on its exact commit and UI wiring/real private-Blob acceptance; do not classify subtitle delivery as live-verified yet.
+- Remaining media acceptance: verify ffprobe metadata and actual MP4 playback/audio duration, SRT sidecar round-trip and download in isolated test storage, optional libass burn-in only when available, and persistent worker image/runtime provisioning. No worker was started, no Neon migration or production Blob write/read was performed, and no Vercel deployment was triggered.
+- PR #1 remains open and unmerged; preserve independent review. No merge or production mutation is authorized by this update.
