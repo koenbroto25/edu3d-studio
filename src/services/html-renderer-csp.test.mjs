@@ -1,23 +1,27 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { renderProjectHtml, LEARNER_CSP } from "./html-renderer.ts"
+import { renderProjectHtml, renderProjectSiteFiles, LEARNER_CSP } from "./html-renderer.ts"
+import { createProjectManifest } from "../domain/project-manifest.ts"
 
 // Tests that exported learner HTML includes a Content-Security-Policy meta
 // tag that blocks external connections, framing, plugins, and form
 // submissions while allowing local resources and inline interactions.
 
 // Minimal valid manifest matching the pattern used by html-renderer-security.test.mjs
-const MINIMAL_MANIFEST = {
-  schemaVersion: "1.0.0",
-  project: { id: "p1", title: "Test Project", brief: "Test brief", kind: "website", language: "id", audience: "general", createdAt: "2026-12-15T00:00:00.000Z", updatedAt: "2026-12-15T00:00:00.000Z" },
-  content: { pages: [{ id: "home", title: "Home", path: "/", sections: [{ id: "s1", type: "heading", title: "Hello", body: "World" }] }] },
-  html: { theme: "light", accent: "#2563eb" },
-  threejs: { enabled: false, scenes: [] },
-  storyboard: { shots: [] },
-  artifacts: [],
-  outputTargets: [],
-  sources: []
-}
+const MINIMAL_MANIFEST = (() => {
+  const manifest = createProjectManifest({
+    title: "Test Project",
+    brief: "Test brief",
+    now: "2026-12-15T00:00:00.000Z"
+  })
+  manifest.content.pages = [{
+    id: "home",
+    title: "Home",
+    path: "/",
+    sections: [{ id: "s1", type: "heading", title: "Hello", body: "World" }]
+  }]
+  return manifest
+})()
 
 test("exported learner HTML includes a CSP meta tag", () => {
   const html = renderProjectHtml(MINIMAL_MANIFEST)
@@ -54,7 +58,6 @@ test("learner CSP restricts base URI", () => {
 })
 
 test("every generated HTML entry receives learner CSP", async () => {
- const {renderProjectSiteFiles}=await import("./html-renderer.ts")
  const manifest={...MINIMAL_MANIFEST,content:{pages:[{...MINIMAL_MANIFEST.content.pages[0],path:"/lesson"}]}}
  const files=renderProjectSiteFiles(manifest)
  for(const [path,html] of Object.entries(files)) if(path.endsWith(".html")) assert.match(html,/http-equiv="Content-Security-Policy"/,path)
