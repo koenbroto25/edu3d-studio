@@ -101,7 +101,15 @@ async function updateJob(id, fields) {
   await pool.query("UPDATE mp4_render_jobs SET " + sets.join(",") + " WHERE id=$1 AND locked_by=$" + (entries.length + 2), [id, ...entries.map(([,value]) => value), WORKER_ID]);
 }
 async function heartbeat(id, progress) {
-  await pool.query("UPDATE mp4_render_jobs SET progress=$3, heartbeat_at=now(), updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing'", [id, WORKER_ID, progress]);
+  const result = await pool.query(
+    "UPDATE mp4_render_jobs SET progress=$3, heartbeat_at=now(), updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing' AND cancel_requested_at IS NULL RETURNING id",
+    [id, WORKER_ID, progress]
+  );
+  if (!result.rows.length) {
+    const state = await pool.query("SELECT status, cancel_requested_at FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2", [id, WORKER_ID]);
+    if (state.rows[0]?.cancel_requested_at || state.rows[0]?.status === "cancelled") throw new Error("RENDER_CANCELLED");
+    throw new Error("RENDER_LEASE_LOST");
+  }
 }
 async function readProject(projectId) {
   const path = "edu3d/projects/" + projectId + "/current.json";
@@ -127,6 +135,11 @@ async function processJob(job) {
   try {
     const outputPath = join(workdir, "render.mp4");
     const bytes = await renderMp4(request, outputPath, workdir, value => heartbeat(job.id, value));
+    const cancellation = await pool.query(
+      "SELECT cancel_requested_at FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2 AND status='processing'",
+      [job.id, WORKER_ID]
+    );
+    if (!cancellation.rows.length || cancellation.rows[0].cancel_requested_at) throw new Error("RENDER_CANCELLED");
     const pathname = "edu3d/renders/" + job.workspace_id.replace(/[^a-zA-Z0-9_-]/g, "_") + "/" + job.id + ".mp4";
     await put(pathname, bytes, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "video/mp4", cacheControlMaxAge: 60 });
     await updateJob(job.id, { status: "succeeded", progress: 100, output_path: pathname, output_bytes: bytes.byteLength, error_code: null, finished_at: new Date().toISOString() });
@@ -142,9 +155,17 @@ async function loop() {
     try { await processJob(job); }
     catch (error) {
       const code = error instanceof Error ? error.message.slice(0, 120) : "RENDER_FAILED";
-      const retry = Number(job.attempts) < Number(job.max_attempts || 3);
-      await releaseFailedJob(job.id, code, retry, Number(job.attempts));
-      console.error("render job failed:", job.id, code);
+      if (code === "RENDER_CANCELLED") {
+        await pool.query(
+          "UPDATE mp4_render_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER', finished_at=now(), locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, updated_at=now() WHERE id=$1 AND locked_by=$2 AND status='processing'",
+          [job.id, WORKER_ID]
+        );
+        console.log("render job cancelled:", job.id);
+      } else {
+        const retry = Number(job.attempts) < Number(job.max_attempts || 3);
+        await releaseFailedJob(job.id, code, retry, Number(job.attempts));
+        console.error("render job failed:", job.id, code);
+      }
     }
   }
   await pool.end();
