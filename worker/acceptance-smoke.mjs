@@ -40,7 +40,7 @@ try {
     ]
   }, { width: 320, height: 180, fps: 2, durationMs: 1000, outputDir: blenderDir });
   assert.equal(blenderFrames, 2);
-  const blenderNames = (await readdir(blenderDir)).filter(name => /^frame-\\d{4}\\.png$/.test(name));
+  const blenderNames = (await readdir(blenderDir)).filter(name => /^frame-\d{4}\.png$/.test(name));
   assert.equal(blenderNames.length, 2);
   for (const name of blenderNames) {
     const bytes = await readFile(join(blenderDir, name));
