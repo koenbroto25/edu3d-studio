@@ -4954,6 +4954,8 @@ Commits: `614f17d`, `a3cf38a`, `70501a0`.
 
 ## Queue project identity consistency — 16 December 2026
 
+- `93742d6` — disposable PostgreSQL worker-process integration now asserts the persisted manifest project ID exactly matches the queue's project ID, covering the real restart/resume path as well as the unit pipeline test.
+
 **Finding:** The durable queue carries a stable `project_id`, but `GenerationPipeline` previously called `createProjectManifest()` without overriding its randomly generated project ID. The resulting manifest could therefore refer to a different project than the queue row that owns the job, breaking downstream save/ownership association.
 
 **Correction committed:**
