@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createOrchestrationHandler } from "../orchestration.ts";
+import { createEdu3dPilotPlan, createRunRecord } from "./orchestration.ts";
 
 function response() {
   return {
@@ -69,4 +70,32 @@ test("API is fail-closed when disabled, unauthorized, wrong role or wrong worksp
   const wrongWorkspace = response();
   await handler({ method: "GET", headers: {}, query: { id: "missing-run" } }, wrongWorkspace);
   assert.equal(wrongWorkspace.statusCode, 404);
+});
+
+test("admin can resume only their own interrupted pilot checkpoint", async () => {
+  const store = memoryStore();
+  const plan = createEdu3dPilotPlan("api-resume-pilot");
+  const checkpoint = createRunRecord(plan);
+  checkpoint.ownerId = admin.id;
+  checkpoint.workspaceId = admin.workspaceId;
+  checkpoint.status = "running";
+  checkpoint.tasks["lane-a-manifest"].status = "running";
+  checkpoint.tasks["lane-a-manifest"].attempts = 1;
+  store.records.set(checkpoint.runId, structuredClone(checkpoint));
+  const handler = createOrchestrationHandler({ enabled: true, resolvePrincipal: async () => admin, createStore: () => store });
+  const post = response();
+  await handler({ method: "POST", headers: {}, body: { action: "resume", runId: checkpoint.runId } }, post);
+  assert.equal(post.statusCode, 200);
+  assert.equal(post.body.run.status, "succeeded");
+  assert.equal(post.body.run.runId, checkpoint.runId);
+  assert.ok(post.body.run.events.some(item => item.type === "run.resumed"));
+
+  const otherOwner = createOrchestrationHandler({
+    enabled: true,
+    resolvePrincipal: async () => ({ id: "user:other-admin", role: "admin", workspaceId: admin.workspaceId }),
+    createStore: () => store
+  });
+  const denied = response();
+  await otherOwner({ method: "POST", headers: {}, body: { action: "resume", runId: checkpoint.runId } }, denied);
+  assert.equal(denied.statusCode, 404);
 });
