@@ -102,7 +102,7 @@ async function renderMp4(request, manifest, outputPath, workdir, progress, signa
         framePattern = "frame-%04d.png";
       } else {
         await renderSceneFrames(scene, {
-          width, height, fps, durationMs: shot.durationMs, outputDir: frameDir, assets: sceneAssets,
+          width, height, fps, durationMs: shot.durationMs, outputDir: frameDir, assets: sceneAssets, signal,
           progress: async value => progress(Math.round(((index + value / 100) / request.shots.length) * 85))
         });
       }
