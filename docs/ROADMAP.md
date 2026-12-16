@@ -4922,3 +4922,16 @@ Added [`docs/AI_QUEUE_SECURITY_REVIEW.md`](AI_QUEUE_SECURITY_REVIEW.md) as a str
 - Secret provisioning/rotation risks and required reviewer evidence.
 
 The document is a checklist for an independent reviewer, not a claim that the review has occurred. It explicitly notes the current single-active-key rotation limitation and calls for reviewer assessment before production. No secret values are included.
+
+## Additional correctness audit — cached review rejection — 16 December 2026
+
+**Finding:** A worker restart could incorrectly turn a previously rejected AI review into a successful job. The review stage output is checkpointed before the pipeline evaluates its verdict. On retry, the stage is restored from the checkpoint and omitted from the regeneration list; the prior pipeline only checked `verdict === "fail"` inside the branch that executes a fresh review. With no stages left to regenerate, the cached rejection could therefore be bypassed and a successful manifest returned.
+
+**Correction committed to `feat/blender-real-render-acceptance`:**
+- `0f0017a` — pipeline now re-evaluates a persisted review verdict even when no stages need regeneration.
+- `2de0bb0` — worker classifies a failed review verdict and manifest-validation failure as permanent; only an actual failed stage is eligible for retry. This avoids retrying a deterministic rejection three times.
+- `5b2f11c` — regression test proves a cached failed review remains rejected after restart with an empty regeneration list and cannot produce a manifest.
+
+**Verification:** The changes are committed, but exact-head CI for the new commits is pending. Do not mark this finding closed until Edu3D CI, Blender acceptance, and MP4 worker-image acceptance complete on the latest branch SHA.
+
+**Security/release boundary:** This is a code-side correctness fix only. No live Gemini request, secret provisioning, database migration, deployment, image publication, or PR merge was performed.
