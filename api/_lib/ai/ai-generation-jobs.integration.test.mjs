@@ -164,6 +164,6 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     `), "cancelled");
 
   } finally {
-    psql(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`, { PGOPTIONS: "" });
+    psql(`DROP SCHEMA IF EXISTS "${schema}" CASCADE; DROP ROLE IF EXISTS "${apiLoginRole}"; DROP ROLE IF EXISTS "${workerLoginRole}";`, { PGOPTIONS: "" });
   }
 });
