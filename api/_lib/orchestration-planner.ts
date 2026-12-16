@@ -36,7 +36,7 @@ export async function planRunWithGemini(provider: GeminiProvider, goal: string, 
   try { value = JSON.parse(generated.text); } catch { throw new Error("Planner returned invalid JSON."); }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Planner response must be an object.");
   const candidate = value as Record<string, unknown>;
-  if (typeof candidate.id !== "string" || typeof candidate.goal !== "string" || !Array.isArray(candidate.tasks)) {
+  if (typeof candidate.id !== "string" || !/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(candidate.id) || typeof candidate.goal !== "string" || !Array.isArray(candidate.tasks)) {
     throw new Error("Planner response is missing required run fields.");
   }
   if (tasks.length > 100) throw new Error("Planner returned too many tasks.");
@@ -56,7 +56,7 @@ export async function planRunWithGemini(provider: GeminiProvider, goal: string, 
   if (typeof candidate.version !== "number" || !Number.isInteger(candidate.version) || candidate.version < 1) throw new Error("Planner returned an invalid plan version.");
   const requestedConcurrency = options.maxConcurrency ?? (Number.isFinite(Number(candidate.maxConcurrency)) ? Number(candidate.maxConcurrency) : 2);
   const plan: RunPlan = {
-    id: candidate.id, version: Number(candidate.version), goal: candidate.goal, tasks: tasks as unknown as RunPlan["tasks"],
+    id: candidate.id, version: Number(candidate.version), goal, tasks: tasks as unknown as RunPlan["tasks"],
     maxConcurrency: Math.min(8, Math.max(1, Math.floor(requestedConcurrency))),
     tokenBudget: options.tokenBudget,
     allowLiveProviders: false,
