@@ -3,13 +3,15 @@ import { Pool } from "@neondatabase/serverless";
 import type { ApiRequest, ApiResponse } from "../../_lib/http.js";
 import { header, jsonError, methodNotAllowed, queryParam, readBody } from "../../_lib/http.js";
 import { resolvePrincipal } from "../../_lib/authorization.js";
-import { AiGenerationJobRepository, IdempotencyConflictError } from "../../_lib/ai/ai-generation-jobs.js";
+import { AiGenerationJobRepository, IdempotencyConflictError, assertAiQueueRuntimeRole } from "../../_lib/ai/ai-generation-jobs.js";
 
 declare global { var __edu3dAiJobsPool: Pool | undefined; }
-function getRepository(): AiGenerationJobRepository {
-  const connectionString = process.env.AI_DATABASE_URL || process.env.DATABASE_URL || "";
+async function getRepository(): Promise<AiGenerationJobRepository> {
+  if (process.env.AI_QUEUE_API_ENABLED !== "true") throw new Error("AI_QUEUE_API_DISABLED");
+  const connectionString = process.env.AI_DATABASE_URL || "";
   if (!connectionString) throw new Error("AI_DATABASE_UNAVAILABLE");
   globalThis.__edu3dAiJobsPool ??= new Pool({ connectionString, max: 2 });
+  await assertAiQueueRuntimeRole(globalThis.__edu3dAiJobsPool);
   return new AiGenerationJobRepository(globalThis.__edu3dAiJobsPool);
 }
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -17,7 +19,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const principal = await resolvePrincipal(req);
   if (!principal) return jsonError(res, 401, "Unauthorized.");
   try {
-    const repository = getRepository();
+    const repository = await getRepository();
     if (req.method === "POST") {
       const body = readBody(req);
       if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
@@ -69,6 +71,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   } catch (error) {
     if (error instanceof IdempotencyConflictError) return jsonError(res, 409, "Idempotency-Key sudah digunakan untuk request berbeda.");
     const message = error instanceof Error ? error.message : "";
+    if (message === "AI_QUEUE_API_DISABLED") return jsonError(res, 503, "AI durable queue belum diaktifkan untuk runtime ini.");
+    if (message === "AI_QUEUE_RUNTIME_ROLE_MUST_NOT_BYPASS_RLS") return jsonError(res, 503, "AI queue membutuhkan database runtime role non-BYPASSRLS.");
     if (message === "AI_DATABASE_UNAVAILABLE") return jsonError(res, 503, "AI job database belum dikonfigurasi.");
     if (message === "INVALID_IDEMPOTENCY_KEY") return jsonError(res, 400, "Idempotency-Key tidak valid.");
     if (message === "AI_REQUEST_TOO_LARGE") return jsonError(res, 413, "Request AI terlalu besar.");
