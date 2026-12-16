@@ -200,7 +200,7 @@ test("patch proposal validator enforces size, file-count and duplicate-file limi
   const base = { proposalId: "test-fix-003", allowedPaths: ["api/_lib"] };
   assert.throws(() => validatePatchProposal({ ...base, patch: "x".repeat(65 * 1024) }), /64 KiB/i);
   const many = Array.from({ length: 11 }, (_, i) => `--- a/api/_lib/${i}.ts\n+++ b/api/_lib/${i}.ts\n+x\n`).join("");
-  assert.throws(() => validatePatchProposal({ ...base, patch: many }), /one to ten/i);
+  assert.throws(() => validatePatchProposal({ ...base, patch: many }), /between one and ten/i);
   const duplicate = "--- a/api/_lib/x.ts\n+++ b/api/_lib/x.ts\n+x\n--- a/api/_lib/x.ts\n+++ b/api/_lib/x.ts\n+y";
   assert.throws(() => validatePatchProposal({ ...base, patch: duplicate }), /unique/i);
 });
