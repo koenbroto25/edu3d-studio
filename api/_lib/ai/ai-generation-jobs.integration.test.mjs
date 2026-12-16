@@ -90,6 +90,15 @@ async function stopAiWorker(worker) {
     await once(worker.child, "exit");
   }
 }
+async function stopAiWorkerGracefully(worker) {
+  if (worker.child.exitCode === null && worker.child.signalCode === null) {
+    worker.child.kill("SIGTERM");
+    await Promise.race([
+      once(worker.child, "exit"),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("AI worker did not exit after SIGTERM: " + worker.output)), 10000))
+    ]);
+  }
+}
 
 async function psqlAsAsync(role, password, sql) {
   const url = new URL(databaseUrl);
@@ -376,6 +385,41 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
         processRecoveryId, "the generated manifest must retain the queue's project identity");
     } finally {
       await stopAiWorker(restartedWorker);
+    }
+
+
+    // SIGTERM during an active job must stop provider work without recording a
+    // permanent failure or success. The fenced lease remains for normal expiry recovery.
+    const shutdownRecoveryId = randomUUID();
+    psql("INSERT INTO ai_generation_jobs (id,workspace_id,owner_id,idempotency_key,request_hash,request,status) VALUES ('"
+      + shutdownRecoveryId + "','" + workspace + "','user-a','shutdown-recover-123','" + requestHash
+      + "','{\\"brief\\":{\\"title\\":\\"Shutdown test\\",\\"brief\\":\\"Abort before provider work\\",\\"language\\":\\"id\\"}}'::jsonb,'queued');");
+    const shutdownWorker = startAiWorker(30000);
+    try {
+      const activeEvent = await waitForWorkerEvent(shutdownWorker, "ai_worker_job_resumed");
+      assert.equal(activeEvent.jobId, shutdownRecoveryId);
+      await stopAiWorkerGracefully(shutdownWorker);
+      assert.ok(shutdownWorker.output.includes('"event":"ai_worker_job_interrupted_for_shutdown"'),
+        "SIGTERM should be recorded as an intentional interruption");
+      assert.equal(scalar("SELECT status FROM ai_generation_jobs WHERE id='" + shutdownRecoveryId + "'"), "processing",
+        "shutdown must not mark active work failed or succeeded");
+      assert.ok(scalar("SELECT locked_by FROM ai_generation_jobs WHERE id='" + shutdownRecoveryId + "'") !== "",
+        "shutdown should leave the lease for fenced expiry recovery");
+    } finally {
+      await stopAiWorker(shutdownWorker);
+    }
+    psql("UPDATE ai_generation_jobs SET heartbeat_at=now()-interval '10 minutes' WHERE id='"
+      + shutdownRecoveryId + "' AND status='processing'");
+    const shutdownReplacement = startAiWorker(0, true);
+    try {
+      const resumedAfterShutdown = await waitForWorkerEvent(shutdownReplacement, "ai_worker_job_resumed");
+      assert.equal(resumedAfterShutdown.jobId, shutdownRecoveryId);
+      const finishedAfterShutdown = await waitForWorkerEvent(shutdownReplacement, "ai_worker_job_succeeded", 30000);
+      assert.equal(finishedAfterShutdown.jobId, shutdownRecoveryId);
+      assert.equal(scalar("SELECT status || ':' || progress FROM ai_generation_jobs WHERE id='" + shutdownRecoveryId + "'"), "succeeded:100",
+        "replacement worker must complete the SIGTERM-interrupted job");
+    } finally {
+      await stopAiWorker(shutdownReplacement);
     }
 
   } finally {
