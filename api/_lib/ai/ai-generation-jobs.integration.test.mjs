@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile, execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 import { randomUUID } from "node:crypto";
@@ -35,6 +36,52 @@ function psqlAs(role, password, sql) {
 }
 function psqlAsFails(role, password, sql) {
   try { psqlAs(role, password, sql); return false; } catch { return true; }
+}
+
+function startAiWorker(pauseAfterClaimMs) {
+  const workerUrl = new URL(databaseUrl);
+  workerUrl.username = workerLoginRole;
+  workerUrl.password = workerLoginPassword;
+  workerUrl.searchParams.set("options", "-c search_path=" + schema + ",public");
+  const child = spawn(process.execPath, [
+    "--experimental-strip-types", "--experimental-loader", "./api/_lib/ts-source-loader.mjs",
+    "worker/ai-generation-worker.mjs"
+  ], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      NODE_ENV: "test",
+      AI_WORKER_DATABASE_URL: workerUrl.toString(),
+      AI_WORKER_ENABLED: "true",
+      AI_QUEUE_RLS_ACCEPTED: "true",
+      AI_WORKER_POLL_MS: "500",
+      AI_WORKER_LEASE_SECONDS: "30",
+      AI_WORKER_TEST_PAUSE_AFTER_CLAIM_MS: String(pauseAfterClaimMs)
+    },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  let output = "";
+  child.stdout.on("data", chunk => { output += chunk.toString(); });
+  child.stderr.on("data", chunk => { output += chunk.toString(); });
+  return { child, get output() { return output; } };
+}
+
+async function waitForWorkerEvent(worker, event, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const line = worker.output.split("\n").find(value => value.includes('"event":"' + event + '"'));
+    if (line) return JSON.parse(line);
+    if (worker.child.exitCode !== null) throw new Error("AI worker exited before " + event + ": " + worker.output);
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+  throw new Error("Timed out waiting for " + event + ": " + worker.output);
+}
+
+async function stopAiWorker(worker) {
+  if (worker.child.exitCode === null && worker.child.signalCode === null) {
+    worker.child.kill("SIGKILL");
+    await once(worker.child, "exit");
+  }
 }
 
 async function psqlAsAsync(role, password, sql) {
@@ -245,6 +292,44 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       WHERE id='${cancelledRecoveryId}' AND status='processing'
         AND heartbeat_at < now()-interval '90 seconds' RETURNING status;
     `), "cancelled");
+
+
+    // Spawn the actual worker executable, terminate it after it loads a committed checkpoint,
+    // then start a fresh OS process. No Gemini key is configured and the test pauses before
+    // provider work, so this lifecycle acceptance makes no provider request.
+    const processRecoveryId = randomUUID();
+    psql("INSERT INTO ai_generation_jobs (id,workspace_id,owner_id,idempotency_key,request_hash,request,status) VALUES ('"
+      + processRecoveryId + "','" + workspace + "','user-a','process-restart-123','" + requestHash
+      + "','{\"brief\":{\"title\":\"Restart test\",\"brief\":\"No provider call\",\"language\":\"id\"}}'::jsonb,'queued');"
+      + "INSERT INTO ai_generation_stage_checkpoints (job_id,workspace_id,stage,input_hash,output_hash,output,model_id,prompt_id,prompt_version) VALUES ('"
+      + processRecoveryId + "','" + workspace + "','classify','" + "a".repeat(64) + "','" + "b".repeat(64)
+      + "','{\"kind\":\"learning\"}'::jsonb,'test-model','brief.classify.v1',1);");
+    const firstWorker = startAiWorker(30000);
+    try {
+      const firstEvent = await waitForWorkerEvent(firstWorker, "ai_worker_job_resumed");
+      assert.equal(firstEvent.jobId, processRecoveryId);
+      assert.deepEqual(firstEvent.resumedStages, ["classify"]);
+      assert.deepEqual(firstEvent.remainingStages, ["plan", "scene", "review"]);
+    } finally {
+      await stopAiWorker(firstWorker);
+    }
+
+    // Force the dead process lease to expire; the next real worker process runs the
+    // production recovery method, claims the job, and reads the same checkpoint.
+    psql("UPDATE ai_generation_jobs SET heartbeat_at=now()-interval '10 minutes' WHERE id='"
+      + processRecoveryId + "' AND status='processing'");
+    const restartedWorker = startAiWorker(30000);
+    try {
+      const restartedEvent = await waitForWorkerEvent(restartedWorker, "ai_worker_job_resumed");
+      assert.equal(restartedEvent.jobId, processRecoveryId);
+      assert.deepEqual(restartedEvent.resumedStages, ["classify"]);
+      assert.deepEqual(restartedEvent.remainingStages, ["plan", "scene", "review"]);
+      assert.equal(scalar("SELECT attempts FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'"), "2");
+      assert.equal(psqlAs(workerLoginRole, workerLoginPassword,
+        "SELECT output->>'kind' FROM ai_generation_stage_checkpoints WHERE job_id='" + processRecoveryId + "' AND stage='classify'"), "learning");
+    } finally {
+      await stopAiWorker(restartedWorker);
+    }
 
   } finally {
     psql(`DROP SCHEMA IF EXISTS "${schema}" CASCADE; DROP ROLE IF EXISTS "${apiLoginRole}"; DROP ROLE IF EXISTS "${workerLoginRole}";`, { PGOPTIONS: "" });
