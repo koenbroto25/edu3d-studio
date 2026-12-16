@@ -1,7 +1,7 @@
 # Edu3D Studio — Product Strategy & Execution Roadmap
 
 **Document status:** Product direction and delivery plan  
-**Last revised:** 14 December 2026  
+**Last revised:** 16 December 2026  
 **Canonical branch:** `main`  
 **Product version baseline:** repository currently reports `0.3.0`; this is not a declaration that the roadmap capabilities are implemented.
 
