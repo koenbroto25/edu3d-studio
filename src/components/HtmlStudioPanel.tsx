@@ -383,7 +383,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setSavedMessage("AI Studio menjalankan klasifikasi brief, generasi konten, scene 3D, dan pemeriksaan kualitas…")
     try {
       const pipeline = await generateProjectPipelineDraft({
-        title, brief, audience, language: "id",
+        title, brief, audience, kind, language: "id",
+        ...(kind === "learning" ? { subject: learningSubject, grade: learningGrade, curriculum: learningCurriculum, sourceText } : {}),
         model: "gemini-2.5-flash",
         idempotencyKey: crypto.randomUUID(),
         currentRevision: revision

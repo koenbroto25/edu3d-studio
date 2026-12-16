@@ -7,7 +7,7 @@ import { AiOrchestrator, type AiRunResult } from "./ai-orchestrator.js"
 import { createProjectManifest, validateProjectManifest, type ProjectKind, type ProjectManifest, type ProjectScene, type ProjectSceneNode } from "../../../src/domain/project-manifest.js"
 import { normalizeGeneratedLearning, normalizeGeneratedPages } from "../../../src/domain/ai-project-output.js"
 
-export type BriefInput = { title: string; brief: string; language: string; audience?: string; forceKind?: ProjectKind }
+export type BriefInput = { title: string; brief: string; language: string; audience?: string; subject?: string; grade?: string; curriculum?: string; sourceText?: string; forceKind?: ProjectKind }
 export type PipelineStage = "classify" | "plan" | "scene" | "review"
 export type PipelinePrevious = Partial<Pick<PipelineResult, "classify" | "plan" | "scene" | "review">>
 export type PipelineOptions = { projectId: string; idempotencyKey?: string; requestedModel?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; previous?: PipelinePrevious; orchestrator?: AiOrchestrator }
@@ -43,7 +43,7 @@ export class GenerationPipeline {
       if (options.signal?.aborted) return cancel(result)
       const kind = brief.forceKind ?? (typeof result.classify === "object" && result.classify && "kind" in (result.classify as Record<string, unknown>) ? String((result.classify as Record<string, unknown>).kind) : "website")
       const taskId = kind === "learning" ? "lesson.generate" : "html.structure.generate"
-      const planInput = kind === "learning" ? { subject: brief.title, grade: "General", language: brief.language, sourceText: brief.brief } : baseInput
+      const planInput = kind === "learning" ? { subject: brief.subject ?? brief.title, grade: brief.grade ?? "General", language: brief.language, sourceText: [brief.brief, brief.sourceText, brief.curriculum ? `Kurikulum: ${brief.curriculum}` : ""].filter(Boolean).join("\n\n") } : baseInput
       const sub = await this.runStage(taskId, "plan", planInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }

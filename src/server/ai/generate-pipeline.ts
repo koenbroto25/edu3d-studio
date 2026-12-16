@@ -25,6 +25,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const brief = typeof body.brief === "string" ? body.brief.trim() : ""
   const language = typeof body.language === "string" && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(body.language) ? body.language : "id"
   const audience = typeof body.audience === "string" ? body.audience.trim().slice(0, 1000) : ""
+  const subject = typeof body.subject === "string" ? body.subject.trim() : ""
+  const grade = typeof body.grade === "string" ? body.grade.trim() : ""
+  const curriculum = typeof body.curriculum === "string" ? body.curriculum.trim() : ""
+  const sourceText = typeof body.sourceText === "string" ? body.sourceText.trim() : ""
   const forceKind = body.kind === undefined ? undefined : typeof body.kind === "string" && PROJECT_KINDS.includes(body.kind as ProjectKind) ? body.kind as ProjectKind : null
   const model = typeof body.model === "string" ? body.model : "gemini-2.5-flash"
   const idempotencyKey = typeof body.idempotencyKey === "string" && /^[a-zA-Z0-9:_-]{8,128}$/.test(body.idempotencyKey)
@@ -32,6 +36,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   if (!title || title.length > 120) return jsonError(res, 400, "Judul wajib diisi dan maksimal 120 karakter.")
   if (!brief || brief.length > 8000) return jsonError(res, 400, "Brief wajib diisi dan maksimal 8.000 karakter.")
   if (forceKind === null) return jsonError(res, 400, "Jenis proyek tidak didukung.")
+  if (subject.length > 120 || grade.length > 120 || curriculum.length > 120 || sourceText.length > 30_000) return jsonError(res, 400, "Subject/grade/kurikulum maksimal 120 karakter; source text maksimal 30.000 karakter.")
+  if (forceKind === "learning" && (!subject || !grade)) return jsonError(res, 400, "Subject dan grade wajib diisi untuk proyek pembelajaran.")
   if (!(ALLOWED_MODELS as readonly string[]).includes(model)) return jsonError(res, 400, "Model harus salah satu model gratis yang telah diverifikasi.")
   if (!idempotencyKey) return jsonError(res, 400, "Idempotency key harus 8-128 karakter alfanumerik, titik dua, garis bawah, atau tanda hubung.")
 
@@ -52,7 +58,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   try {
     const pipeline = await new GenerationPipeline().run(
-      { title, brief, language, audience, ...(forceKind ? { forceKind } : {}) },
+      { title, brief, language, audience, ...(subject ? { subject } : {}), ...(grade ? { grade } : {}), ...(curriculum ? { curriculum } : {}), ...(sourceText ? { sourceText } : {}), ...(forceKind ? { forceKind } : {}) },
       {
         projectId: principal.workspaceId,
         idempotencyKey,

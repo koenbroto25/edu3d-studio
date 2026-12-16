@@ -48,6 +48,10 @@ test("pipeline endpoint validates input and restricts to verified free models", 
     await handler({ method: "POST", headers: { authorization: `Bearer ${TOKEN}` }, body: { title: "Test", brief: "Brief", model: "gemini-2.5-pro" } }, paidModel)
     assert.equal(paidModel.statusCode, 400)
 
+    const incompleteLearning = makeResponse()
+    await handler({ method: "POST", headers: { authorization: `Bearer ${TOKEN}` }, body: { title: "Test", brief: "Brief", kind: "learning" } }, incompleteLearning)
+    assert.equal(incompleteLearning.statusCode, 400)
+
     const badStage = makeResponse()
     await handler({ method: "POST", headers: { authorization: `Bearer ${TOKEN}` }, body: { title: "Test", brief: "Brief", regenerate: ["publish"] } }, badStage)
     assert.equal(badStage.statusCode, 400)

@@ -201,6 +201,10 @@ export async function generateProjectPipelineDraft(input: {
   language?: string
   audience?: string
   kind?: string
+  subject?: string
+  grade?: string
+  curriculum?: string
+  sourceText?: string
   model?: "gemini-2.5-flash" | "gemini-2.0-flash"
   idempotencyKey?: string
   regenerate?: Array<"classify" | "plan" | "scene" | "review">
