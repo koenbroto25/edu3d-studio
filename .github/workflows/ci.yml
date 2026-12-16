@@ -18,9 +18,13 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      ORCHESTRATOR_LOG_DIR: ${{ runner.temp }}/edu3d-orchestrator-ci
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Prepare orchestrator log directory
+        run: mkdir -p "$ORCHESTRATOR_LOG_DIR"
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -29,22 +33,36 @@ jobs:
         run: npm ci
       - name: Dependency security gate
         run: |
-          npm audit --audit-level=high
-          npm audit --omit=dev --audit-level=high
+          set -o pipefail
+          { npm audit --audit-level=high; npm audit --omit=dev --audit-level=high; } 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/dependency-audit.log"
       - name: API helper tests
-        run: npm test
+        run: set -o pipefail; npm test 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/api-tests.log"
       - name: Real repository orchestrator pilot
-        run: npm run test:repo-pilot
+        run: set -o pipefail; npm run test:repo-pilot 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/repository-pilot.log"
       - name: Typecheck
-        run: npm run typecheck
+        run: set -o pipefail; npm run typecheck 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/typecheck.log"
       - name: Build
-        run: npm run build
+        run: set -o pipefail; npm run build 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/build.log"
+      - name: Generate sanitized failure triage
+        if: always()
+        run: node scripts/summarize-ci-failures.mjs
+      - name: Upload sanitized failure summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edu3d-ci-triage-validate-${{ github.sha }}
+          path: ${{ runner.temp }}/edu3d-orchestrator-ci/failure-summary.json
+          if-no-files-found: ignore
 
   browser-e2e:
     runs-on: ubuntu-latest
+    env:
+      ORCHESTRATOR_LOG_DIR: ${{ runner.temp }}/edu3d-orchestrator-ci
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Prepare orchestrator log directory
+        run: mkdir -p "$ORCHESTRATOR_LOG_DIR"
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -54,6 +72,16 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Build application
-        run: npm run build
+        run: set -o pipefail; npm run build 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/browser-build.log"
       - name: Browser smoke tests
-        run: npm run test:e2e
+        run: set -o pipefail; npm run test:e2e 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/browser-e2e.log"
+      - name: Generate sanitized failure triage
+        if: always()
+        run: node scripts/summarize-ci-failures.mjs
+      - name: Upload sanitized failure summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edu3d-ci-triage-browser-${{ github.sha }}
+          path: ${{ runner.temp }}/edu3d-orchestrator-ci/failure-summary.json
+          if-no-files-found: ignore
