@@ -1,0 +1,103 @@
+# Durable AI Jobs and Workspace Security Remediation Plan
+
+**Status:** DESIGN BASELINE — NOT IMPLEMENTED / NOT ACCEPTANCE-TESTED  
+**Reviewed integration HEAD:** `93fcb10c436ebb3f65ca0f8bb51b591ea85529ba`  
+**Date:** 16 December 2026
+
+This document defines the next implementation slice. It is not a migration approval and does not authorize Production changes.
+
+## 1. Current verified boundaries
+
+- `POST /api/ai/generate-pipeline` authenticates a principal and executes classify → plan → scene → review synchronously in one request.
+- The AI usage ledger, stage cache, circuit state, and idempotency cache are process-local. A serverless restart or second instance does not share them.
+- MP4 rendering already has a separate PostgreSQL-backed worker lifecycle. Do not duplicate it or put AI job state in Blob JSON.
+- Isolated Neon inspection found RLS disabled/no policies on `workspaces`, `workspace_memberships`, `project_memberships`, `auth_audit_events`, `mp4_render_jobs`, and `mp4_render_artifact_cleanup`. `edu3d_owner` has `BYPASSRLS`; policies alone do not constrain sessions using that role.
+- No Production database changes have been made.
+
+## 2. Durable AI job architecture
+
+### API contract
+
+Replace the long-running synchronous endpoint with a job lifecycle:
+
+- `POST /api/ai/jobs`: validate and canonicalize the request; derive workspace from the authenticated principal (never trust a client workspace ID); require an idempotency key; persist a bounded request snapshot and return `202 { jobId, status }`.
+- `GET /api/ai/jobs/:id`: return status, stage, progress, sanitized error, and completed artifact references only after workspace ownership is verified.
+- `POST /api/ai/jobs/:id/cancel`: persist a cancellation request; worker checks it between stages and before committing stage output.
+- Optional retry endpoint only for terminal retryable failures; retries must preserve job identity and use a bounded attempt policy.
+
+### Durable records
+
+Add a dedicated `ai_generation_jobs` table, separate from MP4 jobs, with:
+- UUID primary key, `workspace_id`, owner/principal ID, project ID/revision, idempotency key, request hash, bounded request JSON, model policy snapshot, status, current stage, progress, attempt/max attempts, available_at, lease owner/heartbeat, cancellation timestamp, sanitized error code, result reference, created/updated/finished timestamps.
+- Unique constraint on (`workspace_id`, `idempotency_key`) and a request-hash comparison on duplicate submissions. Same key + same request returns the existing job; same key + different request returns conflict.
+- Atomic worker claim using `FOR UPDATE SKIP LOCKED`, fenced lease ownership, heartbeat, stale-lease recovery, bounded retries and backoff.
+- A stage table or JSONB checkpoint with strict stage names, input/output hashes, model/prompt versions, timestamps, and bounded outputs. Persist each successful stage before advancing.
+- Never persist provider secrets, raw authorization tokens, or sensitive diagnostics.
+
+### Worker execution
+
+- A dedicated worker process consumes the AI queue; do not execute multi-stage work in a request handler.
+- Each stage is restart-safe: load validated checkpoint, check cancellation and lease, execute stage, validate output, persist checkpoint in a fenced transaction.
+- Review runs after the latest successful plan/scene checkpoint. If plan or scene is regenerated, invalidate downstream review checkpoint.
+- Use only the existing verified free-model allowlist unless a separate explicit paid-usage decision is made. No silent paid fallback.
+- Keep prompt/source payload limits and content-safety validation. Store generated content as private workspace-owned artifacts, not public blobs.
+- On exhausted retries, record a sanitized terminal failure and allow a bounded owner retry. Make cleanup idempotent.
+
+### Required acceptance
+
+- Two worker instances competing for one queue never process the same active lease.
+- Same workspace/key/request is idempotent across separate processes and restarts.
+- Same key with different request is rejected.
+- Kill/restart worker after each stage; it resumes from the last committed checkpoint without repeating completed stages.
+- Cancellation before claim, between stages, and during a stage is handled safely.
+- Stale worker cannot commit after lease loss.
+- Workspace A cannot read, cancel, retry, or fetch Workspace B job/artifacts.
+- Tests use disposable PostgreSQL; no Production DB mutation.
+
+## 3. Workspace RLS and runtime-role architecture
+
+### Role separation
+
+- Keep `edu3d_owner` as migration/schema owner only. It must not be used by application request handlers or workers.
+- Provision distinct non-owner, non-superuser, non-`BYPASSRLS` roles for API runtime, AI worker, and MP4 worker with only required table/column privileges.
+- Do not grant runtime roles membership in owner or privileged roles. Verify role attributes and inherited memberships in SQL acceptance.
+- Ensure connection strings used by application and workers select the least-privilege role. Do not infer safety from a role name.
+
+### Tenant context and policies
+
+- Establish workspace context only after verifying the signed identity and active membership server-side. Do not trust a caller-supplied workspace ID or arbitrary session variable.
+- If using transaction-local PostgreSQL settings for tenant context, set them inside the same transaction as protected queries, reset automatically at transaction end, and ensure the runtime cannot impersonate arbitrary users/workspaces. Prefer a trusted database function or signed context contract reviewed for the actual connection model.
+- Apply RLS with both `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` where compatible with ownership/migration operations.
+- Define explicit SELECT/INSERT/UPDATE/DELETE policies per table; avoid broad `USING (true)`.
+- Audit events must be append-only to runtime roles; users may read only their authorized workspace events.
+- Worker claims must be scoped to authorized workspaces, and lease transitions must be fenced. Worker privilege must not imply cross-workspace user access.
+- Review `auth_audit_events` separately: identity verification may require a narrowly scoped reader function, not broad membership table grants.
+
+### Required acceptance
+
+- Inspect `pg_roles`, role memberships, grants, policies, table owners, FORCE/ENABLE flags and effective privileges.
+- Run API and worker queries as the actual non-bypass runtime roles, not as owner.
+- Two real or controlled test principals in distinct workspaces: same-workspace allow, cross-workspace read/write denial, forged workspace denial, inactive membership denial, expired/revoked identity denial.
+- Confirm owner and migration operations remain possible without giving application roles BYPASSRLS.
+- Run all tests on an isolated Neon branch; obtain review before any Production migration.
+
+## 4. Release gates that remain separate
+
+- Live Neon Auth two-principal UAT.
+- Private Blob upload/read/unauthorized denial/delete round-trip.
+- Live Gemini credential/model smoke test using synthetic non-sensitive prompts.
+- Provider-backed MP4/SRT HTTP authorization and artifact ownership.
+- YouTube/Canva OAuth and publishing remain unverified.
+- Independent security review.
+
+## 5. Execution order
+
+1. Implement AI job schema and repository primitives with disposable PostgreSQL tests.
+2. Implement worker claim/lease/checkpoint/recovery/cancel semantics.
+3. Add API job lifecycle and replace synchronous UI call with submit/poll/cancel.
+4. Add two-worker, restart-at-each-stage, idempotency, cancellation and cross-workspace tests.
+5. In parallel, implement runtime-role/RLS migration design after confirming the actual Neon connection/auth model.
+6. Run isolated Auth/Blob/Gemini UAT and security review.
+7. Re-run all CI against one exact candidate SHA.
+
+**No Production migration, role grant, deployment, secret change, worker publication, or paid provider call is authorized by this plan.**
