@@ -44,7 +44,7 @@ Worker policy:
 Still required before activation:
 - Provision separate LOGIN credentials and grant each membership in the corresponding group role (`edu3d_ai_api` or `edu3d_ai_worker`). Do not share credentials between API and worker.
 - Test the exact roles, policies, pool reuse and cross-workspace denial in disposable PostgreSQL, then complete two-principal Neon Auth UAT.
-- The current disposable test applies the RLS migration; repository-level assertions under both roles and cross-workspace negative tests remain to be added and passed.
+- The disposable PostgreSQL integration test now applies the RLS migration and checks API workspace isolation, worker queue-wide visibility, and denial of API checkpoint access by switching to the non-login group roles. Repository-level assertions through `TenantScopedQueryable`, pool-reuse context-leak tests, and real LOGIN-role membership tests remain to be added and passed.
 
 ## Acceptance gate
 
