@@ -359,3 +359,53 @@ export function validatePatchProposal(input: PatchProposalInput): ValidatedPatch
     patchBytes: new TextEncoder().encode(input.patch).byteLength
   };
 }
+
+
+export type PatchApprovalStatus = "pending" | "approved" | "rejected";
+export interface PatchApprovalRecord {
+  proposal: ValidatedPatchProposal;
+  proposerId: string;
+  status: PatchApprovalStatus;
+  createdAt: string;
+  expiresAt: string;
+  decision?: { reviewerId: string; status: "approved" | "rejected"; decidedAt: string; note?: string };
+}
+/** Creates a review record only; approval never applies or executes a patch. */
+export function createPatchApprovalRecord(
+  proposal: ValidatedPatchProposal,
+  proposerId: string,
+  now = new Date().toISOString(),
+  ttlMs = 24 * 60 * 60 * 1000
+): PatchApprovalRecord {
+  if (!proposerId.trim() || !Number.isFinite(Date.parse(now))
+    || !Number.isInteger(ttlMs) || ttlMs < 60_000 || ttlMs > 7 * 24 * 60 * 60 * 1000) {
+    throw new Error("Patch approval record metadata is invalid.");
+  }
+  return {
+    proposal: structuredClone(proposal), proposerId, status: "pending",
+    createdAt: now, expiresAt: new Date(Date.parse(now) + ttlMs).toISOString()
+  };
+}
+/** Enforces separation of duties and a single immutable human decision. */
+export function decidePatchProposal(
+  record: PatchApprovalRecord,
+  reviewerId: string,
+  decision: "approved" | "rejected",
+  now = new Date().toISOString(),
+  note?: string
+): PatchApprovalRecord {
+  if (!reviewerId.trim() || reviewerId === record.proposerId) {
+    throw new Error("A different authenticated reviewer is required.");
+  }
+  if (record.status !== "pending" || record.decision) {
+    throw new Error("Patch proposal has already been decided.");
+  }
+  if (!Number.isFinite(Date.parse(now)) || Date.parse(now) > Date.parse(record.expiresAt)) {
+    throw new Error("Patch proposal has expired.");
+  }
+  if (note && note.length > 500) throw new Error("Review note exceeds 500 characters.");
+  return {
+    ...structuredClone(record), status: decision,
+    decision: { reviewerId, status: decision, decidedAt: now, ...(note ? { note } : {}) }
+  };
+}
