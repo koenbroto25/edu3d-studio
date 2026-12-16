@@ -159,3 +159,18 @@ The queue runtime described as future work in earlier sections has since been ad
 - RLS-hidden idempotency-key collisions now return a generic conflict; unit tests cover hidden collisions, mismatched request hashes, and same-request reuse.
 
 These changes are in candidate head `95a13fe85076b7b71b3b268d0bf59830752ef9e2` and require fresh exact-head CI. They do not close the remaining concurrent-worker, real process-restart, project ownership, or tenant-context trust-boundary gates.
+
+
+## 10. Exact-head CI revalidation — 16 December 2026
+
+**Verified candidate HEAD:** `5858a64846554cfbf24f1c8e8a26a7a85dc75d0b`
+
+- Edu3D CI #832: SUCCESS — validation/API helper tests, typecheck, production build, Browser E2E, and disposable PostgreSQL worker lifecycle acceptance passed. Neon Auth two-principal UAT was SKIPPED by design.
+- Disposable PostgreSQL queue integration now connects using temporary API and worker LOGIN credentials and passed the role/RLS assertions.
+- Blender Real Render Acceptance #111: SUCCESS — real Blender render and MP4 probe passed.
+- MP4 Worker Image Acceptance #264: SUCCESS — image build, runtime/non-root checks, H.264/AAC, Three.js render, multi-shot MP4, standby, and pinned Trivy scan passed. Image was not published.
+- A transient syntax failure in the newly added test helper on the preceding candidate was corrected; this exact head passed all automated checks above.
+
+Remaining open: true concurrent worker competition; actual process kill/restart at each checkpoint; project ownership validation; independent review of the GUC tenant-context trust boundary; live Neon Auth, Blob, and Gemini UAT; YouTube/Canva publishing. PR #3 is open and unmerged.
+
+**Disposition: NOT READY FOR PRODUCTION.** No Production migration/write, deployment, secret change, paid provider call, worker image publication, or external publishing is authorized.
