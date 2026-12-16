@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { GenerationPipeline } from "./generation-pipeline.ts"
 import { AiOrchestrator } from "./ai-orchestrator.ts"
 import { UsageLedger } from "./usage-accounting.ts"
+import { validateProjectManifest } from "../../../src/domain/project-manifest.ts"
 
 const PAGES_PAYLOAD = JSON.stringify({ pages: [{ title: "Hi", path: "/", sections: [{ type: "hero", title: "Hi", body: "World" }] }] })
 const CLASSIFY_PAYLOAD = JSON.stringify({ kind: "website", confidence: 0.9, rationale: "ok" })
@@ -13,7 +14,8 @@ function mockAdapter(payloadMap = {}) {
     let bodyText = ""
     try { const parsed = JSON.parse(req.init.body || "{}"); bodyText = (parsed.contents || []).flatMap(c => (c.parts || []).map(p => p.text || "")).join(" ") + " " + ((parsed.systemInstruction || {}).parts || []).map(p => p.text || "").join(" ") } catch {}
     if (bodyText.includes("Classify the user brief")) return { ok: true, status: 200, finishReason: "STOP", body: { candidates: [{ content: { parts: [{ text: payloadMap.classify ?? CLASSIFY_PAYLOAD }] } }] } }
-    if (bodyText.includes("Create a structured HTML page outline")) return { ok: true, status: 200, finishReason: "STOP", body: { candidates: [{ content: { parts: [{ text: payloadMap.plan ?? PAGES_PAYLOAD }] } }] } }
+    if (bodyText.includes("Create a structured learning artifact")) return { ok: true, status: 200, finishReason: "STOP", body: { candidates: [{ content: { parts: [{ text: payloadMap.lesson ?? JSON.stringify({ subject: "Science", grade: "Grade 7", curriculum: "", language: "en", objectives: ["Understand matter."], lessons: [{ title: "Matter", content: "Matter occupies space.", objectives: [], activities: [] }], assessment: [] }) }] } }] } }
+    if (bodyText.includes("Create a structured HTML page outline")) return { ok: true, status: 200, finishReason: "STOP", body: { candidates: [{ content: { parts: [{ text: payloadMap.plan ?? PAGES_PAYLOAD }] } }] }
     if (bodyText.includes("Design a Three.js scene")) return { ok: true, status: 200, finishReason: "STOP", body: { candidates: [{ content: { parts: [{ text: payloadMap.scene ?? JSON.stringify({ id: "scene-1", title: "Scene", background: "#000", camera: { fov: 60, position: [0, 5, 10] }, nodes: [{ id: "n1", type: "box" }] }) }] } }] } }
     if (bodyText.includes("Review the supplied content")) return { ok: true, status: 200, finishReason: "STOP", body: { candidates: [{ content: { parts: [{ text: payloadMap.review ?? REVIEW_PASS_PAYLOAD }] } }] } }
     return { ok: false, status: 404, finishReason: null, body: {} }
@@ -31,6 +33,9 @@ test("pipeline: end-to-end run produces trace ID, manifest, and all 4 stages", a
   const result = await pipeline.run({ title: "Test Project", brief: "A website about matter.", language: "en" }, { projectId: "p" })
   assert.equal(result.ok, true); assert.ok(result.traceId); assert.equal(result.stages.length, 4)
   assert.ok(result.classify); assert.ok(result.plan); assert.ok(result.scene); assert.ok(result.review); assert.ok(result.manifest)
+  assert.equal(result.manifest.project.title, "Test Project")
+  assert.equal(result.manifest.content.pages[0].id, "page-1")
+  assert.deepEqual(validateProjectManifest(result.manifest), [])
 })
 
 test("pipeline: cancelled before start returns cancelled=true", async () => {
@@ -72,9 +77,45 @@ test("pipeline: partial regeneration only re-runs listed stages", async () => {
   const pipeline = new GenerationPipeline(orch)
   const r1 = await pipeline.run({ title: "Partial", brief: "B", language: "en" }, { projectId: "p" })
   assert.equal(r1.stages.length, 4)
-  const r2 = await pipeline.run({ title: "Partial", brief: "B", language: "en" }, { projectId: "p", regenerate: ["scene"], currentRevision: r1.revision })
+  const r2 = await pipeline.run({ title: "Partial", brief: "B", language: "en" }, { projectId: "p", regenerate: ["scene"], currentRevision: r1.revision, previous: { classify: r1.classify, plan: r1.plan, scene: r1.scene, review: r1.review } })
   assert.equal(r2.stages.length, 1); assert.equal(r2.stages[0].stage, "scene")
   assert.equal(r2.revision, r1.revision + 1)
+  assert.deepEqual(r2.plan, r1.plan)
+  assert.ok(r2.manifest)
+  assert.equal(r2.manifest.project.title, "Partial")
+})
+
+test("pipeline: failed scene stage stops before review and does not return a successful manifest", async () => {
+  const ledger = new UsageLedger()
+  const orch = new AiOrchestrator(ledger)
+  const adapter = mockAdapter({ scene: "not-json" })
+  const originalRunTask = orch.runTask.bind(orch)
+  orch.runTask = (opts) => originalRunTask({ ...opts, geminiAdapter: adapter })
+  const pipeline = new GenerationPipeline(orch)
+  const result = await pipeline.run({ title: "Scene Fail", brief: "B", language: "en" }, { projectId: "p" })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.stages.map(stage => stage.stage), ["classify", "plan", "scene"])
+  assert.equal(result.manifest, undefined)
+})
+
+test("pipeline: learning plan becomes a valid learning ProjectManifest", async () => {
+  const lesson = JSON.stringify({
+    subject: "Science", grade: "Grade 7", curriculum: "", language: "en",
+    objectives: ["Understand matter."],
+    lessons: [{ title: "Matter", content: "Matter occupies space.", objectives: [], activities: [] }],
+    assessment: []
+  })
+  const ledger = new UsageLedger()
+  const orch = new AiOrchestrator(ledger)
+  const adapter = mockAdapter({ lesson: lesson })
+  const originalRunTask = orch.runTask.bind(orch)
+  orch.runTask = (opts) => originalRunTask({ ...opts, geminiAdapter: adapter })
+  const pipeline = new GenerationPipeline(orch)
+  const result = await pipeline.run({ title: "Matter", brief: "Teach matter.", language: "en", forceKind: "learning" }, { projectId: "p", regenerate: ["plan"] })
+  assert.equal(result.ok, true)
+  assert.equal(result.manifest.project.kind, "learning")
+  assert.equal(result.manifest.learning.subject, "Science")
+  assert.deepEqual(validateProjectManifest(result.manifest), [])
 })
 
 test("pipeline: failed result is never marked success", async () => {
