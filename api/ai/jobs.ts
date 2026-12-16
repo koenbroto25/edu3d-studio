@@ -7,7 +7,7 @@ import { AiGenerationJobRepository, IdempotencyConflictError, assertAiQueueRunti
 
 declare global { var __edu3dAiJobsPool: Pool | undefined; }
 async function getRepository(): Promise<AiGenerationJobRepository> {
-  if (process.env.AI_QUEUE_API_ENABLED !== "true") throw new Error("AI_QUEUE_API_DISABLED");
+  if (process.env.AI_QUEUE_API_ENABLED !== "true" || process.env.AI_QUEUE_RLS_ACCEPTED !== "true") throw new Error("AI_QUEUE_API_DISABLED");
   const connectionString = process.env.AI_DATABASE_URL || "";
   if (!connectionString) throw new Error("AI_DATABASE_UNAVAILABLE");
   globalThis.__edu3dAiJobsPool ??= new Pool({ connectionString, max: 2 });
