@@ -57,6 +57,32 @@
 
 ---
 
+## Recheck addendum — exact-head CI findings (16 December 2026)
+
+This addendum supersedes any earlier **IN PROGRESS** labels above where a run has now concluded.
+
+- PR #3 implementation head `f59af7585ddb6dda37385506e859df05c5218c67`:
+  - Blender Real Render Acceptance `49719018446`: **SUCCESS**.
+  - Edu3D CI `49719018566`: **SUCCESS**.
+  - MP4 Worker Image Acceptance `49719018524`: **FAILURE** at the multi-shot MP4 pipeline stage. Both renderer frame captures passed (two valid Three.js PNG frames and two valid Blender PNG frames), and a separate H.264/AAC probe passed. The pipeline then failed to parse `worker/mp4-worker.mjs` because its two renderer imports were separated by a literal escaped newline. This is an integration-module syntax defect, not a Blender render failure.
+- Follow-up fix committed to PR #3 as `d7cae9911dfd16331712631c55b4e2866fc2cf9b`: corrected the import into two real source lines. This commit still requires a fresh worker-image acceptance run; do not call the worker pipeline PASS until it completes.
+- Documentation PR #4 validation run `49719355972` on `ed6a8044886fac453d35820c804c81af8d241e8e`: `validate` failed in API helper tests (84 passed, 3 failed); browser E2E was still running at the last check. The three failures are stale/incorrect HTML-renderer expectations:
+  1. A security test rejects the string `4000`, although it is a visible multiple-choice option and not an answer key.
+  2. A renderer test expects an escaped HTML injection string to remain in the learner projection, but the current output omits that prompt content.
+  3. A renderer test treats visible option text `Air` as an exposed answer key; option labels are necessarily visible, while answer-key metadata is absent.
+- These three failures are in the existing application test suite, not caused by the documentation text. They still need a focused correction: assert absence of teacher-only answer metadata and explanation content, while allowing learner-visible prompts/options; test escaping with a dedicated untrusted text fixture that is actually projected.
+- PR #4 remains documentation-only and open. Its CI status is not green; do not merge until the repository's required checks pass or an owner-approved policy explicitly permits otherwise.
+
+### Updated immediate queue
+
+1. Verify worker-image acceptance for PR #3 commit `d7cae99`; fix any remaining pipeline failure and rerun on the new exact head.
+2. Repair the three HTML-renderer test expectations in a separate focused code change; do not weaken the learner answer-key isolation behavior.
+3. Re-run Edu3D CI and browser E2E on the resulting exact head.
+4. Re-run PR #4 checks after its base/head validation is refreshed.
+5. Only after both PRs have clean required checks, consider merging the documentation PR first, then review PR #3 separately. No deployment is implied.
+
+---
+
 ## Latest execution status — P0 authorization acceptance (14 December 2026, latest recheck)
 
 **Latest source commit:** `cbce7d51bbea5dae6387393c47d95056f6ac5567` on `main`. GitHub Actions CI **#418** completed **SUCCESS** for this exact commit. Vercel Production deployment `dpl_DuZZJyDjhRwAT9m4g8Vuf1TAu24o` was confirmed **READY**, built from the same commit, and assigned the primary alias `https://edu3d-studio.vercel.app` with no alias error. The Vercel commit status is success.
