@@ -34,6 +34,7 @@ test("pipeline: end-to-end run produces trace ID, manifest, and all 4 stages", a
   assert.equal(result.ok, true, JSON.stringify(result)); assert.ok(result.traceId); assert.equal(result.stages.length, 4)
   assert.ok(result.classify); assert.ok(result.plan); assert.ok(result.scene); assert.ok(result.review); assert.ok(result.manifest)
   assert.equal(result.manifest.project.title, "Test Project")
+  assert.equal(result.manifest.project.id, "p", "generated manifest must preserve the queue/project identity")
   assert.equal(result.manifest.project.kind, "website")
   assert.equal(result.manifest.content.pages[0].id, "page-1")
   assert.deepEqual(validateProjectManifest(result.manifest), [])
