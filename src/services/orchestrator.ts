@@ -182,6 +182,11 @@ export interface AiPipelineStageResult {
   cached: boolean
   error?: { code: string; message: string }
 }
+export interface AiPipelineReview {
+  verdict: "pass" | "warn" | "fail"
+  findings: Array<{ severity: "info" | "low" | "medium" | "high" | "critical"; category: string; message: string }>
+  overallScore?: number
+}
 export interface AiPipelineResult {
   traceId: string
   ok: boolean
@@ -189,7 +194,7 @@ export interface AiPipelineResult {
   classify?: unknown
   plan?: unknown
   scene?: unknown
-  review?: unknown
+  review?: AiPipelineReview
   manifest?: ProjectManifest
   manifestError?: { code: string; message: string }
   stages: AiPipelineStageResult[]

@@ -89,6 +89,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [selectedPageId, setSelectedPageId] = useState("")
   const [generating, setGenerating] = useState(false)
   const [pipelineGenerating, setPipelineGenerating] = useState(false)
+  const [pipelineReview, setPipelineReview] = useState<AiPipelineReview | null>(null)
   const [error, setError] = useState("")
   const [projectId, setProjectId] = useState<string>(() => crypto.randomUUID())
   const [createdAt, setCreatedAt] = useState(() => new Date().toISOString())
@@ -378,8 +379,13 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       setError("Isi judul dan brief sebelum menjalankan AI Studio.")
       return
     }
+    if (kind === "learning" && (!learningSubject.trim() || !learningGrade.trim())) {
+      setError("Isi mata pelajaran dan jenjang/kelas untuk proyek pembelajaran.")
+      return
+    }
     setPipelineGenerating(true)
     setError("")
+    setPipelineReview(null)
     setSavedMessage("AI Studio menjalankan klasifikasi brief, generasi konten, scene 3D, dan pemeriksaan kualitas…")
     try {
       const pipeline = await generateProjectPipelineDraft({
@@ -389,6 +395,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         idempotencyKey: crypto.randomUUID(),
         currentRevision: revision
       })
+      setPipelineReview(pipeline.review ?? null)
       if (!pipeline.ok || !pipeline.manifest) {
         const failedStage = pipeline.stages.find(stage => !stage.ok)
         throw new Error(pipeline.manifestError?.message ?? failedStage?.error?.message ?? "AI Studio belum dapat menyelesaikan seluruh tahap.")
@@ -863,7 +870,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         </div>
       </section>
       <div className="manifest-actions">
-        <button className="primary" onClick={generateStudioDraft} disabled={pipelineGenerating || generating || !title.trim() || !brief.trim()}>{pipelineGenerating ? "AI Studio sedang bekerja…" : "AI Studio · Konten + 3D + QA"} ✦</button>
+        <button className="primary" onClick={generateStudioDraft} disabled={pipelineGenerating || generating || !title.trim() || !brief.trim() || (kind === "learning" && (!learningSubject.trim() || !learningGrade.trim()))}>{pipelineGenerating ? "AI Studio sedang bekerja…" : "AI Studio · Konten + 3D + QA"} ✦</button>
         <button className="secondary" onClick={generateDraft} disabled={generating || pipelineGenerating || !title.trim() || !brief.trim()}>{generating ? "Menyusun draft cepat…" : "Draft HTML cepat"}</button>
         <button className="primary" onClick={saveProject} disabled={saving || !title.trim() || !brief.trim()}>{saving ? "Menyimpan…" : revision ? "Simpan revisi proyek" : "Simpan proyek privat"} ↗</button>
         <button className="secondary" onClick={downloadHtml} disabled={!html}>Ekspor HTML konten mandiri ↗</button>
@@ -871,6 +878,12 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         {savedMessage && <span className="feedback good" role="status">{savedMessage}</span>}
         {error && <span className="auth-error" role="alert">{error}</span>}
       </div>
+      {pipelineReview && <div className="learning-artifact ai-quality-review">
+        <div className="panel-heading"><span>AI QUALITY REVIEW</span><span className="tag">{pipelineReview.verdict.toUpperCase()}{typeof pipelineReview.overallScore === "number" ? ` · ${pipelineReview.overallScore}/100` : ""}</span></div>
+        {pipelineReview.findings.length > 0
+          ? <ul>{pipelineReview.findings.map((finding, index) => <li key={index}><b>{finding.severity.toUpperCase()} · {finding.category}</b><p>{finding.message}</p></li>)}</ul>
+          : <p className="muted">Tidak ada temuan otomatis. Tetap periksa akurasi, aksesibilitas, dan kesesuaian hasil sebelum dipublikasikan.</p>}
+      </div>}
       {history.length > 0 && <div className="project-history"><div className="panel-heading"><span>RIWAYAT REVISION</span><span className="tag">{history.length} snapshot</span></div>{history.slice(0, 5).map(item => <div className="project-history-item" key={item.revision}><b>Revision {item.revision}</b><small>{new Date(item.project.updatedAt).toLocaleString("id-ID")} · {item.project.title}</small></div>)}</div>}
       {html && <div className="html-preview"><div className="panel-heading"><span>PREVIEW TERISOLASI</span><span className="tag">SANDBOXED</span></div><iframe title="Pratinjau HTML hasil generator" sandbox="" srcDoc={html} /></div>}
     </section>

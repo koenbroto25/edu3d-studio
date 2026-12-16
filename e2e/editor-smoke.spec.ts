@@ -185,6 +185,8 @@ test("AI Studio runs the multi-stage workflow and applies generated HTML plus Th
   await expect(page.getByText(/AI Studio selesai: classify → plan → scene → review/)).toBeVisible()
   await expect(page.getByLabel("Nama proyek")).toHaveValue("AI Studio E2E")
   await expect(page.getByLabel("Judul halaman")).toHaveValue("Generated page")
+  await expect(page.getByText("AI QUALITY REVIEW")).toBeVisible()
+  await expect(page.getByText("PASS", { exact: false })).toBeVisible()
 })
 
 test("persists scene inspector transforms across an editor reload", async ({ page }) => {
