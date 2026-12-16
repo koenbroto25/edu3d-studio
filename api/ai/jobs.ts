@@ -6,20 +6,20 @@ import { resolvePrincipal } from "../_lib/authorization.js";
 import { AiGenerationJobRepository, IdempotencyConflictError, TenantScopedQueryable, assertAiQueueRuntimeRole } from "../_lib/ai/ai-generation-jobs.js";
 
 declare global { var __edu3dAiJobsPool: Pool | undefined; }
-async function getRepository(): Promise<AiGenerationJobRepository> {
+async function getRepository(principal: { id: string; workspaceId: string }): Promise<AiGenerationJobRepository> {
   if (process.env.AI_QUEUE_API_ENABLED !== "true" || process.env.AI_QUEUE_RLS_ACCEPTED !== "true") throw new Error("AI_QUEUE_API_DISABLED");
   const connectionString = process.env.AI_DATABASE_URL || "";
   if (!connectionString) throw new Error("AI_DATABASE_UNAVAILABLE");
   globalThis.__edu3dAiJobsPool ??= new Pool({ connectionString, max: 2 });
   await assertAiQueueRuntimeRole(globalThis.__edu3dAiJobsPool);
-  return new AiGenerationJobRepository(globalThis.__edu3dAiJobsPool);
+  return new AiGenerationJobRepository(new TenantScopedQueryable(globalThis.__edu3dAiJobsPool, principal));
 }
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   res.setHeader("Cache-Control", "no-store");
   const principal = await resolvePrincipal(req);
   if (!principal) return jsonError(res, 401, "Unauthorized.");
   try {
-    const repository = await getRepository();
+    const repository = await getRepository({ id: principal.id, workspaceId: principal.workspaceId });
     if (req.method === "POST") {
       const body = readBody(req);
       if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
