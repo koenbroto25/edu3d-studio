@@ -166,16 +166,20 @@ test("pipeline resumes from persisted stage values with a fresh orchestrator ins
   const restartedOrchestrator = new AiOrchestrator(new UsageLedger());
   const restartedRunTask = restartedOrchestrator.runTask.bind(restartedOrchestrator);
   restartedOrchestrator.runTask = (opts) => restartedRunTask({ ...opts, geminiAdapter: adapter });
+  const persistedStages = [];
   const resumed = await new GenerationPipeline(restartedOrchestrator).run(
     { title: "Restart-safe", brief: "A restart-safe project.", language: "en" },
     {
       projectId: "p",
       idempotencyKey: "restart-resume-key-123",
       regenerate: ["scene"],
-      previous: { classify: first.classify, plan: first.plan }
+      previous: { classify: first.classify, plan: first.plan },
+      onStageComplete: async checkpoint => persistedStages.push(checkpoint)
     }
   );
 
+  assert.deepEqual(persistedStages.map(item => item.stage), ["scene", "review"]);
+  assert.ok(persistedStages.every(item => item.value !== undefined && item.model));
   assert.equal(resumed.ok, true, JSON.stringify(resumed));
   assert.deepEqual(resumed.stages.map(item => item.stage), ["scene", "review"]);
   assert.deepEqual(resumed.classify, first.classify);
