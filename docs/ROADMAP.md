@@ -4963,3 +4963,21 @@ Commits: `614f17d`, `a3cf38a`, `70501a0`.
 - `0c16caf` — regression assertion verifies that a generated manifest preserves the queue/project identity.
 
 **Verification:** The current exact-head CI is pending/in progress. Do not close this finding until API tests, worker lifecycle integration, and all required acceptance workflows pass on the newest HEAD.
+
+
+## Worker graceful shutdown and retry allowlist hardening — 16 December 2026
+
+**Implementation commits:** `e4748fa`, `9d492a8`, `034614f`, `8c1e7e8`, `ab148ad`, `93fb70d` (plus the sequential documentation commits below).
+
+### Code changes
+- AI worker now handles SIGTERM/SIGINT through a process-level AbortController and propagates shutdown to the active GenerationPipeline signal.
+- Shutdown stops new queue claims, aborts active work, and deliberately does not mark the job failed or succeeded. The current fenced lease is left intact for normal lease-expiry recovery by a replacement worker.
+- Added a post-pipeline shutdown fence so an implementation/provider that returns despite abort cannot finalize success after shutdown was requested.
+- Added a disposable PostgreSQL child-process acceptance: send SIGTERM while a real worker process is active, assert it exits without terminalizing the job, expire the lease, and prove a replacement worker completes remaining stages using the deterministic test-only provider.
+- Removed the blanket PostgreSQL `08xxx` retry rule. Only explicitly listed SQLSTATEs remain retryable; representative unreviewed connection-class codes now have negative tests.
+
+### Exact-head verification status
+The changes above are **IMPLEMENTED; exact-head acceptance PENDING**. The previous 3/3 green runs on `3aa1aa65230d188cdef8cb568b744b1fa4e1ba36` do not validate these later commits. Required gates: Edu3D CI (including the disposable PostgreSQL worker lifecycle), Blender Real Render Acceptance, and MP4 Worker Image Acceptance on the new exact HEAD.
+
+### Release boundary
+No production database write/migration, Vercel deployment, secret provisioning, live/paid Gemini request, worker image publication, or PR merge was performed. PR #3 remains open/unmerged. Independent security review and owner-controlled Neon Auth, Private Blob, Gemini, YouTube/Canva gates remain outstanding.
