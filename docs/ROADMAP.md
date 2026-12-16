@@ -4777,3 +4777,57 @@ No real secret has been generated or provisioned by this work. No production mig
 - Obtain independent review of the SECURITY DEFINER/RLS migration and secret rotation procedure.
 
 **Disposition: SIGNED-TENANT-CONTEXT, PROJECT-SCOPE, QUEUE, WORKER-RESTART, MEDIA, AND AUTOMATED CI ACCEPTANCE GREEN ON THIS CODE CANDIDATE; LIVE SECRET PROVISIONING AND PROVIDER UAT REMAIN OPEN. NOT READY FOR PRODUCTION.**
+
+
+---
+
+## Superseding execution update — 16 December 2026 (latest verified PR head)
+
+**Repository:** `koenbroto25/edu3d-studio`  
+**Branch:** `feat/blender-real-render-acceptance`  
+**PR:** [#3](https://github.com/koenbroto25/edu3d-studio/pull/3) — OPEN / UNMERGED; base `main`  
+**Exact verified HEAD:** `4bf63425bc832cf79cc3af18eec7b3256c542667`
+
+### Exact-head automated acceptance
+
+All three workflows completed successfully against the exact HEAD above:
+
+- [Edu3D CI #49778162305](https://github.com/koenbroto25/edu3d-studio/actions/runs/49778162305): **SUCCESS**.
+- [Blender Real Render Acceptance #49778162325](https://github.com/koenbroto25/edu3d-studio/actions/runs/49778162325): **SUCCESS**.
+- [MP4 Worker Image Acceptance #49778162270](https://github.com/koenbroto25/edu3d-studio/actions/runs/49778162270): **SUCCESS**.
+
+This exact-head acceptance covers the current validation/security and API test suite, typecheck, production build, Browser E2E, disposable PostgreSQL queue/RLS integration including worker process kill/restart and checkpoint reload, Blender real MP4 render/probe, and worker image acceptance including pinned vulnerability scanning. The worker image was built/tested but not published. These results are automated acceptance evidence, not live-provider or Production acceptance.
+
+### Current implementation state
+
+- AI submit/status/cancel API and dedicated worker lifecycle are implemented behind fail-closed configuration and separated API/worker database credentials.
+- Queue lease fencing, heartbeat, checkpoint persistence, retry/recovery, concurrent claims, and real worker process restart/checkpoint reload have automated disposable-PostgreSQL acceptance.
+- Supplied project IDs are checked against the private project manifest and authenticated workspace before enqueue.
+- Tenant context is HMAC-SHA256 signed; the runtime cannot read the signing-secret table. Forged/mismatched tenant context and cross-workspace access are rejected by automated PostgreSQL tests.
+- Blender real-render and MP4 worker-image workflows pass on this exact PR head.
+
+### Release blockers — still not closed
+
+| ID | Gate | Current state | Required closure evidence |
+|---|---|---|---|
+| R-01 | Signing-secret provisioning | NOT PROVISIONED / NOT LIVE VERIFIED | Owner provisions the same secret in a controlled runtime environment and privileged DB context; then verify safe startup and rotation. Never commit or disclose the secret. |
+| R-02 | Neon Auth two-principal/two-workspace UAT | NOT RUN | Two real test principals prove login, ownership, isolation, and denied cross-workspace access in an isolated acceptance environment. |
+| R-03 | Private Blob lifecycle | NOT LIVE VERIFIED | Authenticated create/read/update/delete or round-trip, checksum, ownership, and recovery acceptance against the configured private provider. |
+| R-04 | Gemini provider acceptance | NOT RUN | Explicitly authorized synthetic low-cost provider test; verify configured model/key routing, failure behavior, usage accounting, and no paid fallback outside the approved limit. |
+| R-05 | Independent security review | OUTSTANDING | Independent review of HMAC tenant-context migration, SECURITY DEFINER function/search path, grants, RLS policies, and secret rotation/recovery. |
+| R-06 | YouTube and Canva integrations | NOT LIVE VERIFIED | Verify authorized OAuth scopes and a controlled non-publication workflow first; any external publishing requires separate explicit approval. |
+| R-07 | Remaining-stage live worker completion | NOT VERIFIED | In isolated acceptance, prove a recovered worker can complete the remaining stages with a test provider and persist final artifacts; current restart test intentionally stops before provider work. |
+| R-08 | PR governance and main | OPEN / UNMERGED | Independent PR review, owner approval, merge only after explicit authorization, then fresh required CI on resulting `main` SHA. |
+
+### Next execution order
+
+1. **Code-side audit (safe to continue now):** inspect queue/API/worker failure paths, tenant-context migration grants and function search path, secret rotation behavior, project manifest edge cases, and worker shutdown/recovery semantics. Add regression tests and update this roadmap with exact evidence.
+2. **Acceptance harness:** add a deterministic test-provider lifecycle proving recovered work can finish remaining stages and persist output without calling Gemini. Keep all fixtures disposable and isolated.
+3. **Review package:** prepare a concise security-review checklist and SQL/grant/RLS evidence for independent review; do not apply any Production migration.
+4. **Owner-controlled live gates:** after the owner provisions the signing secret and explicitly authorizes an isolated environment, run Neon Auth two-principal UAT, private Blob round-trip, and bounded synthetic Gemini acceptance. Do not create or change secrets on the owner's behalf.
+5. **Integration readiness:** verify YouTube/Canva authorization and non-publishing paths; publishing remains separately gated.
+6. **Release governance:** obtain independent review and owner approval; only then consider PR merge. Re-run CI on the resulting main SHA. Deployment remains a separate explicit decision.
+
+**Disposition:** EXACT-HEAD AUTOMATED CI, QUEUE/WORKER RESTART, BLENDER RENDER, AND MP4 IMAGE ACCEPTANCE GREEN. LIVE AUTH, SECRET PROVISIONING, PRIVATE BLOB, GEMINI, THIRD-PARTY INTEGRATIONS, AND INDEPENDENT SECURITY REVIEW REMAIN OPEN. **NOT PRODUCTION-READY.**
+
+No Production database migration/write, Vercel deployment, provider-secret change, paid Gemini request, worker image publication, or external publishing was performed in this update.
