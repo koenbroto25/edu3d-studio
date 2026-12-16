@@ -3,7 +3,7 @@ import { createProjectManifest, type LearningArtifact, type ProjectKind, type Pr
 import type { LearningExperience } from "../domain/learning-experience"
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
-import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
+import { generateProjectDraft, generateProjectPipelineDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "website", label: "Website" },
@@ -88,6 +88,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [generatingLearning, setGeneratingLearning] = useState(false)
   const [selectedPageId, setSelectedPageId] = useState("")
   const [generating, setGenerating] = useState(false)
+  const [pipelineGenerating, setPipelineGenerating] = useState(false)
   const [error, setError] = useState("")
   const [projectId, setProjectId] = useState<string>(() => crypto.randomUUID())
   const [createdAt, setCreatedAt] = useState(() => new Date().toISOString())
@@ -369,6 +370,47 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       setError(generationError instanceof Error ? generationError.message : "Generasi AI gagal.")
     } finally {
       setGenerating(false)
+    }
+  }
+
+  async function generateStudioDraft() {
+    if (!title.trim() || !brief.trim()) {
+      setError("Isi judul dan brief sebelum menjalankan AI Studio.")
+      return
+    }
+    setPipelineGenerating(true)
+    setError("")
+    setSavedMessage("AI Studio menjalankan klasifikasi brief, generasi konten, scene 3D, dan pemeriksaan kualitas…")
+    try {
+      const pipeline = await generateProjectPipelineDraft({
+        title, brief, audience, language: "id",
+        model: "gemini-2.5-flash",
+        idempotencyKey: crypto.randomUUID(),
+        currentRevision: revision
+      })
+      if (!pipeline.ok || !pipeline.manifest) {
+        const failedStage = pipeline.stages.find(stage => !stage.ok)
+        throw new Error(pipeline.manifestError?.message ?? failedStage?.error?.message ?? "AI Studio belum dapat menyelesaikan seluruh tahap.")
+      }
+      const generated = pipeline.manifest
+      checkpointPages()
+      setTitle(generated.project.title)
+      setKind(generated.project.kind)
+      setPages(generated.content.pages)
+      setSelectedPageId(generated.content.pages[0]?.id ?? "")
+      setLearningArtifact(generated.learning ?? null)
+      if (generated.learning) {
+        setLearningSubject(generated.learning.subject)
+        setLearningGrade(generated.learning.grade)
+        setLearningCurriculum(generated.learning.curriculum)
+      }
+      if (generated.threejs.enabled && generated.threejs.scenes[0]) onSceneChange(generated.threejs.scenes[0])
+      setSavedMessage(`AI Studio selesai: ${pipeline.stages.map(stage => stage.stage).join(" → ")}. Konten, scene, dan hasil review siap diperiksa sebelum disimpan.`)
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : "AI Studio gagal menyelesaikan pipeline.")
+      setSavedMessage("")
+    } finally {
+      setPipelineGenerating(false)
     }
   }
 
@@ -820,7 +862,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         </div>
       </section>
       <div className="manifest-actions">
-        <button className="secondary" onClick={generateDraft} disabled={generating || !title.trim() || !brief.trim()}>{generating ? "AI sedang menyusun…" : "Buat draft dengan AI"} ✦</button>
+        <button className="primary" onClick={generateStudioDraft} disabled={pipelineGenerating || generating || !title.trim() || !brief.trim()}>{pipelineGenerating ? "AI Studio sedang bekerja…" : "AI Studio · Konten + 3D + QA"} ✦</button>
+        <button className="secondary" onClick={generateDraft} disabled={generating || pipelineGenerating || !title.trim() || !brief.trim()}>{generating ? "Menyusun draft cepat…" : "Draft HTML cepat"}</button>
         <button className="primary" onClick={saveProject} disabled={saving || !title.trim() || !brief.trim()}>{saving ? "Menyimpan…" : revision ? "Simpan revisi proyek" : "Simpan proyek privat"} ↗</button>
         <button className="secondary" onClick={downloadHtml} disabled={!html}>Ekspor HTML konten mandiri ↗</button>
         <button className="secondary" onClick={() => void downloadSiteZip()} disabled={exportingZip || !title.trim() || !brief.trim()}>{exportingZip ? "Menyiapkan ZIP…" : "Ekspor website ZIP ↗"}</button>
