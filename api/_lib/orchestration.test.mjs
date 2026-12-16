@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot } from "./orchestration.ts";
+import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot, runVerificationRepairLoop } from "./orchestration.ts";
 const plan = (tasks, extra = {}) => ({ id: "run-demo", version: 1, goal: "Pilot orchestration", tasks, maxConcurrency: 2, tokenBudget: 100, allowLiveProviders: false, allowExternalEffects: false, ...extra });
 const task = (id, dependsOn = [], worker = "mock") => ({ id, title: id, worker, dependsOn, input: {}, risk: "low", allowedPaths: ["src"] });
 
@@ -121,4 +121,52 @@ test("refuses to resume succeeded or non-pilot persisted plans", async () => {
   const tampered = createRunRecord(plan);
   tampered.plan.allowExternalEffects = true;
   await assert.rejects(() => resumeEdu3dPilot(tampered, store), /fixed mock-only/);
+});
+
+test("verification repair loop retries bounded test failures and retests exact patch", async () => {
+  let verifies = 0, repairs = 0;
+  const result = await runVerificationRepairLoop({
+    maxRepairs: 2,
+    async verify() {
+      verifies++;
+      return verifies < 2
+        ? { passed: false, message: "Playwright assertion failed", evidence: [{ kind: "test", ref: "ci/fail", passed: false }] }
+        : { passed: true, evidence: [{ kind: "test", ref: "ci/retest", passed: true }] };
+    },
+    async repair(input) {
+      repairs++;
+      assert.equal(input.category, "test");
+      return { patchRef: "patch/repair-" + input.attempt, evidence: [{ kind: "review", ref: "repair-review", passed: true }] };
+    }
+  });
+  assert.equal(result.passed, true);
+  assert.equal(result.attempts, 1);
+  assert.equal(verifies, 2);
+  assert.equal(repairs, 1);
+  assert.deepEqual(result.patchRefs, ["patch/repair-1"]);
+});
+test("verification repair loop refuses security and dependency auto-repair", async () => {
+  let repairs = 0;
+  const result = await runVerificationRepairLoop({
+    maxRepairs: 2,
+    async verify() { return { passed: false, message: "Secret credential leaked in CI output" }; },
+    async repair() { repairs++; return { patchRef: "unexpected" }; }
+  });
+  assert.equal(result.passed, false);
+  assert.equal(result.category, "security");
+  assert.equal(repairs, 0);
+  assert.match(result.stoppedReason, /human\/provider approval/);
+});
+test("verification repair loop enforces a strict repair ceiling", async () => {
+  let verifies = 0, repairs = 0;
+  const result = await runVerificationRepairLoop({
+    maxRepairs: 1,
+    async verify() { verifies++; return { passed: false, message: "TypeScript typecheck failed" }; },
+    async repair() { repairs++; return { patchRef: "patch/type-fix" }; }
+  });
+  assert.equal(result.passed, false);
+  assert.equal(result.attempts, 1);
+  assert.equal(verifies, 2);
+  assert.equal(repairs, 1);
+  assert.equal(result.stoppedReason, "repair limit reached");
 });
