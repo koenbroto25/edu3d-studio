@@ -43,7 +43,7 @@ function psqlAsFails(role, password, sql) {
   try { psqlAs(role, password, sql); return false; } catch { return true; }
 }
 
-function startAiWorker(pauseAfterClaimMs) {
+function startAiWorker(pauseAfterClaimMs, deterministicProvider = false) {
   const workerUrl = new URL(databaseUrl);
   workerUrl.username = workerLoginRole;
   workerUrl.password = workerLoginPassword;
@@ -62,7 +62,8 @@ function startAiWorker(pauseAfterClaimMs) {
       AI_QUEUE_RLS_ACCEPTED: "true",
       AI_WORKER_POLL_MS: "500",
       AI_WORKER_LEASE_SECONDS: "30",
-      AI_WORKER_TEST_PAUSE_AFTER_CLAIM_MS: String(pauseAfterClaimMs)
+      AI_WORKER_TEST_PAUSE_AFTER_CLAIM_MS: String(pauseAfterClaimMs),
+      AI_WORKER_TEST_PROVIDER: deterministicProvider ? "deterministic" : ""
     },
     stdio: ["ignore", "pipe", "pipe"]
   });
@@ -334,7 +335,7 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     // production recovery method, claims the job, and reads the same checkpoint.
     psql("UPDATE ai_generation_jobs SET heartbeat_at=now()-interval '10 minutes' WHERE id='"
       + processRecoveryId + "' AND status='processing'");
-    const restartedWorker = startAiWorker(30000);
+    const restartedWorker = startAiWorker(0, true);
     try {
       const restartedEvent = await waitForWorkerEvent(restartedWorker, "ai_worker_job_resumed");
       assert.equal(restartedEvent.jobId, processRecoveryId);
@@ -343,6 +344,15 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       assert.equal(scalar("SELECT attempts FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'"), "2");
       assert.equal(psqlAs(workerLoginRole, workerLoginPassword,
         "SELECT output->>'kind' FROM ai_generation_stage_checkpoints WHERE job_id='" + processRecoveryId + "' AND stage='classify'"), "learning");
+      const completedEvent = await waitForWorkerEvent(restartedWorker, "ai_worker_job_succeeded", 30000);
+      assert.equal(completedEvent.jobId, processRecoveryId);
+      assert.equal(scalar("SELECT status || ':' || progress FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'"), "succeeded:100",
+        "the restarted worker must finish the remaining stages and persist terminal success");
+      assert.equal(psqlAs(workerLoginRole, workerLoginPassword,
+        "SELECT string_agg(stage, ',' ORDER BY CASE stage WHEN 'classify' THEN 1 WHEN 'plan' THEN 2 WHEN 'scene' THEN 3 ELSE 4 END) FROM ai_generation_stage_checkpoints WHERE job_id='" + processRecoveryId + "'"),
+        "classify,plan,scene,review", "all four stage outputs must be durably checkpointed");
+      assert.equal(scalar("SELECT result->>'ok' FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'"), "true",
+        "final pipeline result must be persisted");
     } finally {
       await stopAiWorker(restartedWorker);
     }
