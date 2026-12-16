@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline } from "./orchestration.ts";
+import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot } from "./orchestration.ts";
 const plan = (tasks, extra = {}) => ({ id: "run-demo", version: 1, goal: "Pilot orchestration", tasks, maxConcurrency: 2, tokenBudget: 100, allowLiveProviders: false, allowExternalEffects: false, ...extra });
 const task = (id, dependsOn = [], worker = "mock") => ({ id, title: id, worker, dependsOn, input: {}, risk: "low", allowedPaths: ["src/"] });
 
@@ -64,4 +64,23 @@ test("scheduler blocks high-risk and external workers before dispatch", async ()
   assert.equal(result.tasks["live-provider"].status, "blocked");
   assert.equal(result.tasks.publish.status, "blocked");
   assert.equal(result.status, "failed");
+});
+
+test("classifies CI failures into bounded specialist routing categories", () => {
+  assert.equal(classifyFailure("Playwright assertion failed"), "test");
+  assert.equal(classifyFailure("tsc type error"), "typecheck");
+  assert.equal(classifyFailure("npm audit high vulnerability"), "dependency");
+  assert.equal(classifyFailure("429 RESOURCE_EXHAUSTED quota"), "provider-quota");
+  assert.equal(classifyFailure("secret leaked in output"), "security");
+  assert.equal(classifyFailure("unmapped failure"), "unknown");
+});
+test("executes the six-lane Edu3D backlog pilot in mock-only mode with evidence", async () => {
+  const checkpoints = [];
+  const result = await runEdu3dPilot({ async create(record) { checkpoints.push(record.status); }, async save(record) { checkpoints.push(record.status); } });
+  assert.equal(result.status, "succeeded");
+  assert.equal(Object.keys(result.tasks).length, 6);
+  assert.ok(Object.values(result.tasks).every(item => item.status === "succeeded" && item.evidence.length === 1 && item.evidence[0].passed));
+  assert.equal(result.tokenUsage, 0);
+  assert.equal(checkpoints[0], "queued");
+  assert.ok(checkpoints.includes("running"));
 });
