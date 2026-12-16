@@ -24,6 +24,7 @@ export type WorkflowState = {
   status: WorkflowStatus;
   inputRevision: number;
   tasks: TaskState[];
+  maxConcurrent: number;
   createdAt: string;
   updatedAt: string;
   cancelledAt: string | null;
@@ -74,7 +75,7 @@ export function createWorkflow(
     maxAttempts: item.maxAttempts!, idempotencyKey: `rev-${inputRevision}:task-${item.id}`,
     checkpoint: null, output: null, error: null, createdAt: now, updatedAt: now
   }));
-  return { version: 1, status: "queued", inputRevision, tasks, createdAt: now, updatedAt: now, cancelledAt: null };
+  return { version: 1, status: "queued", inputRevision, tasks, maxConcurrent: 2, createdAt: now, updatedAt: now, cancelledAt: null };
 }
 
 function refreshStatus(workflow: WorkflowState, now: string): WorkflowState {
@@ -89,6 +90,8 @@ function refreshStatus(workflow: WorkflowState, now: string): WorkflowState {
 
 export function claimNextTask(workflow: WorkflowState, now = new Date().toISOString()): { workflow: WorkflowState; task: TaskState | null } {
   if (workflow.cancelledAt || workflow.status === "failed" || workflow.status === "completed") return { workflow, task: null };
+  const runningCount = workflow.tasks.filter((task) => task.status === "running").length;
+  if (runningCount >= workflow.maxConcurrent) return { workflow, task: null };
   const completed = new Set(workflow.tasks.filter((task) => task.status === "completed").map((task) => task.id));
   const task = workflow.tasks.find((candidate) =>
     (candidate.status === "queued" || candidate.status === "retrying")
@@ -100,7 +103,16 @@ export function claimNextTask(workflow: WorkflowState, now = new Date().toISOStr
   return { workflow: refreshStatus(next, now), task: claimed };
 }
 
+function assertPayloadSize(value: unknown, label: string): void {
+  let serialized: string;
+  try { serialized = JSON.stringify(value); } catch { throw new Error(label + " harus berupa data JSON."); }
+  if (typeof serialized !== "string" || new TextEncoder().encode(serialized).byteLength > 256 * 1024) {
+    throw new Error(label + " maksimal 256 KiB.");
+  }
+}
+
 export function saveTaskCheckpoint(workflow: WorkflowState, taskId: string, checkpoint: unknown, now = new Date().toISOString()): WorkflowState {
+  assertPayloadSize(checkpoint, "Checkpoint");
   if (!workflow.tasks.some((task) => task.id === taskId && task.status === "running")) {
     throw new Error("Checkpoint hanya dapat disimpan untuk task yang sedang berjalan.");
   }
@@ -111,6 +123,7 @@ export function saveTaskCheckpoint(workflow: WorkflowState, taskId: string, chec
 
 export function completeTask(workflow: WorkflowState, taskId: string, output: unknown, now = new Date().toISOString()): WorkflowState {
   if (output === undefined) throw new Error("Output task wajib disediakan.");
+  assertPayloadSize(output, "Output task");
   const found = workflow.tasks.some((task) => task.id === taskId && task.status === "running");
   if (!found) throw new Error("Task tidak sedang berjalan.");
   return refreshStatus({ ...workflow, tasks: workflow.tasks.map((task) =>
