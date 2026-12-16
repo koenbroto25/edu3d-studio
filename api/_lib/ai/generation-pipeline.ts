@@ -4,11 +4,13 @@
  */
 import { randomUUID } from "./ai-orchestrator.js"
 import { AiOrchestrator, type AiRunResult } from "./ai-orchestrator.js"
-import type { ProjectManifest } from "../../../src/domain/project-manifest.js"
+import { createProjectManifest, type ProjectKind, type ProjectManifest } from "../../../src/domain/project-manifest.js"
+import { normalizeGeneratedLearning, normalizeGeneratedPages } from "../../../src/domain/ai-project-output.js"
 
-export type BriefInput = { title: string; brief: string; language: string; audience?: string; forceKind?: string }
+export type BriefInput = { title: string; brief: string; language: string; audience?: string; forceKind?: ProjectKind }
 export type PipelineStage = "classify" | "plan" | "scene" | "review"
-export type PipelineOptions = { projectId: string; idempotencyKey?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; orchestrator?: AiOrchestrator }
+export type PipelinePrevious = Partial<Pick<PipelineResult, "classify" | "plan" | "scene" | "review">>
+export type PipelineOptions = { projectId: string; idempotencyKey?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; previous?: PipelinePrevious; orchestrator?: AiOrchestrator }
 export type PipelineResult = { traceId: string; ok: boolean; revision: number; classify?: unknown; plan?: unknown; scene?: unknown; review?: unknown; manifest?: Partial<ProjectManifest>; stages: Array<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; error?: { code: string; message: string } }>; cancelled: boolean }
 
 const STAGE_ORDER: PipelineStage[] = ["classify", "plan", "scene", "review"]
@@ -20,7 +22,7 @@ export class GenerationPipeline {
   async run(brief: BriefInput, options: PipelineOptions): Promise<PipelineResult> {
     const traceId = options.idempotencyKey ? `pipe-${deterministicHash(options.idempotencyKey)}` : randomUUID()
     const revision = (options.currentRevision ?? 0) + 1
-    const result: PipelineResult = { traceId, ok: true, revision, stages: [], cancelled: false }
+    const result: PipelineResult = { ...options.previous, traceId, ok: true, revision, stages: [], cancelled: false }
     if (options.signal?.aborted) { result.ok = false; result.cancelled = true; return result }
 
     const regenerate = options.regenerate ?? STAGE_ORDER
@@ -49,12 +51,13 @@ export class GenerationPipeline {
       if (options.signal?.aborted) return cancel(result)
       const sub = await this.runStage("scene.generate", "scene", baseInput, traceId, options)
       result.stages.push(sub)
-      if (sub.ok) result.scene = (await this.orchestrator.getUsageLedger().idempotencyGet(`${traceId}:scene`))?.value
+      if (!sub.ok) { result.ok = false; return result }
+      result.scene = (await this.orchestrator.getUsageLedger().idempotencyGet(`${traceId}:scene`))?.value
     }
 
     if (regenerate.includes("review")) {
       if (options.signal?.aborted) return cancel(result)
-      const reviewInput = { content: JSON.stringify(result.plan ?? {}), context: `Project: ${brief.title}; language: ${brief.language}` }
+      const reviewInput = { content: JSON.stringify({ plan: result.plan ?? null, scene: result.scene ?? null }), context: `Project: ${brief.title}; language: ${brief.language}` }
       const sub = await this.runStage("content.review", "review", reviewInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }
@@ -63,7 +66,7 @@ export class GenerationPipeline {
       if (verdict === "fail") { result.ok = false; return result }
     }
 
-    if (result.plan) result.manifest = buildManifestRevision(brief, result.plan, revision)
+    if (result.plan) result.manifest = buildManifestRevision(brief, result.plan, revision, result.classify)
     return result
   }
 
@@ -75,9 +78,23 @@ export class GenerationPipeline {
 
 function cancel(result: PipelineResult): PipelineResult { result.ok = false; result.cancelled = true; return result }
 
-function buildManifestRevision(brief: BriefInput, plan: unknown, revision: number): Partial<ProjectManifest> {
-  const planRecord = (plan && typeof plan === "object" ? plan : {}) as Record<string, unknown>
-  return { title: brief.title, brief: brief.brief, kind: "custom", language: brief.language, audience: brief.audience, revision, updatedAt: new Date().toISOString(), content: { pages: Array.isArray(planRecord.pages) ? planRecord.pages : [] } } as unknown as Partial<ProjectManifest>
+function buildManifestRevision(brief: BriefInput, plan: unknown, revision: number, classification?: unknown): ProjectManifest {
+  const classifiedKind = classification && typeof classification === "object" && "kind" in classification
+    ? String((classification as Record<string, unknown>).kind) : ""
+  const inferredKind = brief.forceKind ?? (classifiedKind === "learning" ? "learning" : "custom")
+  const manifest = createProjectManifest({
+    title: brief.title,
+    brief: brief.brief,
+    kind: inferredKind,
+    language: brief.language,
+    audience: brief.audience,
+    outputs: inferredKind === "learning" ? ["html", "learning"] : ["html"]
+  })
+  manifest.revision = revision
+  manifest.project.updatedAt = new Date().toISOString()
+  if (inferredKind === "learning") manifest.learning = normalizeGeneratedLearning(plan)
+  else manifest.content.pages = normalizeGeneratedPages(plan)
+  return manifest
 }
 
 function deterministicHash(input: string): string {
