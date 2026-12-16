@@ -2,7 +2,7 @@
 -- Provision the same 32-byte hex secret in AI_TENANT_CONTEXT_SECRET and this table
 -- using a privileged migration/operator identity. Runtime roles cannot read the secret.
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
 
 DO $$
 DECLARE
