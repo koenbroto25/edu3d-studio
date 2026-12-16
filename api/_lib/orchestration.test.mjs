@@ -237,7 +237,7 @@ test("patch approval rejects expired records, invalid TTL and oversized notes", 
 
 
 test("automatic patch approval accepts only tiny test/documentation patches after all exact-head checks", () => {
-  const proposal = { proposalId: "auto-policy-001", patchRef: "patch-proposal/auto-policy-001", files: ["api/_lib/orchestration.test.mjs", "docs/ROADMAP.md"], patchBytes: 1200 };
+  const proposal = { proposalId: "auto-policy-001", patchRef: "patch-proposal/auto-policy-001", files: ["tests/orchestration.test.mjs", "docs/ROADMAP.md"], patchBytes: 1200 };
   const pending = createPatchApprovalRecord(proposal, "worker:repair", "2026-12-17T00:00:00.000Z");
   const result = evaluatePatchAutoApproval(pending, {
     failureCategory: "test", ciPassed: true, securityScanPassed: true,
