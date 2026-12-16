@@ -87,6 +87,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install dependencies for real worker process acceptance
+        run: npm ci
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
