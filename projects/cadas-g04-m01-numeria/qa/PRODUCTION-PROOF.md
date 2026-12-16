@@ -43,3 +43,11 @@
 - YouTube/Canva publishing.
 
 Do not mark any release gate approved until evidence is attached to the exact source/manifest revision.
+
+
+## Retest update — 17 December 2026
+- Five-page desktop/mobile Playwright coverage was rerun successfully in GitHub Actions run #903 (49880360539) on fix commit `df44b37e1965d7a50ed33b9a2af4c2972b1ae30c`.
+- The current branch head, including the QA and roadmap updates, was tested in run #904 (49880405307) on `265ea3ddab93872b9b6c217955a58f7e5df71143`.
+- Exact-head run #904 completed with both `validate` and `browser-e2e` = SUCCESS. This includes the dependency security gate, API helper tests, TypeScript, production build, Chromium setup, existing browser smoke tests, and five-page Numeria desktop/mobile checks.
+- Earlier #901/#902 failures are historical and corrected; the added browser coverage is no longer pending.
+- Remaining release blockers are unchanged: academic/owner confirmation of the HTML packaging discrepancy, independent academic review, teacher approval, student usability testing, project-manifest API/Blob round-trip, and media generation/inspection. Green CI does not approve those gates.
