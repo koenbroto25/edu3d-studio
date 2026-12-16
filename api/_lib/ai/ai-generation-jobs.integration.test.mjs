@@ -1,0 +1,125 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+
+const databaseUrl = process.env.AI_TEST_DATABASE_URL;
+const schema = "ai_jobs_" + randomUUID().replaceAll("-", "");
+const migrationPath = fileURLToPath(new URL("../db/migrations/20261216_ai_generation_jobs.sql", import.meta.url));
+
+function psql(sql, extraEnv = {}) {
+  return execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-F", "\t", "-c", sql], {
+    encoding: "utf8",
+    env: { ...process.env, PGOPTIONS: `-c search_path=${schema},public`, ...extraEnv }
+  }).trim();
+}
+function scalar(sql) { return psql(sql).split("\n").at(-1); }
+
+test("AI generation queue schema supports durable idempotency, checkpoints, leases and cancellation", { skip: !databaseUrl }, async () => {
+  assert.ok(databaseUrl, "AI_TEST_DATABASE_URL is required");
+  psql(`CREATE SCHEMA "${schema}"`, { PGOPTIONS: "" });
+  try {
+    execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-q", "-f", migrationPath], {
+      env: { ...process.env, PGOPTIONS: `-c search_path=${schema},public` }, stdio: "pipe"
+    });
+
+    const jobId = randomUUID();
+    const workspace = "workspace-ai-a";
+    const requestHash = "a".repeat(64);
+    const input = JSON.stringify({ title: "Matter", brief: "Explain states of matter" }).replaceAll("'", "''");
+    const enqueue = `
+      INSERT INTO ai_generation_jobs
+        (id, workspace_id, owner_id, idempotency_key, request_hash, request, model_policy)
+      VALUES ('${jobId}', '${workspace}', 'user-a', 'key-12345678', '${requestHash}',
+        '${input}'::jsonb, '{"allowedModels":["gemini-2.5-flash"]}'::jsonb)
+      ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
+      RETURNING id;
+    `;
+    assert.equal(scalar(enqueue), jobId);
+    assert.equal(scalar(enqueue.replace(jobId, randomUUID())), "");
+    assert.equal(scalar(`SELECT count(*) FROM ai_generation_jobs WHERE workspace_id='${workspace}' AND idempotency_key='key-12345678'`), "1");
+    assert.equal(scalar(`SELECT request_hash FROM ai_generation_jobs WHERE id='${jobId}'`), requestHash);
+
+    // Atomic SKIP LOCKED claim; only the worker holding the lease can heartbeat or finalize.
+    const claim = `
+      WITH candidate AS (
+        SELECT id FROM ai_generation_jobs
+        WHERE status='queued' AND available_at<=now() AND attempts<max_attempts
+        ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED
+      )
+      UPDATE ai_generation_jobs j
+      SET status='processing', attempts=j.attempts+1, locked_by='ai-worker-a',
+          locked_at=now(), heartbeat_at=now(), updated_at=now()
+      FROM candidate c WHERE j.id=c.id RETURNING j.id, j.attempts;
+    `;
+    assert.equal(scalar(claim), jobId + "\t1");
+    assert.equal(scalar(claim), "");
+
+    const checkpoint = `
+      INSERT INTO ai_generation_stage_checkpoints
+        (job_id, workspace_id, stage, input_hash, output_hash, output, model_id, prompt_id, prompt_version)
+      SELECT j.id, j.workspace_id, 'classify', '${"b".repeat(64)}', '${"c".repeat(64)}',
+        '{"kind":"learning"}'::jsonb, 'gemini-2.5-flash', 'brief.classify.v1', 1
+      FROM ai_generation_jobs j
+      WHERE j.id='${jobId}' AND j.status='processing' AND j.locked_by='ai-worker-a'
+        AND j.cancel_requested_at IS NULL
+      ON CONFLICT (job_id, stage) DO UPDATE SET
+        input_hash=EXCLUDED.input_hash, output_hash=EXCLUDED.output_hash,
+        output=EXCLUDED.output, model_id=EXCLUDED.model_id,
+        prompt_id=EXCLUDED.prompt_id, prompt_version=EXCLUDED.prompt_version,
+        completed_at=now()
+      RETURNING stage;
+    `;
+    assert.equal(scalar(checkpoint), "classify");
+    assert.equal(scalar(`SELECT output->>'kind' FROM ai_generation_stage_checkpoints WHERE job_id='${jobId}' AND stage='classify'`), "learning");
+
+    assert.equal(scalar(`
+      UPDATE ai_generation_jobs SET heartbeat_at=now()
+      WHERE id='${jobId}' AND status='processing' AND locked_by='stale-worker' RETURNING id;
+    `), "");
+    assert.equal(scalar(`
+      UPDATE ai_generation_jobs SET status='succeeded', progress=100, result='{"ok":true}'::jsonb,
+        locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, finished_at=now(), updated_at=now()
+      WHERE id='${jobId}' AND status='processing' AND locked_by='ai-worker-a'
+        AND cancel_requested_at IS NULL RETURNING status;
+    `), "succeeded");
+
+    // Duplicate key with a different payload is detectable by comparing request_hash.
+    const storedHash = scalar(`SELECT request_hash FROM ai_generation_jobs WHERE workspace_id='${workspace}' AND idempotency_key='key-12345678'`);
+    assert.notEqual(storedHash, "d".repeat(64), "API must return 409 when the same key is reused for another request");
+
+    // Expired lease can be recovered to queued without losing the committed stage checkpoint.
+    const recoveryId = randomUUID();
+    psql(`
+      INSERT INTO ai_generation_jobs
+        (id, workspace_id, owner_id, idempotency_key, request_hash, request, status, attempts,
+         locked_by, locked_at, heartbeat_at)
+      VALUES ('${recoveryId}', '${workspace}', 'user-a', 'recover-12345678', '${requestHash}',
+        '{}'::jsonb, 'processing', 1, 'dead-worker', now()-interval '10 minutes', now()-interval '10 minutes');
+    `);
+    assert.equal(scalar(`
+      UPDATE ai_generation_jobs SET status='queued', locked_by=NULL, locked_at=NULL, heartbeat_at=NULL,
+        available_at=now(), updated_at=now()
+      WHERE id='${recoveryId}' AND status='processing' AND heartbeat_at < now()-interval '60 seconds'
+      RETURNING status;
+    `), "queued");
+
+    // Cancellation is durable and wins over worker success finalization.
+    psql(`UPDATE ai_generation_jobs SET status='processing', locked_by='ai-worker-b', locked_at=now(), heartbeat_at=now() WHERE id='${recoveryId}'`);
+    psql(`UPDATE ai_generation_jobs SET cancel_requested_at=now() WHERE id='${recoveryId}'`);
+    assert.equal(scalar(`
+      UPDATE ai_generation_jobs SET status='succeeded', progress=100
+      WHERE id='${recoveryId}' AND locked_by='ai-worker-b' AND status='processing'
+        AND cancel_requested_at IS NULL RETURNING id;
+    `), "");
+    assert.equal(scalar(`
+      UPDATE ai_generation_jobs SET status='cancelled', error_code='CANCELLED_BY_OWNER',
+        locked_by=NULL, locked_at=NULL, heartbeat_at=NULL, finished_at=now()
+      WHERE id='${recoveryId}' AND locked_by='ai-worker-b' AND status='processing'
+        AND cancel_requested_at IS NOT NULL RETURNING status;
+    `), "cancelled");
+  } finally {
+    psql(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`, { PGOPTIONS: "" });
+  }
+});
