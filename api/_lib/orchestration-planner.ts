@@ -47,13 +47,13 @@ export async function planRunWithGemini(provider: GeminiProvider, goal: string, 
       || !["low", "medium", "high", "external"].includes(String(task.risk))) {
       throw new Error("Planner returned an invalid task contract.");
     }
-    if (task.maxAttempts !== undefined && (!Number.isInteger(task.maxAttempts) || Number(task.maxAttempts) < 1 || Number(task.maxAttempts) > 3)) throw new Error("Planner returned an invalid retry limit.");
-    if (task.timeoutMs !== undefined && (!Number.isInteger(task.timeoutMs) || Number(task.timeoutMs) < 100 || Number(task.timeoutMs) > 300000)) throw new Error("Planner returned an invalid timeout.");
-    if (task.estimatedTokens !== undefined && (!Number.isFinite(task.estimatedTokens) || Number(task.estimatedTokens) < 0)) throw new Error("Planner returned an invalid token estimate.");
+    if (task.maxAttempts !== undefined && (typeof task.maxAttempts !== "number" || !Number.isInteger(task.maxAttempts) || task.maxAttempts < 1 || task.maxAttempts > 3)) throw new Error("Planner returned an invalid retry limit.");
+    if (task.timeoutMs !== undefined && (typeof task.timeoutMs !== "number" || !Number.isInteger(task.timeoutMs) || task.timeoutMs < 100 || task.timeoutMs > 300000)) throw new Error("Planner returned an invalid timeout.");
+    if (task.estimatedTokens !== undefined && (typeof task.estimatedTokens !== "number" || !Number.isFinite(task.estimatedTokens) || task.estimatedTokens < 0)) throw new Error("Planner returned an invalid token estimate.");
     if (hasSensitiveField(task.input)) throw new Error("Planner attempted to place secret-like fields in task input.");
     if (!options.allowedWorkers.includes(task.worker)) throw new Error("Planner selected a worker outside the allowlist: " + task.worker);
   }
-  if (!Number.isInteger(candidate.version) || Number(candidate.version) < 1) throw new Error("Planner returned an invalid plan version.");
+  if (typeof candidate.version !== "number" || !Number.isInteger(candidate.version) || candidate.version < 1) throw new Error("Planner returned an invalid plan version.");
   const requestedConcurrency = options.maxConcurrency ?? (Number.isFinite(Number(candidate.maxConcurrency)) ? Number(candidate.maxConcurrency) : 2);
   const plan: RunPlan = {
     id: candidate.id, version: Number(candidate.version), goal: candidate.goal, tasks: tasks as unknown as RunPlan["tasks"],
