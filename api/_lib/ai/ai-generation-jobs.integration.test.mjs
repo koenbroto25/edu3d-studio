@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const databaseUrl = process.env.AI_TEST_DATABASE_URL;
 const schema = "ai_jobs_" + randomUUID().replaceAll("-", "");
-const migrationPath = fileURLToPath(new URL("../db/migrations/20261216_ai_generation_jobs.sql", import.meta.url));
+const migrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_jobs.sql", import.meta.url));
 
 function psql(sql, extraEnv = {}) {
   return execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-F", "\t", "-c", sql], {
