@@ -18,11 +18,11 @@ export interface RunStore { create(record: RunRecord): Promise<void>; save(recor
 export interface OrchestratorOptions { workers: Record<string, Worker>; store: RunStore; now?: () => string; cancelled?: () => boolean; }
 
 const TERMINAL = new Set<TaskStatus>(["succeeded", "failed", "blocked", "cancelled"]);
-const safePath = (path: string) => path.length > 0 && !path.startsWith("/") && !path.split("/").includes("..") && !path.includes("\\") && !path.includes("*");
+const safePath = (path: string) => path.length > 0 && !path.startsWith("/") && !path.includes("\\") && !path.includes("*") && !path.includes(":") && path.split("/").every(segment => segment.length > 0 && segment !== "." && segment !== "..");
 
 export function validatePlan(plan: RunPlan): string[] {
   const errors: string[] = [];
-  if (!plan.id.trim() || !plan.goal.trim()) errors.push("run id and goal are required");
+  if (!/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(plan.id) || !plan.goal.trim()) errors.push("run id and goal are invalid or missing");
   if (!Number.isInteger(plan.version) || plan.version < 1) errors.push("plan version must be a positive integer");
   if (!Number.isInteger(plan.maxConcurrency) || plan.maxConcurrency < 1 || plan.maxConcurrency > 8) errors.push("maxConcurrency must be between 1 and 8");
   if (!Number.isFinite(plan.tokenBudget) || plan.tokenBudget < 0) errors.push("tokenBudget must be non-negative");
