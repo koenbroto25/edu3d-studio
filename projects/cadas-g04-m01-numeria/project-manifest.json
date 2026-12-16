@@ -1,0 +1,194 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": {
+    "id": "cadas-g04-m01-numeria",
+    "title": "Operasi Arsip Rahasia: Buka Kode Kota Numeria",
+    "brief": "Paket pembelajaran Matematika Reguler Kelas 4 SD tentang bilangan cacah sampai 10.000. Satu siklus: O1/O2/O3 dan Teacher Clinic. Tidak mencakup operasi hitung atau faktor/kelipatan.",
+    "kind": "learning",
+    "language": "id",
+    "createdAt": "2026-12-16T03:00:00.000Z",
+    "updatedAt": "2026-12-16T03:00:00.000Z"
+  },
+  "audience": {
+    "description": "Siswa kelas 4 SD Fase B dengan prasyarat membaca bilangan sampai 1.000.",
+    "level": "Kelas 4 SD",
+    "curriculum": "Kurikulum Merdeka — Fase B; Reguler",
+    "objectives": [
+      "Membaca dan menulis bilangan sampai 10.000 termasuk nol internal/akhir.",
+      "Menentukan nilai digit pada ribuan, ratusan, puluhan, dan satuan.",
+      "Membandingkan dan mengurutkan bilangan dengan alasan nilai tempat.",
+      "Menyusun dan mengurai bilangan termasuk bentuk ekuivalen.",
+      "Mengestimasi besaran dan memeriksa kewajaran dalam konteks."
+    ]
+  },
+  "sources": [
+    {
+      "id": "cadas-dossier",
+      "kind": "url",
+      "name": "CADAS G04-M01 dossier",
+      "uri": "https://github.com/saintmi/cadas-video-production/tree/main/production/chapters/mathematics/sd/g04-m01",
+      "rights": "Derived educational content; no verbatim source-book reproduction.",
+      "attribution": "CADAS Production"
+    },
+    {
+      "id": "cadas-planning",
+      "kind": "url",
+      "name": "Mathematics session planning",
+      "uri": "https://github.com/saintmi/cadas-video-production/blob/main/production/curriculum/mathematics/regular/grade-4-9-session-planning.md",
+      "rights": "Reference",
+      "attribution": "CADAS Production"
+    },
+    {
+      "id": "cadas-delivery",
+      "kind": "url",
+      "name": "G04 student delivery map",
+      "uri": "https://github.com/saintmi/cadas-video-production/blob/main/production/chapters/mathematics/sd/g04-shared/G04-SESSION-STUDENT-DELIVERY-MAP.md",
+      "rights": "Reference",
+      "attribution": "CADAS Production"
+    },
+    {
+      "id": "official-book",
+      "kind": "url",
+      "name": "Matematika untuk SD/MI Kelas IV (2022)",
+      "uri": "https://repositori.kemendikdasmen.go.id/35863/1/Matematika-BS-KLS-IV.pdf",
+      "rights": "Official source reference",
+      "attribution": "Hobri dkk., Pusat Perbukuan, 2022"
+    },
+    {
+      "id": "curriculum-guide",
+      "kind": "url",
+      "name": "Panduan Matematika Fase A–F (2025)",
+      "uri": "https://repositori.kemendikdasmen.go.id/33608/1/5.%20Final%20Panduan%20Mata%20Pelajaran%20Matematika_12_09_2025_Revisi%203.pdf",
+      "rights": "Official curriculum reference",
+      "attribution": "Pusat Kurikulum dan Pembelajaran, 2025"
+    }
+  ],
+  "outputs": ["html", "learning", "video"],
+  "content": {
+    "pages": [
+      {
+        "id": "student",
+        "title": "Misi Numeria",
+        "path": "/index.html",
+        "sections": [
+          {"id": "intro", "type": "hero", "title": "Operasi Arsip Rahasia", "body": "Bantu Nara memulihkan kode Kota Numeria."},
+          {"id": "concept", "type": "heading", "title": "Empat nilai tempat", "body": "Ribuan, ratusan, puluhan, satuan."},
+          {"id": "practice", "type": "paragraph", "title": "Tiga checkpoint", "body": "Scanner kode, rak nilai, dan gerbang urutan."}
+        ]
+      }
+    ],
+    "tags": ["matematika", "kelas-4", "fase-b", "bilangan-cacah", "CADAS", "G04-M01"]
+  },
+  "learning": {
+    "subject": "Matematika",
+    "grade": "Kelas 4 SD",
+    "curriculum": "Kurikulum Merdeka — Fase B",
+    "language": "id",
+    "objectives": [
+      "Membaca/menulis bilangan sampai 10.000.",
+      "Menentukan nilai digit berdasarkan posisi.",
+      "Membandingkan, mengurutkan, dan mengurai bilangan.",
+      "Memeriksa kewajaran estimasi."
+    ],
+    "lessons": [
+      {
+        "id": "L-O1",
+        "title": "Membaca kode dan menjaga posisi nol",
+        "objectives": ["Membaca bilangan empat angka termasuk nol internal."],
+        "content": "Bilangan empat angka memiliki posisi ribuan, ratusan, puluhan, dan satuan. Baca dari kelompok ribuan ke bagian sisanya. Nol tidak dibaca sebagai kuantitas, tetapi harus tetap ditulis agar digit lain berada di tempat yang benar. Contoh: 3.286 dibaca tiga ribu dua ratus delapan puluh enam. 7.003 dibaca tujuh ribu tiga.",
+        "activities": [
+          {"id": "O1-explain", "type": "explanation", "title": "Empat rak nilai tempat", "content": "Susun digit dari kiri ke kanan: ribuan, ratusan, puluhan, satuan. Nol mengisi rak yang kosong."},
+          {"id": "O1-example", "type": "example", "title": "Kode 7.003", "content": "7.003 = 7 ribuan + 0 ratusan + 0 puluhan + 3 satuan. Dibaca tujuh ribu tiga."}
+        ]
+      },
+      {
+        "id": "L-O2",
+        "title": "Nilai digit dan dekomposisi",
+        "objectives": ["Menentukan nilai digit dan mengurai bilangan."],
+        "content": "Digit menunjukkan lambang, sedangkan nilai digit bergantung pada posisinya. Pada 2.150, digit 5 bernilai 50 karena berada pada puluhan. Bentuk standar 5.040 adalah 5.000 + 40. Bentuk uraian ekuivalen dapat diterima jika nilai totalnya sama.",
+        "activities": [
+          {"id": "O2-example", "type": "example", "title": "Nilai angka 5", "content": "Pada 4.052, angka 5 berada di puluhan sehingga bernilai 50."}
+        ]
+      },
+      {
+        "id": "L-O3",
+        "title": "Membandingkan, mengurutkan, dan estimasi",
+        "objectives": ["Membandingkan dari posisi terbesar dan menilai kewajaran."],
+        "content": "Bandingkan dari ribuan. Jika sama, lanjutkan ke ratusan, puluhan, lalu satuan. Berhenti pada posisi pertama yang berbeda. Estimasi membantu memeriksa kewajaran, bukan mengganti nilai tepat bila nilai tepat diminta.",
+        "activities": [
+          {"id": "O3-example", "type": "example", "title": "Duel 4.582 dan 4.528", "content": "Ribuan sama 4, ratusan sama 5, puluhan 8 lebih besar daripada 2. Jadi 4.582 > 4.528."},
+          {"id": "O3-reflection", "type": "reflection", "title": "Estimasi 4.860", "content": "4.860 lebih dekat ke 4.900 (jarak 40) daripada 5.000 (jarak 140). Pembulatan ke ratusan ini adalah aplikasi estimasi CADAS, bukan subbab pembulatan formal buku."}
+        ]
+      }
+    ],
+    "assessment": [
+      {"id": "Q1", "type": "short-answer", "prompt": "Tuliskan cara membaca 6.080.", "correctAnswer": "Enam ribu delapan puluh.", "explanation": "Nol pada ratusan dan satuan menjaga posisi."},
+      {"id": "Q2", "type": "short-answer", "prompt": "Tentukan nilai digit 8 pada 2.083.", "correctAnswer": "80", "explanation": "Digit 8 berada pada puluhan."},
+      {"id": "Q3", "type": "short-answer", "prompt": "Uraikan 5.040 menurut nilai tempat.", "correctAnswer": "5.000 + 40", "explanation": "Tidak ada ratusan dan satuan."},
+      {"id": "Q4", "type": "short-answer", "prompt": "Urutkan 2.604, 2.640, 2.046 dari yang terkecil.", "correctAnswer": "2.046, 2.604, 2.640", "explanation": "Bandingkan dari ribuan, lalu posisi berikutnya."},
+      {"id": "Q5", "type": "short-answer", "prompt": "Gudang mencatat 3.480 paket. Bulatkan ke ratusan terdekat dan jelaskan jaraknya.", "correctAnswer": "3.500; jarak 20 ke 3.500 dan 80 ke 3.400", "explanation": "Butir estimasi CADAS, bukan subbab formal buku."}
+    ]
+  },
+  "learningExperience": {
+    "learning": {
+      "subject": "Matematika",
+      "grade": "Kelas 4 SD",
+      "curriculum": "Kurikulum Merdeka — Fase B",
+      "language": "id",
+      "objectives": ["Membaca bilangan sampai 10.000.", "Menentukan nilai tempat.", "Membandingkan, mengurutkan, dan mengurai bilangan."],
+      "lessons": [],
+      "assessment": []
+    },
+    "sourceDossier": {
+      "scope": "G04-M01: membaca/menulis bilangan, nilai tempat, membandingkan/mengurutkan, komposisi/dekomposisi, estimasi/kewajaran. Operasi hitung dan faktor/kelipatan dikecualikan.",
+      "sourceBasis": [
+        "CADAS g04-m01 references.md, raw-materials.md, thematic-concept.md",
+        "CADAS grade-4-9-session-planning: G04-M01 = one cycle, 3 online + 1 manual",
+        "CADAS G04-SESSION-STUDENT-DELIVERY-MAP: M01-C1-O1/O2/O3",
+        "Buku Matematika SD/MI Kelas IV (2022), Bab 1 A–D pp. 4–27; Panduan Fase B (2025)"
+      ],
+      "assumptions": [
+        "Draft produksi internal, bukan academic lock.",
+        "Item latihan merupakan pengembangan CADAS, bukan kutipan buku.",
+        "Pembulatan ratusan diberi label aplikasi estimasi CADAS.",
+        "Durasi video 6+5+6 menit adalah target rencana, bukan durasi terukur."
+      ],
+      "verificationNeeded": [
+        "Review guru/owner atas script, latihan, kunci, hint, feedback.",
+        "Uji beban siswa.",
+        "Audio, caption, visual dan MP4 belum dirender/diinspeksi.",
+        "Item-level source audit sebelum academic lock."
+      ]
+    },
+    "thematicConcept": {
+      "title": "Operasi Arsip Rahasia: Buka Kode Kota Numeria",
+      "premise": "Kota Numeria kehilangan susunan arsip kode pengiriman. Siswa menjadi Codebreaker yang membaca kode, menentukan nilai digit, membongkar susunan angka, dan mengurutkan paket.",
+      "learnerRole": "Codebreaker junior",
+      "guideCharacter": "Nara — penjaga arsip angka",
+      "visualDirection": "Ruang kendali arsip yang terang; empat rak berlabel Ribuan, Ratusan, Puluhan, Satuan; satu fokus visual per layar; label teks bukan warna saja; animasi singkat dan reduced-motion fallback.",
+      "mechanics": [
+        {"objective": "Membaca bilangan dan nol", "interaction": "Scanner kode dengan empat kolom nilai tempat.", "feedback": "Jelaskan nol mengisi posisi kosong."},
+        {"objective": "Menentukan nilai digit dan dekomposisi", "interaction": "Rak empat tingkat dan kartu nilai.", "feedback": "Tampilkan digit, posisi, dan nilai."},
+        {"objective": "Mengurutkan bilangan", "interaction": "Gerbang duel dan urutan tiga kode.", "feedback": "Sorot posisi pertama yang berbeda."},
+        {"objective": "Estimasi", "interaction": "Pilih ratusan sekitar dan bandingkan jarak.", "feedback": "Labeli sebagai aplikasi estimasi CADAS."}
+      ]
+    },
+    "videoPlan": [
+      {"id": "V-G04-M01-C1-O1", "title": "Kode yang Menjaga Posisi Nol", "objective": "Membaca/menulis sampai 10.000 termasuk nol internal.", "narrationOutline": "Hook arsip Numeria; kenalkan empat rak; modelkan 3.286 dan 7.003; jelaskan nol sebagai placeholder; jeda prediksi.", "durationMinutes": 6},
+      {"id": "V-G04-M01-C1-O2", "title": "Nilai Satu Digit, Berbeda Makna", "objective": "Menentukan nilai digit dan dekomposisi.", "narrationOutline": "Bedakan digit dengan nilai digit; uraikan 2.150; tunjukkan 5 pada 4.052 bernilai 50; tantangan 5.040.", "durationMinutes": 5},
+      {"id": "V-G04-M01-C1-O3", "title": "Gerbang Kode Terbesar", "objective": "Membandingkan/mengurutkan dan mengestimasi.", "narrationOutline": "Banding 4.582 dan 4.528 kiri ke kanan; urutkan angka baru; estimasi 4.860 dan jarak ke ratusan terdekat.", "durationMinutes": 6}
+    ],
+    "deliveryPlan": [
+      {"id": "M01-C1-O1", "mode": "online", "objective": "Membaca/menulis bilangan sampai 10.000 dan memahami nol sebagai penjaga posisi.", "videoId": "V-G04-M01-C1-O1", "guidedActivity": "Susun 6.080 ke empat kolom ribuan, ratusan, puluhan, satuan; tunjuk nol yang menjaga posisi.", "independentPractice": "Tuliskan cara membaca 6.080.", "transferTask": "Arsip kota memiliki 8.006 dokumen. Baca dengan kata-kata dan jelaskan posisi dua nol.", "hints": ["Susun digit ke empat kolom.", "Tandai digit bukan nol.", "Baca kelompok ribuan lalu sisa."], "feedback": "Nol tidak dibaca sebagai kuantitas, tetapi menjaga posisi.", "evidence": "Akurasi membaca, posisi nol, penjelasan."},
+      {"id": "M01-C1-O2", "mode": "online", "objective": "Menentukan nilai digit serta komposisi/dekomposisi.", "videoId": "V-G04-M01-C1-O2", "guidedActivity": "Tampilkan 2.083; siswa memilih kolom angka 8.", "independentPractice": "Tentukan nilai digit 8 pada 2.083.", "transferTask": "Uraikan 5.040 dan jelaskan mengapa tidak ada ratusan/satuan.", "hints": ["Tunjuk kolom digit 8.", "Sebut nama tempatnya.", "Kalikan digit dengan nilai tempat."], "feedback": "Angka 8 pada puluhan bernilai 80.", "evidence": "Nilai digit dan dekomposisi konsisten."},
+      {"id": "M01-C1-O3", "mode": "online", "objective": "Membandingkan/mengurutkan dan mengestimasi dengan alasan.", "videoId": "V-G04-M01-C1-O3", "guidedActivity": "Duel 4.582 dan 4.528: ribuan sama, ratusan sama, puluhan berbeda.", "independentPractice": "Urutkan 2.604, 2.640, 2.046 dari yang terkecil.", "transferTask": "Bulatkan 3.480 ke ratusan terdekat dan jelaskan jaraknya.", "hints": ["Bandingkan ribuan.", "Jika sama lanjut ke ratusan, puluhan, satuan.", "Untuk estimasi, hitung jarak ke ratusan sekitar."], "feedback": "3.480 lebih dekat ke 3.500 (20) daripada 3.400 (80); ini aplikasi estimasi CADAS.", "evidence": "Urutan benar, alasan nilai tempat, estimasi."},
+      {"id": "M01-C1-MANUAL", "mode": "teacher-clinic", "objective": "Memeriksa transfer mandiri pada nol, nilai digit, dekomposisi ekuivalen, dan estimasi.", "guidedActivity": "Minta siswa membaca 7.003 dan tunjukkan dua kolom nol; telusuri bukti O1-O3.", "independentPractice": "Jelaskan mengapa 4.052 berbeda dari 452 dan tunjukkan nilai angka 5.", "transferTask": "Baca dan uraikan 6.307, lalu bandingkan dengan 6.370.", "hints": ["Tunjukkan empat posisi sebelum membaca.", "Tanyakan posisi digit yang berbeda.", "Pastikan bentuk uraian memiliki total nilai yang sama."], "feedback": "Jangan diagnosis dari satu jawaban; cari pola beberapa respons.", "evidence": "Catatan guru terkait nol, nilai digit, dekomposisi, perbandingan."}
+    ],
+    "releaseGates": {"sourceReview": "pending", "academicReview": "pending", "mediaQA": "pending", "teacherApproval": "pending"}
+  },
+  "html": {"theme": "light", "accent": "#2563eb"},
+  "threejs": {"enabled": false, "scenes": []},
+  "storyboard": {"shots": []},
+  "artifacts": [],
+  "revision": 1
+}
