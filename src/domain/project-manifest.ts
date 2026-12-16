@@ -55,6 +55,8 @@ export interface ProjectSceneNode {
 }
 
 export interface ProjectScene {
+  /** Select Blender for supported offline scenes; Three.js remains default. */
+  renderer?: "threejs" | "blender"
   id: string
   title: string
   sceneType: string
