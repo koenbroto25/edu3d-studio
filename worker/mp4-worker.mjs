@@ -24,8 +24,14 @@ if (!DATABASE_URL || !BLOB_READ_WRITE_TOKEN) throw new Error("DATABASE_URL and B
 
 const pool = new Pool({ connectionString: DATABASE_URL, max: 2 });
 let stopping = false;
-process.on("SIGTERM", () => { stopping = true; });
-process.on("SIGINT", () => { stopping = true; });
+const shutdownController = new AbortController();
+function requestShutdown(signal) {
+  if (stopping) return;
+  stopping = true;
+  shutdownController.abort(new Error("WORKER_SHUTTING_DOWN:" + signal));
+}
+process.on("SIGTERM", () => requestShutdown("SIGTERM"));
+process.on("SIGINT", () => requestShutdown("SIGINT"));
 
 function run(command, args, signal) {
   return new Promise((resolve, reject) => {
@@ -345,6 +351,9 @@ async function processJob(job) {
   if (JSON.stringify(manifest.storyboard?.shots) !== JSON.stringify(job.request.shots)) throw new Error("STORYBOARD_MISMATCH");
   const workdir = await mkdtemp(join(tmpdir(), "edu3d-mp4-"));
   const controller = new AbortController();
+  const abortOnShutdown = () => controller.abort(new Error("WORKER_SHUTTING_DOWN"));
+  if (shutdownController.signal.aborted) abortOnShutdown();
+  else shutdownController.signal.addEventListener("abort", abortOnShutdown, { once: true });
   let watcherStopped = false;
   const watcher = (async () => {
     while (!watcherStopped) {
@@ -367,6 +376,7 @@ async function processJob(job) {
   try {
     const outputPath = join(workdir, "render.mp4");
     const bytes = await renderMp4(request, manifest, outputPath, workdir, value => heartbeat(job.id, value), controller.signal);
+    if (shutdownController.signal.aborted) throw new Error("WORKER_SHUTTING_DOWN");
     if (controller.signal.aborted) throw new Error("RENDER_CANCELLED");
     const cancellation = await pool.query(
       "SELECT cancel_requested_at FROM mp4_render_jobs WHERE id=$1 AND locked_by=$2 AND status='processing'",
@@ -379,10 +389,12 @@ async function processJob(job) {
     // job succeeded unless the private subtitle sidecar was also persisted.
     const srtText = buildSrtFromShots(request.shots);
     await put(pathname.replace(/\.mp4$/, ".srt"), Buffer.from(srtText, "utf8"), { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "application/x-subrip", cacheControlMaxAge: 60 });
+    if (shutdownController.signal.aborted) throw new Error("WORKER_SHUTTING_DOWN");
     await updateJob(job.id, { status: "succeeded", progress: 100, output_path: pathname, output_bytes: bytes.byteLength, error_code: null, finished_at: new Date().toISOString() });
   } finally {
     watcherStopped = true;
     await watcher.catch(() => {});
+    shutdownController.signal.removeEventListener("abort", abortOnShutdown);
     await rm(workdir, { recursive: true, force: true });
   }
 }
@@ -432,6 +444,10 @@ async function loop() {
     }
     try { await processJob(job); }
     catch (error) {
+      if (shutdownController.signal.aborted || (error instanceof Error && error.message === "WORKER_SHUTTING_DOWN")) {
+        console.log("render job interrupted for worker shutdown; lease left for recovery:", job.id);
+        continue;
+      }
       const code = error instanceof Error ? error.message.slice(0, 120) : "RENDER_FAILED";
       if (code === "RENDER_CANCELLED") {
         await finalizeCancellation(job);
