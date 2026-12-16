@@ -1,0 +1,76 @@
+import { Pool } from "@neondatabase/serverless";
+import type { ApiRequest, ApiResponse } from "../../_lib/http.js";
+import { header, jsonError, methodNotAllowed, queryParam, readBody } from "../../_lib/http.js";
+import { resolvePrincipal } from "../../_lib/authorization.js";
+import { AiGenerationJobRepository, IdempotencyConflictError } from "../../_lib/ai/ai-generation-jobs.js";
+
+declare global { var __edu3dAiJobsPool: Pool | undefined; }
+function getRepository(): AiGenerationJobRepository {
+  const connectionString = process.env.AI_DATABASE_URL || process.env.DATABASE_URL || "";
+  if (!connectionString) throw new Error("AI_DATABASE_UNAVAILABLE");
+  globalThis.__edu3dAiJobsPool ??= new Pool({ connectionString, max: 2 });
+  return new AiGenerationJobRepository(globalThis.__edu3dAiJobsPool);
+}
+export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
+  res.setHeader("Cache-Control", "no-store");
+  const principal = await resolvePrincipal(req);
+  if (!principal) return jsonError(res, 401, "Unauthorized.");
+  try {
+    const repository = getRepository();
+    if (req.method === "POST") {
+      const body = readBody(req);
+      if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
+      const brief = body.brief;
+      if (!brief || typeof brief !== "object" || Array.isArray(brief)) return jsonError(res, 400, "Brief AI tidak valid.");
+      const b = brief as Record<string, unknown>;
+      if (typeof b.title !== "string" || !b.title.trim() || b.title.length > 160
+        || typeof b.brief !== "string" || !b.brief.trim() || b.brief.length > 12000
+        || typeof b.language !== "string" || b.language.length > 32) {
+        return jsonError(res, 400, "Title, brief, atau language tidak valid.");
+      }
+      const idempotencyKey = header(req, "idempotency-key");
+      if (!idempotencyKey) return jsonError(res, 400, "Header Idempotency-Key wajib diisi.");
+      const projectId = typeof body.projectId === "string" ? body.projectId : crypto.randomUUID();
+      const request = {
+        brief: {
+          title: b.title.trim(), brief: b.brief.trim(), language: b.language,
+          ...(typeof b.audience === "string" ? { audience: b.audience.slice(0, 160) } : {}),
+          ...(typeof b.subject === "string" ? { subject: b.subject.slice(0, 160) } : {}),
+          ...(typeof b.grade === "string" ? { grade: b.grade.slice(0, 80) } : {}),
+          ...(typeof b.curriculum === "string" ? { curriculum: b.curriculum.slice(0, 160) } : {}),
+          ...(typeof b.sourceText === "string" ? { sourceText: b.sourceText.slice(0, 12000) } : {})
+        },
+        projectId,
+        ...(typeof body.requestedModel === "string" ? { requestedModel: body.requestedModel.slice(0, 100) } : {}),
+        modelPolicy: { paidFallback: false }
+      };
+      const result = await repository.enqueue({ id: principal.id, workspaceId: principal.workspaceId }, idempotencyKey, request);
+      return res.status(result.created ? 202 : 200).json({ jobId: result.job.id, status: result.job.status, created: result.created });
+    }
+    if (req.method === "GET") {
+      const id = queryParam(req, "id");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return jsonError(res, 400, "ID job tidak valid.");
+      const job = await repository.get({ id: principal.id, workspaceId: principal.workspaceId }, id);
+      if (!job) return jsonError(res, 404, "Job tidak ditemukan.");
+      return res.status(200).json({ job: {
+        id: job.id, status: job.status, stage: job.current_stage, progress: job.progress,
+        attempts: job.attempts, errorCode: job.error_code, result: job.result,
+        createdAt: job.created_at, updatedAt: job.updated_at, finishedAt: job.finished_at
+      } });
+    }
+    if (req.method === "DELETE") {
+      const id = queryParam(req, "id");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return jsonError(res, 400, "ID job tidak valid.");
+      const cancelled = await repository.cancel({ id: principal.id, workspaceId: principal.workspaceId }, id);
+      return cancelled ? res.status(202).json({ jobId: id, cancellationRequested: true }) : jsonError(res, 404, "Job tidak ditemukan atau sudah terminal.");
+    }
+    return methodNotAllowed(res, "GET, POST, DELETE");
+  } catch (error) {
+    if (error instanceof IdempotencyConflictError) return jsonError(res, 409, "Idempotency-Key sudah digunakan untuk request berbeda.");
+    const message = error instanceof Error ? error.message : "";
+    if (message === "AI_DATABASE_UNAVAILABLE") return jsonError(res, 503, "AI job database belum dikonfigurasi.");
+    if (message === "INVALID_IDEMPOTENCY_KEY") return jsonError(res, 400, "Idempotency-Key tidak valid.");
+    if (message === "AI_REQUEST_TOO_LARGE") return jsonError(res, 413, "Request AI terlalu besar.");
+    return jsonError(res, 502, "AI job service gagal memproses permintaan.");
+  }
+}
