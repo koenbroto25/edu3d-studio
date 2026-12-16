@@ -3161,3 +3161,37 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - Full CI on earlier commit 131dea2ab850e6ac4e3f1ce01e0a0485154aa0af passed both validate and browser-e2e. That success predates the planner adapter and its subsequent hardening; it is not a substitute for the current exact-head run.
 - A first planner hardening test run exposed a missing local task-array binding; the declaration was restored. A strict relative-path policy also required removing trailing slashes from allowlisted directory roots; fixtures and pilot paths were normalized.
 - Stage 4 remains incomplete: failure classification and bounded task retries exist, but CI-log retrieval, specialist repair dispatch, patch integration and exact-failure retesting are not yet connected end-to-end. Stage 5 remains a mock-only pilot rather than real repository task execution. Stage 6 remains approval-gated with no media render or external publication.
+
+
+## 13.73 — Checkpoint recovery, real-repository pilot and CI failure triage (17 December 2026)
+
+### New implementation
+- Run records now persist the original versioned plan alongside task state, owner/workspace scope, events, evidence and token usage.
+- Added checkpoint recovery for the fixed six-lane mock-only pilot. A resume preserves succeeded task outputs/evidence, requeues interrupted/ready/cancelled tasks, retries eligible failed tasks only within the configured attempt ceiling, and refuses succeeded or modified/high-risk/external plans.
+- Added POST action `resume` to `/api/orchestration`. It requires Admin authentication, the feature flag, matching workspace and exact run owner. The API does not accept arbitrary plans. Route tests cover successful recovery and cross-owner denial.
+- Added a bounded verification → repair → retest coordinator (maximum two repair attempts). It requires patch references and evidence, refuses automatic handling of security, dependency and provider failures, and redacts bearer tokens, Google API keys, GitHub tokens and secret-like key/value pairs before repair dispatch.
+- Added an actual read-only repository pilot script for CADAS G04-M01 Numeria. It checks manifest JSON/identity/routes, three-session lesson/delivery alignment, fail-closed academic/media gates, teacher artifacts, five student pages and mobile metadata, student input controls, answer-key isolation, local-only progress storage, Orchestrator recovery/planner/provider tests and CI gate configuration.
+- Added `npm run test:repo-pilot` to CI. The pilot ran successfully on commit 86dee49af2a963a7ec50740ea9d1f9f1db06c42f: 16/16 checks passed across lanes A–F (A 3/3, B 5/5, C 3/3, D 2/2, E 2/2, F 1/1). This is repository-integrity and release-gate verification, not independent academic approval or student usability certification.
+- Added sanitized CI failure summary generation. CI commands write temporary logs; the summary categorizes likely failure type and suggests a specialist queue, redacts secret patterns, and uploads only the sanitized JSON summary (not raw logs).
+- Added the active feature branch to the CI push filter so branch updates can receive validation runs as well as PR checks.
+
+### Verification evidence
+- Run 49906039967 on 7c087e4cf09d986b62591ba83c6e3d4a85181731 passed after checkpoint resume and owner-scoped API tests were added.
+- Run 49906254571 on 86dee49af2a963a7ec50740ea9d1f9f1db06c42f passed both validate and browser-e2e; validate included the real repository pilot with 16/16 checks passed.
+- Run 49906463831 on 2feee2b7c42b23f24866fb503f417665d1d220d5 passed both validate and browser-e2e after the bounded repair loop, redaction tests and repository-pilot script were present.
+- Workflow logging/artifact changes and feature-branch push trigger are later than that green exact-head run. They require a fresh exact-head CI run; do not infer they passed from earlier runs.
+
+### Updated stage status
+1. **Contracts and durable state:** persisted plan + task checkpoints, private Blob adapter, ETag writes, authenticated owner/workspace-scoped pilot create/read/resume. Resume currently restricted to the fixed mock-only pilot.
+2. **Gemini and key routing:** goal-to-DAG planner, allowlisted worker contracts, mock/live provider abstraction, health-aware round-robin key selection and cooldown. Live provider remains disabled by default and is not enabled in CI.
+3. **Parallel execution:** bounded dependency-aware scheduler, concurrency, retries, timeout signals, cancellation checks, token budget, state/evidence events.
+4. **Verification and repair:** bounded verify/repair/retest coordinator, failure classification, secret redaction, CI log summary and sanitized artifact. The CI summary currently recommends a specialist; it does not autonomously apply code patches or commit them.
+5. **Real backlog pilot:** six-lane mock orchestration plus read-only checks against the real Numeria project repository. The pilot verifies structural product evidence; academic review and student validation remain human gates.
+6. **Media/release:** approval gates remain fail-closed. No paid Gemini generation, media rendering, production Blob mutation, Vercel deployment or external publication was performed.
+
+### Remaining completion criteria
+- Fresh exact-head CI for the workflow log capture and artifact upload changes.
+- Connect a permitted specialist repair adapter to the bounded repair/retest coordinator. No unattended commits, merges or deployments.
+- Expand repository pilot from static integrity checks to browser assertions for the Numeria pages and API/manifest round-trip tests.
+- Obtain owner/teacher academic decision on the documented packaging discrepancy, independent academic review and student usability evidence.
+- Only then consider any approved media production and publication gates.
