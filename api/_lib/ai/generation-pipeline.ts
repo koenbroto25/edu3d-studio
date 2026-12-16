@@ -36,7 +36,7 @@ export class GenerationPipeline {
       const sub = await this.runStage("brief.classify", "classify", baseInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }
-      result.classify = (await this.orchestrator.getUsageLedger().idempotencyGet(`${traceId}:classify`))?.value
+      result.classify = sub.value
     }
 
     if (regenerate.has("plan")) {
@@ -47,7 +47,7 @@ export class GenerationPipeline {
       const sub = await this.runStage(taskId, "plan", planInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }
-      result.plan = (await this.orchestrator.getUsageLedger().idempotencyGet(`${traceId}:plan`))?.value
+      result.plan = sub.value
     }
 
     if (regenerate.has("scene")) {
@@ -55,7 +55,7 @@ export class GenerationPipeline {
       const sub = await this.runStage("scene.generate", "scene", baseInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }
-      result.scene = (await this.orchestrator.getUsageLedger().idempotencyGet(`${traceId}:scene`))?.value
+      result.scene = sub.value
     }
 
     if (regenerate.has("review")) {
@@ -64,7 +64,7 @@ export class GenerationPipeline {
       const sub = await this.runStage("content.review", "review", reviewInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }
-      result.review = (await this.orchestrator.getUsageLedger().idempotencyGet(`${traceId}:review`))?.value
+      result.review = sub.value
       const verdict = (result.review as Record<string, unknown> | undefined)?.verdict
       if (verdict === "fail") { result.ok = false; return result }
     }
@@ -76,9 +76,9 @@ export class GenerationPipeline {
     return result
   }
 
-  private async runStage(taskId: string, stage: PipelineStage, input: Record<string, unknown>, traceId: string, options: PipelineOptions): Promise<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; error?: { code: string; message: string } }> {
+  private async runStage(taskId: string, stage: PipelineStage, input: Record<string, unknown>, traceId: string, options: PipelineOptions): Promise<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; value?: unknown; error?: { code: string; message: string } }> {
     const subResult: AiRunResult = await this.orchestrator.runTask({ taskId, input, projectId: options.projectId, idempotencyKey: `${traceId}:${stage}`, requestedModel: options.requestedModel, explicitPaidOptIn: options.explicitPaidOptIn })
-    return { stage, ok: subResult.ok, traceId: subResult.traceId, model: subResult.model, cached: subResult.cached, ...(subResult.error ? { error: subResult.error } : {}) }
+    return { stage, ok: subResult.ok, traceId: subResult.traceId, model: subResult.model, cached: subResult.cached, ...(subResult.ok ? { value: subResult.value } : {}), ...(subResult.error ? { error: subResult.error } : {}) }
   }
 }
 
