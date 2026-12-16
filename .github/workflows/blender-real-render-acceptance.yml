@@ -1,0 +1,40 @@
+name: Blender Real Render Acceptance
+
+on:
+  pull_request:
+    paths:
+      - "worker/Dockerfile"
+      - "worker/blender-render-acceptance.*"
+      - ".github/workflows/blender-real-render-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blender-real-render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  blender-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build isolated worker image
+        run: docker build -f worker/Dockerfile -t edu3d-blender-acceptance .
+      - name: Render a real MP4 with Blender and probe it
+        run: |
+          mkdir -p "${RUNNER_TEMP}/edu3d-blender-output"
+          docker run --rm \
+            -v "${RUNNER_TEMP}/edu3d-blender-output:/tmp/edu3d-output" \
+            -e EDU3D_BLENDER_ACCEPTANCE_OUTPUT=/tmp/edu3d-output/acceptance.mp4 \
+            edu3d-blender-acceptance \
+            node worker/blender-render-acceptance.mjs
+      - name: Upload Blender acceptance artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-real-render-acceptance
+          path: ${{ runner.temp }}/edu3d-blender-output/
+          if-no-files-found: error
+          retention-days: 7
