@@ -1,6 +1,6 @@
 # Durable AI Jobs and Workspace Security Remediation Plan
 
-**Status:** DESIGN BASELINE — NOT IMPLEMENTED / NOT ACCEPTANCE-TESTED  
+**Status:** PARTIAL IMPLEMENTATION — pipeline checkpoint-resume seam added; durable queue runtime and acceptance remain incomplete  
 **Reviewed integration HEAD:** `93fcb10c436ebb3f65ca0f8bb51b591ea85529ba`  
 **Date:** 16 December 2026
 
@@ -101,3 +101,13 @@ Add a dedicated `ai_generation_jobs` table, separate from MP4 jobs, with:
 7. Re-run all CI against one exact candidate SHA.
 
 **No Production migration, role grant, deployment, secret change, worker publication, or paid provider call is authorized by this plan.**
+
+
+## 6. Implementation progress — 16 December 2026
+
+- Added the PostgreSQL schema foundation and disposable schema/lifecycle test. The initial CI run exposed an incorrect relative path to the migration; this path was corrected in commit `9f4522530dce6a952bed37e7d8e071a59b996402`. Exact-head CI for that correction is still pending.
+- Refactored `GenerationPipeline` to return each successful stage's validated value directly instead of re-reading it from the process-local `UsageLedger` idempotency cache. This permits a future worker to persist the output immediately and supply checkpoint values to a fresh pipeline instance after restart.
+- Added a test that resumes from classify/plan values using a fresh `AiOrchestrator` instance, then executes scene/review. Test is pending CI on the current PR head.
+- Not yet implemented: PostgreSQL repository, worker claim/heartbeat/recovery loop, API submit/status/cancel endpoints, cancellation-aware stage checkpoints, two-worker race/restart acceptance, and RLS/runtime-role migration.
+
+This is a code seam for durable resumption, not a complete durable queue. Do not enable it against Production or claim acceptance until the remaining worker/API/security gates pass.
