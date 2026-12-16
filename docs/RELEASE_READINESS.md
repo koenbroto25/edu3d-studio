@@ -175,3 +175,14 @@ The application remains NOT READY FOR PRODUCTION. RLS/runtime role remediation, 
 ### Durable pipeline seam update — 16 December 2026
 
 The pipeline now returns stage outputs directly and has a fresh-orchestrator resume test, committed in PR #3 (`afa6588`, `7f50622`). The exact-head Edu3D CI run is pending, so this is implementation progress only, not accepted functionality. No durable worker, job API, lease/recovery runtime, or RLS/role remediation is complete. Disposition remains NOT READY FOR PRODUCTION.
+
+
+### Exact-head acceptance update — 16 December 2026
+
+**Verified code head:** `ff033b42e987c73c58a4a3aa9e5badae5cfef682`
+
+- Edu3D CI [SUCCESS](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625632): API helper tests, typecheck, production build, browser E2E, disposable MP4 lifecycle, and AI queue schema integration all passed. Neon Auth UAT was SKIPPED.
+- Worker Image Acceptance [SUCCESS](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625669): full isolated worker acceptance and pinned Trivy scan passed; image not published.
+- Blender Real Render Acceptance [SUCCESS](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625703): real Blender MP4 render and ffprobe passed.
+
+Pipeline stage callback/resume seam and disposable AI schema are accepted by CI at this head. Durable AI queue worker/API lifecycle, RLS and non-bypass runtime roles, Neon Auth two-principal UAT, private Blob round-trip, live Gemini validation, and YouTube/Canva live verification remain OPEN. **Disposition remains NOT READY FOR PRODUCTION.** No Production DB mutation, deployment, secret change, paid provider call, worker image publication, or external publishing was performed.
