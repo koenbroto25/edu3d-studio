@@ -4891,3 +4891,21 @@ Commit `08b7a1b23819fc179f9d19fa1a317b9ee0af1715` extends disposable PostgreSQL 
 - Removing the database-side signing secret makes a previously valid signature fail closed; the disposable fixture restores its temporary secret before continuing.
 
 This is implementation/test coverage only. Exact-head CI for the subsequent implementation and test commits must pass before acceptance is marked green. No live signing secret was created or provisioned.
+
+
+## Exact-head acceptance — worker completion and tenant verifier hardening — 16 December 2026
+
+**Verified PR head:** `773cd9662442a5fe41224d900febc82bce3d70c7`  
+**PR #3:** OPEN / UNMERGED; base `main`.
+
+All three workflows completed successfully on this exact head:
+
+- [Edu3D CI #49780402650](https://github.com/koenbroto25/edu3d-studio/actions/runs/49780402650): **SUCCESS** — dependency security gate, API helper tests, TypeScript typecheck, production build, Browser E2E, disposable MP4 lifecycle, and disposable AI queue schema/RLS integration all passed. The live Neon Auth workspace UAT job was **SKIPPED by design**.
+- [Blender Real Render Acceptance #49780402632](https://github.com/koenbroto25/edu3d-studio/actions/runs/49780402632): **SUCCESS** — isolated worker image build, real Blender MP4 render, and ffprobe verification passed.
+- [MP4 Worker Image Acceptance #49780402637](https://github.com/koenbroto25/edu3d-studio/actions/runs/49780402637): **SUCCESS** — image build without publication, non-root/runtime binary checks, H.264/AAC fixture probe, Three.js headless render, multi-shot MP4, standby, and pinned Trivy scan passed. Worker image was not published.
+
+The disposable PostgreSQL AI queue test passed the actual process restart path: first worker process was killed after loading a committed checkpoint; replacement worker reclaimed the expired lease, loaded the same checkpoint, ran the remaining plan/scene/review stages through the deterministic test-only provider, and persisted all four checkpoints plus `succeeded:100` and the final successful result. The test makes no Gemini/network request.
+
+The same schema integration test passed SECURITY DEFINER/search-path/PUBLIC-grant assertions and negative cases for incorrect HMAC, a signature belonging to another owner, and a missing database-side signing secret. Expected permission-denied messages in the test log are negative assertions confirming API cannot read the secret table or worker checkpoints.
+
+**Disposition:** NEW WORKER-COMPLETION AND TENANT-VERIFIER HARDENING ACCEPTED BY EXACT-HEAD AUTOMATED CI AND MEDIA WORKFLOWS. Live Neon Auth, private Blob, Gemini, YouTube/Canva, and independent security review remain open. **NOT PRODUCTION-READY.** No Production DB mutation, deployment, secret provisioning, paid provider request, worker image publication, or external publishing was performed.
