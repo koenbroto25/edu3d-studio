@@ -18,16 +18,15 @@ scene.render.resolution_percentage = 100
 scene.render.fps = 24
 scene.frame_start = 1
 scene.frame_end = 48
-scene.render.image_settings.file_format = "PNG"
-scene.render.filepath = output
-scene.render.image_settings.color_mode = "RGBA"
+# Blender writes an MP4 only when the output format is FFMPEG.
+scene.render.image_settings.file_format = "FFMPEG"
 scene.render.ffmpeg.format = "MPEG4"
 scene.render.ffmpeg.codec = "H264"
 scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
 scene.render.ffmpeg.audio_codec = "NONE"
-scene.render.resolution_percentage = 100
+scene.render.filepath = output
+scene.render.use_file_extension = True
 
-# A simple, deterministic scene with an animated subject and a camera.
 bpy.ops.mesh.primitive_plane_add(size=8, location=(0, 0, -1))
 floor = bpy.context.object
 floor.name = "AcceptanceFloor"
@@ -50,25 +49,8 @@ camera.name = "AcceptanceCamera"
 camera.rotation_euler = (math.radians(66), 0, math.radians(34))
 scene.camera = camera
 
-bpy.ops.object.light_add(type="AREA", location=(1, -4, 5))
-light = bpy.context.object
-light.name = "AcceptanceKeyLight"
-light.data.energy = 650
-light.data.shape = "DISK"
-light.data.size = 5
-
 scene.world.color = (0.08, 0.08, 0.08)
-scene.render.filepath = output
-scene.render.image_settings.file_format = "PNG"
-scene.render.ffmpeg.format = "MPEG4"
-scene.render.ffmpeg.codec = "H264"
-scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
-scene.render.ffmpeg.audio_codec = "NONE"
-scene.render.image_settings.color_mode = "RGBA"
-scene.render.filepath = output
-scene.render.use_file_extension = True
 scene.frame_set(1)
-
 blend_path = output[:-4] + ".blend" if output.endswith(".mp4") else output + ".blend"
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
 bpy.ops.render.render(animation=True)
