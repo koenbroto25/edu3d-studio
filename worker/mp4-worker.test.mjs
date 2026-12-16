@@ -249,3 +249,13 @@ test("SIGTERM/SIGINT abort active MP4 work and leave its lease for recovery", as
   assert.match(source, /lease left for recovery/);
   assert.ok(source.indexOf("lease left for recovery") < source.indexOf("await releaseFailedJob(job.id, code, retry"));
 });
+
+
+test("SIGTERM abort propagates into active Three.js browser frame rendering", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  const renderer = await readFile(new URL("./threejs-frame-renderer.mjs", import.meta.url), "utf8");
+  assert.match(worker, /renderSceneFrames\(scene, \{[\s\S]*?assets: sceneAssets, signal/);
+  assert.match(renderer, /signal\?\.addEventListener\("abort", abortBrowser/);
+  assert.match(renderer, /signal\?\.throwIfAborted\(\)/);
+  assert.match(renderer, /signal\?\.removeEventListener\("abort", abortBrowser\)/);
+});
