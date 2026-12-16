@@ -45,7 +45,9 @@ test("student HTML practice exports never contain teacher answer keys or explana
   assert.match(html, /Tuliskan nilai digit 3/)
   assert.doesNotMatch(html, /data-answer/)
   assert.doesNotMatch(html, /data-explanation/)
-  assert.doesNotMatch(html, /4000/)
+  // Visible answer options are part of the learner exercise; only grading data is forbidden.
+  assert.match(html, /<span>4000<\\/span>/)
+  assert.doesNotMatch(html, /correctAnswer|data-answer|data-explanation/)
   assert.doesNotMatch(html, /3000/)
   assert.doesNotMatch(html, /Digit 4 berada pada posisi ribuan/)
   assert.match(html, /Kunci jawaban dan pembahasan guru tidak disertakan/)
