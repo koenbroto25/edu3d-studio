@@ -340,18 +340,17 @@ export function validatePatchProposal(input: PatchProposalInput): ValidatedPatch
   if (/(?:AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|Bearer\s+\S+|(?:api[_-]?key|password|secret|access[_-]?token)\s*[:=]\s*\S+)/i.test(input.patch)) {
     throw new Error("Patch contains a possible secret.");
   }
+  const oldPaths = [...input.patch.matchAll(/^--- a\/(.+)$/gm)].map(match => match[1]);
   const paths = [...input.patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(match => match[1]);
-  if (paths.length === 0 || paths.length > 10 || new Set(paths).size !== paths.length) {
-    throw new Error("Patch must reference between one and ten unique files.");
+  if (paths.length === 0 || paths.length > 10 || new Set(paths).size !== paths.length || oldPaths.length !== paths.length) {
+    throw new Error("Patch must modify between one and ten unique existing files.");
   }
-  for (const path of paths) {
-    if (!safePath(path) || !input.allowedPaths.some(root => path === root || path.startsWith(root.replace(/\/$/, "") + "/"))) {
-      throw new Error("Patch path is outside the approved allowlist.");
+  for (let index = 0; index < paths.length; index++) {
+    const path = paths[index];
+    if (oldPaths[index] !== path || !safePath(path)
+      || !input.allowedPaths.some(root => path === root || path.startsWith(root.replace(/\/$/, "") + "/"))) {
+      throw new Error("Patch path is outside the approved allowlist or attempts a rename/create/delete.");
     }
-  }
-  if (/^\+\+\+ (?:\/|\.\.\/|\/dev\/null)/m.test(input.patch)
-    || /^--- (?:\/|\.\.\/)/m.test(input.patch)) {
-    throw new Error("Patch contains an unsafe file path.");
   }
   return {
     proposalId: input.proposalId,
