@@ -215,6 +215,46 @@ export function classifyFailure(message: string): FailureCategory {
   if (/assert|expect|test failed|playwright/.test(value)) return "test";
   return "unknown";
 }
+export interface VerificationResult { passed: boolean; message?: string; evidence?: Evidence[]; }
+export interface RepairAttemptResult { patchRef: string; evidence?: Evidence[]; }
+export interface VerificationRepairResult {
+  passed: boolean; attempts: number; category?: FailureCategory; patchRefs: string[];
+  evidence: Evidence[]; stoppedReason?: string;
+}
+export interface VerificationRepairOptions {
+  maxRepairs: number;
+  verify: () => Promise<VerificationResult>;
+  repair: (failure: { category: FailureCategory; message: string; attempt: number }) => Promise<RepairAttemptResult>;
+  approveRepair?: (category: FailureCategory) => boolean;
+}
+/** Bounded verify/repair/retest loop. The repair adapter must return an auditable patch reference. */
+export async function runVerificationRepairLoop(options: VerificationRepairOptions): Promise<VerificationRepairResult> {
+  if (!Number.isInteger(options.maxRepairs) || options.maxRepairs < 0 || options.maxRepairs > 2) {
+    throw new Error("maxRepairs must be between 0 and 2.");
+  }
+  const evidence: Evidence[] = [], patchRefs: string[] = [];
+  let category: FailureCategory | undefined;
+  for (let attempt = 0; attempt <= options.maxRepairs; attempt++) {
+    const verification = await options.verify();
+    evidence.push(...(verification.evidence ?? []));
+    if (verification.passed) return { passed: true, attempts: attempt, ...(category ? { category } : {}), patchRefs, evidence };
+    const message = (verification.message ?? "Verification failed.").slice(0, 1200);
+    category = classifyFailure(message);
+    if (attempt === options.maxRepairs) return { passed: false, attempts: attempt, category, patchRefs, evidence, stoppedReason: "repair limit reached" };
+    if (category === "security" || category === "dependency" || category === "provider-quota" || category === "provider") {
+      return { passed: false, attempts: attempt, category, patchRefs, evidence, stoppedReason: "failure category requires human/provider approval" };
+    }
+    if (category === "unknown" || options.approveRepair?.(category) === false) {
+      return { passed: false, attempts: attempt, category, patchRefs, evidence, stoppedReason: "repair was not approved for this failure category" };
+    }
+    const repaired = await options.repair({ category, message, attempt: attempt + 1 });
+    if (!repaired.patchRef || repaired.patchRef.length > 300) throw new Error("Repair worker must return a bounded patch reference.");
+    patchRefs.push(repaired.patchRef);
+    evidence.push(...(repaired.evidence ?? []));
+  }
+  return { passed: false, attempts: options.maxRepairs, category, patchRefs, evidence, stoppedReason: "repair loop ended" };
+}
+
 
 /** A deterministic, provider-free pilot exercising all six operational lanes. */
 export function createEdu3dPilotPlan(runId = "edu3d-six-lane-pilot"): RunPlan {
