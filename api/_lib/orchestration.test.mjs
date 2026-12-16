@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot, runVerificationRepairLoop, sanitizeFailureMessage, validatePatchProposal, createPatchApprovalRecord, decidePatchProposal } from "./orchestration.ts";
+import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot, runVerificationRepairLoop, sanitizeFailureMessage, validatePatchProposal, createPatchApprovalRecord, decidePatchProposal, evaluatePatchAutoApproval } from "./orchestration.ts";
 const plan = (tasks, extra = {}) => ({ id: "run-demo", version: 1, goal: "Pilot orchestration", tasks, maxConcurrency: 2, tokenBudget: 100, allowLiveProviders: false, allowExternalEffects: false, ...extra });
 const task = (id, dependsOn = [], worker = "mock") => ({ id, title: id, worker, dependsOn, input: {}, risk: "low", allowedPaths: ["src"] });
 
@@ -233,4 +233,39 @@ test("patch approval rejects expired records, invalid TTL and oversized notes", 
   const pending = createPatchApprovalRecord(proposal, "admin-a", "2026-12-17T00:00:00.000Z", 60_000);
   assert.throws(() => decidePatchProposal(pending, "admin-b", "approved", "2026-12-17T00:02:00.000Z"), /expired/i);
   assert.throws(() => decidePatchProposal(pending, "admin-b", "approved", "2026-12-17T00:00:30.000Z", "x".repeat(501)), /500 characters/i);
+});
+
+
+test("automatic patch approval accepts only tiny test/documentation patches after all exact-head checks", () => {
+  const proposal = { proposalId: "auto-policy-001", patchRef: "patch-proposal/auto-policy-001", files: ["api/_lib/orchestration.test.mjs", "docs/ROADMAP.md"], patchBytes: 1200 };
+  const pending = createPatchApprovalRecord(proposal, "worker:repair", "2026-12-17T00:00:00.000Z");
+  const result = evaluatePatchAutoApproval(pending, {
+    failureCategory: "test", ciPassed: true, securityScanPassed: true,
+    dependencyAuditPassed: true, exactHeadVerified: true
+  }, "2026-12-17T00:01:00.000Z");
+  assert.equal(result.status, "auto-approved");
+  assert.equal(result.record.status, "approved");
+  assert.equal(result.record.decision?.reviewerId, "system:auto-policy:v1");
+  assert.match(result.reason, /separately gated/i);
+  assert.equal(pending.status, "pending");
+});
+test("automatic patch approval fails closed for application, auth, security, config and oversized changes", () => {
+  const context = { failureCategory: "test", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
+  for (const path of ["src/app.ts", "api/auth/session.ts", "api/_lib/security.ts", ".github/workflows/ci.yml", "package.json"]) {
+    const record = createPatchApprovalRecord({ proposalId: "auto-deny-" + Math.random().toString(36).slice(2, 10), patchRef: "patch", files: [path], patchBytes: 100 }, "worker");
+    assert.equal(evaluatePatchAutoApproval(record, context).status, "manual-review", path);
+  }
+  const oversized = createPatchApprovalRecord({ proposalId: "auto-too-large", patchRef: "patch", files: ["tests/a.test.ts"], patchBytes: 17 * 1024 }, "worker");
+  assert.equal(evaluatePatchAutoApproval(oversized, context).status, "manual-review");
+});
+test("automatic patch approval requires every verification signal and safe failure category", () => {
+  const proposal = { proposalId: "auto-gates-001", patchRef: "patch", files: ["tests/a.test.ts"], patchBytes: 100 };
+  const pending = createPatchApprovalRecord(proposal, "worker", "2026-12-17T00:00:00.000Z");
+  const good = { failureCategory: "test", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
+  for (const key of ["ciPassed", "securityScanPassed", "dependencyAuditPassed", "exactHeadVerified"]) {
+    assert.equal(evaluatePatchAutoApproval(pending, { ...good, [key]: false }).status, "manual-review", key);
+  }
+  assert.equal(evaluatePatchAutoApproval(pending, { ...good, failureCategory: "security" }).status, "manual-review");
+  const expired = createPatchApprovalRecord(proposal, "worker", "2026-12-17T00:00:00.000Z", 60_000);
+  assert.equal(evaluatePatchAutoApproval(expired, good, "2026-12-17T00:02:00.000Z").status, "rejected");
 });
