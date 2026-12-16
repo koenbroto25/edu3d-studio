@@ -10,8 +10,8 @@ CREATE TABLE IF NOT EXISTS ai_generation_jobs (
   project_id text,
   idempotency_key text NOT NULL,
   request_hash char(64) NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}$'),
-  request jsonb NOT NULL,
-  model_policy jsonb NOT NULL DEFAULT '{}'::jsonb,
+  request jsonb NOT NULL CHECK (octet_length(request::text) <= 262144),
+  model_policy jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (octet_length(model_policy::text) <= 4096),
   status text NOT NULL DEFAULT 'queued'
     CHECK (status IN ('queued','processing','succeeded','failed','cancelled')),
   current_stage text
@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS ai_generation_jobs (
   updated_at timestamptz NOT NULL DEFAULT now(),
   finished_at timestamptz,
   UNIQUE (workspace_id, idempotency_key),
+  UNIQUE (id, workspace_id),
+  CHECK (length(idempotency_key) BETWEEN 8 AND 128),
   CHECK (
     (status = 'processing' AND locked_by IS NOT NULL AND locked_at IS NOT NULL)
     OR status <> 'processing'
@@ -49,7 +51,7 @@ CREATE INDEX IF NOT EXISTS ai_generation_jobs_workspace_idx
 
 CREATE TABLE IF NOT EXISTS ai_generation_stage_checkpoints (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  job_id uuid NOT NULL REFERENCES ai_generation_jobs(id) ON DELETE CASCADE,
+  job_id uuid NOT NULL,
   workspace_id text NOT NULL,
   stage text NOT NULL CHECK (stage IN ('classify','plan','scene','review')),
   input_hash char(64) NOT NULL CHECK (input_hash ~ '^[0-9a-f]{64}$'),
@@ -59,7 +61,10 @@ CREATE TABLE IF NOT EXISTS ai_generation_stage_checkpoints (
   prompt_id text NOT NULL,
   prompt_version integer NOT NULL CHECK (prompt_version > 0),
   completed_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (job_id, stage)
+  UNIQUE (job_id, stage),
+  FOREIGN KEY (job_id, workspace_id)
+    REFERENCES ai_generation_jobs(id, workspace_id) ON DELETE CASCADE,
+  CHECK (octet_length(output::text) <= 1048576)
 );
 
 CREATE INDEX IF NOT EXISTS ai_generation_stage_workspace_idx
