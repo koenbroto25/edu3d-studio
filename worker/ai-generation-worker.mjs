@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Pool } from "@neondatabase/serverless";
-import { AiGenerationJobRepository, LeaseLostError } from "../api/_lib/ai/ai-generation-jobs.ts";
+import { AiGenerationJobRepository, LeaseLostError, assertAiQueueRuntimeRole } from "../api/_lib/ai/ai-generation-jobs.ts";
 import { GenerationPipeline } from "../api/_lib/ai/generation-pipeline.ts";
 
-const connectionString = process.env.AI_DATABASE_URL || process.env.DATABASE_URL || "";
-if (!connectionString) throw new Error("AI_DATABASE_URL (or DATABASE_URL) is required.");
+const connectionString = process.env.AI_DATABASE_URL || "";
+if (process.env.AI_WORKER_ENABLED !== "true") throw new Error("AI_WORKER_ENABLED=true is required to start the durable AI worker.");
+if (!connectionString) throw new Error("Dedicated AI_DATABASE_URL is required; DATABASE_URL fallback is prohibited.");
 const pool = new Pool({ connectionString, max: 2 });
+await assertAiQueueRuntimeRole(pool);
 const repository = new AiGenerationJobRepository(pool);
 const workerId = process.env.AI_WORKER_ID || "ai-" + randomUUID();
 const pollMs = Math.max(500, Number(process.env.AI_WORKER_POLL_MS || 2000));
