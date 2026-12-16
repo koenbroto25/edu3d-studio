@@ -17,7 +17,7 @@ Environment variables used by the repository include:
 
 Never put these values in `VITE_*` variables, browser bundles, exported HTML, client storage, source control, or logs. Do not print or request secret values. A configured variable name does not prove its value is valid or enabled.
 
-The key-pool helper discovers non-empty numbered key variables, orders them numerically, and attempts fallback on selected authentication, quota, transient provider, and network failures. This is failover logic, not quota multiplication: keys under one Google project/account may share quota and billing limits. Do not claim the pool creates additional independent capacity without provider evidence.
+The key-pool helper discovers non-empty numbered key variables and orders them numerically. The current implementation advances a round-robin cursor for successive requests within each Node.js runtime, skips keys in local cooldown after quota/rate-limit or invalid-credential responses, and attempts bounded fallback for selected transient provider/network failures. This rotation/cooldown state is currently **in-memory per runtime instance**, not globally coordinated across isolated serverless instances; do not claim globally fair rotation or shared cooldown until a durable shared coordinator is implemented and tested. This is not quota multiplication: keys under one Google project/account may share quota and billing limits. Do not claim the pool creates additional independent capacity without provider evidence.
 
 ## 3. Current API capabilities — verify before release
 
