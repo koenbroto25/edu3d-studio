@@ -30,7 +30,7 @@ Each task pins: ID, capabilities, input/output SchemaContract, defaultModel, all
 Classifies failures: `malformed`, `empty`, `truncated`, `unexpected-fields`, `schema-violation`, `wrong-kind`. Truncation detection via finishReason + unclosed containers/strings. Markdown fence stripping. Strict mode rejects unknown fields. Never executes JavaScript.
 
 ### AI-P4: Usage & Quota Accounting (`api/_lib/ai/usage-accounting.ts`)
-In-memory ledger with: per-project rolling-window limits, per-task rollups, LRU cache (bounded maxEntries + TTL), idempotency key dedup, circuit breaker (opens after 5 consecutive failures, half-open after cool-down, closes on success).
+Process-local in-memory ledger (not a distributed quota authority) with: per-project rolling-window limits, per-task rollups, LRU cache (bounded maxEntries + TTL), idempotency key dedup, circuit breaker (opens after 5 consecutive failures, half-open after cool-down, closes on success).
 
 ### Orchestrator (`api/_lib/ai/ai-orchestrator.ts`)
 Flow: resolveTask → circuit breaker → project quota → model resolution → idempotency → cache → prompt rendering → input bound → bounded retry loop → provider call → output validation → usage recording → cache/idempotency put. Trace ID per generation. Failed results never marked success.
