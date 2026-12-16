@@ -109,3 +109,27 @@ After the prior audit, the PR adds:
 - Added the generic 409 handling for idempotency collisions hidden by owner-scoped RLS.
 
 **Latest candidate head:** `95a13fe85076b7b71b3b268d0bf59830752ef9e2`. Fresh exact-head CI is still required; do not transfer earlier green results to this commit. True concurrent two-worker execution, actual process-kill/restart acceptance, project ownership validation, and independent review of the tenant-context trust boundary remain open.
+
+
+## Exact-head CI revalidation — 16 December 2026
+
+**Verified candidate HEAD:** `5858a64846554cfbf24f1c8e8a26a7a85dc75d0b`
+
+- Edu3D CI #832: **SUCCESS** — validate (API helper tests, typecheck, build), Browser E2E, and disposable PostgreSQL worker lifecycle integration all passed. The Neon Auth two-workspace UAT job was **SKIPPED by design**.
+- PostgreSQL queue integration: **SUCCESS** — temporary API and worker LOGIN credentials were used to verify API tenant scoping, worker queue visibility, and API checkpoint denial.
+- Blender Real Render Acceptance #111: **SUCCESS**.
+- MP4 Worker Image Acceptance #264: **SUCCESS** — image build, non-root/runtime checks, H.264/AAC fixture, Three.js render, multi-shot MP4, worker standby, and pinned Trivy scan all passed. Image was not published.
+- A preceding candidate failed at test-file parsing due to escaped template-literal delimiters in the test helper. The helper was corrected in this HEAD; the exact-head CI above passed.
+
+PR #3 remains OPEN / UNMERGED and mergeable against `main`. The prior CI pass does not close the remaining security and live-UAT gates.
+
+### Still open
+
+- Simultaneous two-worker claim acceptance.
+- Actual worker kill/restart at each stage, with persisted checkpoint-resume proof.
+- Project ownership validation for request-supplied `projectId`.
+- Independent review of the GUC-based tenant-context trust boundary.
+- Live Neon Auth two-principal UAT, private Blob round-trip, and synthetic live Gemini acceptance.
+- YouTube/Canva OAuth and publishing verification.
+
+**Disposition: AUTOMATED CI AND MEDIA ACCEPTANCE GREEN ON THIS HEAD; NOT READY FOR PRODUCTION.** No Production DB write/migration, deployment, secret change, paid provider call, worker image publication, or external publishing was performed.
