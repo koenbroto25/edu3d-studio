@@ -7,7 +7,16 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
 DO $$
 DECLARE
   target_schema name := current_schema();
+  crypto_schema name;
 BEGIN
+  SELECT namespace.nspname INTO crypto_schema
+    FROM pg_extension extension
+    JOIN pg_namespace namespace ON namespace.oid = extension.extnamespace
+   WHERE extension.extname = 'pgcrypto';
+  IF crypto_schema IS NULL THEN
+    RAISE EXCEPTION 'pgcrypto extension is unavailable; install it with a privileged migration identity';
+  END IF;
+
   EXECUTE format(
     'CREATE TABLE IF NOT EXISTS %I.ai_generation_tenant_context_secret (
        singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton = true),
@@ -26,7 +35,7 @@ BEGIN
     LANGUAGE plpgsql
     STABLE
     SECURITY DEFINER
-    SET search_path = pg_catalog, %I, public
+    SET search_path = pg_catalog, %I, %I
     AS $function$
     DECLARE
       stored_secret bytea;
@@ -63,7 +72,7 @@ BEGIN
       );
     END
     $function$
-  $ddl$, target_schema, target_schema);
+  $ddl$, target_schema, target_schema, crypto_schema);
 
   EXECUTE format(
     'REVOKE ALL ON %I.ai_generation_tenant_context_secret FROM PUBLIC, edu3d_ai_api, edu3d_ai_worker',
