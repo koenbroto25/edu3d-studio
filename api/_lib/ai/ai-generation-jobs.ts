@@ -114,7 +114,8 @@ export class AiGenerationJobRepository {
     const result = await this.db.query(
       `UPDATE ai_generation_jobs SET heartbeat_at=now(), locked_at=now(),
          updated_at=now()
-       WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid RETURNING id`,
+       WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid
+       RETURNING id RETURNING id`,
       [jobId, workerId, leaseToken]
     );
     if (!result.rows.length) throw new LeaseLostError();
@@ -197,6 +198,7 @@ export class AiGenerationJobRepository {
        WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid`,
       [jobId,workerId,leaseToken,code,retryable]
     );
+    if (!result.rows.length) throw new LeaseLostError();
   }
 
   async cancel(principal: AiJobPrincipal, jobId: string): Promise<boolean> {
