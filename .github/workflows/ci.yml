@@ -18,13 +18,13 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    env:
-      ORCHESTRATOR_LOG_DIR: ${{ runner.temp }}/edu3d-orchestrator-ci
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Prepare orchestrator log directory
-        run: mkdir -p "$ORCHESTRATOR_LOG_DIR"
+        run: |
+          echo "ORCHESTRATOR_LOG_DIR=$RUNNER_TEMP/edu3d-orchestrator-ci" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/edu3d-orchestrator-ci"
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
