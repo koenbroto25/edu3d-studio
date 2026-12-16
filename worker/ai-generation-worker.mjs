@@ -1,0 +1,102 @@
+import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
+import { Pool } from "@neondatabase/serverless";
+import { AiGenerationJobRepository, LeaseLostError } from "../api/_lib/ai/ai-generation-jobs.ts";
+import { GenerationPipeline } from "../api/_lib/ai/generation-pipeline.ts";
+
+const connectionString = process.env.AI_DATABASE_URL || process.env.DATABASE_URL || "";
+if (!connectionString) throw new Error("AI_DATABASE_URL (or DATABASE_URL) is required.");
+const pool = new Pool({ connectionString, max: 2 });
+const repository = new AiGenerationJobRepository(pool);
+const workerId = process.env.AI_WORKER_ID || "ai-" + randomUUID();
+const pollMs = Math.max(500, Number(process.env.AI_WORKER_POLL_MS || 2000));
+const heartbeatMs = Math.max(5000, Number(process.env.AI_WORKER_HEARTBEAT_MS || 20000));
+let stopping = false;
+process.on("SIGTERM", () => { stopping = true; });
+process.on("SIGINT", () => { stopping = true; });
+
+const PROMPTS = {
+  classify: ["brief.classify.v1", 1],
+  plan: ["lesson.generate.v1", 1],
+  scene: ["scene.generate.v1", 1],
+  review: ["content.review.v1", 1]
+};
+
+async function runJob(claim) {
+  const { job, leaseToken } = claim;
+  const brief = job.request.brief;
+  const previous = await repository.checkpoints(job.id, job.workspace_id);
+  const regenerate = ["classify", "plan", "scene", "review"].filter(stage => previous[stage] === undefined);
+  const controller = new AbortController();
+  let leaseLost = false;
+  const heartbeat = setInterval(async () => {
+    try {
+      await repository.heartbeat(job.id, workerId, leaseToken);
+      if (await repository.cancellationRequested(job.id, workerId, leaseToken)) controller.abort();
+    } catch { leaseLost = true; controller.abort(); }
+  }, heartbeatMs);
+  heartbeat.unref?.();
+  try {
+    if (await repository.cancellationRequested(job.id, workerId, leaseToken)) controller.abort();
+    const pipeline = new GenerationPipeline();
+    const result = await pipeline.run(brief, {
+      projectId: job.project_id || job.id,
+      idempotencyKey: job.id,
+      requestedModel: job.requested_model || undefined,
+      regenerate,
+      previous,
+      signal: controller.signal,
+      onStageComplete: async checkpoint => {
+        if (leaseLost) throw new LeaseLostError();
+        if (await repository.cancellationRequested(job.id, workerId, leaseToken)) throw new Error("CANCELLED_BY_OWNER");
+        const [promptId, promptVersion] = PROMPTS[checkpoint.stage];
+        await repository.saveCheckpoint({
+          jobId: job.id, workspaceId: job.workspace_id, workerId, leaseToken,
+          stage: checkpoint.stage, input: brief, output: checkpoint.value,
+          modelId: checkpoint.model, promptId, promptVersion
+        });
+        await repository.updateProgress(job.id, workerId, leaseToken, checkpoint.stage,
+          (["classify", "plan", "scene", "review"].indexOf(checkpoint.stage) + 1) * 22);
+      }
+    });
+    if (leaseLost) throw new LeaseLostError();
+    if (result.cancelled || await repository.cancellationRequested(job.id, workerId, leaseToken)) {
+      await pool.query(
+        `UPDATE ai_generation_jobs SET status='cancelled',error_code='CANCELLED_BY_OWNER',
+         locked_by=NULL,lease_token=NULL,locked_at=NULL,heartbeat_at=NULL,finished_at=now(),updated_at=now()
+         WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid AND cancel_requested_at IS NOT NULL`,
+        [job.id,workerId,leaseToken]
+      );
+      return;
+    }
+    if (!result.ok) {
+      const code = result.stages.find(stage => !stage.ok)?.error?.code || result.manifestError?.code || "AI_PIPELINE_FAILED";
+      await repository.fail(job.id,workerId,leaseToken,code,true);
+      return;
+    }
+    await repository.finish(job.id,workerId,leaseToken,result);
+  } catch (error) {
+    if (error instanceof LeaseLostError || leaseLost) return;
+    const code = error instanceof Error && /^[A-Z0-9_]{1,64}$/.test(error.message) ? error.message : "AI_WORKER_ERROR";
+    try { await repository.fail(job.id,workerId,leaseToken,code,true); } catch {}
+  } finally {
+    clearInterval(heartbeat);
+  }
+}
+
+async function main() {
+  console.info(JSON.stringify({ event: "ai_worker_started", workerId }));
+  while (!stopping) {
+    try {
+      await repository.recoverExpiredLeases();
+      const claim = await repository.claim(workerId);
+      if (claim) { await runJob(claim); continue; }
+    } catch (error) {
+      console.error(JSON.stringify({ event: "ai_worker_loop_error", code: "QUEUE_POLL_FAILED", message: error instanceof Error ? error.message.slice(0, 300) : "unknown" }));
+    }
+    await sleep(pollMs);
+  }
+  await pool.end();
+  console.info(JSON.stringify({ event: "ai_worker_stopped", workerId }));
+}
+main().catch(async error => { console.error("AI worker fatal:", error); await pool.end(); process.exitCode = 1; });
