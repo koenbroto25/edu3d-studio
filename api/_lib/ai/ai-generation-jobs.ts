@@ -92,7 +92,7 @@ export class AiGenerationJobRepository {
     return { job, created: false };
   }
 
-  async claim(workerId: string, leaseSeconds = 90): Promise<{ job: AiJobRow; leaseToken: string } | null> {
+  async claim(workerId: string): Promise<{ job: AiJobRow; leaseToken: string } | null> {
     const leaseToken = crypto.randomUUID();
     const result = await this.db.query(
       `WITH candidate AS (
@@ -225,15 +225,15 @@ export class AiGenerationJobRepository {
     return result.rows[0] as AiJobRow ?? null;
   }
 
-  async recoverExpiredLeases(): Promise<number> {
+  async recoverExpiredLeases(leaseSeconds = 90): Promise<number> {
     const result = await this.db.query(
       `UPDATE ai_generation_jobs SET
          status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
          error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCELLED_BY_OWNER' ELSE 'WORKER_LEASE_EXPIRED' END,
          available_at=now(), locked_by=NULL,lease_token=NULL,locked_at=NULL,heartbeat_at=NULL,
          finished_at=CASE WHEN cancel_requested_at IS NOT NULL OR attempts >= max_attempts THEN now() ELSE NULL END,updated_at=now()
-       WHERE status='processing' AND heartbeat_at < now()-interval '90 seconds'
-       RETURNING id`
+       WHERE status='processing' AND heartbeat_at < now()-make_interval(secs => $1)
+       RETURNING id`, [Math.max(1, Math.min(3600, Math.floor(leaseSeconds)))]
     );
     return result.rows.length;
   }
