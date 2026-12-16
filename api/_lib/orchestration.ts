@@ -212,7 +212,7 @@ export function createEdu3dPilotPlan(runId = "edu3d-six-lane-pilot"): RunPlan {
     goal: "Verify six-lane Edu3D orchestration without live providers or production side effects.",
     tasks: lanes.map(lane => ({
       ...lane, worker: "mock-acceptance", input: { lane: lane.id }, risk: "low" as const,
-      allowedPaths: ["docs/", "api/_lib/"], maxAttempts: 1, estimatedTokens: 0
+      allowedPaths: ["docs", "api/_lib"], maxAttempts: 1, estimatedTokens: 0
     })),
     maxConcurrency: 4, tokenBudget: 0, allowLiveProviders: false, allowExternalEffects: false
   };
