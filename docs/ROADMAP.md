@@ -4480,3 +4480,16 @@ This section records the approved product direction and target acceptance criter
 - Detailed test/CI evidence: `docs/BACKTEST_REPORT.md`.
 - Gate checklist and isolated UAT sequence: `docs/RELEASE_READINESS.md`.
 - Update these records after each UAT run or code-changing commit with exact SHA, run IDs, evidence, and remaining blockers.
+
+
+---
+
+## SYNTHETIC ACCEPTANCE RECHECK — 16 DECEMBER 2026
+
+**Verified PR head:** `bd20926247c225ea43c93fa93235fad31c1bb427`
+
+- Edu3D CI [run #700](https://github.com/koenbroto25/edu3d-studio/actions/runs/49701807208): validation, browser E2E, and disposable PostgreSQL worker lifecycle all SUCCESS; live auth UAT SKIPPED.
+- MP4 Worker Image Acceptance [run #148](https://github.com/koenbroto25/edu3d-studio/actions/runs/49701807169): worker-image SUCCESS.
+- Synthetic test coverage exercises JWT verification, workspace authorization boundaries, worker lifecycle and cleanup, plus generated MP4 pipeline acceptance.
+- Live Neon Auth, private Blob provider round-trip, Gemini live credentials, and provider-backed Production HTTP tests remain external acceptance gates. No Production credentials or data were used in this run.
+- This recheck does not authorize PR merge, deployment, Production migration/writes, worker publication, or paid API use.
