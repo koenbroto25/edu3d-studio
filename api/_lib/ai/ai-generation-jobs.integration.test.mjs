@@ -372,6 +372,8 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
         "classify,plan,scene,review", "all four stage outputs must be durably checkpointed");
       assert.equal(scalar("SELECT result->>'ok' FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'"), "true",
         "final pipeline result must be persisted");
+      assert.equal(scalar("SELECT result->'manifest'->'project'->>'id' FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'"),
+        processRecoveryId, "the generated manifest must retain the queue's project identity");
     } finally {
       await stopAiWorker(restartedWorker);
     }
