@@ -66,7 +66,7 @@
   "content": {
     "pages": [
       {
-        "id": "student",
+        "id": "student-home",
         "title": "Misi Numeria",
         "path": "/",
         "sections": [
@@ -77,16 +77,67 @@
             "body": "Bantu Nara memulihkan kode Kota Numeria."
           },
           {
-            "id": "concept",
+            "id": "map",
             "type": "heading",
-            "title": "Empat nilai tempat",
-            "body": "Ribuan, ratusan, puluhan, satuan."
+            "title": "Peta tiga sesi",
+            "body": "Scanner Kode, Rak Nilai, Gerbang Urutan."
+          }
+        ]
+      },
+      {
+        "id": "M01-C1-O1",
+        "title": "Scanner Kode",
+        "path": "/o1",
+        "sections": [
+          {
+            "id": "o1-intro",
+            "type": "hero",
+            "title": "Nol Menjaga Posisi",
+            "body": "Membaca dan menulis bilangan sampai 10.000."
           },
           {
-            "id": "practice",
+            "id": "o1-practice",
             "type": "paragraph",
-            "title": "Tiga checkpoint",
-            "body": "Scanner kode, rak nilai, gerbang urutan."
+            "title": "Checkpoint O1",
+            "body": "Baca 6.080 dan transfer 8.006."
+          }
+        ]
+      },
+      {
+        "id": "M01-C1-O2",
+        "title": "Rak Nilai",
+        "path": "/o2",
+        "sections": [
+          {
+            "id": "o2-intro",
+            "type": "hero",
+            "title": "Temukan Nilai Digit",
+            "body": "Menentukan nilai digit dan dekomposisi."
+          },
+          {
+            "id": "o2-practice",
+            "type": "paragraph",
+            "title": "Checkpoint O2",
+            "body": "Nilai digit 8 pada 2.083 dan uraikan 5.040."
+          }
+        ]
+      },
+      {
+        "id": "M01-C1-O3",
+        "title": "Gerbang Urutan",
+        "path": "/o3",
+        "sections": [
+          {
+            "id": "o3-intro",
+            "type": "hero",
+            "title": "Susun Arsip",
+            "body": "Membandingkan, mengurutkan, dan mengestimasi."
+          },
+          {
+            "id": "o3-practice",
+            "type": "paragraph",
+            "title": "Checkpoint O3",
+            "body": "Urutkan 2.604, 2.640, 2.046 dan estimasi 3.480."
           }
         ]
       }
@@ -322,7 +373,9 @@
       "assumptions": [
         "Materi dan latihan dikembangkan, bukan kutipan verbatim.",
         "Pembulatan ratusan dipakai sebagai aplikasi estimasi.",
-        "Durasi video adalah target, bukan media yang telah dirender."
+        "Durasi video adalah target, bukan media yang telah dirender.",
+        "Tidak ada shortcut CADAS khusus yang disetujui; gunakan prosedur nilai tempat standar.",
+        "Baseline produksi HTML mengikuti tiga sesi online: satu HTML terpadu per sesi; Teacher Clinic adalah sesi manual."
       ],
       "verificationNeeded": [
         "Review guru dan owner.",
