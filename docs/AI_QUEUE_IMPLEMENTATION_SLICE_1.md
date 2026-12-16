@@ -15,7 +15,7 @@ PR: [#3](https://github.com/koenbroto25/edu3d-studio/pull/3)
 
 ## Mandatory fail-closed boundary
 
-This is **implementation code, not an enabled service**. The API requires both `AI_QUEUE_API_ENABLED=true` and `AI_QUEUE_RLS_ACCEPTED=true`. The worker requires `AI_WORKER_ENABLED=true` and `AI_QUEUE_RLS_ACCEPTED=true`. Both require a dedicated `AI_DATABASE_URL`; neither falls back to the general `DATABASE_URL`.
+This is **implementation code, not an enabled service**. The API requires both `AI_QUEUE_API_ENABLED=true` and `AI_QUEUE_RLS_ACCEPTED=true`. The worker requires `AI_WORKER_ENABLED=true` and `AI_QUEUE_RLS_ACCEPTED=true`. The API requires dedicated `AI_DATABASE_URL`; the worker requires a separate `AI_WORKER_DATABASE_URL`. Neither falls back to the general `DATABASE_URL`. The separate role and RLS design is documented in `docs/AI_QUEUE_RLS_DESIGN.md`.
 
 These gates are deliberate. The existing migration does not yet install reviewed tenant RLS policies or runtime grants, and the two-principal Neon Auth UAT has not passed. Do not set the enablement variables until least-privilege roles, policies, and cross-workspace acceptance are complete.
 
@@ -30,6 +30,6 @@ These gates are deliberate. The existing migration does not yet install reviewed
 
 ## Important limitation
 
-The worker currently uses the pipeline's stage callback and reloads the stored outputs before calling the pipeline. This is the persistence integration seam. The repository methods and worker have not yet been demonstrated by a successful exact-head CI or live isolated PostgreSQL run in this slice. The worker is not approved for Production use.
+The worker currently uses the pipeline's stage callback and reloads the stored outputs before calling the pipeline. This is the persistence integration seam. The disposable PostgreSQL schema acceptance and worker lifecycle CI passed on commit `b8f754ae9e07a4d06426025dc8ae5cfcd0284733`; however, these tests currently exercise schema/lifecycle SQL and do not yet prove repository methods under two least-privilege RLS roles. The later credential split and RLS design commits require their own exact-head CI run. The worker is not approved for Production use.
 
 No Production NeonDB changes, Vercel deployment, provider-secret changes, paid Gemini calls, or worker image publication were performed.
