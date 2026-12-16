@@ -150,7 +150,9 @@ export interface GeminiKeyHealth { alias: string; key: string; cooldownUntil: nu
 export class GeminiKeyRouter {
   private cursor = 0;
   private readonly health: GeminiKeyHealth[];
-  constructor(keys: Array<{ alias: string; key: string }>, private readonly cooldownMs = 30000) {
+  private readonly cooldownMs: number;
+  constructor(keys: Array<{ alias: string; key: string }>, cooldownMs = 30000) {
+    this.cooldownMs = cooldownMs;
     this.health = keys.filter(item => item.alias && item.key).map(item => ({ ...item, cooldownUntil: 0, failures: 0 }));
   }
   next(now = Date.now()): { alias: string; key: string } | null {
