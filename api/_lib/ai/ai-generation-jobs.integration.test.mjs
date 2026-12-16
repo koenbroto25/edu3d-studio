@@ -28,7 +28,7 @@ function psqlAs(role, password, sql) {
   url.password = password;
   return execFileSync("psql", [url.toString(), "-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-F", "\t", "-c", sql], {
     encoding: "utf8",
-    env: { ...process.env, PGOPTIONS: \`-c search_path=\${schema},public\` }
+    env: { ...process.env, PGOPTIONS: `-c search_path=${schema},public` }
   }).trim();
 }
 function psqlAsFails(role, password, sql) {
@@ -51,10 +51,10 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       env: { ...process.env, PGOPTIONS: "-c search_path=" + schema + ",public" }, stdio: "pipe"
     });
 
-    psql(\`CREATE ROLE "\${apiLoginRole}" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '\${apiLoginPassword}';
-      GRANT edu3d_ai_api TO "\${apiLoginRole}";
-      CREATE ROLE "\${workerLoginRole}" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '\${workerLoginPassword}';
-      GRANT edu3d_ai_worker TO "\${workerLoginRole}";\`);
+    psql(`CREATE ROLE "${apiLoginRole}" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '${apiLoginPassword}';
+      GRANT edu3d_ai_api TO "${apiLoginRole}";
+      CREATE ROLE "${workerLoginRole}" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '${workerLoginPassword}';
+      GRANT edu3d_ai_worker TO "${workerLoginRole}";`);
 
     const jobId = randomUUID();
     const workspace = "workspace-ai-a";
