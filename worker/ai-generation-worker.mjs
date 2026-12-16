@@ -9,6 +9,7 @@ if (process.env.NODE_ENV === "test" && process.env.AI_WORKER_TEST_DRIVER === "pg
 import { AiGenerationJobRepository, LeaseLostError, assertAiQueueRuntimeRole } from "../api/_lib/ai/ai-generation-jobs.ts";
 import { GenerationPipeline } from "../api/_lib/ai/generation-pipeline.ts";
 import { getTask } from "../api/_lib/ai/task-registry.ts";
+import { isRetryableAiFailure } from "./ai-generation-retry-policy.mjs";
 
 const connectionString = process.env.AI_WORKER_DATABASE_URL || "";
 if (process.env.AI_WORKER_ENABLED !== "true" || process.env.AI_QUEUE_RLS_ACCEPTED !== "true") throw new Error("AI_WORKER_ENABLED=true and AI_QUEUE_RLS_ACCEPTED=true are required to start the durable AI worker.");
@@ -98,7 +99,7 @@ async function runJob(claim) {
       const reviewRejected = result.review && typeof result.review === "object"
         && result.review.verdict === "fail";
       const retryable = !reviewRejected && !result.manifestError
-        && result.stages.some(stage => !stage.ok);
+        && result.stages.some(stage => !stage.ok && isRetryableAiFailure(stage.error?.code));
       await repository.fail(job.id,workerId,leaseToken,code,retryable);
       return;
     }
@@ -106,8 +107,11 @@ async function runJob(claim) {
     console.info(JSON.stringify({ event: "ai_worker_job_succeeded", jobId: job.id, workerId }));
   } catch (error) {
     if (error instanceof LeaseLostError || leaseLost) return;
-    const code = error instanceof Error && /^[A-Z0-9_]{1,64}$/.test(error.message) ? error.message : "AI_WORKER_ERROR";
-    try { await repository.fail(job.id,workerId,leaseToken,code,true); } catch {}
+    const rawCode = error && typeof error === "object" && "code" in error
+      ? String(error.code)
+      : error instanceof Error ? error.message : "";
+    const code = /^[A-Z0-9_]{1,64}$/.test(rawCode) ? rawCode : "AI_WORKER_ERROR";
+    try { await repository.fail(job.id,workerId,leaseToken,code,isRetryableAiFailure(rawCode)); } catch {}
   } finally {
     clearInterval(heartbeat);
   }
