@@ -1,3 +1,4 @@
+import { GeminiKeyRouter } from "./orchestration.js";
 declare const process: { env: Record<string, string | undefined> };
 
 export type ApiRequest = {
@@ -157,10 +158,8 @@ export function jsonError(res: ApiResponse, status: number, message: string): vo
   res.status(status).json({ error: message });
 }
 
-// Collect every configured Google API key without exposing values to callers.
-// Numeric suffixes are sorted so GOOGLE_API_KEY_2 follows GOOGLE_API_KEY_1,
-// while missing numbers do not prevent later keys from being used.
-export function getGeminiApiKeys(): string[] {
+// Discover configured keys by alias; secret values never appear in health snapshots or logs.
+export function getGeminiApiKeyEntries(): Array<{ alias: string; key: string }> {
   return Object.entries(process.env)
     .filter(([name, value]) => /^GOOGLE_API_KEY(?:_\d+)?$/.test(name) && typeof value === "string" && value.trim().length > 0)
     .sort(([a], [b]) => {
@@ -170,34 +169,50 @@ export function getGeminiApiKeys(): string[] {
       };
       return number(a) - number(b);
     })
-    .map(([, value]) => (value ?? "").trim());
+    .map(([alias, key]) => ({ alias, key: (key ?? "").trim() }));
+}
+export function getGeminiApiKeys(): string[] { return getGeminiApiKeyEntries().map(item => item.key); }
+
+let geminiRouter: GeminiKeyRouter | undefined;
+let geminiRouterFingerprint = "";
+function getGeminiRouter(): GeminiKeyRouter {
+  const entries = getGeminiApiKeyEntries();
+  const fingerprint = entries.map(item => item.alias + ":" + item.key).join("|");
+  if (!geminiRouter || fingerprint !== geminiRouterFingerprint) {
+    geminiRouter = new GeminiKeyRouter(entries);
+    geminiRouterFingerprint = fingerprint;
+  }
+  return geminiRouter;
 }
 
-let geminiKeyCursor = 0;
-
-// Rotate keys between requests and retry another key only for authentication,
-// quota, transient provider, or network failures. Client/request errors are not retried.
+// Health-aware round robin: quota/auth/transient failures cool down only the affected alias.
+// The selected alias is metadata; the secret is used only in the outbound request header.
 export async function fetchGemini(input: string, init: RequestInit = {}): Promise<Response> {
-  const keys = getGeminiApiKeys();
+  const router = getGeminiRouter();
+  const keys = getGeminiApiKeyEntries();
   if (keys.length === 0) throw new Error("No Google API keys are configured.");
-  const start = geminiKeyCursor % keys.length;
-  geminiKeyCursor = (start + 1) % keys.length;
   let lastResponse: Response | undefined;
   let lastError: unknown;
+  const attempted = new Set<string>();
   for (let attempt = 0; attempt < keys.length; attempt += 1) {
-    const apiKey = keys[(start + attempt) % keys.length];
+    const selected = router.next();
+    if (!selected || attempted.has(selected.alias)) break;
+    attempted.add(selected.alias);
     const headers = new Headers(init.headers);
-    headers.set("x-goog-api-key", apiKey);
+    headers.set("x-goog-api-key", selected.key);
+    const started = Date.now();
     try {
       const response = await fetch(input, { ...init, headers });
+      router.report(selected.alias, { status: response.status, latencyMs: Date.now() - started });
       if (![401, 403, 429, 500, 502, 503, 504].includes(response.status)) return response;
       lastResponse = response;
     } catch (error) {
+      router.report(selected.alias, { status: 503, latencyMs: Date.now() - started });
       lastError = error;
     }
   }
   if (lastResponse) return lastResponse;
-  throw lastError instanceof Error ? lastError : new Error("All configured Google API keys failed.");
+  throw lastError instanceof Error ? lastError : new Error("All configured Google API keys are cooling down or failed.");
 }
 
 export function isSafeModelName(model: string): boolean {
