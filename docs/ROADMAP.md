@@ -4493,3 +4493,33 @@ This section records the approved product direction and target acceptance criter
 - Synthetic test coverage exercises JWT verification, workspace authorization boundaries, worker lifecycle and cleanup, plus generated MP4 pipeline acceptance.
 - Live Neon Auth, private Blob provider round-trip, Gemini live credentials, and provider-backed Production HTTP tests remain external acceptance gates. No Production credentials or data were used in this run.
 - This recheck does not authorize PR merge, deployment, Production migration/writes, worker publication, or paid API use.
+
+
+---
+
+## INTEGRATION MARATHON UPDATE — 16 DECEMBER 2026
+
+**Integration candidate:** branch `feat/blender-real-render-acceptance`, commit `d7cae9911dfd16331712631c55b4e2866fc2cf9b`.
+
+### Parallel audit disposition
+
+- PR #3 is the strongest integration spine identified in this audit: it contains the AI task/model/prompt registries, structured output validator, AI orchestrator and generation pipeline, project-aware Gemini key pool, engine-neutral Production Specification, Motion Graphics/Three.js/Blender/Hybrid adapters, and the PostgreSQL-backed MP4 worker lifecycle.
+- Edu3D CI [run #722](https://github.com/koenbroto25/edu3d-studio/actions/runs/49719649406) passed `validate` and `browser-e2e` on the exact PR #3 head. This is automated/synthetic evidence, not live provider, Neon Auth, Blob, or production-worker acceptance.
+- PR #1 and PR #3 have substantially overlapping implementation histories. PR #3 is 28 commits ahead and 2 behind PR #1; do not merge both wholesale. PR #3 contains the additional Blender render acceptance path and is the current integration candidate pending review of the two divergent commits.
+- PR #9's simpler in-memory cursor implementation is not the preferred key-pool implementation: PR #3 already contains a richer project-aware pool with same-project quota grouping, bounded retries, transient backoff, telemetry redaction, pause/resume, and synthetic 152-key tests. PR #9 should not be merged over it.
+- PR #7's Blob-backed workflow state machine is not a substitute for the MP4 worker's PostgreSQL lease/claim lifecycle. Review whether any task-graph semantics are needed, but do not duplicate the job queue or treat Blob JSON as a durable distributed queue.
+- PR #6 and #8 are overlapping roadmap-only branches. Consolidate their useful decisions into this canonical roadmap rather than merging multiple versions of the same document.
+
+### Gemini pool runtime boundary
+
+The project-aware key pool is implemented and unit/mocked-integration tested. Its cursor, cooldowns, quarantine, telemetry, and usage state are process-local in-memory state. They are concurrency-safe within one Node.js runtime but are **not globally coordinated across isolated serverless instances**. A shared coordinator requires a separately reviewed durable store and infrastructure decision. Do not claim global round-robin fairness or cross-instance cooldown from the current implementation.
+
+The request adapter now distinguishes 403 failure classes: quota-shaped 403 responses cool down the affected project domain; explicit invalid-key 403 responses quarantine only that credential; unrelated model/project permission 403 responses return immediately without retrying or quarantining the key. HTTP 429 and 401 retain their quota/auth handling respectively.
+
+### Remaining acceptance gates
+
+1. Re-run exact-head CI after this classification and documentation hardening.
+2. Review and reconcile the two divergent commits between PR #1 and PR #3; do not blindly merge either branch.
+3. Confirm the AI usage ledger and key-pool state remain documented as per-runtime, and decide separately whether distributed coordination is worth its database/operational cost.
+4. Keep live Neon Auth two-principal UAT, private Blob round-trip/denial, live Gemini credential validation, real worker deployment, and production release authorization OPEN.
+5. No NeonDB Production migration/write, deployment, worker publication, or paid API call is authorized by this code/documentation update.
