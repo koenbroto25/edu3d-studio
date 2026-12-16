@@ -3131,3 +3131,23 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 3. Add a provider interface and mock Gemini-compatible provider; preserve live-provider disabled-by-default behavior and enforce request/token/cost budgets.
 4. Add CI job-log classification and bounded repair/retest orchestration, with no automatic commit, merge, deploy or publication.
 5. Execute the six-lane pilot against real repository tasks in dry-run mode, attach commit/test evidence, and report any human-blocked academic or release gate.
+
+
+## 13.71 — Authenticated pilot API and mock-first Gemini provider (17 December 2026)
+
+- Added POST /api/orchestration for the fixed six-lane pilot only and GET by run ID. The endpoint is fail-closed unless EDU3D_ORCHESTRATOR_ENABLED=true, requires an authenticated admin to start a run, and scopes reads to the caller's workspace. Arbitrary user-supplied task plans are not accepted.
+- Pilot run IDs are unique per invocation. Run records are stamped with owner and workspace IDs before private Blob persistence. The route is present but remains disabled by default; CI route tests use an in-memory store.
+- Added GeminiProvider contract, deterministic MockGeminiProvider, and an explicitly disabled-by-default LiveGeminiProvider. Live transport validates model, prompt size and output-token ceiling before calling the existing health-aware key router.
+- Added route tests for disabled mode, authentication, admin-only start, action allowlisting, workspace isolation and successful mock pilot execution. Added provider tests for deterministic mock output and live-provider denial/validation.
+- Updated CI concurrency grouping to isolate exact commit SHAs so a stale/hung browser job on an older SHA cannot indefinitely hold the newest exact-head verification in the same concurrency group.
+- Exact-head CI after these additions remains pending. The last observed API test failure was traced to Node 22 strip-only TypeScript parameter properties; all three new constructors were changed to explicit fields. A fresh run must verify the route/provider code, TypeScript build, dependency audit and browser E2E before this checkpoint is marked green.
+
+### Updated six-stage status
+1. **Contracts and durable state:** run/task/DAG contract, private Blob ETag store, authenticated workspace-scoped pilot create/read route. Resume/recovery API and production persistence activation remain disabled/pending.
+2. **Gemini abstraction and key routing:** provider interface, mock provider, guarded live provider, health-aware round robin/cooldown and secret redaction. Live calls remain disabled by default.
+3. **Parallel execution:** bounded DAG scheduler, dependency gating, retries, timeouts, cancellation checks and token budget. Isolated worktrees and repository patch integration remain.
+4. **Verification and repair:** CI classification, evidence capture, retry ceilings and policy gates exist. Automated CI-log retrieval, specialist repair dispatch, patch application and exact-failure retest are not yet wired end-to-end.
+5. **Backlog pilot:** six-lane mock pilot and authenticated dry-run API exist; real repository task workers and commit-linked evidence are still pending.
+6. **Media/release:** explicit approval gates exist; no media render, paid provider call or external publication is enabled.
+
+**Do not mark stages 1–6 complete yet.** The kernel, store adapter, pilot route and provider boundary are implemented, but exact-head CI and the remaining end-to-end repair/recovery/repository-worker integrations are required before the automation is considered production-ready.
