@@ -209,10 +209,28 @@ export async function fetchGemini(input: string, init: RequestInit = {}): Promis
         lastResponse = response;
         continue;
       }
-      if (status === 401 || status === 403) {
+      if (status === 401) {
         pool.reportAuth(entry.id, { model });
         lastResponse = response;
         continue;
+      }
+      if (status === 403) {
+        // Google may return 403 for quota exhaustion, invalid credentials, or
+        // model/project permission errors. Only retry the first two classes;
+        // a model-access denial must not quarantine a healthy API key.
+        const errorText = await response.clone().text().catch(() => "");
+        if (/RESOURCE_EXHAUSTED|quotaExceeded|rateLimitExceeded|userRateLimitExceeded|QUOTA_EXCEEDED|RATE_LIMIT_EXCEEDED/i.test(errorText)) {
+          pool.reportQuota(entry.id, { model });
+          lastResponse = response;
+          continue;
+        }
+        if (/API_KEY_INVALID|API_KEY_EXPIRED|API_KEY_REVOKED|INVALID_API_KEY|UNAUTHENTICATED|invalid api key|api key not valid/i.test(errorText)) {
+          pool.reportAuth(entry.id, { model });
+          lastResponse = response;
+          continue;
+        }
+        pool.reportClientError(entry.id, { model });
+        return response;
       }
       if (status >= 500) {
         pool.reportTransient(entry.id, { model });
