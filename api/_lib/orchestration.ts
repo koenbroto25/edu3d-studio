@@ -409,3 +409,48 @@ export function decidePatchProposal(
     decision: { reviewerId, status: decision, decidedAt: now, ...(note ? { note } : {}) }
   };
 }
+
+
+export interface PatchAutoApprovalContext {
+  failureCategory: FailureCategory;
+  ciPassed: boolean;
+  securityScanPassed: boolean;
+  dependencyAuditPassed: boolean;
+  exactHeadVerified: boolean;
+}
+export interface PatchAutoApprovalResult {
+  status: "auto-approved" | "manual-review" | "rejected";
+  reason: string;
+  record: PatchApprovalRecord;
+}
+const AUTO_APPROVAL_PATH = /^(?:docs\/|documentation\/|(?:tests?|__tests__)\/|.*\.(?:test|spec)\.[cm]?[jt]sx?)$/i;
+const NEVER_AUTO_APPROVE_PATH = /(?:^|\/)(?:api|auth|security|migrations?|\.github|\.vercel|infra|database|db)(?:\/|$)|(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock|vercel\.json|.*\.ya?ml|.*\.toml|.*\.env.*)$/i;
+/**
+ * Fail-closed policy: auto-approval is limited to tiny test/documentation-only
+ * patches after exact-head CI, security scan and dependency audit all pass.
+ * It records approval only; a separate sandbox/apply gate is still required.
+ */
+export function evaluatePatchAutoApproval(
+  record: PatchApprovalRecord,
+  context: PatchAutoApprovalContext,
+  now = new Date().toISOString()
+): PatchAutoApprovalResult {
+  const manual = (reason: string): PatchAutoApprovalResult => ({ status: "manual-review", reason, record: structuredClone(record) });
+  if (record.status !== "pending" || record.decision) return { status: "rejected", reason: "Proposal is not pending.", record: structuredClone(record) };
+  if (!Number.isFinite(Date.parse(now)) || Date.parse(now) > Date.parse(record.expiresAt)) return { status: "rejected", reason: "Proposal has expired.", record: structuredClone(record) };
+  if (!context.ciPassed || !context.securityScanPassed || !context.dependencyAuditPassed || !context.exactHeadVerified) {
+    return manual("All exact-head CI, security, dependency and commit-identity checks must pass.");
+  }
+  if (!["test", "typecheck"].includes(context.failureCategory)) return manual("Failure category is outside the automatic approval policy.");
+  if (record.proposal.patchBytes > 16 * 1024 || record.proposal.files.length > 3 || record.proposal.files.length === 0) {
+    return manual("Patch exceeds the automatic approval size or file-count limit.");
+  }
+  if (record.proposal.files.some(path => NEVER_AUTO_APPROVE_PATH.test(path) || !AUTO_APPROVAL_PATH.test(path))) {
+    return manual("Patch touches application, configuration, infrastructure or other non-test/documentation paths.");
+  }
+  const approved = decidePatchProposal(
+    record, "system:auto-policy:v1", "approved", now,
+    "Auto-approved by policy v1: test/documentation-only patch; exact-head CI, security scan and dependency audit passed."
+  );
+  return { status: "auto-approved", reason: "Low-risk policy checks passed. Patch application remains separately gated.", record: approved };
+}
