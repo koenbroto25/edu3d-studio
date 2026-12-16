@@ -93,10 +93,7 @@ async function stopAiWorker(worker) {
 async function stopAiWorkerGracefully(worker) {
   if (worker.child.exitCode === null && worker.child.signalCode === null) {
     worker.child.kill("SIGTERM");
-    await Promise.race([
-      once(worker.child, "exit"),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("AI worker did not exit after SIGTERM: " + worker.output)), 10000))
-    ]);
+    await once(worker.child, "exit");
   }
 }
 
