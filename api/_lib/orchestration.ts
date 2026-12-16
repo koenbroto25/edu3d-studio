@@ -215,6 +215,14 @@ export function classifyFailure(message: string): FailureCategory {
   if (/assert|expect|test failed|playwright/.test(value)) return "test";
   return "unknown";
 }
+export function sanitizeFailureMessage(message: string): string {
+  return message
+    .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [REDACTED]")
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_GOOGLE_KEY]")
+    .replace(/gh[pousr]_[A-Za-z0-9_]{20,}/g, "[REDACTED_GITHUB_TOKEN]")
+    .replace(/((?:api[_-]?key|password|credential|secret|access[_-]?token)\\s*[:=]\\s*)[^\\s,;]+/gi, "$1[REDACTED]")
+    .slice(0, 1200);
+}
 export interface VerificationResult { passed: boolean; message?: string; evidence?: Evidence[]; }
 export interface RepairAttemptResult { patchRef: string; evidence?: Evidence[]; }
 export interface VerificationRepairResult {
@@ -238,7 +246,7 @@ export async function runVerificationRepairLoop(options: VerificationRepairOptio
     const verification = await options.verify();
     evidence.push(...(verification.evidence ?? []));
     if (verification.passed) return { passed: true, attempts: attempt, ...(category ? { category } : {}), patchRefs, evidence };
-    const message = (verification.message ?? "Verification failed.").slice(0, 1200);
+    const message = sanitizeFailureMessage(verification.message ?? "Verification failed.");
     category = classifyFailure(message);
     if (attempt === options.maxRepairs) return { passed: false, attempts: attempt, category, patchRefs, evidence, stoppedReason: "repair limit reached" };
     if (category === "security" || category === "dependency" || category === "provider-quota" || category === "provider") {
