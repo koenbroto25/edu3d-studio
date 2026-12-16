@@ -4998,3 +4998,23 @@ No production database write/migration, Vercel deployment, secret provisioning, 
 **Correction:** The CI workflow now removes only the optional `packages.microsoft.com` apt source from the ephemeral hosted runner before Playwright installs Chromium and its required system packages. No project dependency, runtime environment, or production configuration is changed.
 
 **Verification:** The workflow adjustment is committed in `1d39afad34fde7301ea3dd5b63fe67d148df5dfe`. Exact-head CI for the latest follow-up commit must complete before marking the workaround accepted. Prior worker-lifecycle integration passed on `235073cbc3c2f57b4cb18c5b7768edf515e5f07a`; Blender acceptance passed on `26aabcd4bfa29ef2581e9748a35c621faa4973fc`. These are component evidence, not a substitute for all three workflows on one exact HEAD.
+
+
+## Exact-head acceptance completed — 16 December 2026
+
+**Verified implementation and documentation head:** `7537a2835178e076b385d480ca7deb59097033da`  
+**PR #3:** OPEN / UNMERGED; base `main`.
+
+All three required workflows completed **SUCCESS** on this exact SHA:
+
+- [Edu3D CI #49806427486](https://github.com/koenbroto25/edu3d-studio/actions/runs/49806427486) — SUCCESS. Dependency security gate, API helper tests, TypeScript typecheck, production build, browser E2E, and disposable PostgreSQL worker lifecycle all passed. Neon Auth two-principal live UAT was SKIPPED by design.
+- [Blender Real Render Acceptance #49806427322](https://github.com/koenbroto25/edu3d-studio/actions/runs/49806427322) — SUCCESS. Isolated worker image build, real Blender MP4 render, and ffprobe verification passed.
+- [MP4 Worker Image Acceptance #49806427305](https://github.com/koenbroto25/edu3d-studio/actions/runs/49806427305) — SUCCESS. Worker image build, runtime/non-root checks, H.264/AAC fixture, headless Three.js render, multi-shot MP4, standby smoke test, and pinned Trivy scan passed. Image was not published.
+
+The disposable PostgreSQL AI queue integration passed the SIGTERM worker shutdown scenario: the worker exited without terminalizing the active job, the lease was recovered, and a replacement worker completed it with the deterministic test-only provider. The same integration suite also passed the existing restart/checkpoint, RLS, HMAC negative-case, and project identity checks.
+
+The CI runner workaround for the optional Microsoft apt repository was exercised successfully: both Playwright installation steps completed and browser E2E passed.
+
+**Disposition:** Code-side worker shutdown/retry hardening and all three automated acceptance workflows are green on the exact SHA above. MP4 worker shutdown has static contract coverage; a full Blob-backed process shutdown acceptance is still not run. Independent security review, live Neon Auth, private Blob, Gemini provider, YouTube/Canva OAuth, and publishing gates remain open. **NOT PRODUCTION-READY.**
+
+No Production DB migration/write, Vercel deployment, secret provisioning, paid/live Gemini request, worker image publication, external publishing, or PR merge was performed.
