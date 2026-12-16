@@ -1,25 +1,43 @@
 # Production Proof QA — CADAS G04-M01
 **Status: INTERNAL DRAFT / NOT RELEASED.**
 
-## Paket yang disiapkan
-- `project-manifest.json`: sumber, cakupan, tujuan, tiga lesson, assessment, konsep tematik, video plan, delivery plan, release gates.
-- `student/index.html`: beranda dan peta sesi.
-- `student/o1.html`, `o2.html`, `o3.html`: tiga paket HTML mandiri (satu per sesi online), dengan input jawaban, penyimpanan lokal, hint, dan penanda sudah mencoba; kunci jawaban tidak disertakan pada HTML siswa.
-- `teacher/teacher-pack.md`: script/storyboard tiga video, Teacher Clinic, kunci privat.
+## Source snapshot and scope
+- CADAS Production source snapshot: `a1ac37b6e8ea533c31cc36d11a5b359c085edefb`.
+- Read: production README, complete Grade 4–9 Regular session-planning document, G04-M01 references/raw materials/thematic concept/chapter metadata, G04 shared student delivery map, and cross-cutting academic/production/video QA standards.
+- Scope: G04-M01 only — reading/writing numbers to 10,000, place value, compare/order, compose/decompose, estimation/reasonableness. Addition/subtraction/multiplication/division and factors/multiples excluded.
+- Allocation: one cycle, three online sessions O1/O2/O3 plus one Teacher Clinic.
+- Important source discrepancy: thematic concept proposes one Core Learning HTML with three checkpoints, but the mandatory production README/session-planning rule says one integrated HTML per online session. This implementation follows the mandatory production gate: three session HTML pages plus a separate Game Practice package. Academic/owner confirmation remains pending.
 
-## Traceability
-- 1 siklus: O1/O2/O3 online + 1 Teacher Clinic.
-- O1: membaca 6.080; transfer 8.006.
-- O2: nilai digit 8 pada 2.083; uraikan 5.040.
-- O3: urut 2.604, 2.640, 2.046; estimasi 3.480.
-- Target video 6+5+6 = 17 menit; bukan durasi hasil render.
-- Kunci jawaban tidak dimasukkan ke HTML siswa.
+## Deliverables
+- `project-manifest.json`: source references pinned to the source snapshot; 3 lessons; 5 assessment prompts; 3 video plans; 4 delivery records; release gates fail-closed.
+- `student/index.html`: student landing page.
+- `student/o1.html`, `o2.html`, `o3.html`: one integrated standalone HTML package per online session.
+- `student/game-practice.html`: separate three-mission practice game.
+- `teacher/teacher-pack.md`: teaching scripts/storyboards, O1 required teaching sequence, session guidance and Teacher Clinic.
+- `teacher/teacher-test.md`: private assessment keys and teacher rubric; not linked from student pages.
 
-## Belum terbukti
-- Round-trip project manifest melalui UI/API Edu3D.
-- Gemini live generation.
-- Audio/voice, caption sinkron, visual scene render dan MP4.
-- Uji beban siswa, academic lock, teacher/owner approval.
-- YouTube/Canva publish.
+## Source traceability
+- O1: independent read 6.080; transfer 8.006; hint ladder mirrors the G04 delivery map.
+- O2: independent value of digit 8 in 2.083; transfer decomposition of 5.040.
+- O3: order 2.604, 2.640, 2.046; contextual estimate of 3.480.
+- Three planned video segments total 17 target minutes (6+5+6); not rendered media.
+- No special CADAS shortcut is approved; standard place-value procedure is used.
+- Estimation to nearest hundred is explicitly labelled contextual CADAS application, not formal rounding mastery.
+- Student HTML has no answer-key arrays; it stores student notes/progress only in local browser storage and does not send them to a teacher/server.
 
-Jangan ubah release gates ke approved sebelum bukti masing-masing tersedia.
+## Verification currently available
+- GitHub tree contains all project files.
+- Manifest JSON parses; its learning/learningExperience lesson counts, delivery IDs, video IDs, page routes, and pending release gates were checked structurally.
+- HTML source inspection confirms Indonesian document language, viewport metadata, interactive inputs, hint controls and local-only storage on session pages.
+- No local runtime execution is claimed: the temporary Vercel sandbox stopped before exact-head test rerun. GitHub Actions CI has not yet reported on the final PR head.
+
+## Not yet verified / release blockers
+- Exact-head CI tests, TypeScript, and build.
+- Project Manifest runtime validation and round-trip through Edu3D Studio UI/API.
+- Gemini live generation; no paid provider call was made.
+- Voice/audio, caption synchronization, Three.js scene render, MP4 render and media inspection.
+- Student usability/load testing and independent academic review.
+- Teacher/owner approval and academic lock.
+- YouTube/Canva publishing.
+
+Do not mark any release gate approved until evidence is attached to the exact source/manifest revision.
