@@ -4704,3 +4704,30 @@ Remaining release gates include actual worker process kill/restart, project owne
 5. YouTube/Canva OAuth and publishing remain unverified.
 
 **Disposition: EXACT-HEAD AUTOMATED CI AND MEDIA ACCEPTANCE GREEN; NOT READY FOR PRODUCTION.** No Production DB write/migration, Vercel deployment, provider-secret change, paid Gemini call, worker image publication, or external publishing was performed.
+
+
+## Project ownership and real worker restart acceptance — 16 December 2026
+
+**Verified code candidate:** `0b6e51545145ee64f40cebd4fa12f99cf8224b16` on `feat/blender-real-render-acceptance`.
+
+### Implemented
+
+- AI job submission now validates a supplied `projectId` against the private `edu3d/projects/<id>/current.json` manifest. The manifest must pass schema validation, contain the exact requested ID, and belong to the authenticated workspace. Missing, malformed, cross-workspace, or unreadable manifests fail closed with a not-found response. If no project ID is supplied, a new UUID is generated for the new job.
+- Added unit tests for exact ID matching, workspace isolation, malformed manifests, and legacy unscoped-project behavior.
+- Added an actual worker OS-process restart acceptance test using a disposable local PostgreSQL service and a temporary worker LOGIN role. The test starts the worker executable, kills the process after it reads a committed checkpoint, expires the dead lease, starts a new process, and verifies the production recovery loop reclaims the job and loads the same checkpoint. It asserts the completed stage is omitted from the remaining-stage list. The test pauses before provider work and makes no Gemini request.
+- CI installs the standard PostgreSQL Node driver only for this disposable process test; production continues to use the Neon serverless driver.
+
+### Exact-candidate automated acceptance
+
+- [Edu3D CI #49776064304](https://github.com/koenbroto25/edu3d-studio/actions/runs/49776064304): **SUCCESS** — API helper tests, project ownership tests, dependency security gate, typecheck, production build, Browser E2E, PostgreSQL queue integration, and real worker process kill/restart/checkpoint-reload acceptance all passed. Neon Auth two-workspace UAT was **SKIPPED by design**.
+- [Blender Real Render Acceptance #49776064381](https://github.com/koenbroto25/edu3d-studio/actions/runs/49776064381): **SUCCESS**.
+- [MP4 Worker Image Acceptance #49776064348](https://github.com/koenbroto25/edu3d-studio/actions/runs/49776064348): **SUCCESS** — image build, non-root/runtime checks, H.264/AAC fixture, Three.js render, multi-shot MP4, standby, and pinned Trivy scan passed. Image was not published.
+
+### Still open before production consideration
+
+1. Independent security review and stronger tenant-context trust boundary. RLS currently consumes application-settable PostgreSQL custom settings `app.workspace_id` and `app.owner_id`; this is defense against omitted tenant predicates, not protection against arbitrary SQL execution using compromised runtime credentials.
+2. Live two-principal Neon Auth UAT, private Blob round-trip, and synthetic live Gemini acceptance remain unverified.
+3. YouTube/Canva OAuth and external publishing remain unverified.
+4. The process restart test proves lease recovery and durable checkpoint reload/stage selection, not successful completion of the remaining AI stages against a live provider.
+
+**Disposition: AUTOMATED CODE, MEDIA, QUEUE, PROJECT-SCOPE, AND WORKER-RESTART ACCEPTANCE GREEN ON THIS CODE CANDIDATE; NOT READY FOR PRODUCTION.** No Production DB write/migration, Vercel deployment, provider-secret change, paid Gemini call, worker image publication, or external publishing was performed.
