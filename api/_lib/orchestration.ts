@@ -306,3 +306,57 @@ export async function resumeEdu3dPilot(record: RunRecord, store: RunStore, now?:
   }
   return executePlan(plan, { workers: createPilotWorkers(), store, ...(now ? { now } : {}) }, record);
 }
+
+
+export interface PatchProposalInput {
+  proposalId: string;
+  patch: string;
+  allowedPaths: string[];
+}
+export interface ValidatedPatchProposal {
+  proposalId: string;
+  patchRef: string;
+  files: string[];
+  patchBytes: number;
+}
+/**
+ * Validates an untrusted unified-diff proposal without applying it.
+ * No filesystem, Git, network, provider, or commit side effects are performed.
+ */
+export function validatePatchProposal(input: PatchProposalInput): ValidatedPatchProposal {
+  if (!/^[a-z0-9][a-z0-9._-]{2,79}$/i.test(input.proposalId)) {
+    throw new Error("Patch proposal ID is invalid.");
+  }
+  if (typeof input.patch !== "string" || input.patch.length === 0 || input.patch.length > 64 * 1024) {
+    throw new Error("Patch must be non-empty and no larger than 64 KiB.");
+  }
+  if (!Array.isArray(input.allowedPaths) || input.allowedPaths.length === 0
+    || input.allowedPaths.some(path => !safePath(path))) {
+    throw new Error("Patch allowlist is invalid.");
+  }
+  if (/^(?:GIT binary patch|Binary files )/m.test(input.patch)) {
+    throw new Error("Binary patches are not accepted.");
+  }
+  if (/(?:AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|Bearer\s+\S+|(?:api[_-]?key|password|secret|access[_-]?token)\s*[:=]\s*\S+)/i.test(input.patch)) {
+    throw new Error("Patch contains a possible secret.");
+  }
+  const paths = [...input.patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(match => match[1]);
+  if (paths.length === 0 || paths.length > 10 || new Set(paths).size !== paths.length) {
+    throw new Error("Patch must reference between one and ten unique files.");
+  }
+  for (const path of paths) {
+    if (!safePath(path) || !input.allowedPaths.some(root => path === root || path.startsWith(root.replace(/\/$/, "") + "/"))) {
+      throw new Error("Patch path is outside the approved allowlist.");
+    }
+  }
+  if (/^\+\+\+ (?:\/|\.\.\/|\/dev\/null)/m.test(input.patch)
+    || /^--- (?:\/|\.\.\/)/m.test(input.patch)) {
+    throw new Error("Patch contains an unsafe file path.");
+  }
+  return {
+    proposalId: input.proposalId,
+    patchRef: "patch-proposal/" + input.proposalId,
+    files: paths,
+    patchBytes: new TextEncoder().encode(input.patch).byteLength
+  };
+}
