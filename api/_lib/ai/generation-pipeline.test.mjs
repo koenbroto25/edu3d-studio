@@ -84,6 +84,23 @@ test("pipeline: content.review verdict fail fails the pipeline", async () => {
   assert.equal(result.ok, false); assert.equal(result.stages.length, 4)
 })
 
+test("pipeline: cached failed review remains rejected when no stages need regeneration", async () => {
+  const previous = {
+    classify: { kind: "website", confidence: 0.9, rationale: "ok" },
+    plan: { pages: [{ title: "Unsafe", path: "/", sections: [{ type: "hero", title: "Unsafe" }] }] },
+    scene: { id: "scene-1", title: "Scene", background: "#000", camera: { fov: 60, position: [0, 5, 10] }, nodes: [{ id: "n1", type: "box" }] },
+    review: { verdict: "fail", findings: [{ severity: "high", category: "safety", message: "unsafe" }], overallScore: 20 }
+  };
+  const result = await new GenerationPipeline(new AiOrchestrator(new UsageLedger())).run(
+    { title: "Cached rejection", brief: "B", language: "en" },
+    { projectId: "p", regenerate: [], previous }
+  );
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.stages, []);
+  assert.equal(result.review.verdict, "fail");
+  assert.equal(result.manifest, undefined);
+});
+
 test("pipeline: partial regeneration only re-runs listed stages", async () => {
   const ledger = new UsageLedger()
   const orch = new AiOrchestrator(ledger)
