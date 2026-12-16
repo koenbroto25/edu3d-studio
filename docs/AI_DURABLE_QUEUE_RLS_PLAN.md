@@ -150,3 +150,12 @@ The queue runtime described as future work in earlier sections has since been ad
 8. Run isolated two-principal Neon Auth UAT, private Blob provider round-trip, and synthetic live Gemini acceptance. Keep YouTube/Canva publishing as a separate unverified gate.
 
 **Release status:** NOT READY FOR PRODUCTION. No Production migration/write, deployment, secret change, paid Gemini call, worker image publication, or external publishing is authorized by this plan.
+
+
+## 9. Follow-up hardening — 16 December 2026
+
+- Disposable PostgreSQL acceptance now connects as ephemeral API and worker LOGIN roles with generated per-run passwords; it no longer relies on `SET LOCAL ROLE` from the owner session for the role-isolation assertions.
+- Recovery now accepts a bounded stale-lease timeout, and the worker heartbeat cadence is capped at one-third of that timeout. Unit tests cover timeout parameterization and bounds.
+- RLS-hidden idempotency-key collisions now return a generic conflict; unit tests cover hidden collisions, mismatched request hashes, and same-request reuse.
+
+These changes are in candidate head `95a13fe85076b7b71b3b268d0bf59830752ef9e2` and require fresh exact-head CI. They do not close the remaining concurrent-worker, real process-restart, project ownership, or tenant-context trust-boundary gates.
