@@ -82,3 +82,15 @@ The following remain explicit owner decisions and must not be performed implicit
 ## Release decision
 
 **Do not declare production release readiness yet.** The automated exact-HEAD CI and worker-image checks are green, but live identity, workspace isolation, private storage, provider-backed MP4/SRT authorization, and independent security review are not evidenced as complete. Proceed only with isolated UAT using dedicated test resources.
+
+
+## Synthetic acceptance recheck — 16 December 2026
+
+**Verified PR head:** `bd20926247c225ea43c93fa93235fad31c1bb427`
+
+- [Edu3D CI #700](https://github.com/koenbroto25/edu3d-studio/actions/runs/49701807208): validate SUCCESS; browser-e2e SUCCESS; disposable PostgreSQL worker lifecycle SUCCESS; auth-workspace-uat SKIPPED.
+- [MP4 Worker Image Acceptance #148](https://github.com/koenbroto25/edu3d-studio/actions/runs/49701807169): worker-image SUCCESS.
+- Synthetic unit coverage includes JWT signature/issuer/expiry validation, workspace membership-to-principal mapping, cross-workspace separation, private render artifact cleanup, and MP4 worker lifecycle contracts.
+- No live provider credentials were used. Blob provider round-trip and live Neon Auth UAT remain unverified; the skipped auth job must not be represented as PASS.
+
+**Disposition remains: READY FOR ISOLATED/SYNTHETIC ACCEPTANCE — NOT PRODUCTION RELEASE READY.** No Production writes, migration, deployment, worker publication, paid API usage, or PR merge were performed.
