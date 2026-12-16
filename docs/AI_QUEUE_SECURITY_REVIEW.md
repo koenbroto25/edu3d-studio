@@ -122,3 +122,17 @@ Reviewer must verify the new process test genuinely observes SIGTERM shutdown (n
 MP4 worker now propagates SIGTERM/SIGINT into the active render AbortController and exits the active job path without terminalizing or releasing its lease. The lease is intentionally left to expire so another worker can recover it. Static contract tests check the shutdown branch and ensure it is separate from failed-job retry release.
 
 **Evidence limitation:** unlike the AI worker's disposable PostgreSQL child-process SIGTERM acceptance, MP4 worker currently has static contract coverage only. A full child-process test would require an isolated Blob-backed runtime fixture; do not treat this as live shutdown acceptance.
+
+
+## Automated acceptance evidence — 16 December 2026
+
+Reviewed code SHA: `7537a2835178e076b385d480ca7deb59097033da`.
+
+Exact-head workflows all passed:
+- Edu3D CI #49806427486 — SUCCESS.
+- Blender Real Render Acceptance #49806427322 — SUCCESS.
+- MP4 Worker Image Acceptance #49806427305 — SUCCESS; image not published.
+
+Disposable PostgreSQL process acceptance passed SIGTERM interruption without job finalization, lease recovery, and replacement-worker completion. This is automated evidence only, not an independent security review. MP4 worker shutdown has static contract coverage only; full Blob-backed process-level shutdown remains unverified.
+
+Independent reviewer verdict remains outstanding. Live Neon Auth, Private Blob, Gemini, YouTube/Canva, secret provisioning/rotation, and production authorization remain open release gates.
