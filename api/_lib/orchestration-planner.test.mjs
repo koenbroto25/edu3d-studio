@@ -20,3 +20,14 @@ test("planner rejects malformed JSON, unknown workers and cyclic DAGs", async ()
   await assert.rejects(() => planRunWithGemini(provider({ id: "bad-plan", version: 1, goal: "goal", tasks: [{ ...task, worker: "shell" }], maxConcurrency: 1 }), "goal", { model: "mock", tokenBudget: 10, allowedWorkers: ["mock-audit"] }), /outside the allowlist/);
   await assert.rejects(() => planRunWithGemini(provider({ id: "cycle-plan", version: 1, goal: "goal", tasks: [{ ...task, id: "task-a", dependsOn: ["task-b"] }, { ...task, id: "task-b", dependsOn: ["task-a"] }], maxConcurrency: 2 }), "goal", { model: "mock", tokenBudget: 10, allowedWorkers: ["mock-audit"] }), /invalid DAG/);
 });
+
+test("planner defaults concurrency safely and rejects secret-like task inputs", async () => {
+  const defaulted = await planRunWithGemini(provider({ id: "default-run", version: 1, goal: "goal", tasks: [task] }), "goal", {
+    model: "mock", tokenBudget: 10, allowedWorkers: ["mock-audit"]
+  });
+  assert.equal(defaulted.plan.maxConcurrency, 2);
+  await assert.rejects(() => planRunWithGemini(provider({
+    id: "leaky-run", version: 1, goal: "goal",
+    tasks: [{ ...task, input: { apiKey: "should-not-be-here" } }]
+  }), "goal", { model: "mock", tokenBudget: 10, allowedWorkers: ["mock-audit"] }), /secret-like fields/);
+});
