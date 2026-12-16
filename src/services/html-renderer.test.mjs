@@ -234,7 +234,9 @@ test('learner HTML completion does not expose or locally grade teacher answers',
   const html = renderProjectHtml(manifest)
   assert.match(html, /Which is matter\\?/)
   assert.match(html, /type="radio"/)
-  assert.doesNotMatch(html, /data-answer|correctAnswer|>Air</)
+  // The word "Air" is a visible option; it must not be confused with a leaked answer key.
+  assert.match(html, /<span>Air<\\/span>/)
+  assert.doesNotMatch(html, /data-answer|correctAnswer/)
   assert.match(html, /Latihan selesai/)
   assert.doesNotMatch(html, /Belum tepat|Skor latihan/)
 })
