@@ -4578,3 +4578,31 @@ These results are CI acceptance only. The RLS/role boundary, Neon Auth two-princ
 ### Worker image acceptance closed — 16 December 2026
 
 Run #190 completed SUCCESS on `eeae421`. The pinned Trivy scan passed; the worker image was built and tested but not published. Combined with Blender real-render acceptance #37 and CI #758, the media worker's isolated CI acceptance is green. This still does not constitute a Production deployment or a live project-specific render.
+
+
+## Exact integration verification refresh — 16 December 2026
+
+**Integration branch:** `feat/blender-real-render-acceptance`  
+**Verified HEAD:** `93fcb10c436ebb3f65ca0f8bb51b591ea85529ba`  
+**Integration PR:** [#3](https://github.com/koenbroto25/edu3d-studio/pull/3)
+
+### Exact-HEAD CI results
+
+- [Edu3D CI #762](https://github.com/koenbroto25/edu3d-studio/actions/runs/49746782548): SUCCESS — validation (dependency security gate, API helper tests, TypeScript typecheck, production build), browser E2E, and disposable PostgreSQL worker lifecycle all passed. Auth workspace UAT was SKIPPED.
+- [Blender Real Render Acceptance #41](https://github.com/koenbroto25/edu3d-studio/actions/runs/49746782400): SUCCESS — isolated worker image build, real Blender MP4 render, and ffprobe verification.
+- [MP4 Worker Image Acceptance #194](https://github.com/koenbroto25/edu3d-studio/actions/runs/49746782384): SUCCESS — image build without publication, non-root/runtime binary checks, synthetic H.264/AAC probe, Three.js headless render, multi-shot MP4 pipeline, worker standby, and pinned Trivy HIGH/CRITICAL scan.
+
+The multi-shot pipeline acceptance now uses Three.js so the end-to-end multi-shot test does not start Blender repeatedly in one container. Blender is covered by its separate real-render acceptance workflow. This is an isolation of CI responsibilities, not a removal of Blender support.
+
+### Still open — not release ready
+
+- RLS/role boundary: six inspected tables lack RLS policies; `edu3d_owner` has `BYPASSRLS`. Runtime role separation and two-principal database-level isolation remain unimplemented/unverified.
+- Neon Auth live two-principal/two-workspace UAT: SKIPPED.
+- Private Blob provider round-trip: not run.
+- Live Gemini credential/model acceptance: not run.
+- AI Studio remains synchronous in one API request; usage ledger, stage cache, and idempotency remain process-local. Durable AI generation queue/checkpoint/recovery is not implemented.
+- YouTube/Canva live OAuth/publishing: not verified.
+
+A design baseline and acceptance plan is recorded in [docs/AI_DURABLE_QUEUE_RLS_PLAN.md](AI_DURABLE_QUEUE_RLS_PLAN.md). It does not authorize Production changes.
+
+No NeonDB Production migration/write, Vercel deployment, worker image publication, provider-secret change, or paid API usage was performed. PR #3 remains open and unmerged. Do not call the application Production-ready until the outstanding security and live-provider gates have evidence.
