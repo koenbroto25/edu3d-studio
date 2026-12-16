@@ -26,6 +26,7 @@ jobs:
       - name: Render a real MP4 with Blender and probe it
         run: |
           mkdir -p "${RUNNER_TEMP}/edu3d-blender-output"
+          chmod 777 "${RUNNER_TEMP}/edu3d-blender-output"
           docker run --rm \
             -v "${RUNNER_TEMP}/edu3d-blender-output:/tmp/edu3d-output" \
             -e EDU3D_BLENDER_ACCEPTANCE_OUTPUT=/tmp/edu3d-output/acceptance.mp4 \
