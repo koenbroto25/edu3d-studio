@@ -153,6 +153,15 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     // Signed tenant context permits the verified workspace, but forged GUCs alone do not.
     const signatureA = tenantSignature(workspace, "user-a");
     assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT set_config('app.tenant_signature','" + signatureA + "',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "1");
+    assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT set_config('app.tenant_signature','" + "0".repeat(64) + "',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "0",
+      "a malformed or incorrect HMAC must not authorize the tenant");
+    const otherOwnerSignature = tenantSignature(workspace, "user-b");
+    assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT set_config('app.tenant_signature','" + otherOwnerSignature + "',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "0",
+      "a valid signature for a different owner must not authorize this owner");
+    psql("DELETE FROM ai_generation_tenant_context_secret WHERE singleton=true");
+    assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT set_config('app.tenant_signature','" + signatureA + "',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "0",
+      "missing database secret must fail closed");
+    psql("INSERT INTO ai_generation_tenant_context_secret(singleton,secret) VALUES (true,decode('" + tenantSecretHex + "','hex'))");
     assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','workspace-ai-b',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "0",
       "forged workspace/owner GUCs without an HMAC must not reveal rows");
     assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','workspace-ai-b',true); SELECT set_config('app.owner_id','user-a',true); SELECT set_config('app.tenant_signature','" + signatureA + "',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "0",
