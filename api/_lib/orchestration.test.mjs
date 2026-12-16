@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot, runVerificationRepairLoop, sanitizeFailureMessage } from "./orchestration.ts";
+import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot, runVerificationRepairLoop, sanitizeFailureMessage, validatePatchProposal } from "./orchestration.ts";
 const plan = (tasks, extra = {}) => ({ id: "run-demo", version: 1, goal: "Pilot orchestration", tasks, maxConcurrency: 2, tokenBudget: 100, allowLiveProviders: false, allowExternalEffects: false, ...extra });
 const task = (id, dependsOn = [], worker = "mock") => ({ id, title: id, worker, dependsOn, input: {}, risk: "low", allowedPaths: ["src"] });
 
@@ -203,4 +203,11 @@ test("patch proposal validator enforces size, file-count and duplicate-file limi
   assert.throws(() => validatePatchProposal({ ...base, patch: many }), /one to ten/i);
   const duplicate = "--- a/api/_lib/x.ts\n+++ b/api/_lib/x.ts\n+x\n--- a/api/_lib/x.ts\n+++ b/api/_lib/x.ts\n+y";
   assert.throws(() => validatePatchProposal({ ...base, patch: duplicate }), /unique/i);
+});
+
+test("patch proposal validator rejects rename, file creation and deletion operations", () => {
+  const base = { proposalId: "test-fix-004", allowedPaths: ["api/_lib"] };
+  assert.throws(() => validatePatchProposal({ ...base, patch: "--- a/api/_lib/a.ts\n+++ b/api/_lib/b.ts\n+x" }), /rename\/create\/delete/i);
+  assert.throws(() => validatePatchProposal({ ...base, patch: "--- /dev/null\n+++ b/api/_lib/new.ts\n+x" }), /existing files/i);
+  assert.throws(() => validatePatchProposal({ ...base, patch: "--- a/api/_lib/old.ts\n+++ /dev/null\n-x" }), /existing files/i);
 });
