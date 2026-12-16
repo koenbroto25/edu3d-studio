@@ -115,7 +115,9 @@ export async function executePlan(plan: RunPlan, options: OrchestratorOptions): 
     for (const task of plan.tasks) {
       const state = record.tasks[task.id];
       if (state.status !== "pending") continue;
-      if (dependenciesFailed(task, record)) { state.status = "blocked"; state.error = "A dependency did not succeed."; event(record, "task.blocked", now, task.id); }
+      const policy = authorizeTask(task, plan);
+      if (!policy.allowed) { state.status = "blocked"; state.error = policy.reason; event(record, "task.blocked", now, task.id, policy.reason); }
+      else if (dependenciesFailed(task, record)) { state.status = "blocked"; state.error = "A dependency did not succeed."; event(record, "task.blocked", now, task.id); }
       else if (canRun(task, record)) state.status = "ready";
     }
     while (active.size < plan.maxConcurrency) {
