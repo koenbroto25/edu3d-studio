@@ -96,5 +96,5 @@
 - 3 HTML sesi mandiri: O1/O2/O3.
 - 1 Game Practice terpisah dengan 3 misi.
 - 1 Teacher Clinic manual.
-- Teacher Test dan kunci/rubrik privat ada di `teacher/teacher-test.md`.
+- Teacher Test worksheet dan rubrik observasi ada di `teacher/teacher-test.md`; kunci jawaban tidak disimpan di repository publik.
 - Audio, caption sinkron, visual final, MP4, inspeksi media, uji siswa, academic lock, dan approval belum dilakukan.
