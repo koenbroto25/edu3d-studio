@@ -1,0 +1,35 @@
+{
+  "name": "edu3d-studio",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --experimental-loader ./api/_lib/ts-source-loader.mjs --test api/_lib/*.test.mjs src/services/*.test.mjs src/domain/*.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.3.1",
+    "@vitejs/plugin-react": "^5.1.1",
+    "three": "^0.182.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@neon/auth": "^0.8.2",
+    "@neondatabase/serverless": "^1.2.2",
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.182.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.0",
+    "@playwright/test": "^1.57.0"
+  },
+  "overrides": {
+    "@vercel/cli-config": "0.3.6"
+  }
+}
