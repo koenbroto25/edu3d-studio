@@ -198,7 +198,7 @@ export function classifyFailure(message: string): FailureCategory {
 }
 
 /** A deterministic, provider-free pilot exercising all six operational lanes. */
-export function createEdu3dPilotPlan(): RunPlan {
+export function createEdu3dPilotPlan(runId = "edu3d-six-lane-pilot"): RunPlan {
   const lanes = [
     { id: "lane-a-manifest", title: "Manifest contract dry-run", dependsOn: [] },
     { id: "lane-b-academic", title: "Academic governance dry-run", dependsOn: [] },
@@ -208,7 +208,7 @@ export function createEdu3dPilotPlan(): RunPlan {
     { id: "lane-f-ci", title: "CI and evidence aggregation dry-run", dependsOn: ["lane-a-manifest", "lane-b-academic", "lane-c-ux", "lane-d-security", "lane-e-orchestrator"] }
   ];
   return {
-    id: "edu3d-six-lane-pilot", version: 1,
+    id: runId, version: 1,
     goal: "Verify six-lane Edu3D orchestration without live providers or production side effects.",
     tasks: lanes.map(lane => ({
       ...lane, worker: "mock-acceptance", input: { lane: lane.id }, risk: "low" as const,
@@ -218,7 +218,7 @@ export function createEdu3dPilotPlan(): RunPlan {
   };
 }
 export async function runEdu3dPilot(store: RunStore, now?: () => string): Promise<RunRecord> {
-  const plan = createEdu3dPilotPlan();
+  const plan = createEdu3dPilotPlan("edu3d-six-lane-pilot-" + crypto.randomUUID());
   const workers: Record<string, Worker> = {
     "mock-acceptance": async ({ task }) => ({
       output: { lane: task.id, mode: "dry-run", accepted: true },
