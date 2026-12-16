@@ -151,3 +151,24 @@ The exact marathon HEAD has successful automated CI and worker-image acceptance.
 The exact current PR head has green automated validation, browser E2E, disposable PostgreSQL lifecycle integration, and worker image acceptance. The auth-workspace job remains skipped because the workflow requires dedicated external identity/database credentials. Existing unit tests cover signed JWT validation, workspace UUID selection, role restrictions, two-principal workspace separation, and cross-workspace denial using synthetic fixtures. Blob provider acceptance tests verify guard and cleanup behavior statically; they do not perform a real Blob round-trip without a provider token.
 
 **Evidence boundary:** these results prove CI/test-environment behavior only. They do not prove live Neon Auth, live Vercel Blob, Gemini provider access, production HTTP authorization, or Blender render-to-MP4. No Production credentials, records, migrations, or services were used by this recheck.
+
+
+## NeonDB isolated PostgreSQL acceptance — 16 December 2026
+
+**Environment:** Neon project `edu3d-studio` (`lucky-block-98939555`), PostgreSQL 18, isolated child branch `edu3d-synthetic-acceptance-20261216` (`br-autumn-sound-biv1nqbs`), database `edu3d`. The test branch was created from the project's `main` branch. No SQL was executed against the parent branch.
+
+**Executed against the isolated Neon branch:**
+- Applied the MP4 render-job and artifact-cleanup table/index definitions to the child branch.
+- Verified the branch database identity and writable transaction mode.
+- Inserted synthetic workspace-A and workspace-B queue fixtures.
+- Verified workspace-scoped idempotency: a duplicate workspace/key insert was rejected by the unique constraint and the row count remained one.
+- Verified atomic queue claim using `FOR UPDATE SKIP LOCKED`, including the processing state and attempt increment.
+- Verified owner cancellation prevents success finalization.
+- Verified stale-worker fencing: an update from a non-owning worker returned no row.
+- Verified cancellation finalization and durable cleanup-queue insertion.
+
+**Observed result:** all 11 SQL steps returned the expected rows/counts. This is direct PostgreSQL 18 acceptance evidence on an isolated Neon branch; it is not live Neon Auth token UAT, Blob round-trip, or full worker-to-provider E2E.
+
+**Security observation requiring follow-up:** at the time of inspection, no PostgreSQL RLS policies were present in `public`, and RLS was disabled on the inspected application tables (`workspaces`, `workspace_memberships`, `project_memberships`, `auth_audit_events`) and the MP4 queue tables. Application authorization tests do not substitute for database-level RLS. Review the intended trusted-server/database-role model and add a least-privilege RLS plan before any Production readiness claim. No RLS or schema changes were made to the parent branch.
+
+**Live Neon Auth UAT remains pending:** the isolated branch has a Neon Auth integration, but two independent test-user sessions and cross-workspace live token checks have not yet been run. No user credentials or OTPs were created or used in this acceptance.
