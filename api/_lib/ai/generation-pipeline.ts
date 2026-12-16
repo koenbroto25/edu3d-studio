@@ -117,14 +117,20 @@ function safeVector(value: unknown, fallback: [number, number, number]): [number
   return [value[0], value[1], value[2]]
 }
 
+function safeHexColor(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined
+  if (/^#[0-9a-fA-F]{6}$/.test(value)) return value
+  if (/^#[0-9a-fA-F]{3}$/.test(value)) return "#" + value.slice(1).split("").map(character => character + character).join("")
+  return undefined
+}
+
 function normalizeGeneratedScene(value: unknown): ProjectScene {
   if (!isRecord(value) || typeof value.id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(value.id)
     || typeof value.title !== "string" || !value.title.trim() || value.title.length > 160
     || !isRecord(value.camera) || !Array.isArray(value.nodes) || value.nodes.length < 1 || value.nodes.length > 60) {
     throw new Error("AI scene output is missing required fields or exceeds the node limit.")
   }
-  const background = typeof value.background === "string" && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.background)
-    ? value.background : "#101827"
+  const background = safeHexColor(value.background) ?? "#101827"
   const fov = typeof value.camera.fov === "number" && Number.isFinite(value.camera.fov) && value.camera.fov >= 10 && value.camera.fov <= 120
     ? value.camera.fov : 60
   const allowedTypes = new Set<ProjectSceneNode["type"]>(["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"])
@@ -142,11 +148,12 @@ function normalizeGeneratedScene(value: unknown): ProjectScene {
       scale: safeVector(raw.scale, [1, 1, 1])
     }
     if (typeof raw.parentId === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(raw.parentId)) node.parentId = raw.parentId
-    if (typeof raw.color === "string" && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw.color)) node.color = raw.color
-    if (typeof raw.emissive === "string" && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw.emissive)) node.emissive = raw.emissive
-    for (const field of ["emissiveIntensity", "roughness", "metalness", "intensity", "radius", "width", "height", "depth", "majorRadius", "minorRadius"] as const) {
+    const color = safeHexColor(raw.color); if (color) node.color = color
+    const emissive = safeHexColor(raw.emissive); if (emissive) node.emissive = emissive
+    const ranges: Record<string, [number, number]> = { emissiveIntensity: [0, 100], roughness: [0, 1], metalness: [0, 1], intensity: [0, 100_000], radius: [0.0001, 100_000], width: [0.0001, 100_000], height: [0.0001, 100_000], depth: [0.0001, 100_000], majorRadius: [0.0001, 100_000], minorRadius: [0.0001, 100_000] }
+    for (const [field, range] of Object.entries(ranges)) {
       const candidate = raw[field]
-      if (typeof candidate === "number" && Number.isFinite(candidate)) node[field] = candidate
+      if (typeof candidate === "number" && Number.isFinite(candidate) && candidate >= range[0] && candidate <= range[1]) Object.assign(node, { [field]: candidate })
     }
     if (raw.rotationSpeed !== undefined) node.rotationSpeed = safeVector(raw.rotationSpeed, [0, 0, 0])
     return node
