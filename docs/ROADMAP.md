@@ -4831,3 +4831,53 @@ This exact-head acceptance covers the current validation/security and API test s
 **Disposition:** EXACT-HEAD AUTOMATED CI, QUEUE/WORKER RESTART, BLENDER RENDER, AND MP4 IMAGE ACCEPTANCE GREEN. LIVE AUTH, SECRET PROVISIONING, PRIVATE BLOB, GEMINI, THIRD-PARTY INTEGRATIONS, AND INDEPENDENT SECURITY REVIEW REMAIN OPEN. **NOT PRODUCTION-READY.**
 
 No Production database migration/write, Vercel deployment, provider-secret change, paid Gemini request, worker image publication, or external publishing was performed in this update.
+
+
+## Parallel execution update — 16 December 2026 (worker completion and verifier hardening)
+
+**Implementation branch:** `feat/blender-real-render-acceptance`  
+**Latest implementation commit before this documentation update:** `502e5c7dc283c81cd9d2959a8839868bacb7d44f`  
+**PR:** [#3](https://github.com/koenbroto25/edu3d-studio/pull/3), OPEN / UNMERGED.
+
+### Work completed in this group
+
+1. **Deterministic worker test-provider seam**
+   - The worker can load a deterministic test orchestrator only when both `NODE_ENV=test` and `AI_WORKER_TEST_PROVIDER=deterministic` are set.
+   - Production execution continues to instantiate the normal `GenerationPipeline` and normal orchestrator; the test provider is not selected by production configuration.
+   - Added a fixed fixture that returns valid classify, learning-plan, scene, and review outputs without making network/provider calls.
+   - Worker emits a structured `ai_worker_job_succeeded` event only after the repository's fenced success update completes.
+
+2. **End-to-end process-restart acceptance strengthened**
+   - The first worker process is still terminated after it reloads the persisted classify checkpoint.
+   - The replacement worker now uses the deterministic provider to execute the remaining plan, scene, and review stages.
+   - Acceptance asserts terminal `succeeded:100`, all four durable stage checkpoints, and a persisted successful pipeline result.
+   - This extends the earlier restart test from proving recovery/stage selection to proving completion of the remaining pipeline with a test provider. It does not claim live Gemini acceptance.
+
+3. **SECURITY DEFINER verifier search-path hardening**
+   - Migration now discovers the schema where pgcrypto is actually installed and pins the verifier search path to `pg_catalog`, the target application schema, and that actual pgcrypto schema.
+   - This avoids assuming that an already-installed pgcrypto extension resides in `public`.
+   - Disposable PostgreSQL integration assertions now check that the verifier is SECURITY DEFINER, its search path is pinned to the discovered schemas, and PUBLIC has no EXECUTE grant.
+
+### Commit sequence
+
+- `ec77900eb85e2e9614ef2f13d2f2f4e87e89a0f7` — worker test-provider seam and post-finish event.
+- `709b472055a8dde8f21918328d5b10f9a19919c5` — deterministic test-provider fixture.
+- `dbfb6d0f9cf52a0a446840c3d677ff3efa9f313a` — worker process restart test now asserts full remaining-stage completion.
+- `5fbe9223a6bb91564837866873e852e73f1ea07c` — pgcrypto schema discovery and pinned search path.
+- `502e5c7dc283c81cd9d2959a8839868bacb7d44f` — verifier privilege/search-path assertions.
+
+### Verification state at documentation time
+
+- The files and commits were fetched back from GitHub and their intended changes were confirmed.
+- GitHub workflow-run and combined-status lookups returned no run/status entries for implementation commit `502e5c7` at the time of this update. Therefore the new test and migration changes are **IMPLEMENTED; EXACT-HEAD CI PENDING / NOT VERIFIED**. Do not mark this work group PASS until the actual CI workflow reports success on the exact head.
+- No local test execution is claimed in this record.
+
+### Next parallel work queue
+
+1. Obtain exact-head CI for the current implementation; diagnose and fix any test failure, then rerun all required workflows.
+2. Audit AI queue API grants against every SQL statement used by enqueue, status, cancel, and worker lifecycle; add least-privilege regression tests.
+3. Audit worker lease heartbeat, stale-lease recovery, cancellation races, retry exhaustion, and graceful shutdown; add deterministic tests for any uncovered race.
+4. Review the signed-context migration under a non-superuser migration/owner fixture and test missing/mismatched secret fail-closed behavior.
+5. Prepare independent review notes and owner-run live acceptance steps. Neon Auth, private Blob, and Gemini live gates remain blocked on controlled credentials/environment and explicit authorization.
+
+**Current disposition:** IMPLEMENTATION ADVANCED; AUTOMATED ACCEPTANCE FOR THIS NEW WORK GROUP NOT YET VERIFIED. Prior exact-head CI remains valid only for its own recorded SHA. PR #3 remains open/unmerged; no Production migration/write, deployment, secret change, paid provider call, worker image publication, or external publishing was performed.
