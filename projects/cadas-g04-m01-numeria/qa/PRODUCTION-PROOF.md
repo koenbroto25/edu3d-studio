@@ -30,10 +30,11 @@
 - GitHub tree contains all project files.
 - Manifest JSON parses; its learning/learningExperience lesson counts, delivery IDs, video IDs, page routes, and pending release gates were checked structurally.
 - HTML source inspection confirms Indonesian document language, viewport metadata, interactive inputs, hint controls and local-only storage on session pages.
-- No local runtime execution is claimed: the temporary Vercel sandbox stopped before exact-head test rerun. GitHub Actions CI has not yet reported on the final PR head.
+- Exact-head GitHub Actions run #900 on commit `5f98a923f4708c4c08ddcc6f834cd021aa917fec` passed both `validate` and `browser-e2e`; dependency security gate, API helper tests, TypeScript, build, Chromium install and browser smoke tests all passed.
+- Additional Playwright coverage for all five CADAS student pages (landing, O1, O2, O3 and Game Practice) has now been added to the PR branch. Its result is pending the new exact-head CI run.
 
 ## Not yet verified / release blockers
-- Exact-head CI tests, TypeScript, and build.
+- Re-run exact-head CI for the newly added five-page desktop/mobile browser coverage.
 - Project Manifest runtime validation and round-trip through Edu3D Studio UI/API.
 - Gemini live generation; no paid provider call was made.
 - Voice/audio, caption synchronization, Three.js scene render, MP4 render and media inspection.
