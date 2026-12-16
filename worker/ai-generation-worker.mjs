@@ -23,8 +23,14 @@ const leaseSeconds = Math.max(30, Math.min(300, Number(process.env.AI_WORKER_LEA
 const requestedHeartbeatMs = Math.max(1000, Number(process.env.AI_WORKER_HEARTBEAT_MS || 20000));
 const heartbeatMs = Math.max(5000, Math.min(requestedHeartbeatMs, Math.floor(leaseSeconds * 1000 / 3)));
 let stopping = false;
-process.on("SIGTERM", () => { stopping = true; });
-process.on("SIGINT", () => { stopping = true; });
+const shutdownController = new AbortController();
+function requestShutdown(signal) {
+  if (stopping) return;
+  stopping = true;
+  shutdownController.abort(new Error("WORKER_SHUTTING_DOWN:" + signal));
+}
+process.on("SIGTERM", () => requestShutdown("SIGTERM"));
+process.on("SIGINT", () => requestShutdown("SIGINT"));
 
 async function createGenerationPipeline() {
   if (process.env.NODE_ENV === "test" && process.env.AI_WORKER_TEST_PROVIDER === "deterministic") {
@@ -46,12 +52,10 @@ async function runJob(claim) {
     resumedStages: Object.keys(previous),
     remainingStages: regenerate
   }));
-  // Deterministic process-lifecycle seam for disposable CI only; never enabled in production.
-  const testPauseMs = process.env.NODE_ENV === "test"
-    ? Math.max(0, Math.min(60000, Number(process.env.AI_WORKER_TEST_PAUSE_AFTER_CLAIM_MS || 0)))
-    : 0;
-  if (testPauseMs > 0) await sleep(testPauseMs);
   const controller = new AbortController();
+  const abortOnShutdown = () => controller.abort(new Error("WORKER_SHUTTING_DOWN"));
+  if (shutdownController.signal.aborted) abortOnShutdown();
+  else shutdownController.signal.addEventListener("abort", abortOnShutdown, { once: true });
   let leaseLost = false;
   const heartbeat = setInterval(async () => {
     try {
@@ -61,6 +65,12 @@ async function runJob(claim) {
   }, heartbeatMs);
   heartbeat.unref?.();
   try {
+    // Deterministic process-lifecycle seam for disposable CI only; never enabled in production.
+    const testPauseMs = process.env.NODE_ENV === "test"
+      ? Math.max(0, Math.min(60000, Number(process.env.AI_WORKER_TEST_PAUSE_AFTER_CLAIM_MS || 0)))
+      : 0;
+    if (testPauseMs > 0) await sleep(testPauseMs, undefined, { signal: controller.signal });
+    if (shutdownController.signal.aborted) return;
     if (await repository.cancellationRequested(job.id, workerId, leaseToken)) controller.abort();
     const pipeline = await createGenerationPipeline();
     const result = await pipeline.run(brief, {
@@ -106,6 +116,12 @@ async function runJob(claim) {
     await repository.finish(job.id,workerId,leaseToken,result);
     console.info(JSON.stringify({ event: "ai_worker_job_succeeded", jobId: job.id, workerId }));
   } catch (error) {
+    // Shutdown is not a job failure. Keep the fenced lease untouched and let the
+    // normal expiry/recovery path requeue it for another worker.
+    if (shutdownController.signal.aborted || error?.message === "WORKER_SHUTTING_DOWN") {
+      console.info(JSON.stringify({ event: "ai_worker_job_interrupted_for_shutdown", jobId: job.id, workerId }));
+      return;
+    }
     if (error instanceof LeaseLostError || leaseLost) return;
     const rawCode = error && typeof error === "object" && "code" in error
       ? String(error.code)
@@ -114,6 +130,7 @@ async function runJob(claim) {
     try { await repository.fail(job.id,workerId,leaseToken,code,isRetryableAiFailure(rawCode)); } catch {}
   } finally {
     clearInterval(heartbeat);
+    shutdownController.signal.removeEventListener("abort", abortOnShutdown);
   }
 }
 
