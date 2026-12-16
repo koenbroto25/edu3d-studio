@@ -1,0 +1,55 @@
+# AI Architecture
+
+**Status:** IMPLEMENTED + TESTED  
+**Commit:** marathon batch (16 Dec 2026)  
+**HEAD:** post-`6aeb788`
+
+## Overview
+
+Edu3D Studio's AI architecture is a centralized, declarative system where every
+AI task is a first-class contract. Business code never picks a model directly —
+it asks the Task Registry for a task definition, and the Orchestrator resolves
+model + prompt + validation + usage accounting.
+
+## Components
+
+### AI-P0: Task Registry (`api/_lib/ai/task-registry.ts`)
+11 tasks: `lesson.generate`, `lesson.rewrite`, `brief.classify`, `storyboard.generate`, `scene.generate`, `html.structure.generate`, `assessment.generate`, `subtitle.generate`, `translation.generate`, `video.shotplan.generate`, `content.review`.
+
+Each task pins: ID, capabilities, input/output SchemaContract, defaultModel, allowedModels, allowedFallbackModels (strict subset), promptId+version, maxInputBytes, maxOutputTokens, timeoutMs, retryPolicy, quotaClass, costClass, cachePolicy, paidModelRequiresExplicitOptIn.
+
+### AI-P1: Model Registry (`api/_lib/ai/model-registry.ts`)
+4 models: `gemini-3.5-flash-lite` (default candidate, free), `gemini-2.5-flash` (known-good free fallback), `gemini-2.0-flash`, `gemini-2.5-pro` (paid).
+
+`resolveModel()` enforces allowlist + paid opt-in gate. **Never silently falls back to a paid model.** Paid fallback requires both task.allowedFallbackModels listing AND caller `explicitPaidOptIn=true`.
+
+### AI-P2: Prompt Registry (`api/_lib/ai/prompt-registry.ts`)
+11 versioned prompts (one per task). Each has: template function, inputVariables, outputContract, regressionFixtures. Prompts can be revised by bumping version without touching business logic.
+
+### AI-P3: Structured Output Validator (`api/_lib/ai/output-validator.ts`)
+Classifies failures: `malformed`, `empty`, `truncated`, `unexpected-fields`, `schema-violation`, `wrong-kind`. Truncation detection via finishReason + unclosed containers/strings. Markdown fence stripping. Strict mode rejects unknown fields. Never executes JavaScript.
+
+### AI-P4: Usage & Quota Accounting (`api/_lib/ai/usage-accounting.ts`)
+In-memory ledger with: per-project rolling-window limits, per-task rollups, LRU cache (bounded maxEntries + TTL), idempotency key dedup, circuit breaker (opens after 5 consecutive failures, half-open after cool-down, closes on success).
+
+### Orchestrator (`api/_lib/ai/ai-orchestrator.ts`)
+Flow: resolveTask → circuit breaker → project quota → model resolution → idempotency → cache → prompt rendering → input bound → bounded retry loop → provider call → output validation → usage recording → cache/idempotency put. Trace ID per generation. Failed results never marked success.
+
+### Generation Pipeline (`api/_lib/ai/generation-pipeline.ts`)
+Chains: brief.classify → html.structure.generate|lesson.generate → scene.generate → content.review → ProjectManifest revision. Supports cancellation (AbortSignal), partial regeneration, idempotency, and deterministic traceId from caller's idempotencyKey.
+
+## Key Invariants
+
+1. **No silent paid fallback.** Paid models require explicit caller opt-in.
+2. **Learning content ≠ creative presentation.** The Creative Variation Engine seed influences only creative fields (colors, layout, camera), never learning facts.
+3. **Every AI output is validated.** Structured output passes through the validator before entering business logic.
+4. **Failed results are never marked success.** The orchestrator and pipeline both enforce this.
+5. **No secrets in telemetry.** Usage records contain task IDs, model names, token counts — never API keys or prompt text.
+
+## Test Coverage
+
+- `ai-foundation.test.mjs`: 52 tests (registries, validator, usage ledger, orchestrator)
+- `generation-pipeline.test.mjs`: 9 tests (end-to-end pipeline)
+- `creative-variation-engine.test.mjs`: 19 tests (seed reproducibility, similarity, regeneration)
+- `security-audit.test.mjs`: 9 tests (no hardcoded secrets, prompt injection boundaries, XSS prevention)
+Total: 89 AI-related tests, all PASS.
