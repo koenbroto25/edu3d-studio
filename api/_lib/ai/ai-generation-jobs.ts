@@ -195,7 +195,8 @@ export class AiGenerationJobRepository {
          locked_by=NULL,lease_token=NULL,locked_at=NULL,heartbeat_at=NULL,
          finished_at=CASE WHEN cancel_requested_at IS NOT NULL OR NOT ($5 AND attempts < max_attempts) THEN now() ELSE NULL END,
          updated_at=now()
-       WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid`,
+       WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid
+       RETURNING id`,
       [jobId,workerId,leaseToken,code,retryable]
     );
     if (!result.rows.length) throw new LeaseLostError();
