@@ -4626,3 +4626,14 @@ Release blockers remain: non-BYPASSRLS runtime roles and workspace RLS, two-prin
 The AI generation schema foundation is now paired with a pipeline checkpoint-resume seam: successful stage values are returned directly by `GenerationPipeline`, rather than being recovered only from the in-memory `UsageLedger`. A fresh-orchestrator test now exercises continuation from saved classify/plan outputs into scene/review. This change is committed on PR #3 (initial code commit `afa6588`, restart test commit `7f50622`). The new exact-head CI run is queued/pending; do not count the test as PASS yet.
 
 Still outstanding: durable PostgreSQL repository and worker, fenced lease/heartbeat/recovery, API submit/status/cancel, two-worker/restart/cancellation integration, trusted workspace context, non-BYPASSRLS runtime roles and RLS. No Production DB mutation or deployment is authorized/performed.
+
+
+### Exact-head acceptance — 16 December 2026
+
+**Verified code head:** `ff033b42e987c73c58a4a3aa9e5badae5cfef682`
+
+- [Edu3D CI](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625632): SUCCESS — validation/security, API helper tests, typecheck, build, browser E2E, MP4 queue lifecycle and AI queue schema integration. Neon Auth UAT SKIPPED.
+- [Worker Image Acceptance](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625669): SUCCESS — full isolated worker image acceptance and pinned Trivy scan; image not published.
+- [Blender Real Render Acceptance](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625703): SUCCESS — real MP4 render and ffprobe.
+
+The AI pipeline now emits each successful stage result through `onStageComplete`; a fresh-orchestrator test verifies resumption using prior classify/plan outputs. The AI job schema test also passes on disposable PostgreSQL. These are foundations only: no durable worker loop or submit/status/cancel API exists yet. RLS/runtime role remediation and live provider UAT remain blockers. No Production DB mutation, deployment, provider-secret change, paid API usage, worker image publication, or external publishing was performed.
