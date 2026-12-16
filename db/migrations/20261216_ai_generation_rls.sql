@@ -17,12 +17,12 @@ ALTER ROLE edu3d_ai_api NOLOGIN NOSUPERUSER NOBYPASSRLS;
 ALTER ROLE edu3d_ai_worker NOLOGIN NOSUPERUSER NOBYPASSRLS;
 
 -- Runtime roles need schema USAGE before table privileges/RLS can apply.
-DO $
+DO $$
 DECLARE target_schema name := current_schema();
 BEGIN
   EXECUTE format('GRANT USAGE ON SCHEMA %I TO edu3d_ai_api, edu3d_ai_worker', target_schema);
 END
-$;
+$$;
 
 ALTER TABLE ai_generation_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ai_generation_jobs FORCE ROW LEVEL SECURITY;
