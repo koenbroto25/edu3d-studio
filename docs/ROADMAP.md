@@ -3099,3 +3099,35 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 4. Connect GitHub/CI tools through a strict allowlist; automate failure-log triage and bounded repair/retest cycles.
 5. Pilot the orchestration against current backlog lanes A–F in mock/dry-run mode; enable paid Gemini only after explicit owner approval.
 6. Keep media and external publishing workflows as separate approval-gated DAGs.
+
+## 13.70 — Orchestrator kernel implementation checkpoint (17 December 2026)
+
+### Implemented in the feature branch
+- Added a deterministic orchestration kernel: versioned task/run contracts, DAG validation (missing dependencies, duplicate IDs, cycles), dependency scheduling, bounded concurrency, task timeout signals, bounded retries, cancellation checks, token-budget enforcement, task/run terminal states, and timestamped events.
+- Added a RunStore contract and private Vercel Blob adapter. Checkpoint updates use ETag/If-Match to avoid blind concurrent overwrites; tests use an isolated in-memory Blob port and do not touch production storage.
+- Added health-aware Gemini key routing by environment-variable alias, with round-robin selection, cooldown after quota/auth/transient failures, latency/failure tracking, and secret-free health snapshots. Existing Gemini requests now use this router. No key values are logged or returned.
+- Added execution-time policy enforcement: high-risk/live-provider and external-effect tasks are blocked before worker dispatch unless the plan explicitly authorizes them.
+- Added failure classification for test, typecheck, dependency, security, timeout, provider-quota and provider failures.
+- Added a six-lane A–F mock-only pilot plan. Its final CI/evidence task depends on all five workstream dry-runs; successful tasks attach test evidence. Added explicit source-rights, academic, provider-budget, media-QA and publication approval gates.
+- Added operating model documentation at docs/ORCHESTRATOR-OPERATING-MODEL.md.
+
+### Verification and correction record
+- The first CI attempts exposed Node 22 strip-only TypeScript incompatibility with constructor parameter properties in the new kernel/store. Both constructors were rewritten using explicit class fields and assignments.
+- The initial short task-ID validator was corrected to accept one-character task IDs.
+- The exact-head workflow for commit 7d06e151c26d00b193cf8806e5e0e1ab3d17d09c and subsequent code commits is still pending/queued at the time of this checkpoint. Do not claim the new kernel or pilot has passed CI until a fresh exact-head run reports both validate and browser-e2e successful.
+- Previous green run #904 applies to earlier commit 265ea3ddab93872b9b6c217955a58f7e5df71143, not to the orchestrator implementation.
+
+### Stage completion honesty
+- Stage 1: contract and private Blob persistence adapter implemented; authenticated run API, ownership-scoped retrieval, and durable resume endpoint remain.
+- Stage 2: health-aware key router is integrated into Gemini request selection; provider abstraction/mock provider and explicit budget enforcement at the Gemini transport boundary remain.
+- Stage 3: deterministic parallel DAG scheduler implemented; isolated worktrees/patchsets and a single repository integration queue remain outside this kernel.
+- Stage 4: failure classifier, bounded retries, task evidence and deterministic CI checks exist; automatic log-to-repair-worker-to-retest integration remains.
+- Stage 5: six-lane mock/dry-run pilot is implemented as a deterministic test; real repository backlog execution through authenticated workers remains.
+- Stage 6: media and publication approval gates are implemented; media rendering and external publication remain intentionally blocked pending approvals.
+
+### Next execution gates
+1. Pass exact-head CI for the current branch; fix only evidence-backed failures and rerun.
+2. Add authenticated, workspace-scoped run create/read/resume API using private Blob, with mocked API tests and no production invocation.
+3. Add a provider interface and mock Gemini-compatible provider; preserve live-provider disabled-by-default behavior and enforce request/token/cost budgets.
+4. Add CI job-log classification and bounded repair/retest orchestration, with no automatic commit, merge, deploy or publication.
+5. Execute the six-lane pilot against real repository tasks in dry-run mode, attach commit/test evidence, and report any human-blocked academic or release gate.
