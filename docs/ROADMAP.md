@@ -4951,3 +4951,13 @@ The document is a checklist for an independent reviewer, not a claim that the re
 Commits: `614f17d`, `a3cf38a`, `70501a0`.
 
 **Verification gate:** exact-head Edu3D CI, worker lifecycle integration, Blender render acceptance, and MP4 worker-image acceptance must all pass before this work is accepted. No live database, provider credentials, deployment, or paid provider call was used.
+
+## Queue project identity consistency — 16 December 2026
+
+**Finding:** The durable queue carries a stable `project_id`, but `GenerationPipeline` previously called `createProjectManifest()` without overriding its randomly generated project ID. The resulting manifest could therefore refer to a different project than the queue row that owns the job, breaking downstream save/ownership association.
+
+**Correction committed:**
+- `dbd2bee` — pipeline now stamps the exact `options.projectId` onto the generated manifest before validation and persistence.
+- `0c16caf` — regression assertion verifies that a generated manifest preserves the queue/project identity.
+
+**Verification:** The current exact-head CI is pending/in progress. Do not close this finding until API tests, worker lifecycle integration, and all required acceptance workflows pass on the newest HEAD.
