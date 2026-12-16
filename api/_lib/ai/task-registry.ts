@@ -1,0 +1,60 @@
+/**
+ * AI Task Registry — centralized catalog of every AI task Edu3D Studio runs.
+ */
+export type SchemaKind = "string" | "number" | "integer" | "boolean" | "array" | "object" | "enum" | "union"
+export type SchemaContract = { kind: SchemaKind; description?: string; required?: boolean; minLength?: number; maxLength?: number; pattern?: string; min?: number; max?: number; minItems?: number; maxItems?: number; items?: SchemaContract; properties?: Record<string, SchemaContract>; additionalProperties?: boolean; values?: string[]; options?: SchemaContract[]; strict?: boolean }
+export type RetryPolicy = { maxAttempts: number; backoffInitialMs: number; backoffMaxMs: number; retryOn: Array<"validation" | "transient" | "truncated" | "empty"> }
+export type CachePolicy = { enabled: boolean; ttlMs: number; maxEntries: number }
+export type QuotaClass = "free" | "standard" | "premium"
+export type CostClass = "free" | "cheap" | "moderate" | "expensive"
+export type TaskDefinition = { id: string; description: string; capabilities: string[]; inputSchema: SchemaContract; outputSchema: SchemaContract; defaultModel: string; allowedModels: string[]; allowedFallbackModels: string[]; promptId: string; promptVersion: number; maxInputBytes: number; maxOutputTokens: number; timeoutMs: number; retryPolicy: RetryPolicy; quotaClass: QuotaClass; costClass: CostClass; cachePolicy: CachePolicy; paidModelRequiresExplicitOptIn: boolean }
+
+const STANDARD_RETRY: RetryPolicy = { maxAttempts: 2, backoffInitialMs: 250, backoffMaxMs: 2000, retryOn: ["validation", "truncated", "empty"] }
+const NO_CACHE: CachePolicy = { enabled: false, ttlMs: 0, maxEntries: 0 }
+const SHORT_CACHE: CachePolicy = { enabled: true, ttlMs: 60_000, maxEntries: 64 }
+const DEFAULT_FREE_FLASH = "gemini-3.5-flash-lite"
+const KNOWN_FREE_FLASH = "gemini-2.5-flash"
+
+const BRIEF_INPUT: SchemaContract = { kind: "object", strict: true, properties: { title: { kind: "string", required: true, minLength: 1, maxLength: 120 }, brief: { kind: "string", required: true, minLength: 1, maxLength: 8000 }, language: { kind: "string", required: true, minLength: 2, maxLength: 8 }, audience: { kind: "string", required: false, maxLength: 1000 } } }
+const LEARNING_INPUT: SchemaContract = { kind: "object", strict: true, properties: { subject: { kind: "string", required: true, minLength: 1, maxLength: 120 }, grade: { kind: "string", required: true, minLength: 1, maxLength: 120 }, language: { kind: "string", required: true, minLength: 2, maxLength: 8 }, sourceText: { kind: "string", required: false, maxLength: 12000 } } }
+const PAGES_OUTPUT: SchemaContract = { kind: "object", properties: { pages: { kind: "array", required: true, minItems: 1, maxItems: 6, items: { kind: "object", properties: { title: { kind: "string", required: true, maxLength: 160 }, path: { kind: "string", maxLength: 120 }, sections: { kind: "array", required: true, minItems: 1, maxItems: 12, items: { kind: "object", properties: { type: { kind: "enum", required: true, values: ["hero", "heading", "paragraph", "list", "callout"] }, title: { kind: "string", maxLength: 160 }, body: { kind: "string", maxLength: 5000 }, items: { kind: "array", maxItems: 20, items: { kind: "string", maxLength: 500 } } } } } } } } } }
+const LEARNING_OUTPUT: SchemaContract = { kind: "object", properties: { subject: { kind: "string", required: true, maxLength: 120 }, grade: { kind: "string", required: true, maxLength: 120 }, curriculum: { kind: "string", maxLength: 120 }, language: { kind: "string", required: true, maxLength: 20 }, objectives: { kind: "array", required: true, minItems: 1, maxItems: 30, items: { kind: "string", maxLength: 500 } }, lessons: { kind: "array", required: true, minItems: 1, maxItems: 20, items: { kind: "object" } }, assessment: { kind: "array", required: true, maxItems: 100, items: { kind: "object" } } } }
+const ASSESSMENT_OUTPUT: SchemaContract = { kind: "array", minItems: 1, maxItems: 50, items: { kind: "object", properties: { type: { kind: "enum", required: true, values: ["multiple-choice", "short-answer", "true-false"] }, prompt: { kind: "string", required: true, maxLength: 1200 }, correctAnswer: { kind: "string", required: true, maxLength: 500 }, explanation: { kind: "string", maxLength: 1200 }, options: { kind: "array", maxItems: 6, items: { kind: "string", maxLength: 300 } } } } }
+const CLASSIFY_OUTPUT: SchemaContract = { kind: "object", strict: true, properties: { kind: { kind: "enum", required: true, values: ["website", "landing-page", "portfolio", "catalog", "dashboard", "report", "learning", "interactive", "presentation", "custom"] }, confidence: { kind: "number", required: true, min: 0, max: 1 }, rationale: { kind: "string", maxLength: 400 } } }
+const SHOTPLAN_OUTPUT: SchemaContract = { kind: "array", minItems: 1, maxItems: 60, items: { kind: "object", properties: { title: { kind: "string", required: true, maxLength: 160 }, durationMs: { kind: "integer", required: true, min: 1000, max: 3600000 }, narration: { kind: "string", maxLength: 4000 } } } }
+const SUBTITLE_OUTPUT: SchemaContract = { kind: "array", minItems: 1, maxItems: 2000, items: { kind: "object", properties: { startMs: { kind: "integer", required: true, min: 0 }, endMs: { kind: "integer", required: true, min: 0 }, text: { kind: "string", required: true, maxLength: 400 } } } }
+const TRANSLATION_OUTPUT: SchemaContract = { kind: "object", strict: true, properties: { targetLanguage: { kind: "string", required: true, minLength: 2, maxLength: 8 }, segments: { kind: "array", required: true, minItems: 1, maxItems: 1000, items: { kind: "object", properties: { source: { kind: "string", required: true, maxLength: 2000 }, target: { kind: "string", required: true, maxLength: 2000 } } } } } }
+const SCENE_OUTPUT: SchemaContract = { kind: "object", properties: { id: { kind: "string", required: true, maxLength: 80 }, title: { kind: "string", required: true, maxLength: 160 }, background: { kind: "string", required: true, maxLength: 24 }, camera: { kind: "object", required: true, properties: { fov: { kind: "number" }, position: { kind: "array", items: { kind: "number" }, minItems: 3, maxItems: 3 } } }, nodes: { kind: "array", required: true, minItems: 1, maxItems: 60, items: { kind: "object" } } } }
+const REVIEW_OUTPUT: SchemaContract = { kind: "object", strict: true, properties: { verdict: { kind: "enum", required: true, values: ["pass", "warn", "fail"] }, findings: { kind: "array", required: true, maxItems: 50, items: { kind: "object", properties: { severity: { kind: "enum", required: true, values: ["info", "low", "medium", "high", "critical"] }, category: { kind: "string", required: true, maxLength: 60 }, message: { kind: "string", required: true, maxLength: 500 } } } }, overallScore: { kind: "number", min: 0, max: 100 } } }
+const HTML_STRUCTURE_OUTPUT: SchemaContract = { kind: "object", properties: { pages: { kind: "array", required: true, minItems: 1, maxItems: 6, items: { kind: "object" } } } }
+
+function task(id: string, desc: string, input: SchemaContract, output: SchemaContract, promptId: string, maxInput: number, maxOut: number, timeout: number, cache: CachePolicy, fallback: string[] = [KNOWN_FREE_FLASH]): TaskDefinition {
+  return { id, description: desc, capabilities: ["text-generation", "structured-output"], inputSchema: input, outputSchema: output, defaultModel: DEFAULT_FREE_FLASH, allowedModels: [DEFAULT_FREE_FLASH, KNOWN_FREE_FLASH], allowedFallbackModels: fallback, promptId, promptVersion: 1, maxInputBytes: maxInput, maxOutputTokens: maxOut, timeoutMs: timeout, retryPolicy: STANDARD_RETRY, quotaClass: "free", costClass: "free", cachePolicy: cache, paidModelRequiresExplicitOptIn: true }
+}
+
+export const TASK_REGISTRY: Record<string, TaskDefinition> = {
+  "lesson.generate": task("lesson.generate", "Generate a structured learning artifact from a brief and source text.", LEARNING_INPUT, LEARNING_OUTPUT, "lesson.generate.v1", 24000, 8192, 60000, SHORT_CACHE),
+  "lesson.rewrite": task("lesson.rewrite", "Rewrite an existing lesson section without changing its learning objectives.", { kind: "object", strict: true, properties: { sectionId: { kind: "string", required: true, maxLength: 80 }, current: { kind: "string", required: true, maxLength: 8000 }, instruction: { kind: "string", required: true, maxLength: 2000 } } }, { kind: "object", properties: { content: { kind: "string", required: true, maxLength: 8000 } } }, "lesson.rewrite.v1", 16000, 4096, 45000, NO_CACHE),
+  "brief.classify": task("brief.classify", "Classify a user brief into a project family and confidence score.", BRIEF_INPUT, CLASSIFY_OUTPUT, "brief.classify.v1", 12000, 512, 20000, SHORT_CACHE, []),
+  "storyboard.generate": task("storyboard.generate", "Generate a video storyboard from a learning artifact.", LEARNING_INPUT, SHOTPLAN_OUTPUT, "storyboard.generate.v1", 24000, 4096, 60000, NO_CACHE),
+  "scene.generate": task("scene.generate", "Generate a Three.js scene manifest for an interactive learning experience.", BRIEF_INPUT, SCENE_OUTPUT, "scene.generate.v1", 16000, 4096, 45000, NO_CACHE),
+  "html.structure.generate": task("html.structure.generate", "Generate a structured HTML page outline from a project brief.", BRIEF_INPUT, HTML_STRUCTURE_OUTPUT, "html.structure.generate.v1", 16000, 4096, 60000, NO_CACHE),
+  "assessment.generate": task("assessment.generate", "Generate assessment items from lesson content.", LEARNING_INPUT, ASSESSMENT_OUTPUT, "assessment.generate.v1", 16000, 4096, 45000, NO_CACHE),
+  "subtitle.generate": task("subtitle.generate", "Generate or refine SRT-style subtitle cues.", { kind: "object", strict: true, properties: { cues: { kind: "array", required: true, maxItems: 2000, items: { kind: "object" } }, language: { kind: "string", required: true, maxLength: 8 } } }, SUBTITLE_OUTPUT, "subtitle.generate.v1", 24000, 4096, 30000, NO_CACHE, []),
+  "translation.generate": task("translation.generate", "Translate learning content segments into a target language.", { kind: "object", strict: true, properties: { targetLanguage: { kind: "string", required: true, maxLength: 8 }, segments: { kind: "array", required: true, maxItems: 1000, items: { kind: "string", maxLength: 2000 } } } }, TRANSLATION_OUTPUT, "translation.generate.v1", 32000, 8192, 60000, NO_CACHE, []),
+  "video.shotplan.generate": task("video.shotplan.generate", "Generate a shot plan for a video production.", BRIEF_INPUT, SHOTPLAN_OUTPUT, "video.shotplan.generate.v1", 24000, 4096, 45000, NO_CACHE),
+  "content.review": task("content.review", "Review generated content for correctness, safety, and contract conformance.", { kind: "object", strict: true, properties: { content: { kind: "string", required: true, maxLength: 12000 }, context: { kind: "string", maxLength: 4000 } } }, REVIEW_OUTPUT, "content.review.v1", 16000, 2048, 30000, NO_CACHE, [])
+}
+
+export function getTask(taskId: string): TaskDefinition | undefined { return TASK_REGISTRY[taskId] }
+export function assertTask(taskId: string): TaskDefinition { const t = TASK_REGISTRY[taskId]; if (!t) throw new Error(`Unknown AI task: ${taskId}`); return t }
+export function listTasks(): TaskDefinition[] { return Object.values(TASK_REGISTRY) }
+export function validateTaskRegistryCrossReferences(models: { isRegistered: (id: string) => boolean; isPaid: (id: string) => boolean }): { ok: boolean; violations: string[] } {
+  const violations: string[] = []
+  for (const t of Object.values(TASK_REGISTRY)) {
+    if (!models.isRegistered(t.defaultModel)) violations.push(`${t.id}: defaultModel ${t.defaultModel} not registered`)
+    for (const m of t.allowedModels) if (!models.isRegistered(m)) violations.push(`${t.id}: allowedModel ${m} not registered`)
+    for (const m of t.allowedFallbackModels) { if (!t.allowedModels.includes(m)) violations.push(`${t.id}: fallback ${m} not in allowedModels`); if (!models.isRegistered(m)) violations.push(`${t.id}: fallback ${m} not registered`); if (models.isPaid(m) && !t.paidModelRequiresExplicitOptIn) violations.push(`${t.id}: paid fallback ${m} requires opt-in flag`) }
+  }
+  return { ok: violations.length === 0, violations }
+}
