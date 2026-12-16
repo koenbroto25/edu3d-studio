@@ -122,3 +122,31 @@ This is a code seam for durable resumption, not a complete durable queue. Do not
 - Blender Real Render Acceptance [run](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625703): SUCCESS — real Blender MP4 render and ffprobe.
 
 The accepted change is limited to schema groundwork plus the pipeline seam that emits a validated stage output callback and can resume from supplied prior-stage outputs. It is not the durable queue runtime. Worker claim/heartbeat/recovery, API submit/status/cancel, production-safe RLS/roles, and multi-worker/restart/cancellation acceptance remain unimplemented.
+
+
+---
+
+## 8. Current implementation and exact-head audit — 16 December 2026
+
+The queue runtime described as future work in earlier sections has since been added to PR #3:
+
+- `AiGenerationJobRepository` implements enqueue/get/cancel, atomic claim, lease-fenced heartbeat/checkpoint/progress/finalize/fail, retry/backoff, and stale-lease recovery.
+- `api/ai/jobs.ts` exposes authenticated POST/GET/DELETE lifecycle operations behind fail-closed feature flags.
+- `worker/ai-generation-worker.mjs` runs the pipeline outside the request handler and persists each validated stage output.
+- `20261216_ai_generation_rls.sql` enables and forces RLS for the AI queue tables, separates API and worker group roles, and denies API access to checkpoints.
+- `TenantScopedQueryable` applies workspace/owner settings within a pinned transaction for each API query.
+- CI at commit `68cee1a6a388532d284e362fe56dfb51f8b890d6` passed Edu3D CI #822, Blender Real Render Acceptance #101, and MP4 Worker Image Acceptance #254.
+- A subsequent fix maps RLS-hidden idempotency collisions to generic conflict and adds unit tests. That newer head (`f64a57412cdc9adfec5f3b435e542bb050a0e661`) must receive fresh exact-head CI before acceptance is claimed.
+
+### Required work still open
+
+1. Add true simultaneous two-worker PostgreSQL acceptance using independent database sessions; assert no job is held by two live workers.
+2. Exercise repository methods under separately authenticated non-bypass API and worker LOGIN roles, not only `SET ROLE` in an owner-authenticated test connection.
+3. Test worker termination after each checkpoint, restart, and verify that completed stages are not repeated.
+4. Test cancellation before claim, during each stage, concurrently with success, and during worker crash/recovery.
+5. Validate the request's `projectId` against a project record belonging to the verified principal/workspace before enqueue.
+6. Review the trust model for `app.workspace_id` and `app.owner_id`. PostgreSQL custom GUCs are settable by the runtime session; a compromised runtime credential or arbitrary SQL path can forge them. Do not treat GUC-based RLS alone as a defense against SQL injection or a compromised app role. Obtain independent review or implement a signed/DB-verified context boundary.
+7. Align worker heartbeat interval and stale-lease timeout. The current repository exposes a `leaseSeconds` claim argument that is not used, while recovery uses a fixed 90-second threshold.
+8. Run isolated two-principal Neon Auth UAT, private Blob provider round-trip, and synthetic live Gemini acceptance. Keep YouTube/Canva publishing as a separate unverified gate.
+
+**Release status:** NOT READY FOR PRODUCTION. No Production migration/write, deployment, secret change, paid Gemini call, worker image publication, or external publishing is authorized by this plan.
