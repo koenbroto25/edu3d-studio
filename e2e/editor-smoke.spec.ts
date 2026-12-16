@@ -628,3 +628,50 @@ test("imports a GLB asset through the editor and loads it with the real GLTFLoad
     await rm(root, { recursive: true, force: true })
   }
 })
+
+
+test("checks all five CADAS Numeria student pages on desktop and mobile with local-only state", async ({ page }) => {
+  const names = ["index.html", "o1.html", "o2.html", "o3.html", "game-practice.html"]
+  const root = await mkdtemp(join(tmpdir(), "edu3d-numeria-student-"))
+  let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
+  const externalRequests: string[] = []
+  try {
+    for (const name of names) {
+      const source = new URL(`../projects/cadas-g04-m01-numeria/student/${name}`, import.meta.url)
+      await writeFile(join(root, name), await readFile(source))
+    }
+    server = await serveDirectory(root)
+    page.on("request", request => {
+      if (new URL(request.url()).origin !== server!.origin) externalRequests.push(request.url())
+    })
+
+    for (const name of names) {
+      await page.setViewportSize({ width: 1365, height: 900 })
+      await page.goto(`${server.origin}/${name}`)
+      await expect(page.locator("h1").first()).toBeVisible()
+      await expect(page.locator("html")).toHaveAttribute("lang", "id")
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} overflows desktop viewport`).toBe(true)
+
+      await page.setViewportSize({ width: 375, height: 812 })
+      await expect(page.locator("h1").first()).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} overflows mobile viewport`).toBe(true)
+
+      const links = await page.locator("a[href]").evaluateAll(anchors => anchors.map(anchor => (anchor as HTMLAnchorElement).getAttribute("href") || ""))
+      for (const href of links) {
+        expect(href, `${name} must not link to an external destination`).not.toMatch(/^https?:\\/\\//i)
+        if (href.endsWith(".html")) expect(names, `${name} links to missing student page ${href}`).toContain(href)
+      }
+    }
+
+    // Verify the separate practice game writes progress only to this browser.
+    await page.goto(`${server.origin}/game-practice.html`)
+    await page.locator("#m1").fill("Tujuh ribu tiga")
+    await page.getByRole("button", { name: "Simpan catatan" }).first().click()
+    const saved = await page.evaluate(() => localStorage.getItem("numeria-game-m1"))
+    expect(saved).toBe("Tujuh ribu tiga")
+    expect(externalRequests).toEqual([])
+  } finally {
+    if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
+    await rm(root, { recursive: true, force: true })
+  }
+})
