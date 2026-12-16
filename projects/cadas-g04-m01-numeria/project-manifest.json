@@ -258,43 +258,7 @@
         ]
       }
     ],
-    "assessment": [
-      {
-        "id": "Q1",
-        "type": "short-answer",
-        "prompt": "Tuliskan cara membaca 6.080.",
-        "correctAnswer": "Enam ribu delapan puluh.",
-        "explanation": "Nol menjaga posisi ratusan dan satuan."
-      },
-      {
-        "id": "Q2",
-        "type": "short-answer",
-        "prompt": "Tentukan nilai digit 8 pada 2.083.",
-        "correctAnswer": "80",
-        "explanation": "Digit 8 berada pada puluhan."
-      },
-      {
-        "id": "Q3",
-        "type": "short-answer",
-        "prompt": "Uraikan 5.040.",
-        "correctAnswer": "5.000 + 40",
-        "explanation": "Tidak ada ratusan dan satuan."
-      },
-      {
-        "id": "Q4",
-        "type": "short-answer",
-        "prompt": "Urutkan 2.604, 2.640, 2.046 dari terkecil.",
-        "correctAnswer": "2.046, 2.604, 2.640",
-        "explanation": "Bandingkan dari ribuan."
-      },
-      {
-        "id": "Q5",
-        "type": "short-answer",
-        "prompt": "Bulatkan 3.480 ke ratusan terdekat dan jelaskan jaraknya.",
-        "correctAnswer": "3.500; jarak 20 ke 3.500 dan 80 ke 3.400",
-        "explanation": "Aplikasi estimasi CADAS, bukan subbab formal buku."
-      }
-    ]
+    "assessment": []
   },
   "learningExperience": {
     "learning": {
@@ -364,43 +328,7 @@
           ]
         }
       ],
-      "assessment": [
-        {
-          "id": "Q1",
-          "type": "short-answer",
-          "prompt": "Tuliskan cara membaca 6.080.",
-          "correctAnswer": "Enam ribu delapan puluh.",
-          "explanation": "Nol menjaga posisi ratusan dan satuan."
-        },
-        {
-          "id": "Q2",
-          "type": "short-answer",
-          "prompt": "Tentukan nilai digit 8 pada 2.083.",
-          "correctAnswer": "80",
-          "explanation": "Digit 8 berada pada puluhan."
-        },
-        {
-          "id": "Q3",
-          "type": "short-answer",
-          "prompt": "Uraikan 5.040.",
-          "correctAnswer": "5.000 + 40",
-          "explanation": "Tidak ada ratusan dan satuan."
-        },
-        {
-          "id": "Q4",
-          "type": "short-answer",
-          "prompt": "Urutkan 2.604, 2.640, 2.046 dari terkecil.",
-          "correctAnswer": "2.046, 2.604, 2.640",
-          "explanation": "Bandingkan dari ribuan."
-        },
-        {
-          "id": "Q5",
-          "type": "short-answer",
-          "prompt": "Bulatkan 3.480 ke ratusan terdekat dan jelaskan jaraknya.",
-          "correctAnswer": "3.500; jarak 20 ke 3.500 dan 80 ke 3.400",
-          "explanation": "Aplikasi estimasi CADAS, bukan subbab formal buku."
-        }
-      ]
+      "assessment": []
     },
     "sourceDossier": {
       "scope": "G04-M01: membaca/menulis bilangan, nilai tempat, membandingkan/mengurutkan, komposisi/dekomposisi, estimasi. Operasi hitung dan faktor/kelipatan dikecualikan.",
