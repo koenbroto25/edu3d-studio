@@ -51,3 +51,13 @@ test("cancels and resumes without losing completed outputs or checkpoints", () =
   assert.deepEqual(workflow.tasks[1].checkpoint, { frame: 20 });
   assert.equal(claimNextTask(workflow).task?.id, "render");
 });
+
+test("bounds concurrent claims and persisted checkpoint/output payloads", () => {
+  let workflow = createWorkflow([{ id: "a" }, { id: "b" }, { id: "c" }], 4);
+  workflow = claimNextTask(workflow).workflow;
+  workflow = claimNextTask(workflow).workflow;
+  assert.equal(workflow.tasks.filter((task) => task.status === "running").length, 2);
+  assert.equal(claimNextTask(workflow).task, null);
+  assert.throws(() => saveTaskCheckpoint(workflow, "a", { huge: "x".repeat(300 * 1024) }), /256 KiB/);
+  assert.throws(() => completeTask(workflow, "a", { huge: "x".repeat(300 * 1024) }), /256 KiB/);
+});
