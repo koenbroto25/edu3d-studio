@@ -159,3 +159,14 @@ This section supersedes the older branch/HEAD and worker/Blender status panels a
 Detailed design and acceptance criteria: [AI Durable Queue and Workspace RLS Plan](AI_DURABLE_QUEUE_RLS_PLAN.md).
 
 **Disposition: AUTOMATED CI ACCEPTANCE GREEN; ISOLATED/LIVE UAT INCOMPLETE; NOT READY FOR PRODUCTION.** PR #3 remains open and unmerged. This assessment does not authorize Production database changes, deployment, worker image publication, paid provider usage, or publishing.
+
+
+### Exact-head verification update — 16 December 2026
+
+Candidate head `9f4522530dce6a952bed37e7d8e071a59b996402` corrects the AI queue integration test's migration file path after CI #769 exposed the path-resolution error. CI #769's validation/build/browser E2E and disposable MP4 lifecycle checks passed; the AI queue schema test failed at file lookup before executing the migration. The corrected test has not yet produced exact-head CI evidence, so its status remains PENDING, not PASS.
+
+- Worker Image Acceptance #201: PASS — [run](https://github.com/koenbroto25/edu3d-studio/actions/runs/49747992900); image not published.
+- Blender Real Render Acceptance #48: PASS — [run](https://github.com/koenbroto25/edu3d-studio/actions/runs/49747992821).
+- Durable AI schema: groundwork added, acceptance pending. Durable worker/API/checkpoint-resume lifecycle is still not implemented.
+
+The application remains NOT READY FOR PRODUCTION. RLS/runtime role remediation, two-principal Neon Auth UAT, private Blob round-trip, live Gemini validation, durable AI worker/API, and YouTube/Canva live verification remain open. No Production DB write, deployment, secret change, paid provider call, image publication, or external publishing was performed. PR #3 remains open and unmerged.
