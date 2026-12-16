@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Pool } from "@neondatabase/serverless";
+import { Pool as NeonPool } from "@neondatabase/serverless";
+let Pool = NeonPool;
+if (process.env.NODE_ENV === "test" && process.env.AI_WORKER_TEST_DRIVER === "pg") {
+  const { Pool: PostgresPool } = await import("pg");
+  Pool = PostgresPool;
+}
 import { AiGenerationJobRepository, LeaseLostError, assertAiQueueRuntimeRole } from "../api/_lib/ai/ai-generation-jobs.ts";
 import { GenerationPipeline } from "../api/_lib/ai/generation-pipeline.ts";
 import { getTask } from "../api/_lib/ai/task-registry.ts";
