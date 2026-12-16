@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline } from "./orchestration.ts";
+const plan = (tasks, extra = {}) => ({ id: "run-demo", version: 1, goal: "Pilot orchestration", tasks, maxConcurrency: 2, tokenBudget: 100, allowLiveProviders: false, allowExternalEffects: false, ...extra });
+const task = (id, dependsOn = [], worker = "mock") => ({ id, title: id, worker, dependsOn, input: {}, risk: "low", allowedPaths: ["src/"] });
+
+test("validates DAG dependencies and rejects cycles, unsafe paths and duplicate IDs", () => {
+  assert.deepEqual(validatePlan(plan([task("a"), task("b", ["a"])])), []);
+  assert.ok(validatePlan(plan([task("a", ["b"]), task("b", ["a"])] )).some(x => x.includes("cycle")));
+  assert.ok(validatePlan(plan([task("a", ["missing"])] )).some(x => x.includes("missing task")));
+  assert.ok(validatePlan(plan([task("a"), task("a")])).some(x => x.includes("duplicate")));
+  assert.ok(validatePlan(plan([{ ...task("a"), allowedPaths: ["../secrets"] }])).some(x => x.includes("unsafe")));
+});
+test("runs independent workers concurrently and releases dependent tasks after success", async () => {
+  const starts = []; let active = 0, peak = 0;
+  const workers = { mock: async ({ task: current }) => { starts.push(current.id); active++; peak = Math.max(peak, active); await new Promise(resolve => setTimeout(resolve, 15)); active--; return { output: current.id, evidence: [{ kind: "test", ref: "unit", passed: true }], tokensUsed: 5 }; }};
+  const result = await executePlan(plan([task("a"), task("b"), task("c", ["a", "b"])]), { workers, store: { async create() {}, async save() {} } });
+  assert.equal(result.status, "succeeded"); assert.ok(peak > 1); assert.deepEqual(starts.sort(), ["a", "b", "c"]); assert.equal(result.tokenUsage, 15); assert.equal(result.tasks.c.status, "succeeded");
+});
+test("bounds concurrency and blocks descendants when a prerequisite fails", async () => {
+  let active = 0, peak = 0;
+  const workers = { mock: async ({ task: current }) => { active++; peak = Math.max(peak, active); await new Promise(resolve => setTimeout(resolve, 5)); active--; if (current.id === "bad") throw new Error("controlled failure"); return { output: current.id }; }};
+  const result = await executePlan(plan([task("bad"), task("independent"), task("downstream", ["bad"])], { maxConcurrency: 1 }), { workers, store: { async create() {}, async save() {} } });
+  assert.equal(peak, 1); assert.equal(result.tasks.downstream.status, "blocked"); assert.equal(result.status, "failed");
+});
+test("enforces retry ceiling, token budget, cancellation and worker registration", async () => {
+  let calls = 0;
+  const retry = await executePlan(plan([{ ...task("retry"), maxAttempts: 2 }]), { workers: { mock: async () => { calls++; throw new Error("transient"); } }, store: { async create() {}, async save() {} } });
+  assert.equal(calls, 2); assert.equal(retry.tasks.retry.status, "failed");
+  const overBudget = await executePlan(plan([task("expensive")], { tokenBudget: 2 }), { workers: { mock: async () => ({ output: {}, tokensUsed: 3 }) }, store: { async create() {}, async save() {} } });
+  assert.equal(overBudget.status, "failed");
+  const cancelled = await executePlan(plan([task("cancelled")]), { workers: { mock: async () => ({ output: true }) }, cancelled: () => true, store: { async create() {}, async save() {} } });
+  assert.equal(cancelled.status, "cancelled");
+  const missing = await executePlan(plan([task("missing", [], "not-registered")]), { workers: {}, store: { async create() {}, async save() {} } });
+  assert.equal(missing.tasks.missing.status, "failed");
+});
+test("policy gates prevent live Gemini and external side effects by default", () => {
+  const p = plan([task("live", [], "gemini-worker")]);
+  assert.equal(authorizeTask(p.tasks[0], p).allowed, false);
+  assert.equal(authorizeTask({ ...task("publish"), risk: "external" }, p).allowed, false);
+  assert.equal(authorizeTask(task("mock"), p).allowed, true);
+});
+test("health-aware Gemini router rotates aliases, cools down quota failures and redacts keys", () => {
+  const router = new GeminiKeyRouter([{ alias: "primary", key: "secret-one" }, { alias: "secondary", key: "secret-two" }], 1000);
+  assert.equal(router.next(100).alias, "primary"); router.report("primary", { status: 429 }, 100);
+  assert.equal(router.next(100).alias, "secondary"); assert.equal(router.next(500).alias, "secondary"); assert.equal(router.next(1200).alias, "primary");
+  assert.equal(JSON.stringify(router.snapshot()).includes("secret-one"), false);
+});
+test("media workflow remains blocked until every approval gate passes", () => {
+  const gates = mediaPipelineGates(); assert.equal(canStartMediaPipeline(gates), false);
+  for (const gate of gates) gate.approved = true;
+  assert.equal(canStartMediaPipeline(gates), true);
+});
