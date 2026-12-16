@@ -423,7 +423,7 @@ export interface PatchAutoApprovalResult {
   reason: string;
   record: PatchApprovalRecord;
 }
-const AUTO_APPROVAL_PATH = /^(?:docs\/|documentation\/|(?:tests?|__tests__)\/|.*\.(?:test|spec)\.[cm]?[jt]sx?)$/i;
+const AUTO_APPROVAL_PATH = /^(?:docs\/|documentation\/|tests?\/|__tests__\/)|\.(?:test|spec)\.[cm]?[jt]sx?$/i;
 const NEVER_AUTO_APPROVE_PATH = /(?:^|\/)(?:api|auth|security|migrations?|\.github|\.vercel|infra|database|db)(?:\/|$)|(?:^|\/)(?:package(?:-lock)?\.json|pnpm-lock\.yaml|yarn\.lock|vercel\.json|.*\.ya?ml|.*\.toml|.*\.env.*)$/i;
 /**
  * Fail-closed policy: auto-approval is limited to tiny test/documentation-only
