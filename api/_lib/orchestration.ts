@@ -11,7 +11,7 @@ export interface WorkerTask<I = unknown> {
 }
 export interface RunPlan { id: string; version: number; goal: string; tasks: WorkerTask[]; maxConcurrency: number; tokenBudget: number; allowLiveProviders: boolean; allowExternalEffects: boolean; }
 export interface TaskRecord { taskId: string; status: TaskStatus; attempts: number; output?: unknown; error?: string; evidence: Evidence[]; startedAt?: string; finishedAt?: string; }
-export interface RunRecord { runId: string; planVersion: number; status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "needs_approval"; tasks: Record<string, TaskRecord>; tokenUsage: number; events: Array<{ at: string; type: string; taskId?: string; detail?: string }>; }
+export interface RunRecord { runId: string; ownerId?: string; workspaceId?: string; planVersion: number; status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "needs_approval"; tasks: Record<string, TaskRecord>; tokenUsage: number; events: Array<{ at: string; type: string; taskId?: string; detail?: string }>; }
 export interface WorkerContext { runId: string; task: WorkerTask; attempt: number; signal: AbortSignal; completed: Readonly<Record<string, unknown>>; }
 export type Worker = (context: WorkerContext) => Promise<{ output: unknown; evidence?: Evidence[]; tokensUsed?: number }>;
 export interface RunStore { create(record: RunRecord): Promise<void>; save(record: RunRecord): Promise<void>; }
