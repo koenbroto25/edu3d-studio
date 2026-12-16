@@ -81,7 +81,8 @@ function cancel(result: PipelineResult): PipelineResult { result.ok = false; res
 function buildManifestRevision(brief: BriefInput, plan: unknown, revision: number, classification?: unknown): ProjectManifest {
   const classifiedKind = classification && typeof classification === "object" && "kind" in classification
     ? String((classification as Record<string, unknown>).kind) : ""
-  const inferredKind = brief.forceKind ?? (classifiedKind === "learning" ? "learning" : "custom")
+  const validKinds: ProjectKind[] = ["website", "landing-page", "portfolio", "catalog", "dashboard", "report", "learning", "interactive", "presentation", "custom"]
+  const inferredKind = brief.forceKind ?? (validKinds.includes(classifiedKind as ProjectKind) ? classifiedKind as ProjectKind : "custom")
   const manifest = createProjectManifest({
     title: brief.title,
     brief: brief.brief,
