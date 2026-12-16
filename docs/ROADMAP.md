@@ -3151,3 +3151,13 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 6. **Media/release:** explicit approval gates exist; no media render, paid provider call or external publication is enabled.
 
 **Do not mark stages 1–6 complete yet.** The kernel, store adapter, pilot route and provider boundary are implemented, but exact-head CI and the remaining end-to-end repair/recovery/repository-worker integrations are required before the automation is considered production-ready.
+
+
+## 13.72 — Goal-to-DAG planner and hardened execution contracts (17 December 2026)
+
+- Added Gemini goal-to-DAG planning adapter. It requires JSON output, validates task contracts and dependency graphs, enforces the registered worker allowlist, rejects secret-like task input fields, clamps concurrency, and forces live-provider/external-effect permissions off regardless of model output.
+- Hardened run IDs and relative worker path allowlists before persistence/execution. Pilot runs receive unique IDs.
+- Exact-head validation for ab9f7355823cbd984f65e52276dd555efad62c83: dependency audit, API helper tests, TypeScript typecheck and production build all passed. Browser E2E was still running at this checkpoint.
+- Full CI on earlier commit 131dea2ab850e6ac4e3f1ce01e0a0485154aa0af passed both validate and browser-e2e. That success predates the planner adapter and its subsequent hardening; it is not a substitute for the current exact-head run.
+- A first planner hardening test run exposed a missing local task-array binding; the declaration was restored. A strict relative-path policy also required removing trailing slashes from allowlisted directory roots; fixtures and pilot paths were normalized.
+- Stage 4 remains incomplete: failure classification and bounded task retries exist, but CI-log retrieval, specialist repair dispatch, patch integration and exact-failure retesting are not yet connected end-to-end. Stage 5 remains a mock-only pilot rather than real repository task execution. Stage 6 remains approval-gated with no media render or external publication.
