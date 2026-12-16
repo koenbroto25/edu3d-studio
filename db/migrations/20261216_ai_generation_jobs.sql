@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS ai_generation_jobs (
   max_attempts integer NOT NULL DEFAULT 3 CHECK (max_attempts BETWEEN 1 AND 10),
   available_at timestamptz NOT NULL DEFAULT now(),
   locked_by text,
+  lease_token uuid,
   locked_at timestamptz,
   heartbeat_at timestamptz,
   cancel_requested_at timestamptz,
