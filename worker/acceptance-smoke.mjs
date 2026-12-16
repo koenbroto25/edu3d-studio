@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { renderSceneFrames } from "./threejs-frame-renderer.mjs";\nimport { renderBlenderSceneFrames } from "./blender-frame-renderer.mjs";
+import { renderSceneFrames } from "./threejs-frame-renderer.mjs";
+import { renderBlenderSceneFrames } from "./blender-frame-renderer.mjs";
 
 const outputDir = await mkdtemp(join(tmpdir(), "edu3d-worker-scene-"));
 try {
