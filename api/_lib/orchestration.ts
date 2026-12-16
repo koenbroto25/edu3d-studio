@@ -11,7 +11,7 @@ export interface WorkerTask<I = unknown> {
 }
 export interface RunPlan { id: string; version: number; goal: string; tasks: WorkerTask[]; maxConcurrency: number; tokenBudget: number; allowLiveProviders: boolean; allowExternalEffects: boolean; }
 export interface TaskRecord { taskId: string; status: TaskStatus; attempts: number; output?: unknown; error?: string; evidence: Evidence[]; startedAt?: string; finishedAt?: string; }
-export interface RunRecord { runId: string; ownerId?: string; workspaceId?: string; planVersion: number; status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "needs_approval"; tasks: Record<string, TaskRecord>; tokenUsage: number; events: Array<{ at: string; type: string; taskId?: string; detail?: string }>; }
+export interface RunRecord { runId: string; ownerId?: string; workspaceId?: string; plan: RunPlan; planVersion: number; status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "needs_approval"; tasks: Record<string, TaskRecord>; tokenUsage: number; events: Array<{ at: string; type: string; taskId?: string; detail?: string }>; }
 export interface WorkerContext { runId: string; task: WorkerTask; attempt: number; signal: AbortSignal; completed: Readonly<Record<string, unknown>>; }
 export type Worker = (context: WorkerContext) => Promise<{ output: unknown; evidence?: Evidence[]; tokensUsed?: number }>;
 export interface RunStore { create(record: RunRecord): Promise<void>; save(record: RunRecord): Promise<void>; }
@@ -59,7 +59,7 @@ export function createRunRecord(plan: RunPlan, now = new Date().toISOString()): 
   if (errors.length) throw new Error("Invalid plan: " + errors.join("; "));
   const tasks: RunRecord["tasks"] = {};
   for (const task of plan.tasks) tasks[task.id] = { taskId: task.id, status: "pending", attempts: 0, evidence: [] };
-  return { runId: plan.id, planVersion: plan.version, status: "queued", tasks, tokenUsage: 0, events: [{ at: now, type: "run.created", detail: "plan-v" + plan.version }] };
+  return { runId: plan.id, plan: structuredClone(plan), planVersion: plan.version, status: "queued", tasks, tokenUsage: 0, events: [{ at: now, type: "run.created", detail: "plan-v" + plan.version }] };
 }
 function canRun(task: WorkerTask, record: RunRecord): boolean { return task.dependsOn.every(id => record.tasks[id]?.status === "succeeded"); }
 function dependenciesFailed(task: WorkerTask, record: RunRecord): boolean { return task.dependsOn.some(id => ["failed", "blocked", "cancelled"].includes(record.tasks[id]?.status ?? "")); }
@@ -67,21 +67,40 @@ function event(record: RunRecord, type: string, now: () => string, taskId?: stri
   record.events.push({ at: now(), type, ...(taskId ? { taskId } : {}), ...(detail ? { detail } : {}) });
 }
 
-export async function executePlan(plan: RunPlan, options: OrchestratorOptions): Promise<RunRecord> {
+export async function executePlan(plan: RunPlan, options: OrchestratorOptions, existingRecord?: RunRecord): Promise<RunRecord> {
   const errors = validatePlan(plan);
   if (errors.length) throw new Error("Invalid plan: " + errors.join("; "));
   const now = options.now ?? (() => new Date().toISOString());
-  const record = createRunRecord(plan, now());
-  await options.store.create(record);
-  record.status = "running"; event(record, "run.started", now); await options.store.save(record);
+  const record = existingRecord ?? createRunRecord(plan, now());
+  if (record.runId !== plan.id || record.planVersion !== plan.version) throw new Error("Resume plan identity mismatch.");
+  if (existingRecord) {
+    if (record.status === "succeeded") throw new Error("A succeeded run cannot be resumed.");
+    if (record.plan?.id !== plan.id || record.plan?.version !== plan.version) throw new Error("Persisted run is missing its original plan.");
+    for (const task of plan.tasks) {
+      const state = record.tasks[task.id];
+      if (!state) throw new Error("Persisted run is missing task state: " + task.id);
+      if (state.status === "running" || state.status === "ready" || state.status === "cancelled"
+        || (state.status === "failed" && state.attempts < (task.maxAttempts ?? 2))
+        || state.status === "blocked") {
+        state.status = "pending"; state.error = undefined; state.finishedAt = undefined;
+      }
+    }
+    event(record, "run.resumed", now, undefined, "recovered persisted checkpoint");
+  } else {
+    await options.store.create(record);
+    event(record, "run.started", now);
+  }
+  record.status = "running";
+  await options.store.save(record);
   const outputs: Record<string, unknown> = {};
+  for (const task of plan.tasks) if (record.tasks[task.id].status === "succeeded") outputs[task.id] = record.tasks[task.id].output;
   const active = new Map<string, Promise<void>>();
   let halted = false;
 
   const execute = async (task: WorkerTask) => {
     const state = record.tasks[task.id], worker = options.workers[task.worker];
     if (!worker) { state.status = "failed"; state.error = "Worker is not registered."; event(record, "task.failed", now, task.id, state.error); return; }
-    for (let attempt = 1; attempt <= (task.maxAttempts ?? 2); attempt++) {
+    for (let attempt = state.attempts + 1; attempt <= (task.maxAttempts ?? 2); attempt++) {
       if (options.cancelled?.()) { state.status = "cancelled"; event(record, "task.cancelled", now, task.id); return; }
       state.status = "running"; state.attempts = attempt; state.startedAt ??= now(); event(record, "task.started", now, task.id, "attempt " + attempt);
       const controller = new AbortController();
@@ -217,14 +236,25 @@ export function createEdu3dPilotPlan(runId = "edu3d-six-lane-pilot"): RunPlan {
     maxConcurrency: 4, tokenBudget: 0, allowLiveProviders: false, allowExternalEffects: false
   };
 }
-export async function runEdu3dPilot(store: RunStore, now?: () => string): Promise<RunRecord> {
-  const plan = createEdu3dPilotPlan("edu3d-six-lane-pilot-" + crypto.randomUUID());
-  const workers: Record<string, Worker> = {
+function createPilotWorkers(): Record<string, Worker> {
+  return {
     "mock-acceptance": async ({ task }) => ({
       output: { lane: task.id, mode: "dry-run", accepted: true },
       evidence: [{ kind: "test", ref: "pilot/" + task.id, passed: true }],
       tokensUsed: 0
     })
   };
-  return executePlan(plan, { workers, store, ...(now ? { now } : {}) });
+}
+export async function runEdu3dPilot(store: RunStore, now?: () => string): Promise<RunRecord> {
+  const plan = createEdu3dPilotPlan("edu3d-six-lane-pilot-" + crypto.randomUUID());
+  return executePlan(plan, { workers: createPilotWorkers(), store, ...(now ? { now } : {}) });
+}
+export async function resumeEdu3dPilot(record: RunRecord, store: RunStore, now?: () => string): Promise<RunRecord> {
+  const plan = record.plan;
+  if (!plan || plan.goal !== "Verify six-lane Edu3D orchestration without live providers or production side effects."
+    || plan.allowLiveProviders || plan.allowExternalEffects
+    || plan.tasks.length !== 6 || plan.tasks.some(task => task.worker !== "mock-acceptance" || task.risk !== "low")) {
+    throw new Error("Only the fixed mock-only Edu3D pilot can be resumed.");
+  }
+  return executePlan(plan, { workers: createPilotWorkers(), store, ...(now ? { now } : {}) }, record);
 }
