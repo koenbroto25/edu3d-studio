@@ -23,31 +23,45 @@
   },
   "sources": [
     {
-      "id": "cadas-dossier",
+      "id": "cadas-production-readme",
       "kind": "url",
-      "name": "CADAS G04-M01 dossier",
-      "uri": "https://github.com/saintmi/cadas-video-production/tree/main/production/chapters/mathematics/sd/g04-m01",
+      "name": "CADAS Production README — source-of-truth rules",
+      "uri": "https://github.com/saintmi/cadas-video-production/blob/a1ac37b6e8ea533c31cc36d11a5b359c085edefb/production/README.md",
       "attribution": "CADAS Production"
     },
     {
-      "id": "cadas-readme",
+      "id": "cadas-session-planning",
       "kind": "url",
-      "name": "CADAS production README",
-      "uri": "https://github.com/saintmi/cadas-video-production/blob/main/production/README.md",
+      "name": "Mathematics Regular Grades 4–9 session planning",
+      "uri": "https://github.com/saintmi/cadas-video-production/blob/a1ac37b6e8ea533c31cc36d11a5b359c085edefb/production/curriculum/mathematics/regular/grade-4-9-session-planning.md",
       "attribution": "CADAS Production"
     },
     {
-      "id": "cadas-planning",
+      "id": "cadas-chapter-references",
       "kind": "url",
-      "name": "Grade 4–9 session planning",
-      "uri": "https://github.com/saintmi/cadas-video-production/blob/main/production/curriculum/mathematics/regular/grade-4-9-session-planning.md",
+      "name": "G04-M01 references",
+      "uri": "https://github.com/saintmi/cadas-video-production/blob/a1ac37b6e8ea533c31cc36d11a5b359c085edefb/production/chapters/mathematics/sd/g04-m01/references.md",
       "attribution": "CADAS Production"
     },
     {
-      "id": "cadas-delivery",
+      "id": "cadas-raw-materials",
       "kind": "url",
-      "name": "G04 student delivery map",
-      "uri": "https://github.com/saintmi/cadas-video-production/blob/main/production/chapters/mathematics/sd/g04-shared/G04-SESSION-STUDENT-DELIVERY-MAP.md",
+      "name": "G04-M01 raw materials",
+      "uri": "https://github.com/saintmi/cadas-video-production/blob/a1ac37b6e8ea533c31cc36d11a5b359c085edefb/production/chapters/mathematics/sd/g04-m01/raw-materials.md",
+      "attribution": "CADAS Production"
+    },
+    {
+      "id": "cadas-thematic-concept",
+      "kind": "url",
+      "name": "G04-M01 thematic concept",
+      "uri": "https://github.com/saintmi/cadas-video-production/blob/a1ac37b6e8ea533c31cc36d11a5b359c085edefb/production/chapters/mathematics/sd/g04-m01/thematic-concept.md",
+      "attribution": "CADAS Production"
+    },
+    {
+      "id": "cadas-student-delivery",
+      "kind": "url",
+      "name": "G04 shared student delivery map",
+      "uri": "https://github.com/saintmi/cadas-video-production/blob/a1ac37b6e8ea533c31cc36d11a5b359c085edefb/production/chapters/mathematics/sd/g04-shared/G04-SESSION-STUDENT-DELIVERY-MAP.md",
       "attribution": "CADAS Production"
     },
     {
@@ -55,7 +69,14 @@
       "kind": "url",
       "name": "Matematika untuk SD/MI Kelas IV (2022)",
       "uri": "https://repositori.kemendikdasmen.go.id/35863/1/Matematika-BS-KLS-IV.pdf",
-      "attribution": "Pusat Perbukuan"
+      "attribution": "Hobri dkk., Pusat Perbukuan"
+    },
+    {
+      "id": "curriculum-guide",
+      "kind": "url",
+      "name": "Panduan Mata Pelajaran Matematika Fase A–F (2025)",
+      "uri": "https://repositori.kemendikdasmen.go.id/33608/1/5.%20Final%20Panduan%20Mata%20Pelajaran%20Matematika_12_09_2025_Revisi%203.pdf",
+      "attribution": "Pusat Kurikulum dan Pembelajaran"
     }
   ],
   "outputs": [
@@ -138,6 +159,25 @@
             "type": "paragraph",
             "title": "Checkpoint O3",
             "body": "Urutkan 2.604, 2.640, 2.046 dan estimasi 3.480."
+          }
+        ]
+      },
+      {
+        "id": "game-practice",
+        "title": "Game Practice — Tiga Misi Numeria",
+        "path": "/game-practice",
+        "sections": [
+          {
+            "id": "game-intro",
+            "type": "hero",
+            "title": "Tiga Misi Numeria",
+            "body": "Scanner, Rak Nilai, dan Gerbang Urutan."
+          },
+          {
+            "id": "game-levels",
+            "type": "paragraph",
+            "title": "Tiga level",
+            "body": "Latihan membaca kode, menentukan nilai digit, dan mengurutkan arsip."
           }
         ]
       }
@@ -368,14 +408,16 @@
         "CADAS G04-M01 references.md, raw-materials.md, thematic-concept.md",
         "CADAS grade-4-9 session planning: 3 online + 1 manual",
         "CADAS G04 student delivery map: O1/O2/O3",
-        "Buku Matematika SD/MI Kelas IV (2022), Bab 1 A–D"
+        "Buku Matematika SD/MI Kelas IV (2022), Bab 1 A–D",
+        "Production source snapshot pinned to a1ac37b6e8ea533c31cc36d11a5b359c085edefb; production README, full Grade 4–9 session planning, G04-M01 references/raw-materials/thematic-concept, and G04 student delivery map were read."
       ],
       "assumptions": [
         "Materi dan latihan dikembangkan, bukan kutipan verbatim.",
         "Pembulatan ratusan dipakai sebagai aplikasi estimasi.",
         "Durasi video adalah target, bukan media yang telah dirender.",
         "Tidak ada shortcut CADAS khusus yang disetujui; gunakan prosedur nilai tempat standar.",
-        "Baseline produksi HTML mengikuti tiga sesi online: satu HTML terpadu per sesi; Teacher Clinic adalah sesi manual."
+        "Baseline produksi HTML mengikuti tiga sesi online: satu HTML terpadu per sesi; Teacher Clinic adalah sesi manual.",
+        "Source discrepancy recorded: G04-M01 thematic concept describes one Core Learning HTML with three checkpoints, while production README/session-planning requires one integrated HTML per online session. This implementation follows the mandatory README/session-planning gate: three session HTML packages, plus one separate Game Practice package; owner/academic confirmation remains pending."
       ],
       "verificationNeeded": [
         "Review guru dan owner.",
