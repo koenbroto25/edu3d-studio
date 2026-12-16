@@ -3031,12 +3031,11 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 - No production database mutation, Vercel deployment, paid Gemini call, secret provisioning, or external publication was performed.
 
 ### Next execution sequence
-1. Complete CI run #898 and any successor exact-head checks; fix all regressions before merge consideration.
-2. Add browser coverage for the five standalone student HTML artifacts at desktop/mobile widths, including local-only storage and navigation checks.
-3. Add source-level academic crosswalk review with teacher/owner approval before academic lock; resolve the Core Learning HTML versus three-session HTML discrepancy explicitly.
-4. Add an authenticated project-manifest create/read/revision round-trip test using isolated mocked private Blob operations; do not write synthetic data to production storage.
-5. Add a server-authorized grading workflow if automatic grading is required; never ship teacher keys to learner HTML.
-6. Implement controlled source intake, source anchors/rights, Gemini generation, narration/audio/captions, Three.js scenes and MP4 rendering only behind the respective release gates.
-7. Keep YouTube/Canva publishing and live external-provider tests gated until authorized OAuth and provider acceptance are available.
+1. Exact-head CI run #900 is green. Added a new Playwright test for all five CADAS student pages at desktop (1365px) and mobile (375px), local navigation integrity, overflow checks, and local-only Game Practice storage; wait for the new commit's exact-head CI result.
+2. Add source-level academic crosswalk review with teacher/owner approval before academic lock; resolve the Core Learning HTML versus three-session HTML discrepancy explicitly.
+3. Add an authenticated project-manifest create/read/revision round-trip test using isolated mocked private Blob operations; do not write synthetic data to production storage.
+4. Add a server-authorized grading workflow if automatic grading is required; never ship teacher keys to learner HTML.
+5. Implement controlled source intake, source anchors/rights, Gemini generation, narration/audio/captions, Three.js scenes and MP4 rendering only behind the respective release gates.
+6. Keep YouTube/Canva publishing and live external-provider tests gated until authorized OAuth and provider acceptance are available.
 
-**Checkpoint:** G04-M01 content artifacts and regression assertions are committed to the draft PR. The latest exact-head CI is still in progress; no release-ready or merge-ready claim is made.
+**Checkpoint:** G04-M01 content artifacts are committed to draft PR #10. Exact-head CI #900 passed in full. Five-page desktop/mobile Playwright coverage is now added in commit `9d44edfe3f62bd810684d0dec45bff2cf7391ac4`; its own CI result is pending. No release-ready or merge-ready claim is made.
