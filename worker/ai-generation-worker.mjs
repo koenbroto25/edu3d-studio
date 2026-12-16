@@ -13,7 +13,9 @@ await assertAiQueueRuntimeRole(pool);
 const repository = new AiGenerationJobRepository(pool);
 const workerId = process.env.AI_WORKER_ID || "ai-" + randomUUID();
 const pollMs = Math.max(500, Number(process.env.AI_WORKER_POLL_MS || 2000));
-const heartbeatMs = Math.max(5000, Number(process.env.AI_WORKER_HEARTBEAT_MS || 20000));
+const leaseSeconds = Math.max(30, Math.min(300, Number(process.env.AI_WORKER_LEASE_SECONDS || 90)));
+const requestedHeartbeatMs = Math.max(1000, Number(process.env.AI_WORKER_HEARTBEAT_MS || 20000));
+const heartbeatMs = Math.max(5000, Math.min(requestedHeartbeatMs, Math.floor(leaseSeconds * 1000 / 3)));
 let stopping = false;
 process.on("SIGTERM", () => { stopping = true; });
 process.on("SIGINT", () => { stopping = true; });
@@ -85,7 +87,7 @@ async function main() {
   console.info(JSON.stringify({ event: "ai_worker_started", workerId }));
   while (!stopping) {
     try {
-      await repository.recoverExpiredLeases();
+      await repository.recoverExpiredLeases(leaseSeconds);
       const claim = await repository.claim(workerId);
       if (claim) { await runJob(claim); continue; }
     } catch (error) {
