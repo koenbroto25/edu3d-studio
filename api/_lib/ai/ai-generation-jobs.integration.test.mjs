@@ -124,6 +124,27 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       WHERE id='${recoveryId}' AND locked_by='ai-worker-b' AND status='processing'
         AND cancel_requested_at IS NOT NULL RETURNING status;
     `), "cancelled");
+
+    // A worker crash after cancellation must recover to cancelled, never queue forever.
+    const cancelledRecoveryId = randomUUID();
+    psql(`
+      INSERT INTO ai_generation_jobs
+        (id, workspace_id, owner_id, idempotency_key, request_hash, request, status, attempts,
+         locked_by, locked_at, heartbeat_at, cancel_requested_at)
+      VALUES ('${cancelledRecoveryId}', '${workspace}', 'user-a', 'cancel-recover-123', '${requestHash}',
+        '{}'::jsonb, 'processing', 1, 'dead-worker', now()-interval '10 minutes',
+        now()-interval '10 minutes', now()-interval '9 minutes');
+    `);
+    assert.equal(scalar(`
+      UPDATE ai_generation_jobs SET
+        status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
+        error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCELLED_BY_OWNER' ELSE 'WORKER_LEASE_EXPIRED' END,
+        locked_by=NULL, locked_at=NULL, heartbeat_at=NULL,
+        finished_at=CASE WHEN cancel_requested_at IS NOT NULL OR attempts >= max_attempts THEN now() ELSE NULL END
+      WHERE id='${cancelledRecoveryId}' AND status='processing'
+        AND heartbeat_at < now()-interval '90 seconds' RETURNING status;
+    `), "cancelled");
+
   } finally {
     psql(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`, { PGOPTIONS: "" });
   }
