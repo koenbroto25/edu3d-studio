@@ -49,10 +49,10 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     `;
     assert.equal(scalar(enqueue), jobId);
     // Forced RLS: API sees only the transaction-local workspace and owner.
-    assert.equal(scalar("BEGIN; SET LOCAL ROLE edu3d_ai_api; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "1");
-    assert.equal(scalar("BEGIN; SET LOCAL ROLE edu3d_ai_api; SELECT set_config('app.workspace_id','workspace-ai-b',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "0");
-    assert.equal(scalar("BEGIN; SET LOCAL ROLE edu3d_ai_worker; SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "1");
-    assert.equal(psqlFails("BEGIN; SET LOCAL ROLE edu3d_ai_api; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_stage_checkpoints; COMMIT;"), true, "API role must not read worker checkpoints");
+    assert.equal(scalar("BEGIN; SET LOCAL ROLE edu3d_ai_api; SET LOCAL search_path TO " + schema + ", public; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "1");
+    assert.equal(scalar("BEGIN; SET LOCAL ROLE edu3d_ai_api; SET LOCAL search_path TO " + schema + ", public; SELECT set_config('app.workspace_id','workspace-ai-b',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "0");
+    assert.equal(scalar("BEGIN; SET LOCAL ROLE edu3d_ai_worker; SET LOCAL search_path TO " + schema + ", public; SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "1");
+    assert.equal(psqlFails("BEGIN; SET LOCAL ROLE edu3d_ai_api; SET LOCAL search_path TO " + schema + ", public; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_stage_checkpoints; COMMIT;"), true, "API role must not read worker checkpoints");
     assert.equal(scalar(enqueue.replace(jobId, randomUUID())), "");
     assert.equal(scalar(`SELECT count(*) FROM ai_generation_jobs WHERE workspace_id='${workspace}' AND idempotency_key='key-12345678'`), "1");
     assert.equal(scalar(`SELECT request_hash FROM ai_generation_jobs WHERE id='${jobId}'`), requestHash);
