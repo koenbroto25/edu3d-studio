@@ -25,6 +25,18 @@ async function runJob(claim) {
   const brief = job.request.brief;
   const previous = await repository.checkpoints(job.id, job.workspace_id);
   const regenerate = ["classify", "plan", "scene", "review"].filter(stage => previous[stage] === undefined);
+  console.info(JSON.stringify({
+    event: "ai_worker_job_resumed",
+    jobId: job.id,
+    workerId,
+    resumedStages: Object.keys(previous),
+    remainingStages: regenerate
+  }));
+  // Deterministic process-lifecycle seam for disposable CI only; never enabled in production.
+  const testPauseMs = process.env.NODE_ENV === "test"
+    ? Math.max(0, Math.min(60000, Number(process.env.AI_WORKER_TEST_PAUSE_AFTER_CLAIM_MS || 0)))
+    : 0;
+  if (testPauseMs > 0) await sleep(testPauseMs);
   const controller = new AbortController();
   let leaseLost = false;
   const heartbeat = setInterval(async () => {
