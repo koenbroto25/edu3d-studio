@@ -94,3 +94,15 @@ The following remain explicit owner decisions and must not be performed implicit
 - No live provider credentials were used. Blob provider round-trip and live Neon Auth UAT remain unverified; the skipped auth job must not be represented as PASS.
 
 **Disposition remains: READY FOR ISOLATED/SYNTHETIC ACCEPTANCE — NOT PRODUCTION RELEASE READY.** No Production writes, migration, deployment, worker publication, paid API usage, or PR merge were performed.
+
+
+## NeonDB PostgreSQL acceptance — 16 December 2026
+
+- Isolated Neon child branch: `br-autumn-sound-biv1nqbs` (`edu3d-synthetic-acceptance-20261216`), PostgreSQL 18.
+- MP4 queue and artifact-cleanup schema definitions applied only to the child branch.
+- 11 SQL acceptance steps passed: workspace-scoped idempotency, SKIP LOCKED claim, cancellation/success fencing, stale-worker denial, and cleanup queue insertion.
+- Parent `main` branch was not modified.
+- Database-level RLS is currently absent on the inspected application and MP4 tables in this isolated copy. This is a release-readiness review item; no Production RLS migration is authorized or applied.
+- Live Neon Auth two-user/two-workspace UAT remains pending.
+
+Detailed evidence: see `docs/BACKTEST_REPORT.md`, section “NeonDB isolated PostgreSQL acceptance — 16 December 2026”.
