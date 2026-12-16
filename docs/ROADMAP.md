@@ -4534,3 +4534,10 @@ The pipeline preserves prior artifacts for targeted regeneration and automatical
 **Idempotency limitation:** the request trace identifier is a SHA-256 digest, but the AI usage ledger and stage cache remain in-memory within a single API invocation. Repeating the same request in a different serverless invocation is not durably deduplicated. A shared idempotency store remains a separate infrastructure task and must not be claimed complete.
 
 **Verification:** current integration head is `68c737edfcb29d79a62bc5d9deed508600128299`; the subsequent UI/AI pipeline increment is under CI validation. Do not treat the earlier CI run as evidence for these later commits.
+
+
+### Latest integration correction — 16 December 2026
+
+The earlier historical model recommendation that names `gemini-3.5-flash-lite` as the default must now be read as a **candidate only**. Runtime routing requires `verificationStatus === "verified"` for both implicit and explicit model selection. Until a successful live `/models` verification is recorded, the verified free fallback `gemini-2.5-flash` is selected; the candidate cannot be selected by a normal request. This supersedes older roadmap paragraphs that described the candidate as the active default.
+
+Current integration branch head: `964219f24b59aa6196277cbf323fd32d50e4b32e`. CI run #749 is queued for this exact commit. The immediately preceding run #747 exposed two test-only issues (a malformed mock response fixture and an assertion that still expected the unverified candidate); the current head contains corrections. Browser E2E also exposed a hidden native `<option>` locator assertion; the test now checks the visible page-title input value instead.

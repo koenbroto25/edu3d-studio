@@ -45,6 +45,7 @@ test("model registry: explicit selection rejects an unverified candidate", () =>
 
 test("model registry: candidate is available only after live verification", () => {
   const original = MODEL_REGISTRY["gemini-3.5-flash-lite"].verificationStatus
+  const originalNote = MODEL_REGISTRY["gemini-3.5-flash-lite"].note
   try {
     markVerified("gemini-3.5-flash-lite", "2026-12-16T00:00:00.000Z")
     const resolution = resolveModel("lesson.generate", { requestedModel: "gemini-3.5-flash-lite" })
@@ -52,6 +53,7 @@ test("model registry: candidate is available only after live verification", () =
     assert.equal(resolution.model?.verificationStatus, "verified")
   } finally {
     MODEL_REGISTRY["gemini-3.5-flash-lite"].verificationStatus = original
+    MODEL_REGISTRY["gemini-3.5-flash-lite"].note = originalNote
   }
 })
 
