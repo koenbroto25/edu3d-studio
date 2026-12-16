@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 const output = process.env.EDU3D_BLENDER_ACCEPTANCE_OUTPUT || "/tmp/edu3d-blender-acceptance.mp4";
 const script = resolve("worker/blender-render-acceptance.py");
 const blender = process.env.BLENDER_PATH || "/usr/bin/blender";
+const wrapper = process.env.BLENDER_HEADLESS_WRAPPER || "xvfb-run";
 const ffprobe = process.env.FFPROBE_PATH || "ffprobe";
 
 function run(command, args) {
@@ -14,8 +15,9 @@ function run(command, args) {
   return result.stdout;
 }
 
-const version = run(blender, ["--version"]).split("\n")[0];
-run(blender, ["--background", "--python-exit-code", "17", "--python", script]);
+const blenderPrefix = ["-a", "-s", "-screen 0 1280x720x24", "env", "LIBGL_ALWAYS_SOFTWARE=1", blender];
+const version = run(wrapper, [...blenderPrefix, "--version"]).split("\n")[0];
+run(wrapper, [...blenderPrefix, "--background", "--python-exit-code", "17", "--python", script]);
 const probe = JSON.parse(run(ffprobe, ["-v", "error", "-show_entries", "format=format_name,duration,size:stream=codec_name,codec_type,width,height,r_frame_rate", "-of", "json", output]));
 const file = await stat(output);
 const video = probe.streams?.find(stream => stream.codec_type === "video");
