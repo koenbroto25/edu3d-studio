@@ -55,7 +55,7 @@ BEGIN
 
       RETURN provided_signature = encode(
         public.hmac(
-          convert_to(expected_workspace || E'\\n' || expected_owner, 'UTF8'),
+          convert_to(expected_workspace || E'\n' || expected_owner, 'UTF8'),
           stored_secret,
           'sha256'
         ),
