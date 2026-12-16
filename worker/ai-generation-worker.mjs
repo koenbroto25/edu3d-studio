@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Pool } from "@neondatabase/serverless";
 import { AiGenerationJobRepository, LeaseLostError, assertAiQueueRuntimeRole } from "../api/_lib/ai/ai-generation-jobs.ts";
 import { GenerationPipeline } from "../api/_lib/ai/generation-pipeline.ts";
+import { getTask } from "../api/_lib/ai/task-registry.ts";
 
 const connectionString = process.env.AI_WORKER_DATABASE_URL || "";
 if (process.env.AI_WORKER_ENABLED !== "true" || process.env.AI_QUEUE_RLS_ACCEPTED !== "true") throw new Error("AI_WORKER_ENABLED=true and AI_QUEUE_RLS_ACCEPTED=true are required to start the durable AI worker.");
@@ -16,13 +17,6 @@ const heartbeatMs = Math.max(5000, Number(process.env.AI_WORKER_HEARTBEAT_MS || 
 let stopping = false;
 process.on("SIGTERM", () => { stopping = true; });
 process.on("SIGINT", () => { stopping = true; });
-
-const PROMPTS = {
-  classify: ["brief.classify.v1", 1],
-  plan: ["lesson.generate.v1", 1],
-  scene: ["scene.generate.v1", 1],
-  review: ["content.review.v1", 1]
-};
 
 async function runJob(claim) {
   const { job, leaseToken } = claim;
@@ -51,11 +45,12 @@ async function runJob(claim) {
       onStageComplete: async checkpoint => {
         if (leaseLost) throw new LeaseLostError();
         if (await repository.cancellationRequested(job.id, workerId, leaseToken)) throw new Error("CANCELLED_BY_OWNER");
-        const [promptId, promptVersion] = PROMPTS[checkpoint.stage];
+        const task = getTask(checkpoint.taskId);
+        if (!task) throw new Error("AI_CHECKPOINT_TASK_UNKNOWN");
         await repository.saveCheckpoint({
           jobId: job.id, workspaceId: job.workspace_id, workerId, leaseToken,
-          stage: checkpoint.stage, input: brief, output: checkpoint.value,
-          modelId: checkpoint.model, promptId, promptVersion
+          stage: checkpoint.stage, input: checkpoint.input, output: checkpoint.value,
+          modelId: checkpoint.model, promptId: task.promptId, promptVersion: task.promptVersion
         });
         await repository.updateProgress(job.id, workerId, leaseToken, checkpoint.stage,
           (["classify", "plan", "scene", "review"].indexOf(checkpoint.stage) + 1) * 22);
