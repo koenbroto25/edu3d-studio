@@ -3031,7 +3031,7 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 - No production database mutation, Vercel deployment, paid Gemini call, secret provisioning, or external publication was performed.
 
 ### Next execution sequence
-1. Exact-head CI run #900 is green. Added a new Playwright test for all five CADAS student pages at desktop (1365px) and mobile (375px), local navigation integrity, overflow checks, and local-only Game Practice storage; wait for the new commit's exact-head CI result.
+1. Exact-head CI #900 was green. The added five-page desktop/mobile Playwright test caused CI #901 to fail before browser tests started due to an over-escaped slash in the external-link regex. The app build and validate job passed. Corrected the regex in commit `df44b37e1965d7a50ed33b9a2af4c2972b1ae30c`; require a fresh exact-head CI run before claiming browser coverage passes.
 2. Add source-level academic crosswalk review with teacher/owner approval before academic lock; resolve the Core Learning HTML versus three-session HTML discrepancy explicitly.
 3. Add an authenticated project-manifest create/read/revision round-trip test using isolated mocked private Blob operations; do not write synthetic data to production storage.
 4. Add a server-authorized grading workflow if automatic grading is required; never ship teacher keys to learner HTML.
