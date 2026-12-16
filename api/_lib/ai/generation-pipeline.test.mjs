@@ -147,3 +147,41 @@ test("pipeline: failed result is never marked success", async () => {
   const result = await pipeline.run({ title: "Plan Fail", brief: "B", language: "en" }, { projectId: "p" })
   assert.equal(result.ok, false); assert.equal(result.manifest, undefined)
 })
+
+
+test("pipeline resumes from persisted stage values with a fresh orchestrator instance", async () => {
+  const adapter = mockAdapter({});
+  const firstOrchestrator = new AiOrchestrator(new UsageLedger());
+  const firstRunTask = firstOrchestrator.runTask.bind(firstOrchestrator);
+  firstOrchestrator.runTask = (opts) => firstRunTask({ ...opts, geminiAdapter: adapter });
+  const first = await new GenerationPipeline(firstOrchestrator).run(
+    { title: "Restart-safe", brief: "A restart-safe project.", language: "en" },
+    { projectId: "p", regenerate: ["classify", "plan"] }
+  );
+  assert.equal(first.ok, true, JSON.stringify(first));
+  assert.ok(first.classify);
+  assert.ok(first.plan);
+
+  // A new orchestrator has an empty in-memory UsageLedger, as after a worker restart.
+  const restartedOrchestrator = new AiOrchestrator(new UsageLedger());
+  const restartedRunTask = restartedOrchestrator.runTask.bind(restartedOrchestrator);
+  restartedOrchestrator.runTask = (opts) => restartedRunTask({ ...opts, geminiAdapter: adapter });
+  const resumed = await new GenerationPipeline(restartedOrchestrator).run(
+    { title: "Restart-safe", brief: "A restart-safe project.", language: "en" },
+    {
+      projectId: "p",
+      idempotencyKey: "restart-resume-key-123",
+      regenerate: ["scene"],
+      previous: { classify: first.classify, plan: first.plan }
+    }
+  );
+
+  assert.equal(resumed.ok, true, JSON.stringify(resumed));
+  assert.deepEqual(resumed.stages.map(item => item.stage), ["scene", "review"]);
+  assert.deepEqual(resumed.classify, first.classify);
+  assert.deepEqual(resumed.plan, first.plan);
+  assert.ok(resumed.scene);
+  assert.ok(resumed.review);
+  assert.ok(resumed.manifest);
+  assert.deepEqual(validateProjectManifest(resumed.manifest), []);
+});
