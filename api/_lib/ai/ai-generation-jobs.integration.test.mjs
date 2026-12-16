@@ -92,39 +92,6 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     assert.equal(scalar(`SELECT request_hash FROM ai_generation_jobs WHERE id='${jobId}'`), requestHash);
 
 
-    // Two independent worker LOGIN sessions compete for two queued jobs at the same time.
-    // Each statement is the production atomic claim shape; distinct results prove row locks
-    // are skipped rather than allowing both sessions to claim the same candidate.
-    const concurrentJobIds = [randomUUID(), randomUUID()];
-    for (let index = 0; index < concurrentJobIds.length; index += 1) {
-      const id = concurrentJobIds[index];
-      psql(`INSERT INTO ai_generation_jobs
-        (id, workspace_id, owner_id, idempotency_key, request_hash, request, status)
-        VALUES ('${id}', '${workspace}', 'user-a', 'concurrent-${index}-12345678',
-          '${String(index + 1).repeat(64)}', '{}'::jsonb, 'queued')`);
-    }
-    const concurrentClaimSql = `
-      WITH candidate AS (
-        SELECT id FROM ai_generation_jobs
-        WHERE status='queued' AND available_at <= now() AND attempts < max_attempts
-          AND cancel_requested_at IS NULL
-        ORDER BY available_at, created_at
-        LIMIT 1 FOR UPDATE SKIP LOCKED
-      )
-      UPDATE ai_generation_jobs j
-      SET status='processing', attempts=j.attempts+1, locked_by='concurrent-worker',
-          lease_token='${randomUUID()}'::uuid, locked_at=now(), heartbeat_at=now(), updated_at=now()
-      FROM candidate c WHERE j.id=c.id
-      RETURNING j.id;
-    `;
-    const concurrentClaims = await Promise.all([
-      psqlAsAsync(workerLoginRole, workerLoginPassword, concurrentClaimSql),
-      psqlAsAsync(workerLoginRole, workerLoginPassword, concurrentClaimSql)
-    ]);
-    assert.ok(concurrentClaims.every(Boolean), "both worker sessions should claim one available job");
-    assert.notEqual(concurrentClaims[0], concurrentClaims[1], "two concurrent workers must never claim the same job");
-    assert.deepEqual(new Set(concurrentClaims), new Set(concurrentJobIds), "both queued jobs should be claimed exactly once");
-
     // Atomic SKIP LOCKED claim; only the worker holding the lease can heartbeat or finalize.
     const claim = `
       WITH candidate AS (
@@ -168,6 +135,40 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       WHERE id='${jobId}' AND status='processing' AND locked_by='ai-worker-a'
         AND cancel_requested_at IS NULL RETURNING status;
     `), "succeeded");
+
+    // Two independent worker LOGIN sessions compete for two queued jobs at the same time.
+    // Each statement is the production atomic claim shape; distinct results prove row locks
+    // are skipped rather than allowing both sessions to claim the same candidate.
+    const concurrentJobIds = [randomUUID(), randomUUID()];
+    for (let index = 0; index < concurrentJobIds.length; index += 1) {
+      const id = concurrentJobIds[index];
+      psql(`INSERT INTO ai_generation_jobs
+        (id, workspace_id, owner_id, idempotency_key, request_hash, request, status)
+        VALUES ('${id}', '${workspace}', 'user-a', 'concurrent-${index}-12345678',
+          '${String(index + 1).repeat(64)}', '{}'::jsonb, 'queued')`);
+    }
+    const concurrentClaimSql = `
+      WITH candidate AS (
+        SELECT id FROM ai_generation_jobs
+        WHERE status='queued' AND available_at <= now() AND attempts < max_attempts
+          AND cancel_requested_at IS NULL
+        ORDER BY available_at, created_at
+        LIMIT 1 FOR UPDATE SKIP LOCKED
+      )
+      UPDATE ai_generation_jobs j
+      SET status='processing', attempts=j.attempts+1, locked_by='concurrent-worker',
+          lease_token='${randomUUID()}'::uuid, locked_at=now(), heartbeat_at=now(), updated_at=now()
+      FROM candidate c WHERE j.id=c.id
+      RETURNING j.id;
+    `;
+    const concurrentClaims = await Promise.all([
+      psqlAsAsync(workerLoginRole, workerLoginPassword, concurrentClaimSql),
+      psqlAsAsync(workerLoginRole, workerLoginPassword, concurrentClaimSql)
+    ]);
+    assert.ok(concurrentClaims.every(Boolean), "both worker sessions should claim one available job");
+    assert.notEqual(concurrentClaims[0], concurrentClaims[1], "two concurrent workers must never claim the same job");
+    assert.deepEqual(new Set(concurrentClaims), new Set(concurrentJobIds), "both queued jobs should be claimed exactly once");
+
 
     // Duplicate key with a different payload is detectable by comparing request_hash.
     const storedHash = scalar(`SELECT request_hash FROM ai_generation_jobs WHERE workspace_id='${workspace}' AND idempotency_key='key-12345678'`);
