@@ -111,3 +111,14 @@ Add a dedicated `ai_generation_jobs` table, separate from MP4 jobs, with:
 - Not yet implemented: PostgreSQL repository, worker claim/heartbeat/recovery loop, API submit/status/cancel endpoints, cancellation-aware stage checkpoints, two-worker race/restart acceptance, and RLS/runtime-role migration.
 
 This is a code seam for durable resumption, not a complete durable queue. Do not enable it against Production or claim acceptance until the remaining worker/API/security gates pass.
+
+
+## 7. Exact-head verification — 16 December 2026
+
+**Verified code head:** `ff033b42e987c73c58a4a3aa9e5badae5cfef682`
+
+- Edu3D CI [#?](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625632): SUCCESS — dependency security gate, API helper tests (including fresh-orchestrator checkpoint-resume callback test), TypeScript typecheck, production build, browser E2E, disposable MP4 lifecycle, and disposable AI queue schema acceptance. Neon Auth two-principal UAT was SKIPPED.
+- MP4 Worker Image Acceptance [run](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625669): SUCCESS — build, non-root/runtime checks, H.264/AAC, Three.js render, multi-shot MP4, standby, pinned Trivy scan. Image not published.
+- Blender Real Render Acceptance [run](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625703): SUCCESS — real Blender MP4 render and ffprobe.
+
+The accepted change is limited to schema groundwork plus the pipeline seam that emits a validated stage output callback and can resume from supplied prior-stage outputs. It is not the durable queue runtime. Worker claim/heartbeat/recovery, API submit/status/cancel, production-safe RLS/roles, and multi-worker/restart/cancellation acceptance remain unimplemented.
