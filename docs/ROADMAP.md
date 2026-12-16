@@ -3173,7 +3173,7 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - Added an actual read-only repository pilot script for CADAS G04-M01 Numeria. It checks manifest JSON/identity/routes, three-session lesson/delivery alignment, fail-closed academic/media gates, teacher artifacts, five student pages and mobile metadata, student input controls, answer-key isolation, local-only progress storage, Orchestrator recovery/planner/provider tests and CI gate configuration.
 - Added `npm run test:repo-pilot` to CI. The pilot ran successfully on commit 86dee49af2a963a7ec50740ea9d1f9f1db06c42f: 16/16 checks passed across lanes A–F (A 3/3, B 5/5, C 3/3, D 2/2, E 2/2, F 1/1). This is repository-integrity and release-gate verification, not independent academic approval or student usability certification.
 - Added sanitized CI failure summary generation. CI commands write temporary logs; the summary categorizes likely failure type and suggests a specialist queue, redacts secret patterns, and uploads only the sanitized JSON summary (not raw logs).
-- Added the active feature branch to the CI push filter so branch updates can receive validation runs as well as PR checks.
+- CI remains push-on-main and pull-request-to-main. A feature-branch push trigger experiment produced GitHub runs with zero jobs, so it was reverted; the PR workflow remains the intended validation path.
 
 ### Verification evidence
 - Run 49906039967 on 7c087e4cf09d986b62591ba83c6e3d4a85181731 passed after checkpoint resume and owner-scoped API tests were added.
@@ -3195,3 +3195,9 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - Expand repository pilot from static integrity checks to browser assertions for the Numeria pages and API/manifest round-trip tests.
 - Obtain owner/teacher academic decision on the documented packaging discrepancy, independent academic review and student usability evidence.
 - Only then consider any approved media production and publication gates.
+
+
+### CI triage instrumentation note
+- The workflow now tees dependency audit, API tests, real-repository pilot, typecheck, build and browser E2E output into runner-temporary files.
+- An always-run summarizer emits a redacted failure-category JSON and uploads only that summary artifact; raw CI logs are not uploaded by this workflow.
+- This workflow-only instrumentation was committed after the last full green PR run. It still needs an exact-head PR workflow run before its execution and artifact upload can be called verified.
