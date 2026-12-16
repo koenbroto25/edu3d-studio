@@ -233,7 +233,7 @@ test("renders the bundled Three.js scene with Chromium software WebGL", async ({
     await rm(root, { recursive: true, force: true })
   }
 })
-test("exports learning practice and grades answered versus skipped questions locally", async ({ page }) => {
+test("exports learning practice with local-only student responses and no answer-key leakage", async ({ page }) => {
   await mockWorkspaceApi(page)
   await page.goto("/")
   await page.getByLabel("Nama proyek").fill("Learning Practice Browser Test")
@@ -252,7 +252,10 @@ test("exports learning practice and grades answered versus skipped questions loc
   const html = await readFile(downloadedPath!, "utf8")
   expect(html).toContain("LATIHAN MANDIRI")
   expect(html).toContain("Which is matter?")
+  expect(html).toContain("Selesai mengerjakan")
   expect(html).not.toContain("/api/")
+  expect(html).not.toContain("correctAnswer")
+  expect(html).not.toContain("teacherExplanation")
 
   const root = await mkdtemp(join(tmpdir(), "edu3d-learning-"))
   let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
@@ -266,14 +269,14 @@ test("exports learning practice and grades answered versus skipped questions loc
     await page.goto(`${server.origin}/index.html`)
     const questions = page.locator(".practice-question")
     await expect(questions).toHaveCount(3)
-    // Leave the multiple-choice item unanswered; answer short-answer and true/false items.
+    // Student answers are retained only in the exported page; no answer key is shipped.
     await page.locator('input[name="q-1"]').fill("Matter")
     await page.getByRole("radio", { name: "Benar" }).check()
-    await page.getByRole("button", { name: "Periksa jawaban" }).click()
-    await expect(questions.nth(0).locator(".practice-feedback")).toContainText("Belum tepat.")
-    await expect(questions.nth(1).locator(".practice-feedback")).toContainText("Benar.")
-    await expect(questions.nth(2).locator(".practice-feedback")).toContainText("Benar.")
-    await expect(page.getByRole("status")).toContainText("2 dari 3")
+    await page.getByRole("button", { name: "Selesai mengerjakan" }).click()
+    await expect(page.getByRole("status")).toContainText("Latihan selesai.")
+    await expect(questions.nth(0).locator(".practice-feedback")).toBeEmpty()
+    await expect(questions.nth(1).locator(".practice-feedback")).toBeEmpty()
+    await expect(questions.nth(2).locator(".practice-feedback")).toBeEmpty()
     await page.setViewportSize({ width: 375, height: 812 })
     await expect(questions.first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
