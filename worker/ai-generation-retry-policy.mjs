@@ -38,8 +38,5 @@ export function isRetryableAiFailure(value) {
   if (RETRYABLE_PROVIDER_CODES.has(code) || RETRYABLE_TRANSPORT_CODES.has(code)
     || RETRYABLE_DATABASE_CODES.has(code)) return true;
 
-  // PostgreSQL connection exception class (08xxx).
-  if (/^08[0-9A-Z]{3}$/.test(code)) return true;
-
   return false;
 }
