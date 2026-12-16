@@ -31,20 +31,33 @@ export class LeaseLostError extends Error { constructor() { super("AI_JOB_LEASE_
 export class TenantScopedQueryable implements Queryable {
   private readonly pool: { connect: () => Promise<any> };
   private readonly principal: AiJobPrincipal;
+  private readonly secretBytes: Uint8Array;
 
-  constructor(pool: { connect: () => Promise<any> }, principal: AiJobPrincipal) {
+  constructor(pool: { connect: () => Promise<any> }, principal: AiJobPrincipal, secretHex: string) {
     this.pool = pool;
     this.principal = principal;
     if (!principal.id || !principal.workspaceId) throw new Error("AUTH_REQUIRED");
+    if (!/^[0-9a-f]{64}$/i.test(secretHex)) throw new Error("AI_TENANT_CONTEXT_SECRET_REQUIRED");
+    this.secretBytes = Uint8Array.from(secretHex.match(/.{2}/g)!, byte => Number.parseInt(byte, 16));
+  }
+
+  private async signTenantContext(): Promise<string> {
+    const key = await crypto.subtle.importKey(
+      "raw", this.secretBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+    );
+    const payload = new TextEncoder().encode(this.principal.workspaceId + "\n" + this.principal.id);
+    const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, payload));
+    return Array.from(signature, byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
   async query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, any>[]; rowCount?: number | null }> {
+    const signature = await this.signTenantContext();
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
       await client.query(
-        "SELECT set_config('app.workspace_id',$1,true), set_config('app.owner_id',$2,true)",
-        [this.principal.workspaceId, this.principal.id]
+        "SELECT set_config('app.workspace_id',$1,true), set_config('app.owner_id',$2,true), set_config('app.tenant_signature',$3,true)",
+        [this.principal.workspaceId, this.principal.id, signature]
       );
       const result = await client.query(sql, params);
       await client.query("COMMIT");
