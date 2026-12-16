@@ -3,7 +3,8 @@
 
 ## Paket yang disiapkan
 - `project-manifest.json`: sumber, cakupan, tujuan, tiga lesson, assessment, konsep tematik, video plan, delivery plan, release gates.
-- `student/index.html`: materi mandiri, navigasi 4 bagian, 3 sesi, hint, feedback, progress lokal, responsive layout, keyboard focus, aria-live, reduced-motion.
+- `student/index.html`: beranda dan peta sesi.
+- `student/o1.html`, `o2.html`, `o3.html`: tiga paket HTML mandiri (satu per sesi online), dengan input jawaban, penyimpanan lokal, hint, dan penanda sudah mencoba; kunci jawaban tidak disertakan pada HTML siswa.
 - `teacher/teacher-pack.md`: script/storyboard tiga video, Teacher Clinic, kunci privat.
 
 ## Traceability
