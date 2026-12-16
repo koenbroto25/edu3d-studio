@@ -78,8 +78,7 @@ export class AiGenerationJobRepository {
     const result = await this.db.query(
       `UPDATE ai_generation_jobs SET heartbeat_at=now(), locked_at=now(),
          updated_at=now()
-       WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid
-         AND cancel_requested_at IS NULL RETURNING id`,
+       WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid RETURNING id`,
       [jobId, workerId, leaseToken]
     );
     if (!result.rows.length) throw new LeaseLostError();
@@ -153,10 +152,11 @@ export class AiGenerationJobRepository {
     const code = /^[A-Z0-9_]{1,64}$/.test(errorCode) ? errorCode : "AI_JOB_FAILED";
     await this.db.query(
       `UPDATE ai_generation_jobs SET
-         status=CASE WHEN $5 AND attempts < max_attempts AND cancel_requested_at IS NULL THEN 'queued' ELSE 'failed' END,
-         error_code=$4, available_at=CASE WHEN $5 THEN now() + make_interval(secs => LEAST(300, power(2, attempts)::int * 5)) ELSE available_at END,
+         status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN $5 AND attempts < max_attempts THEN 'queued' ELSE 'failed' END,
+         error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCELLED_BY_OWNER' ELSE $4 END,
+         available_at=CASE WHEN $5 AND cancel_requested_at IS NULL THEN now() + make_interval(secs => LEAST(300, power(2, attempts)::int * 5)) ELSE available_at END,
          locked_by=NULL,lease_token=NULL,locked_at=NULL,heartbeat_at=NULL,
-         finished_at=CASE WHEN NOT ($5 AND attempts < max_attempts AND cancel_requested_at IS NULL) THEN now() ELSE NULL END,
+         finished_at=CASE WHEN cancel_requested_at IS NOT NULL OR NOT ($5 AND attempts < max_attempts) THEN now() ELSE NULL END,
          updated_at=now()
        WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid`,
       [jobId,workerId,leaseToken,code,retryable]
@@ -187,10 +187,10 @@ export class AiGenerationJobRepository {
   async recoverExpiredLeases(): Promise<number> {
     const result = await this.db.query(
       `UPDATE ai_generation_jobs SET
-         status=CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
-         error_code='WORKER_LEASE_EXPIRED', available_at=now(),
-         locked_by=NULL,lease_token=NULL,locked_at=NULL,heartbeat_at=NULL,
-         finished_at=CASE WHEN attempts >= max_attempts THEN now() ELSE NULL END,updated_at=now()
+         status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
+         error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCELLED_BY_OWNER' ELSE 'WORKER_LEASE_EXPIRED' END,
+         available_at=now(), locked_by=NULL,lease_token=NULL,locked_at=NULL,heartbeat_at=NULL,
+         finished_at=CASE WHEN cancel_requested_at IS NOT NULL OR attempts >= max_attempts THEN now() ELSE NULL END,updated_at=now()
        WHERE status='processing' AND heartbeat_at < now()-interval '90 seconds'
        RETURNING id`
     );
