@@ -90,13 +90,15 @@ function buildManifestRevision(brief: BriefInput, plan: unknown, revision: numbe
   const validKinds: ProjectKind[] = ["website", "landing-page", "portfolio", "catalog", "dashboard", "report", "learning", "interactive", "presentation", "custom"]
   const inferredKind = brief.forceKind ?? (validKinds.includes(classifiedKind as ProjectKind) ? classifiedKind as ProjectKind : "custom")
   const scene = generatedScene === undefined ? null : normalizeGeneratedScene(generatedScene)
+  const outputs: ProjectManifest["outputs"] = inferredKind === "learning" ? ["html", "learning"] : ["html"]
+  if (scene) outputs.push("threejs")
   const manifest = createProjectManifest({
     title: brief.title,
     brief: brief.brief,
     kind: inferredKind,
     language: brief.language,
     audience: brief.audience,
-    outputs: [...(inferredKind === "learning" ? ["html", "learning" as const] : ["html" as const]), ...(scene ? ["threejs" as const] : [])]
+    outputs
   })
   manifest.revision = revision
   manifest.project.updatedAt = new Date().toISOString()
