@@ -183,3 +183,48 @@ export function mediaPipelineGates(): ApprovalGate[] {
   ];
 }
 export function canStartMediaPipeline(gates: ApprovalGate[]): boolean { return gates.every(gate => !gate.required || gate.approved); }
+
+export type FailureCategory = "test" | "typecheck" | "dependency" | "security" | "timeout" | "provider-quota" | "provider" | "unknown";
+export function classifyFailure(message: string): FailureCategory {
+  const value = message.toLowerCase();
+  if (/timeout|timed out|deadline/.test(value)) return "timeout";
+  if (/429|quota|rate limit|resource_exhausted/.test(value)) return "provider-quota";
+  if (/gemini|google api|provider/.test(value)) return "provider";
+  if (/npm audit|vulnerability|dependency/.test(value)) return "dependency";
+  if (/secret|credential|unauthorized|forbidden|rls|answer.key|privacy/.test(value)) return "security";
+  if (/tsc|typecheck|typescript|type error/.test(value)) return "typecheck";
+  if (/assert|expect|test failed|playwright/.test(value)) return "test";
+  return "unknown";
+}
+
+/** A deterministic, provider-free pilot exercising all six operational lanes. */
+export function createEdu3dPilotPlan(): RunPlan {
+  const lanes = [
+    { id: "lane-a-manifest", title: "Manifest contract dry-run", dependsOn: [] },
+    { id: "lane-b-academic", title: "Academic governance dry-run", dependsOn: [] },
+    { id: "lane-c-ux", title: "Student and teacher UX dry-run", dependsOn: [] },
+    { id: "lane-d-security", title: "Security and privacy dry-run", dependsOn: [] },
+    { id: "lane-e-orchestrator", title: "Orchestration regression dry-run", dependsOn: [] },
+    { id: "lane-f-ci", title: "CI and evidence aggregation dry-run", dependsOn: ["lane-a-manifest", "lane-b-academic", "lane-c-ux", "lane-d-security", "lane-e-orchestrator"] }
+  ];
+  return {
+    id: "edu3d-six-lane-pilot", version: 1,
+    goal: "Verify six-lane Edu3D orchestration without live providers or production side effects.",
+    tasks: lanes.map(lane => ({
+      ...lane, worker: "mock-acceptance", input: { lane: lane.id }, risk: "low" as const,
+      allowedPaths: ["docs/", "api/_lib/"], maxAttempts: 1, estimatedTokens: 0
+    })),
+    maxConcurrency: 4, tokenBudget: 0, allowLiveProviders: false, allowExternalEffects: false
+  };
+}
+export async function runEdu3dPilot(store: RunStore, now?: () => string): Promise<RunRecord> {
+  const plan = createEdu3dPilotPlan();
+  const workers: Record<string, Worker> = {
+    "mock-acceptance": async ({ task }) => ({
+      output: { lane: task.id, mode: "dry-run", accepted: true },
+      evidence: [{ kind: "test", ref: "pilot/" + task.id, passed: true }],
+      tokensUsed: 0
+    })
+  };
+  return executePlan(plan, { workers, store, ...(now ? { now } : {}) });
+}
