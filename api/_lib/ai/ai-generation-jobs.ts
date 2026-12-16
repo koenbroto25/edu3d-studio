@@ -15,6 +15,7 @@ export type AiJobRow = {
   current_stage: AiStage | null; progress: number; attempts: number; max_attempts: number;
   locked_by: string | null; lease_token: string | null; cancel_requested_at: string | null;
   result: unknown; error_code: string | null;
+  created_at: string; updated_at: string; finished_at: string | null;
 };
 
 const STAGES: AiStage[] = ["classify", "plan", "scene", "review"];
