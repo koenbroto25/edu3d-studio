@@ -180,7 +180,7 @@ test("Gemini key pool cools down quota-limited keys and continues with eligible 
   const saved = Object.fromEntries(Object.keys(process.env).filter((key) => /^GOOGLE_API_KEY(?:_\\d+)?$/.test(key)).map((key) => [key, process.env[key]]));
   const originalFetch = globalThis.fetch;
   const calls = [];
-  let firstKeyFailed = false;
+  let quotaKey = "";
   try {
     for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\\d+)?$/.test(key)) delete process.env[key];
     process.env.GOOGLE_API_KEY_1 = "cooldown-one";
@@ -188,8 +188,8 @@ test("Gemini key pool cools down quota-limited keys and continues with eligible 
     globalThis.fetch = async (_input, init) => {
       const key = new Headers(init?.headers).get("x-goog-api-key");
       calls.push(key);
-      if (key === "cooldown-one" && !firstKeyFailed) {
-        firstKeyFailed = true;
+      if (!quotaKey) {
+        quotaKey = key ?? "";
         return new Response("quota", { status: 429, headers: { "Retry-After": "60" } });
       }
       return new Response("ok", { status: 200 });
@@ -198,8 +198,9 @@ test("Gemini key pool cools down quota-limited keys and continues with eligible 
     assert.equal(first.status, 200);
     const afterCooldown = await fetchGemini("https://example.test/gemini");
     assert.equal(afterCooldown.status, 200);
-    assert.equal(calls.includes("cooldown-one"), true);
-    assert.equal(calls.at(-1), "cooldown-two");
+    assert.ok(quotaKey);
+    assert.equal(calls.includes(quotaKey), true);
+    assert.notEqual(calls.at(-1), quotaKey);
   } finally {
     globalThis.fetch = originalFetch;
     for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\\d+)?$/.test(key)) delete process.env[key];
