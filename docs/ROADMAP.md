@@ -4684,3 +4684,23 @@ Candidate code commit `6f4dfee0a5eb0bd6d3a1c545634ed9dbfe2d84d7` adds:
 The previous exact-head code candidate `d9483b1` passed Edu3D CI #833, Blender #112, and MP4 Worker Image #265. CI for `6f4dfee` was pending/in progress when this note was written; do not treat previous results as validating these new tests.
 
 Remaining release gates include actual worker process kill/restart, project ownership validation, tenant-context trust review, Neon Auth/Blob/Gemini live UAT, and publishing verification. Not production-ready.
+
+
+## Latest exact-head acceptance — 16 December 2026
+
+**Verified PR head:** `d51daa0ffe71f05ebdff54a0d904043a00fa8174` on `feat/blender-real-render-acceptance`; PR #3 targets `main` and remains OPEN / UNMERGED.
+
+- [Edu3D CI #838](https://github.com/koenbroto25/edu3d-studio/actions/runs/49766412722): **SUCCESS** — dependency security gate, API helper tests (including the new concurrent worker claim and checkpoint-recovery assertions), typecheck, production build, Browser E2E, and disposable PostgreSQL worker lifecycle integration all passed. Neon Auth two-workspace UAT was **SKIPPED by design**.
+- [Blender Real Render Acceptance #117](https://github.com/koenbroto25/edu3d-studio/actions/runs/49766412875): **SUCCESS** — real Blender render and media probe passed.
+- [MP4 Worker Image Acceptance #270](https://github.com/koenbroto25/edu3d-studio/actions/runs/49766412677): **SUCCESS** — worker image build, non-root/runtime checks, H.264/AAC fixture, Three.js render, multi-shot MP4, standby, and pinned Trivy scan passed. Image was not published.
+- The new PostgreSQL test now proves two independent worker LOGIN sessions claim distinct queued jobs concurrently, and a committed stage checkpoint survives stale-lease recovery and is readable after a new worker session reclaims the job.
+
+### Remaining release blockers
+
+1. Actual production worker process SIGKILL/restart acceptance with persisted checkpoint resumption; the new test validates independent DB sessions and lease recovery, not termination/restart of the long-running worker executable.
+2. Validate request-supplied `projectId` against the authenticated workspace/project record before enqueue.
+3. Independent security review of the custom PostgreSQL tenant settings `app.workspace_id` and `app.owner_id`; GUC-based RLS is not a boundary against arbitrary SQL execution using the runtime credential.
+4. Live two-principal Neon Auth UAT, private Blob round-trip, and synthetic live Gemini acceptance remain unverified.
+5. YouTube/Canva OAuth and publishing remain unverified.
+
+**Disposition: EXACT-HEAD AUTOMATED CI AND MEDIA ACCEPTANCE GREEN; NOT READY FOR PRODUCTION.** No Production DB write/migration, Vercel deployment, provider-secret change, paid Gemini call, worker image publication, or external publishing was performed.
