@@ -195,3 +195,15 @@ export class AiGenerationJobRepository {
     return result.rows.length;
   }
 }
+
+/** Refuse to run queue operations through a superuser or BYPASSRLS connection. */
+export async function assertAiQueueRuntimeRole(db: Queryable): Promise<void> {
+  const result = await db.query(
+    `SELECT r.rolsuper, r.rolbypassrls
+       FROM pg_roles r WHERE r.rolname = current_user`
+  );
+  const role = result.rows[0];
+  if (!role || role.rolsuper === true || role.rolbypassrls === true) {
+    throw new Error("AI_QUEUE_RUNTIME_ROLE_MUST_NOT_BYPASS_RLS");
+  }
+}
