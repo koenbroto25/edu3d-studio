@@ -217,10 +217,10 @@ export function classifyFailure(message: string): FailureCategory {
 }
 export function sanitizeFailureMessage(message: string): string {
   return message
-    .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [REDACTED]")
+    .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
     .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_GOOGLE_KEY]")
     .replace(/gh[pousr]_[A-Za-z0-9_]{20,}/g, "[REDACTED_GITHUB_TOKEN]")
-    .replace(/((?:api[_-]?key|password|credential|secret|access[_-]?token)\\s*[:=]\\s*)[^\\s,;]+/gi, "$1[REDACTED]")
+    .replace(/((?:api[_-]?key|password|credential|secret|access[_-]?token)\s*[:=]\s*)[^\s,;]+/gi, "$1[REDACTED]")
     .slice(0, 1200);
 }
 export interface VerificationResult { passed: boolean; message?: string; evidence?: Evidence[]; }
