@@ -3002,3 +3002,104 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 8. Integrate the student runtime, accessibility tests and fail-closed academic/teacher release workflow.
 
 **Checkpoint:** manifest-level persistence round-trip and legacy compatibility tests are now committed. API-level Blob persistence tests and all later production workstreams remain open; CI #448 is pending.
+
+
+## AI Work & Creative Intelligence — architecture and delivery plan (16 December 2026)
+
+**Status:** approved direction; implementation audit recorded below. This section defines the next workstream and does not claim that target capabilities are already live.
+
+### Evidence-based implementation audit
+
+| Capability | Current evidence | Status |
+|---|---|---|
+| Gemini structured project/page generation | Server-side Gemini generation routes and structured project-generation services are present in the repository. | IMPLEMENTED IN SOURCE; live provider quality/credential acceptance remains separate. |
+| Learning content and experience blueprint | Learning generation and the persisted `learningExperience` blueprint path are present. | IMPLEMENTED IN SOURCE; source-file ingestion and full production workflow remain incomplete. |
+| Gemini speech and voiceover | Protected TTS and SRT/WAV voiceover utilities are documented. | IMPLEMENTED IN SOURCE; end-to-end media acceptance is separate. |
+| Production job records | Protected create/list/read/update APIs and JSON-backed job metadata exist. | IMPLEMENTED IN SOURCE; this is not a durable queue or autonomous worker orchestration. |
+| Image generation provider | The AI Gateway describes an ImageAdapter as a target contract, not a verified live provider integration. | NOT VERIFIED / NOT ACCEPTED. |
+| AI Work multi-agent orchestration | Architecture describes generation orchestration, but the repository evidence does not establish autonomous agents that dispatch, monitor, repair, and resume the full workflow. | NOT COMPLETE. |
+| Visual design intelligence and consistency | Design direction is represented in the target architecture; no complete visual design system plus automated visual acceptance has been demonstrated. | PARTIAL / NOT ACCEPTED. |
+| Three.js and Blender video rendering | Three.js is the default scene path; Blender/MP4 acceptance passed on PR #3 exact head, but PR #3 is still open and not merged. | ACCEPTANCE PASS ON PR BRANCH; NOT CANONICAL MAIN. |
+| Canva and YouTube | Integration targets are documented, but live OAuth and authorized round-trip operations are not verified. | NOT LIVE VERIFIED. |
+| Visual QA and targeted regeneration | Targeted regeneration is described as an architectural requirement; a complete visual QA-and-repair loop is not established. | NOT COMPLETE. |
+
+### Product decision
+
+Gemini is the central planning and reasoning provider, not the only production engine. Edu3D must use capability-based adapters so image generation, speech, rendering, storage, and publishing providers can be selected or replaced independently. Provider availability must be discovered and tested; never assume that a model name, API key variable, or UI card proves a live capability.
+
+### Target AI Work workflow
+
+1. **Brief intake:** classify output targets, audience, language, constraints, source material, rights, and acceptance criteria.
+2. **Creative direction:** create a versioned design brief: visual style, palette, typography, composition, aspect ratios, character/asset continuity, and accessibility requirements.
+3. **Research and content planning:** produce source-backed content, outline, learning objectives where relevant, and storyboard; flag facts requiring human verification.
+4. **Task planning:** create a dependency graph of typed, idempotent tasks with input manifest revision, output schema, retry policy, and budget.
+5. **Asset production:** call approved image, speech, 3D, and media adapters; persist generated assets privately with provenance, checksums, and immutable IDs.
+6. **Assembly:** generate HTML, Three.js scenes, narration, captions, and MP4 from the same canonical Project Manifest revision.
+7. **Automated QA:** validate schema, factual/source traceability, learner/teacher separation, visual composition, text legibility, asset continuity, audio quality, render playback, timing, and accessibility.
+8. **Targeted repair:** regenerate only failed assets or dependent stages; preserve successful outputs and invalidate downstream artifacts when inputs change.
+9. **Human approval:** present previews, evidence, usage/cost, unresolved risks, and explicit approval controls before external publication.
+10. **Release:** export HTML/ZIP/MP4; YouTube upload and Canva operations remain unavailable until real OAuth/scopes and live acceptance pass.
+
+### Required platform components
+
+- **AI Work Orchestrator:** durable state machine and dependency graph; stage progress, cancellation, retry, checkpoint/resume, idempotency, concurrency and budget limits.
+- **Creative Director Agent:** converts the brief into a versioned visual system and shot/asset direction.
+- **Research & Content Agent:** source provenance, citations/attribution, uncertainty flags, and content structure.
+- **Asset Agents:** separate image, speech, 3D-scene, and video tasks behind typed provider adapters.
+- **QA & Repair Agent:** machine-readable checks, visual review signals, failure classification, and bounded targeted regeneration.
+- **Artifact Registry:** private immutable assets, checksums, source/provider metadata, manifest revision linkage, retention and cleanup.
+- **Human Release Gate:** teacher/editor/owner review and explicit approval for publishing or external side effects.
+
+### Creative quality acceptance
+
+Every visual deliverable must be evaluated against a project-specific rubric rather than a generic “looks good” response:
+- composition, hierarchy, contrast, color harmony, typography and legibility;
+- correct subject, factual alignment and age/audience appropriateness;
+- consistent characters, objects, materials, lighting and visual style across shots;
+- safe margins, responsive framing and output aspect ratio;
+- asset resolution, crop quality, clipping, rendering artifacts and duplicate/reused imagery;
+- accessibility, captions, audio intelligibility and synchronization where applicable.
+
+The system must retain preview images or frame samples and a QA report tied to the exact project revision. Automated scoring is advisory; final academic, factual, rights, and publication approval remains human-controlled.
+
+### Provider strategy
+
+- Keep Gemini as the primary coordinator and structured-content provider where live model capability and schema compliance are verified.
+- Add an interchangeable image-generation adapter. Evaluate providers using the same benchmark prompts, reference consistency, resolution, latency, licensing/usage terms, reliability, and cost; do not hard-code a provider into the project manifest.
+- Keep Three.js for interactive browser scenes and Blender for supported offline rendering; declare unsupported scene/asset combinations instead of silently degrading output.
+- Keep TTS and video composition as separate capabilities with independent tests.
+- Treat Canva as an optional authorized design integration, not a required runtime dependency.
+- Keep YouTube publishing behind OAuth, least-privilege scopes, resumable upload, remote processing verification, and explicit human release approval.
+
+### Ordered implementation phases and exit criteria
+
+| Phase | Deliverable | Exit criteria |
+|---|---|---|
+| A0 — Capability inventory | Route/provider inventory and exact source-to-feature map. | Every UI capability maps to a protected API, adapter, schema, test, and evidence state; missing providers are explicitly marked unavailable. |
+| A1 — Creative brief and design system | Versioned creative direction in Project Manifest. | Same brief produces stable design tokens, shot style, typography, palette, aspect ratio, and asset prompts; schema and migration tests pass. |
+| A2 — Image adapter | Server-side image generation interface and at least one tested provider. | Live isolated generation, safe credential handling, output validation, private storage, provenance and usage accounting pass. |
+| A3 — Durable AI Work orchestration | Dependency graph, durable task state, idempotency, retries, cancellation and resume. | Worker restart/retry tests prove no duplicate side effects and correct recovery from every stage. JSON job records alone do not satisfy this phase. |
+| A4 — Creative production agents | Research/content, visual asset, scene, speech and video task agents. | One representative brief completes the pipeline using a single manifest revision and produces traceable artifacts. |
+| A5 — Visual QA and repair | Frame/image QA, rubric, failure taxonomy and targeted regeneration. | Seeded visual defects are detected; repair changes only affected assets and dependent outputs; QA evidence is retained. |
+| A6 — End-to-end production acceptance | HTML + visual assets + narration + captions + MP4 package. | Browser, media decode, timing, audio, accessibility, provenance and artifact integrity checks pass on a saved project. |
+| A7 — Integrations and release | Canva/YouTube capability adapters and approval workflow. | Real OAuth round-trip and provider operations pass in an isolated account; publishing cannot occur without explicit approval. |
+
+### Guardrails and non-goals
+
+- Do not expose provider keys or OAuth credentials to the browser, generated HTML, logs, or repository.
+- Do not treat multiple keys from one Google project as multiplied quota.
+- Do not execute model-generated arbitrary JavaScript, shell commands, or Blender scripts as trusted project instructions; use validated schemas and allowlisted operations.
+- Apply workspace authorization, content/file limits, timeouts, retry budgets, cost ceilings, rate limits, audit trails, and private-by-default storage.
+- Require rights/provenance review for imported or generated media and never imply that generated content is automatically licensed for every use.
+- No automatic public YouTube publishing, production deployment, or production database mutation is authorized by this roadmap section.
+
+### Immediate execution queue
+
+1. Inventory all current Gemini routes, provider calls, UI entry points, and manifest fields; identify duplicate or unused generation paths.
+2. Define and test the Creative Brief / Design System schema and manifest revision lifecycle.
+3. Define the image adapter contract and compare candidate providers with a repeatable quality/cost benchmark before selecting one.
+4. Implement durable orchestration only after the task graph and artifact contracts are defined.
+5. Build one end-to-end vertical slice: brief → design → content/storyboard → generated visual asset → narration → render → QA → human approval.
+6. Update this roadmap with exact commit, CI run, live provider evidence, and remaining gaps after each phase.
+
+**Checkpoint:** AI Work & Creative Intelligence is now an explicit roadmap workstream. Existing Gemini content generation, TTS, job records, and PR-branch renderer acceptance are useful foundations; they do not establish autonomous production, live image generation, visual QA, or end-to-end release readiness.
