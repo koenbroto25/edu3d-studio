@@ -1,3 +1,4 @@
+declare const process: { env: Record<string, string | undefined> };
 import { Pool } from "@neondatabase/serverless";
 import type { ApiRequest, ApiResponse } from "../../_lib/http.js";
 import { header, jsonError, methodNotAllowed, queryParam, readBody } from "../../_lib/http.js";
