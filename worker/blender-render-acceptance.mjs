@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 const output = process.env.EDU3D_BLENDER_ACCEPTANCE_OUTPUT || "/tmp/edu3d-blender-acceptance.mp4";
 const script = resolve("worker/blender-render-acceptance.py");
-const blender = process.env.BLENDER_PATH || "blender";
+const blender = process.env.BLENDER_PATH || "/usr/bin/blender";
 const ffprobe = process.env.FFPROBE_PATH || "ffprobe";
 
 function run(command, args) {
