@@ -60,3 +60,23 @@ test("stale lease cannot heartbeat, checkpoint, advance, or finalize a job", asy
     assert.ok(call.params.includes(lease));
   }
 });
+
+test("lease recovery uses the configured stale-heartbeat threshold", async () => {
+  const { db, calls } = fakeDb([{ id: "expired-job" }]);
+  const repository = new AiGenerationJobRepository(db);
+
+  const recovered = await repository.recoverExpiredLeases(45);
+
+  assert.equal(recovered, 1);
+  assert.match(calls[0].sql, /heartbeat_at < now\(\)-make_interval\(secs => \$1\)/);
+  assert.deepEqual(calls[0].params, [45]);
+});
+
+test("lease recovery clamps invalidly large timeout values", async () => {
+  const { db, calls } = fakeDb([]);
+  const repository = new AiGenerationJobRepository(db);
+
+  await repository.recoverExpiredLeases(99999);
+
+  assert.deepEqual(calls[0].params, [3600]);
+});
