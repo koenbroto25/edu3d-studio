@@ -364,6 +364,8 @@ export function validateProjectManifest(value: unknown): string[] {
       errors.push(`threejs.scenes[${index}] tidak valid.`)
       return
     }
+    if (scene.renderer !== undefined && !["threejs", "blender"].includes(String(scene.renderer))) errors.push(`threejs.scenes[${index}].renderer tidak didukung.`)
+    if (scene.renderer === "blender" && Array.isArray(scene.nodes) && scene.nodes.some(node => record(node) && node.type === "gltf-model")) errors.push(`threejs.scenes[${index}] renderer Blender belum mendukung aset GLB.`)
     const registeredAssetIds = scene.assetIds as string[]
     if (new Set(registeredAssetIds).size !== registeredAssetIds.length) errors.push(`threejs.scenes[${index}].assetIds tidak boleh duplikat.`)
     const nodeIds = new Set<string>()
