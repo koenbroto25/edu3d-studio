@@ -133,3 +133,17 @@ PR #3 remains OPEN / UNMERGED and mergeable against `main`. The prior CI pass do
 - YouTube/Canva OAuth and publishing verification.
 
 **Disposition: AUTOMATED CI AND MEDIA ACCEPTANCE GREEN ON THIS HEAD; NOT READY FOR PRODUCTION.** No Production DB write/migration, deployment, secret change, paid provider call, worker image publication, or external publishing was performed.
+
+
+## Concurrent claim and checkpoint recovery acceptance — 16 December 2026
+
+Code candidate `6f4dfee0a5eb0bd6d3a1c545634ed9dbfe2d84d7` adds two additional disposable PostgreSQL acceptance assertions:
+
+- Two independently authenticated worker LOGIN sessions execute the production `FOR UPDATE SKIP LOCKED` claim statement concurrently. The test asserts both claims are non-empty, distinct, and cover the two queued fixtures exactly once.
+- A stale worker fixture has a committed `classify` checkpoint before recovery. Recovery must preserve the checkpoint; a worker LOGIN session then reclaims the queued job and reads the preserved output.
+
+The earlier exact-head acceptance on `d9483b1` passed Edu3D CI #833, Blender #112, and MP4 Worker Image #265. The new concurrency/recovery test code has not yet received completed exact-head CI. Candidate head `6f4dfee` currently has Edu3D CI #837 pending, Blender #116 in progress, and MP4 Worker Image #269 in progress.
+
+This remains database-level recovery acceptance, not an actual SIGKILL/restart of the long-running worker process. The actual process lifecycle test, project ownership validation, tenant-context trust review, and live Neon Auth/Blob/Gemini UAT remain open.
+
+**Disposition: PREVIOUS HEAD AUTOMATED ACCEPTANCE GREEN; NEW CONCURRENCY/RECOVERY ASSERTIONS PENDING CI; NOT READY FOR PRODUCTION.**
