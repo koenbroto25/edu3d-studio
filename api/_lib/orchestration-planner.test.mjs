@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { planRunWithGemini } from "./orchestration-planner.ts";
 
-const task = { id: "inspect", title: "Inspect source", worker: "mock-audit", dependsOn: [], input: {}, risk: "low", allowedPaths: ["src/"], maxAttempts: 1, timeoutMs: 10000 };
+const task = { id: "inspect", title: "Inspect source", worker: "mock-audit", dependsOn: [], input: {}, risk: "low", allowedPaths: ["src"], maxAttempts: 1, timeoutMs: 10000 };
 const provider = value => ({ async generate() { return { model: "mock-gemini", provider: "mock", tokensUsed: 12, text: JSON.stringify(value) }; } });
 
 test("Gemini planner output is schema-validated and permissions are clamped by server policy", async () => {
