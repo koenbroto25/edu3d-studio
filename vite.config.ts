@@ -1,13 +1,15 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Chunk policy: the dashboard always renders the live Three.js scene preview,
-// so Three.js must load with the initial page. Splitting it into its own
-// vendor chunk keeps the frequently-rebuilt application code small, lets the
-// ~540 KB engine cache independently between releases, and allows the browser
-// to download engine and app code in parallel.
+// Chunk policy:
+// - `three` is split into its own vendor chunk so the ~540 kB engine caches
+//   independently between releases and can download in parallel.
+// - The signed-in workspace (Three.js addons, GLTFLoader, TransformControls,
+//   html-renderer, zip-export, orchestrator) is loaded via React.lazy() from
+//   App.tsx, so the initial signed-out bundle stays small and the heavy
+//   studio code only loads after the user authenticates.
 export default defineConfig({
-  plugins: [react],
+  plugins: [react()],
   build: {
     rollupOptions: {
       output: {
