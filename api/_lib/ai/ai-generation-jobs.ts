@@ -20,7 +20,6 @@ export type AiJobRow = {
 
 const STAGES: AiStage[] = ["classify", "plan", "scene", "review"];
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
-const stableJson = (value: unknown) => JSON.stringify(value, Object.keys((value && typeof value === "object" && !Array.isArray(value)) ? value as object : {}).sort());
 
 export class IdempotencyConflictError extends Error { constructor() { super("IDEMPOTENCY_KEY_REUSED"); this.name = "IdempotencyConflictError"; } }
 export class LeaseLostError extends Error { constructor() { super("AI_JOB_LEASE_LOST"); this.name = "LeaseLostError"; } }
