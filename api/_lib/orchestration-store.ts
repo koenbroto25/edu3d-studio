@@ -17,7 +17,8 @@ const runPath = (id: string) => {
 
 /** Private Blob persistence with optimistic ETag writes; inject the Blob SDK at the API boundary. */
 export class BlobRunStore implements RunStore {
-  constructor(private readonly blob: PrivateRunBlobPort) {}
+  private readonly blob: PrivateRunBlobPort;
+  constructor(blob: PrivateRunBlobPort) { this.blob = blob; }
   async create(record: RunRecord): Promise<void> {
     const path = runPath(record.runId);
     await this.blob.put(path, JSON.stringify(record), {
