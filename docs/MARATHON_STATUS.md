@@ -61,3 +61,40 @@
 ## Final recommendation
 
 **READY FOR ISOLATED UAT** — see docs/BACKTEST_REPORT.md and docs/RELEASE_READINESS.md.
+
+
+---
+
+## Superseding PR #3 audit — 16 December 2026
+
+**Candidate branch:** `feat/blender-real-render-acceptance`  
+**Verified green code head before the latest idempotency fix:** `68cee1a6a388532d284e362fe56dfb51f8b890d6`  
+**PR #3:** OPEN / NOT MERGED. All three workflows on that exact head passed:
+- Edu3D CI #822 — validation/build, Browser E2E, disposable PostgreSQL queue lifecycle.
+- Blender Real Render Acceptance #101 — PASS.
+- MP4 Worker Image Acceptance #254 — PASS, including worker image build, runtime checks, H.264/AAC fixture, Three.js render, multi-shot MP4, standby, and Trivy scan.
+
+### Durable queue implementation now present
+
+- PostgreSQL job repository: workspace idempotency, bounded request snapshots, atomic `FOR UPDATE SKIP LOCKED` claims, lease tokens/fencing, heartbeat, stage checkpoints, progress, cancellation, retries/backoff, and stale-lease recovery.
+- Dedicated worker entry point with separate `AI_WORKER_DATABASE_URL`; API uses `AI_DATABASE_URL`.
+- Authenticated API submit/status/cancel endpoint at `api/ai/jobs.ts`.
+- Forced RLS migration and separate non-login API/worker roles; API checkpoint access is denied.
+- Tenant-scoped API query wrapper applies verified principal context transaction-locally.
+- New idempotency collision fix: an existing workspace key hidden by owner-scoped RLS now maps to generic HTTP 409 rather than a misleading 502. Added unit coverage in `ai-generation-jobs.idempotency.test.mjs`.
+
+### Important qualification
+
+The three passing workflow results above belong to `68cee1a`, before the subsequent idempotency code/test commits. The new head `f64a57412cdc9adfec5f3b435e542bb050a0e661` still requires fresh exact-head CI. Do not carry forward the previous green badge to this new head.
+
+### Remaining blockers / audit findings
+
+1. Real concurrent two-worker claim test is not present; current integration test checks sequential claim behavior and SQL lifecycle fragments.
+2. Restart recovery is tested by direct SQL simulation, not by killing/restarting the actual worker with persisted checkpoints.
+3. Integration tests create LOGIN roles but use `SET LOCAL ROLE` from the test connection; a connection authenticated as each login role is still required for full acceptance.
+4. Tenant context currently relies on application-settable PostgreSQL custom settings (`app.workspace_id`, `app.owner_id`). This is not proof against arbitrary SQL execution using the runtime credential; the trust boundary needs independent security review or a stronger signed/DB-verified context.
+5. `projectId` is accepted from the request body; ownership/membership validation against the actual project record must be demonstrated before release.
+6. Worker claim/recovery timing currently has a fixed 90-second stale threshold; the `leaseSeconds` parameter on claim is not used. Align and test the configured heartbeat and recovery contract.
+7. Live two-principal Neon Auth UAT, private Blob round-trip, live Gemini acceptance, and YouTube/Canva publishing remain unverified.
+
+**Disposition: AUTOMATED ACCEPTANCE GREEN ON PRIOR HEAD; NEW HEAD PENDING CI; NOT READY FOR PRODUCTION.** No production DB writes/migrations, deployment, secret changes, paid provider calls, worker image publication, or external publishing were performed.
