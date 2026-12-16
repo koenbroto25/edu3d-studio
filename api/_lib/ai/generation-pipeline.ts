@@ -10,7 +10,8 @@ import { normalizeGeneratedLearning, normalizeGeneratedPages } from "../../../sr
 export type BriefInput = { title: string; brief: string; language: string; audience?: string; subject?: string; grade?: string; curriculum?: string; sourceText?: string; forceKind?: ProjectKind }
 export type PipelineStage = "classify" | "plan" | "scene" | "review"
 export type PipelinePrevious = Partial<Pick<PipelineResult, "classify" | "plan" | "scene" | "review">>
-export type PipelineStageCheckpoint = { stage: PipelineStage; value: unknown; model: string; traceId: string; cached: boolean }\nexport type PipelineOptions = { projectId: string; idempotencyKey?: string; requestedModel?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; previous?: PipelinePrevious; orchestrator?: AiOrchestrator; onStageComplete?: (checkpoint: PipelineStageCheckpoint) => Promise<void> | void }
+export type PipelineStageCheckpoint = { stage: PipelineStage; value: unknown; model: string; traceId: string; cached: boolean }
+export type PipelineOptions = { projectId: string; idempotencyKey?: string; requestedModel?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; previous?: PipelinePrevious; orchestrator?: AiOrchestrator; onStageComplete?: (checkpoint: PipelineStageCheckpoint) => Promise<void> | void }
 export type PipelineResult = { traceId: string; ok: boolean; revision: number; classify?: unknown; plan?: unknown; scene?: unknown; review?: unknown; manifest?: ProjectManifest; manifestError?: { code: string; message: string }; stages: Array<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; error?: { code: string; message: string } }>; cancelled: boolean }
 
 const STAGE_ORDER: PipelineStage[] = ["classify", "plan", "scene", "review"]
