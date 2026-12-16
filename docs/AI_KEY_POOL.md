@@ -10,6 +10,8 @@ and round-robin execution policy" (owner-mandated, 15 December 2026).
 
 ## 1. What this is
 
+**Runtime scope:** the shared pool is a process-wide singleton, not a distributed singleton. Its cursor, cooldowns, quarantine, telemetry, and metrics are held in memory by each Node.js runtime. This gives atomic scheduling among concurrent requests handled by the same instance, but separate Vercel/serverless instances do not share state. Global fairness, cross-instance quota cooldown, and durable telemetry require a shared coordinator and are not claimed by this implementation.
+
 The AI runtime schedules every outbound Gemini request through a
 project-aware round-robin key pool. This is not a naive per-request rotation:
 
