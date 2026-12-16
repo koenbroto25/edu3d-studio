@@ -243,7 +243,7 @@ test("automatic patch approval accepts only tiny test/documentation patches afte
     failureCategory: "test", ciPassed: true, securityScanPassed: true,
     dependencyAuditPassed: true, exactHeadVerified: true
   }, "2026-12-17T00:01:00.000Z");
-  assert.equal(result.status, "auto-approved");
+  assert.equal(result.status, "auto-approved", result.reason);
   assert.equal(result.record.status, "approved");
   assert.equal(result.record.decision?.reviewerId, "system:auto-policy:v1");
   assert.match(result.reason, /separately gated/i);
