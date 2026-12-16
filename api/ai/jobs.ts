@@ -3,7 +3,7 @@ import { Pool } from "@neondatabase/serverless";
 import type { ApiRequest, ApiResponse } from "../_lib/http.js";
 import { header, jsonError, methodNotAllowed, queryParam, readBody } from "../_lib/http.js";
 import { resolvePrincipal } from "../_lib/authorization.js";
-import { AiGenerationJobRepository, IdempotencyConflictError, assertAiQueueRuntimeRole } from "../_lib/ai/ai-generation-jobs.js";
+import { AiGenerationJobRepository, IdempotencyConflictError, TenantScopedQueryable, assertAiQueueRuntimeRole } from "../_lib/ai/ai-generation-jobs.js";
 
 declare global { var __edu3dAiJobsPool: Pool | undefined; }
 async function getRepository(): Promise<AiGenerationJobRepository> {
