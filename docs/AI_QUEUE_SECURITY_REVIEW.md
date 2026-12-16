@@ -101,3 +101,17 @@ The independent reviewer should attach:
 - Independent security review: not yet performed.
 
 **Release disposition remains NOT PRODUCTION-READY until these gates are closed with evidence and owner approval.**
+
+
+## Graceful shutdown and retry-policy review addendum — 16 December 2026
+
+New implementation to inspect on PR #3:
+- SIGTERM/SIGINT sets a process shutdown signal; active pipeline work receives an AbortSignal.
+- A shutdown interruption is not treated as a provider/job failure. The worker does not release or terminalize the job; the fenced lease is intentionally left to expire and be recovered by a replacement worker.
+- A post-pipeline shutdown fence must prevent a late provider result from being persisted as success after shutdown.
+- Disposable PostgreSQL integration acceptance sends SIGTERM to an actual worker child process, verifies non-terminal job state and retained lease, expires the lease, then proves replacement-worker completion with the deterministic test-only provider.
+- The broad PostgreSQL `08xxx` retry fallback has been removed. Review the explicit SQLSTATE allowlist against operational failure semantics; unlisted connection exceptions must fail closed.
+
+Reviewer must verify the new process test genuinely observes SIGTERM shutdown (not SIGKILL), that heartbeat activity stops after shutdown, no terminal state is written by the old process, lease fencing remains intact, and replacement recovery completes exactly once. Exact-head CI is required before accepting this evidence.
+
+**Status:** implementation committed; exact-head automated acceptance not yet verified. This addendum does not represent an independent review or live provider/production acceptance.
