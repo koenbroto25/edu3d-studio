@@ -61,6 +61,32 @@ test("pipeline endpoint validates input and restricts to verified free models", 
   }
 })
 
+test("pipeline endpoint bounds UTF-8 brief bytes before model execution", async () => {
+  const previous = process.env.EDU3D_API_TOKEN
+  process.env.EDU3D_API_TOKEN = TOKEN
+  try {
+    const res = makeResponse()
+    await handler({ method: "POST", headers: { authorization: `Bearer ${TOKEN}` }, body: { title: "Test", brief: "é".repeat(7000) } }, res)
+    assert.equal(res.statusCode, 413)
+  } finally {
+    if (previous === undefined) delete process.env.EDU3D_API_TOKEN
+    else process.env.EDU3D_API_TOKEN = previous
+  }
+})
+
+test("pipeline endpoint bounds combined learning brief and source text", async () => {
+  const previous = process.env.EDU3D_API_TOKEN
+  process.env.EDU3D_API_TOKEN = TOKEN
+  try {
+    const res = makeResponse()
+    await handler({ method: "POST", headers: { authorization: `Bearer ${TOKEN}` }, body: { title: "Test", brief: "Explain matter.", kind: "learning", subject: "Science", grade: "Grade 7", sourceText: "x".repeat(12_001) } }, res)
+    assert.equal(res.statusCode, 413)
+  } finally {
+    if (previous === undefined) delete process.env.EDU3D_API_TOKEN
+    else process.env.EDU3D_API_TOKEN = previous
+  }
+})
+
 test("pipeline endpoint enforces bounded request size", async () => {
   const previous = process.env.EDU3D_API_TOKEN
   process.env.EDU3D_API_TOKEN = TOKEN

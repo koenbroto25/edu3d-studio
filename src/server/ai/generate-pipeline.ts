@@ -38,6 +38,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   if (forceKind === null) return jsonError(res, 400, "Jenis proyek tidak didukung.")
   if (subject.length > 120 || grade.length > 120 || curriculum.length > 120 || sourceText.length > 30_000) return jsonError(res, 400, "Subject/grade/kurikulum maksimal 120 karakter; source text maksimal 30.000 karakter.")
   if (forceKind === "learning" && (!subject || !grade)) return jsonError(res, 400, "Subject dan grade wajib diisi untuk proyek pembelajaran.")
+  const baseInputBytes = new TextEncoder().encode(JSON.stringify({ title, brief, language, audience })).byteLength
+  if (baseInputBytes > 12_000) return jsonError(res, 413, "Brief terlalu besar untuk tahap klasifikasi. Ringkas judul, brief, atau audience.")
+  const learningSourceText = [brief, sourceText, curriculum ? `Kurikulum: ${curriculum}` : ""].filter(Boolean).join("\n\n")
+  if (forceKind === "learning" && learningSourceText.length > 12_000) return jsonError(res, 413, "Brief dan materi sumber pembelajaran maksimal 12.000 karakter untuk satu generasi.")
+
   if (!(ALLOWED_MODELS as readonly string[]).includes(model)) return jsonError(res, 400, "Model harus salah satu model gratis yang telah diverifikasi.")
   if (!idempotencyKey) return jsonError(res, 400, "Idempotency key harus 8-128 karakter alfanumerik, titik dua, garis bawah, atau tanda hubung.")
 
