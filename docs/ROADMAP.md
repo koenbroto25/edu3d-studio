@@ -3225,3 +3225,23 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 2. Wire CI failure summaries to an opt-in repair queue; require human approval before patch application, then run the exact failed test plus full CI.
 3. Add manifest/API round-trip contract tests and browser-to-manifest assertions for the Numeria project.
 4. Keep Gemini live calls, production storage writes, deployment and publication separately approval-gated.
+
+
+## 13.75 — Fail-closed automatic patch approval policy (17 December 2026)
+
+### Implemented policy kernel
+- Added deterministic `evaluatePatchAutoApproval` for patch approval decisions. The policy is fail-closed and does not call a model or infer trust from a patch author's claims.
+- Auto-approval is restricted to patches that modify only documentation or test/spec files, touch at most three files, and remain at or below 16 KiB.
+- Requires all four independent signals: exact-head verification, full CI pass, security scan pass and dependency audit pass.
+- Only test/typecheck failure categories are eligible. Security, dependency, provider, timeout, unknown and other categories remain manual-review or rejected.
+- Application source, API/auth/security, database/migration, infrastructure, workflow, deployment and package/lock/configuration files are explicitly excluded from automatic approval.
+- The decision is recorded with policy identity `system:auto-policy:v1`; pending human-review records remain pending when any criterion is missing. Expired records are rejected.
+- The approval record is immutable after decision. Automatic approval does **not** apply patches, commit, push, merge, deploy, call paid Gemini, or publish media.
+
+### Verification
+- Added tests for eligible auto-approval, restricted paths, file/size ceilings, missing verification signals, unsafe failure categories and expiration.
+- CI is running on the updated PR head; record exact-head results here only after both validate and browser-e2e complete successfully.
+
+### Remaining work / boundary
+- This is the deterministic policy engine and unit-test layer, not yet a durable, end-to-end approval queue. Persistent storage, authenticated Admin review UI/API, verified CI-evidence ingestion, and sandbox-only patch application/retest remain to be wired.
+- Keep PR #10 Draft/Open/Unmerged. Do not merge, deploy, enable live Gemini or write production storage without separate explicit approval.
