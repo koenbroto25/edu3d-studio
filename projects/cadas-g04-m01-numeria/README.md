@@ -9,7 +9,7 @@ Paket materi Matematika Reguler Kelas 4 SD Fase B berdasarkan dossier CADAS G04-
 - Sesi 3: `student/o3.html` — membandingkan, mengurutkan, dan estimasi.
 - Game: `student/game-practice.html` — tiga misi latihan.
 - Guru: `teacher/teacher-pack.md`.
-- Kunci dan rubrik privat: `teacher/teacher-test.md`.
+- Teacher Test worksheet dan rubrik observasi: `teacher/teacher-test.md`. Kunci jawaban tidak disimpan di repository publik.
 - Bukti/status QA: `qa/PRODUCTION-PROOF.md`.
 - Manifest proyek: `project-manifest.json`.
 
