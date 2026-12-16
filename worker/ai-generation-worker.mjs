@@ -42,7 +42,7 @@ async function runJob(claim) {
     const result = await pipeline.run(brief, {
       projectId: job.project_id || job.id,
       idempotencyKey: job.id,
-      requestedModel: job.requested_model || undefined,
+      requestedModel: job.request.requestedModel || undefined,
       regenerate,
       previous,
       signal: controller.signal,
