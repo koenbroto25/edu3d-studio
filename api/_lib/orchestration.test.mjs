@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot, runVerificationRepairLoop, sanitizeFailureMessage, validatePatchProposal } from "./orchestration.ts";
+import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot, runVerificationRepairLoop, sanitizeFailureMessage, validatePatchProposal, createPatchApprovalRecord, decidePatchProposal } from "./orchestration.ts";
 const plan = (tasks, extra = {}) => ({ id: "run-demo", version: 1, goal: "Pilot orchestration", tasks, maxConcurrency: 2, tokenBudget: 100, allowLiveProviders: false, allowExternalEffects: false, ...extra });
 const task = (id, dependsOn = [], worker = "mock") => ({ id, title: id, worker, dependsOn, input: {}, risk: "low", allowedPaths: ["src"] });
 
@@ -210,4 +210,27 @@ test("patch proposal validator rejects rename, file creation and deletion operat
   assert.throws(() => validatePatchProposal({ ...base, patch: "--- a/api/_lib/a.ts\n+++ b/api/_lib/b.ts\n+x" }), /rename\/create\/delete/i);
   assert.throws(() => validatePatchProposal({ ...base, patch: "--- /dev/null\n+++ b/api/_lib/new.ts\n+x" }), /existing files/i);
   assert.throws(() => validatePatchProposal({ ...base, patch: "--- a/api/_lib/old.ts\n+++ /dev/null\n-x" }), /existing files/i);
+});
+
+
+test("patch approval requires a different reviewer and records a single decision", () => {
+  const proposal = validatePatchProposal({
+    proposalId: "approval-case-01", allowedPaths: ["api/_lib"],
+    patch: "--- a/api/_lib/a.ts\\n+++ b/api/_lib/a.ts\\n-old\\n+new\\n"
+  });
+  const pending = createPatchApprovalRecord(proposal, "admin-a", "2026-12-17T00:00:00.000Z");
+  assert.equal(pending.status, "pending");
+  assert.throws(() => decidePatchProposal(pending, "admin-a", "approved", "2026-12-17T00:01:00.000Z"), /different authenticated reviewer/i);
+  const approved = decidePatchProposal(pending, "admin-b", "approved", "2026-12-17T00:02:00.000Z", "Reviewed in sandbox plan.");
+  assert.equal(approved.status, "approved");
+  assert.equal(approved.decision?.reviewerId, "admin-b");
+  assert.throws(() => decidePatchProposal(approved, "admin-c", "rejected", "2026-12-17T00:03:00.000Z"), /already been decided/i);
+  assert.equal(pending.status, "pending");
+});
+test("patch approval rejects expired records, invalid TTL and oversized notes", () => {
+  const proposal = { proposalId: "approval-case-02", patchRef: "patch-proposal/approval-case-02", files: ["api/_lib/a.ts"], patchBytes: 30 };
+  assert.throws(() => createPatchApprovalRecord(proposal, "admin-a", "2026-12-17T00:00:00.000Z", 1), /metadata is invalid/i);
+  const pending = createPatchApprovalRecord(proposal, "admin-a", "2026-12-17T00:00:00.000Z", 60_000);
+  assert.throws(() => decidePatchProposal(pending, "admin-b", "approved", "2026-12-17T00:02:00.000Z"), /expired/i);
+  assert.throws(() => decidePatchProposal(pending, "admin-b", "approved", "2026-12-17T00:00:30.000Z", "x".repeat(501)), /500 characters/i);
 });
