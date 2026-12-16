@@ -6,7 +6,8 @@ import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Pool } from "@neondatabase/serverless";
 import { del, get, put } from "@vercel/blob";
-import { renderSceneFrames } from "./threejs-frame-renderer.mjs";\nimport { renderBlenderSceneFrames } from "./blender-frame-renderer.mjs";
+import { renderSceneFrames } from "./threejs-frame-renderer.mjs";
+import { renderBlenderSceneFrames } from "./blender-frame-renderer.mjs";
 import { buildSrtFromShots } from "./srt-builder.mjs";
 import { cleanupPrivateRenderArtifacts } from "./render-artifact-cleanup.mjs";
 
