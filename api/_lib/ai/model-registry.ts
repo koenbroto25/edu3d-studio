@@ -39,10 +39,10 @@ export function resolveModel(taskId: string, options: { requestedModel?: string;
   }
   const defaultModel = getModel(task.defaultModel)
   if (!defaultModel) return { ok: false, reason: `Default model ${task.defaultModel} for task ${taskId} is not registered` }
-  if (defaultModel.status === "active" && defaultModel.verificationStatus !== "deprecated") return { ok: true, model: defaultModel, path: "default" }
+  if (defaultModel.status === "active" && defaultModel.verificationStatus === "verified") return { ok: true, model: defaultModel, path: "default" }
   for (const fallbackId of task.allowedFallbackModels) {
     const fallback = getModel(fallbackId)
-    if (!fallback || fallback.status === "disabled" || fallback.verificationStatus === "deprecated") continue
+    if (!fallback || fallback.status === "disabled" || fallback.verificationStatus !== "verified") continue
     if (fallback.paid && !explicitPaidOptIn) continue
     return { ok: true, model: fallback, path: "fallback" }
   }
