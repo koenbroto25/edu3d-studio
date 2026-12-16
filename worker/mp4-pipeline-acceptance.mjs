@@ -28,11 +28,26 @@ try {
     manifestRevision: 1,
     output: { width: 1280, height: 720, fps: 24 },
     shots: [
-      { title: "Opening scene", narration: "First narration segment", durationMs: 1200 },
-      { title: "Second scene", narration: "Second narration segment", durationMs: 1300 }
+      { title: "Opening scene", narration: "First narration segment", durationMs: 1200, sceneId: "00000000-0000-4000-8000-000000000003" },
+      { title: "Second scene", narration: "Second narration segment", durationMs: 1300, sceneId: "00000000-0000-4000-8000-000000000003" }
     ]
   };
-  const bytes = await renderMp4(request, { project: { workspaceId: "00000000-0000-4000-8000-000000000002" } }, outputPath, workdir, async () => {}, new AbortController().signal);
+  const scene = {
+    id: "00000000-0000-4000-8000-000000000003",
+    renderer: "blender",
+    background: "#101827",
+    camera: { position: [4, -6, 3], fov: 45 },
+    nodes: [
+      { id: "subject", name: "AcceptanceSubject", type: "box", width: 1.4, height: 1.4, depth: 1.4, color: "#38bdf8", rotationSpeed: [0.1, 0.6, 0.2] },
+      { id: "floor", name: "AcceptanceFloor", type: "plane", width: 8, height: 8, position: [0, 0, -1], color: "#334155" }
+    ],
+    assetIds: []
+  };
+  const manifest = {
+    project: { workspaceId: "00000000-0000-4000-8000-000000000002" },
+    threejs: { enabled: true, scenes: [scene] }
+  };
+  const bytes = await renderMp4(request, manifest, outputPath, workdir, async () => {}, new AbortController().signal);
   assert.ok(bytes.byteLength > 1024);
   assert.equal(bytes.toString("ascii", 4, 8), "ftyp");
   assert.equal((await stat(outputPath)).size, bytes.byteLength);
