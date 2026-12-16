@@ -3201,3 +3201,27 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - The workflow now tees dependency audit, API tests, real-repository pilot, typecheck, build and browser E2E output into runner-temporary files.
 - An always-run summarizer emits a redacted failure-category JSON and uploads only that summary artifact; raw CI logs are not uploaded by this workflow.
 - This workflow-only instrumentation was committed after the last full green PR run. It still needs an exact-head PR workflow run before its execution and artifact upload can be called verified.
+
+
+## 13.74 — Exact-head CI closure and verified automation boundary (17 December 2026)
+
+### Exact-head evidence
+- Current branch/PR head: `62d7a420e9088a1a91abbf80755ca796f8a912dc`.
+- Workflow run `49907323445` completed successfully on that exact head: both `validate` and `browser-e2e` are **PASS**.
+- `validate` included dependency security audit, API/helper tests, the real Numeria repository pilot (16/16), TypeScript typecheck, production build, sanitized failure-summary generation and artifact upload.
+- `browser-e2e` completed successfully, including the existing desktop/mobile browser regression suite for the five Numeria student pages.
+- Sanitized artifacts were uploaded for both jobs: `edu3d-ci-triage-validate-450feb7745e05b99292d7b6d860909be47cdb9b9` (495 bytes) and `edu3d-ci-triage-browser-450feb7745e05b99292d7b6d860909be47cdb9b9` (412 bytes). Raw runner logs were not uploaded.
+- The current workflow file includes push validation for `main` and `feat/cadas-g04-m01-production-proof`, plus pull requests targeting `main`. This supersedes the earlier note that the feature-branch push trigger had been reverted.
+
+### Honest completion boundary
+- The six-lane orchestrator remains mock-only for task execution. The real Numeria pilot is read-only structural/browser verification, not an autonomous code-changing production run.
+- The bounded repair/retest coordinator is implemented and tested as an injected interface. CI failure triage classifies and summarizes failures; it does not yet dispatch a real code-patching worker, integrate a patch, or commit a repair.
+- Live Gemini requests and paid generation remain disabled. No production Blob writes, Vercel deployment, media rendering, or external publishing occurred.
+- Academic packaging discrepancy, independent academic review, teacher/owner approval, and student usability validation remain open human gates.
+- PR #10 remains Draft/Open/Unmerged. Do not merge or publish without explicit approval and closure of the human release gates.
+
+### Next engineering closure sequence
+1. Implement a sandboxed, mock-first specialist patch adapter with strict changed-file allowlists, patch-size limits, secret redaction, and no direct commit/push capability.
+2. Wire CI failure summaries to an opt-in repair queue; require human approval before patch application, then run the exact failed test plus full CI.
+3. Add manifest/API round-trip contract tests and browser-to-manifest assertions for the Numeria project.
+4. Keep Gemini live calls, production storage writes, deployment and publication separately approval-gated.
