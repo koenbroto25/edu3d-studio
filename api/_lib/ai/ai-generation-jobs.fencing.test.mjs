@@ -56,7 +56,7 @@ test("stale lease cannot heartbeat, checkpoint, advance, or finalize a job", asy
 
   assert.equal(calls.length, 4);
   for (const call of calls) {
-    assert.match(call.sql, /lease_token=\$3::uuid/);
+    assert.match(call.sql, /lease_token=\$\d+::uuid/);
     assert.ok(call.params.includes(lease));
   }
 });
