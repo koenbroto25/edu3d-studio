@@ -4451,3 +4451,32 @@ Motion Graphics is a priority early production path because many educational top
 ### Status and scope note
 
 This section records the approved product direction and target acceptance criteria; it does not claim that all four engines are already implemented or production-ready. Each engine remains pending until repository code, CI evidence, and end-to-end acceptance tests demonstrate the relevant capability. The use of Blender, Three.js, Motion Canvas, and FFmpeg is a proposed free/open-source stack subject to license, maintenance, security, and deployment verification before adoption.
+
+---
+
+## MARATHON BACKTEST AND ISOLATED UAT STATUS — 16 DECEMBER 2026
+
+**Verified code HEAD:** `23b13bf6a02449d9e0f3c5049364147e7a0ba82e`
+
+### Automated verification
+- Edu3D CI run [49699730826](https://github.com/koenbroto25/edu3d-studio/actions/runs/49699730826): `validate`, `browser-e2e`, and `worker-lifecycle-integration` SUCCESS.
+- `auth-workspace-uat` in that run: SKIPPED; it is not a passing live identity/workspace test.
+- MP4 Worker Image Acceptance run [49699730753](https://github.com/koenbroto25/edu3d-studio/actions/runs/49699730753): `worker-image` SUCCESS, including synthetic media probe, Three.js Chromium render, multi-shot MP4 probe, standby smoke, and Trivy scan.
+- Executor-reported local checks: 198 tests / 197 PASS / 0 FAIL / 1 SKIP; typecheck PASS; build PASS; npm audit 0 vulnerabilities; browser E2E 10/10.
+- The reported PE-3 Blender lifecycle remains mocked; do not describe this as live Blender render-to-MP4 acceptance.
+
+### Current disposition
+**READY FOR ISOLATED UAT — NOT READY FOR PRODUCTION RELEASE.**
+
+### Remaining gates
+1. Isolated Neon Auth UAT with two distinct principals and two workspaces, including cross-workspace denial.
+2. Isolated private Blob upload/download round-trip and unauthorized-access denial.
+3. Provider-backed MP4/SRT HTTP authorization, ownership, cancellation, retry, and cleanup checks.
+4. Secret-safe Gemini key-pool/project-group validation with synthetic prompts and no paid fallback.
+5. Independent security review and PR #1 diff review.
+6. Owner authorization remains required for merge, deployment, worker publication/provisioning, Production migration/writes, and paid API usage.
+
+### Documentation
+- Detailed test/CI evidence: `docs/BACKTEST_REPORT.md`.
+- Gate checklist and isolated UAT sequence: `docs/RELEASE_READINESS.md`.
+- Update these records after each UAT run or code-changing commit with exact SHA, run IDs, evidence, and remaining blockers.
