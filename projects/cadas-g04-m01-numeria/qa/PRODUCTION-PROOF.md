@@ -9,12 +9,12 @@
 - Important source discrepancy: thematic concept proposes one Core Learning HTML with three checkpoints, but the mandatory production README/session-planning rule says one integrated HTML per online session. This implementation follows the mandatory production gate: three session HTML pages plus a separate Game Practice package. Academic/owner confirmation remains pending.
 
 ## Deliverables
-- `project-manifest.json`: source references pinned to the source snapshot; 3 lessons; 5 assessment prompts; 3 video plans; 4 delivery records; release gates fail-closed.
+- `project-manifest.json`: source references pinned to the source snapshot; 3 lessons; 6 session prompts (3 independent + 3 transfer) in delivery plan; 3 video plans; 4 delivery records; release gates fail-closed.
 - `student/index.html`: student landing page.
 - `student/o1.html`, `o2.html`, `o3.html`: one integrated standalone HTML package per online session.
 - `student/game-practice.html`: separate three-mission practice game.
 - `teacher/teacher-pack.md`: teaching scripts/storyboards, O1 required teaching sequence, session guidance and Teacher Clinic.
-- `teacher/teacher-test.md`: private assessment keys and teacher rubric; not linked from student pages.
+- `teacher/teacher-test.md`: teacher worksheet and rubric only. Answer keys are intentionally not stored in this public repository or student HTML.
 
 ## Source traceability
 - O1: independent read 6.080; transfer 8.006; hint ladder mirrors the G04 delivery map.
@@ -24,6 +24,7 @@
 - No special CADAS shortcut is approved; standard place-value procedure is used.
 - Estimation to nearest hundred is explicitly labelled contextual CADAS application, not formal rounding mastery.
 - Student HTML has no answer-key arrays; it stores student notes/progress only in local browser storage and does not send them to a teacher/server.
+- The public Project Manifest assessment array is empty; six independent/transfer prompts remain in the session delivery plan without answer keys.
 
 ## Verification currently available
 - GitHub tree contains all project files.
