@@ -27,6 +27,32 @@ async function sha256(value: string): Promise<string> {
 export class IdempotencyConflictError extends Error { constructor() { super("IDEMPOTENCY_KEY_REUSED"); this.name = "IdempotencyConflictError"; } }
 export class LeaseLostError extends Error { constructor() { super("AI_JOB_LEASE_LOST"); this.name = "LeaseLostError"; } }
 
+/** Pin each API query to one transaction and bind verified principal scope locally. */
+export class TenantScopedQueryable implements Queryable {
+  constructor(private readonly pool: { connect: () => Promise<any> }, private readonly principal: AiJobPrincipal) {
+    if (!principal.id || !principal.workspaceId) throw new Error("AUTH_REQUIRED");
+  }
+
+  async query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, any>[]; rowCount?: number | null }> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "SELECT set_config('app.workspace_id',$1,true), set_config('app.owner_id',$2,true)",
+        [this.principal.workspaceId, this.principal.id]
+      );
+      const result = await client.query(sql, params);
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      try { await client.query("ROLLBACK"); } catch {}
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+}
+
 export class AiGenerationJobRepository {
   constructor(private readonly db: Queryable) {}
 
