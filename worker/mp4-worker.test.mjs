@@ -216,3 +216,23 @@ test("worker does not mark MP4 render succeeded when private SRT sidecar upload 
   const segment = source.slice(srtUpload, success);
   assert.doesNotMatch(segment, /catch\s*\(/, "SRT upload errors must propagate and fail the render job");
 });
+
+
+test("Blender-selected storyboard scenes use the real Blender frame renderer while Three.js remains the default", async () => {
+  const worker = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  const renderer = await readFile(new URL("./blender-frame-renderer.mjs", import.meta.url), "utf8");
+  const script = await readFile(new URL("./blender-scene-render.py", import.meta.url), "utf8");
+  const manifest = await readFile(new URL("../src/domain/project-manifest.ts", import.meta.url), "utf8");
+  assert.match(worker, /import \{ renderBlenderSceneFrames \} from "\.\/blender-frame-renderer\.mjs"/);
+  assert.match(worker, /const renderer = scene\.renderer \|\| "threejs"/);
+  assert.match(worker, /renderBlenderSceneFrames\(scene/);
+  assert.match(worker, /framePattern = "frame-%04d\.png"/);
+  assert.match(renderer, /BLENDER_HEADLESS_WRAPPER/);
+  assert.match(renderer, /BLENDER_RENDER_EXIT_/);
+  assert.match(renderer, /BLENDER_GLTF_IMPORT_NOT_IMPLEMENTED/);
+  assert.match(script, /scene\.render\.engine = "BLENDER_WORKBENCH"/);
+  assert.match(script, /scene\.render\.image_settings\.file_format = "PNG"/);
+  assert.match(script, /bpy\.ops\.render\.render\(animation=True\)/);
+  assert.match(manifest, /renderer\?: "threejs" \| "blender"/);
+  assert.match(manifest, /renderer === "blender".*aset GLB/i);
+});
