@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot } from "./orchestration.ts";
+import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot } from "./orchestration.ts";
 const plan = (tasks, extra = {}) => ({ id: "run-demo", version: 1, goal: "Pilot orchestration", tasks, maxConcurrency: 2, tokenBudget: 100, allowLiveProviders: false, allowExternalEffects: false, ...extra });
 const task = (id, dependsOn = [], worker = "mock") => ({ id, title: id, worker, dependsOn, input: {}, risk: "low", allowedPaths: ["src"] });
 
@@ -83,4 +83,42 @@ test("executes the six-lane Edu3D backlog pilot in mock-only mode with evidence"
   assert.equal(result.tokenUsage, 0);
   assert.equal(checkpoints[0], "queued");
   assert.ok(checkpoints.includes("running"));
+});
+
+test("resumes interrupted pilot from persisted checkpoint without repeating succeeded tasks", async () => {
+  const plan = createEdu3dPilotPlan("resume-pilot-01");
+  const record = createRunRecord(plan, "2026-12-17T00:00:00.000Z");
+  record.ownerId = "user:owner";
+  record.workspaceId = "workspace:test";
+  record.status = "running";
+  record.tasks["lane-a-manifest"] = {
+    taskId: "lane-a-manifest", status: "succeeded", attempts: 1,
+    output: { preserved: true }, evidence: [{ kind: "test", ref: "prior/lane-a", passed: true }]
+  };
+  record.tasks["lane-b-academic"].status = "running";
+  record.tasks["lane-b-academic"].attempts = 1;
+  record.tasks["lane-b-academic"].error = "process terminated";
+  const saves = [];
+  const store = {
+    async create() { throw new Error("resume must not create a second run"); },
+    async save(value) { saves.push(structuredClone(value)); }
+  };
+  const resumed = await resumeEdu3dPilot(record, store);
+  assert.equal(resumed.status, "succeeded");
+  assert.equal(resumed.runId, "resume-pilot-01");
+  assert.deepEqual(resumed.tasks["lane-a-manifest"].output, { preserved: true });
+  assert.equal(resumed.tasks["lane-a-manifest"].attempts, 1);
+  assert.equal(resumed.tasks["lane-b-academic"].status, "succeeded");
+  assert.ok(resumed.events.some(item => item.type === "run.resumed"));
+  assert.equal(saves.length > 0, true);
+});
+test("refuses to resume succeeded or non-pilot persisted plans", async () => {
+  const plan = createEdu3dPilotPlan("already-done");
+  const record = createRunRecord(plan);
+  record.status = "succeeded";
+  const store = { async create() {}, async save() {} };
+  await assert.rejects(() => resumeEdu3dPilot(record, store), /cannot be resumed/);
+  const tampered = createRunRecord(plan);
+  tampered.plan.allowExternalEffects = true;
+  await assert.rejects(() => resumeEdu3dPilot(tampered, store), /fixed mock-only/);
 });
