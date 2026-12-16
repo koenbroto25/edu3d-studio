@@ -35,9 +35,16 @@ Worker policy:
 - Use `FORCE ROW LEVEL SECURITY`; verify policies under the actual runtime roles, not the migration owner.
 - Test forged workspace IDs, cross-owner reads, cross-workspace reads/writes, checkpoint access through foreign job IDs, and worker/API role separation.
 
-## Implementation prerequisites
+## Implementation status
 
-The current repository accepts a generic `Queryable` and issues independent pool queries. Before enabling RLS, introduce a transaction-scoped tenant repository method that pins a pool client and applies `SET LOCAL`/transaction-local `set_config` before every API repository operation. Do not add policies that rely on session state without this transaction boundary.
+- Added `TenantScopedQueryable`: each API repository query pins one pool client, begins a transaction, applies verified `app.workspace_id` and `app.owner_id` with transaction-local `set_config`, runs the query, and commits/rolls back before releasing the client.
+- Added `20261216_ai_generation_rls.sql`: creates non-login, non-superuser, non-BYPASSRLS group roles; enables and forces RLS; scopes API job access to both workspace and owner; grants queue-wide processing only to the dedicated worker role; and denies API access to stage checkpoints.
+- API requires `AI_DATABASE_URL`; worker requires a separate `AI_WORKER_DATABASE_URL`.
+
+Still required before activation:
+- Provision separate LOGIN credentials and grant each membership in the corresponding group role (`edu3d_ai_api` or `edu3d_ai_worker`). Do not share credentials between API and worker.
+- Test the exact roles, policies, pool reuse and cross-workspace denial in disposable PostgreSQL, then complete two-principal Neon Auth UAT.
+- The current disposable test applies the RLS migration; repository-level assertions under both roles and cross-workspace negative tests remain to be added and passed.
 
 ## Acceptance gate
 
