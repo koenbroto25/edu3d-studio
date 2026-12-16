@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --experimental-loader ./api/_lib/ts-source-loader.mjs --test api/_lib/*.test.mjs api/_lib/ai/*.test.mjs api/_lib/production/*.test.mjs src/server/ai/*.test.mjs src/services/*.test.mjs src/domain/*.test.mjs worker/*.test.mjs",
     "worker:mp4": "node worker/mp4-worker.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "worker:ai": "node --experimental-strip-types --experimental-loader ./api/_lib/ts-source-loader.mjs worker/ai-generation-worker.mjs"
   },
   "dependencies": {
     "@neon/auth": "^0.8.2",
