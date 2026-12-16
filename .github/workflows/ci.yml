@@ -89,6 +89,8 @@ jobs:
           node-version: 22
       - name: Install dependencies for real worker process acceptance
         run: npm ci
+      - name: Install disposable PostgreSQL Node driver
+        run: npm install --no-save --package-lock=false pg@8.16.3
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
