@@ -4541,3 +4541,28 @@ The pipeline preserves prior artifacts for targeted regeneration and automatical
 The earlier historical model recommendation that names `gemini-3.5-flash-lite` as the default must now be read as a **candidate only**. Runtime routing requires `verificationStatus === "verified"` for both implicit and explicit model selection. Until a successful live `/models` verification is recorded, the verified free fallback `gemini-2.5-flash` is selected; the candidate cannot be selected by a normal request. This supersedes older roadmap paragraphs that described the candidate as the active default.
 
 Current integration branch head: `964219f24b59aa6196277cbf323fd32d50e4b32e`. CI run #749 is queued for this exact commit. The immediately preceding run #747 exposed two test-only issues (a malformed mock response fixture and an assertion that still expected the unverified candidate); the current head contains corrections. Browser E2E also exposed a hidden native `<option>` locator assertion; the test now checks the visible page-title input value instead.
+
+
+## Integrated marathon status — 16 December 2026
+
+**Integration branch:** `feat/blender-real-render-acceptance`  
+**Current head:** `eeae421a3c2d800988e24ae91623412e2f18776d`  
+**Integration PR:** [#3](https://github.com/koenbroto25/edu3d-studio/pull/3)
+
+### Verified
+- AI Studio is wired to authenticated `POST /api/ai/generate-pipeline`; the editor exposes a multi-stage generation action and retains the quick HTML draft path.
+- Project kind, learning subject/grade, curriculum, and source material are passed to the generation pipeline; brief and source sizes are bounded before model execution.
+- Generated HTML and Three.js scene are normalized and validated as a Project Manifest. QA verdict/findings are surfaced in the editor.
+- Unverified Gemini candidates are not used implicitly or explicitly. The verified free fallback is used until live verification marks a candidate verified.
+- Edu3D CI #757 passed on `d289992`; CI #756 passed on `a043686`. CI #758 is queued for the exact current head.
+- Blender real-render acceptance #35 passed on `a043686`, producing and probing an MP4 using Blender. This is an isolated CI test, not Production deployment.
+- Disposable PostgreSQL worker lifecycle integration passed.
+
+### Still open / release boundaries
+- AI Studio currently runs synchronously in the API request. It is not yet a durable AI job queue with cross-invocation checkpoints or idempotency. The MP4 worker queue is separate.
+- Gemini rotation/cooldown state is process-local; no globally coordinated serverless key-pool store exists.
+- RLS and role-boundary remediation is blocked: the isolated Neon audit found six tables with RLS disabled/no policies and `edu3d_owner` has `BYPASSRLS`.
+- Neon Auth two-principal UAT is skipped; private Blob round-trip and live Gemini provider acceptance remain unrun.
+- YouTube/Canva publishing is not live verified.
+
+No NeonDB Production migration, Production deployment, or provider-secret change was made. Historical roadmap paragraphs describing the unverified Gemini candidate as a default are superseded by the verified-model gate documented in the latest AI model registry section.

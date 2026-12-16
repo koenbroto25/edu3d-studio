@@ -144,3 +144,10 @@ CI, Vercel deployment readiness, configured environment names, and live provider
 `POST /api/ai/generate-pipeline` is authenticated against the active workspace, accepts a maximum 256 KiB JSON request, and allows only verified free Gemini models (`gemini-2.5-flash` or `gemini-2.0-flash`). Paid model opt-in is disabled for this route. It runs classification, HTML/learning plan generation, Three.js scene generation, and content review before returning a validated Project Manifest.
 
 The request trace key is hashed, but stage idempotency and usage accounting remain process-local within one API invocation. This is not durable cross-request idempotency.
+
+
+### Runtime boundary
+
+`POST /api/ai/generate-pipeline` is synchronous. The editor waits for all four AI stages and then receives the draft manifest. No durable AI job row, cross-invocation checkpoint, progress stream, or globally shared idempotency record exists yet. The MP4 worker queue is separate and must not be represented as the AI generation queue.
+
+The pipeline's trace key is SHA-256 hashed, but the stage cache/usage ledger is in-memory within one API invocation. Repeating the same request on another serverless instance is not durably deduplicated. Production readiness requires a reviewed durable AI job/worker design after the database role/RLS boundary is fixed.

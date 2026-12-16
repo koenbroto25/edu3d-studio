@@ -62,3 +62,10 @@ The multi-stage pipeline is exposed through authenticated `POST /api/ai/generate
 The pipeline preserves previous artifacts for targeted regeneration and automatically reruns downstream review after content/scene regeneration. Generated scene nodes are constrained to supported Three.js primitives and normalized before manifest validation.
 
 **Idempotency limitation:** the request trace identifier is a SHA-256 digest, but the AI usage ledger and stage cache remain in-memory within a single API invocation. Repeating the same request in a different serverless invocation is not durably deduplicated. A shared idempotency store remains a separate infrastructure task and must not be claimed complete.
+
+
+### Runtime boundary and durable-work follow-up
+
+The AI Studio endpoint currently runs classification, content/learning generation, scene generation, and QA synchronously within one authenticated API request. It returns a validated draft manifest for the editor to apply; the user still reviews and saves the project. It does **not** create a durable AI job record, stream stage progress, or checkpoint between separate serverless invocations. Its SHA-256 trace identifier is deterministic, but the usage ledger/idempotency cache is process-local and cannot deduplicate a retry on another isolated runtime.
+
+The MP4 render worker has a separate PostgreSQL-backed lifecycle. Do not infer that its durability applies to AI generation. A durable AI worker/queue is a required follow-up, gated on the RLS and least-privilege database-role design.

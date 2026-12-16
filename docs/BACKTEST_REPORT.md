@@ -172,3 +172,17 @@ The exact current PR head has green automated validation, browser E2E, disposabl
 **Security observation requiring follow-up:** at the time of inspection, no PostgreSQL RLS policies were present in `public`, and RLS was disabled on the inspected application tables (`workspaces`, `workspace_memberships`, `project_memberships`, `auth_audit_events`) and the MP4 queue tables. Application authorization tests do not substitute for database-level RLS. Review the intended trusted-server/database-role model and add a least-privilege RLS plan before any Production readiness claim. No RLS or schema changes were made to the parent branch.
 
 **Live Neon Auth UAT remains pending:** the isolated branch has a Neon Auth integration, but two independent test-user sessions and cross-workspace live token checks have not yet been run. No user credentials or OTPs were created or used in this acceptance.
+
+
+## Security and integration status — 16 December 2026
+
+A prior security audit was performed on an **isolated Neon child branch**, not the Production branch. It found no PostgreSQL RLS policies in `public`; RLS was disabled on `workspaces`, `workspace_memberships`, `project_memberships`, `auth_audit_events`, `mp4_render_jobs`, and `mp4_render_artifact_cleanup`. The `edu3d_owner` role has `BYPASSRLS`; enabling policies alone would not protect queries made through that role. The auth reader role has SELECT grants on workspace and membership tables. No RLS/schema change was applied to Production. A safe remediation requires an explicit least-privilege runtime-role plan plus tested policies and two-principal/two-workspace negative tests.
+
+**Current evidence:**
+- Edu3D CI run [#757](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734234831) passed validate (API tests, typecheck, build), browser E2E, dependency security gate, and disposable PostgreSQL worker lifecycle on commit `d28999237409d7fa9e8d4ecdc60acb3d4f0b2e12`.
+- CI run [#756](https://github.com/koenbroto25/edu3d-studio/actions/runs/49733882375) passed on commit `a043686199b91630ae49e0104c7b3da136956a91`, including the AI Studio browser workflow and QA review panel.
+- Blender real-render acceptance [#35](https://github.com/koenbroto25/edu3d-studio/actions/runs/49733882386) passed on commit `a043686199b91630ae49e0104c7b3da136956a91`: isolated worker image build, real Blender MP4 render, and ffprobe verification. This is CI acceptance evidence, not a Production render deployment.
+- Current branch head is `eeae421a3c2d800988e24ae91623412e2f18776d`; CI [#758](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271803), worker image acceptance [#190](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734234817), and Blender acceptance [#37](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271799) are still running/queued at this revision.
+- `auth-workspace-uat` remains SKIPPED. Two-principal Neon Auth UAT, private Blob provider round-trip, and live Gemini credential/model smoke tests have not been evidenced.
+
+No NeonDB Production mutation, deployment, or provider-secret change was performed.

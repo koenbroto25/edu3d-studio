@@ -106,3 +106,17 @@ The following remain explicit owner decisions and must not be performed implicit
 - Live Neon Auth two-user/two-workspace UAT remains pending.
 
 Detailed evidence: see `docs/BACKTEST_REPORT.md`, section “NeonDB isolated PostgreSQL acceptance — 16 December 2026”.
+
+
+## Release blockers — 16 December 2026
+
+**Release status: NOT READY FOR PRODUCTION.**
+
+1. **Database RLS / role boundary — BLOCKED.** The isolated Neon child-branch audit found RLS disabled and no policies on `workspaces`, `workspace_memberships`, `project_memberships`, `auth_audit_events`, `mp4_render_jobs`, and `mp4_render_artifact_cleanup`. The `edu3d_owner` role has `BYPASSRLS`; runtime queries using that role bypass policies. Define and provision non-bypass application/worker roles, then apply reviewed policies and verify cross-workspace denial with two real principals. No Production DB changes have been made.
+2. **Neon Auth live UAT — NOT RUN.** CI `auth-workspace-uat` is skipped; local/synthetic authorization tests do not prove two real users and workspaces are isolated.
+3. **Private Blob acceptance — NOT RUN.** No provider-backed private upload/readback/delete round-trip was executed.
+4. **Gemini live acceptance — NOT RUN.** API-key pool and model routing are covered by automated tests, but configured credentials and live model availability have not been verified in this run.
+5. **Durable AI generation jobs — OPEN.** AI Studio currently executes its four-stage pipeline synchronously inside one API request. Its trace digest is deterministic, but the usage ledger and stage cache are process-local and do not provide durable cross-invocation idempotency or checkpoint recovery. The MP4 worker queue is a separate system and does not make AI generation durable.
+6. **Publishing integrations — PLANNED / NOT LIVE VERIFIED.** YouTube and Canva authorization and round-trip publishing remain unverified.
+
+The Blender real-render CI acceptance and disposable PostgreSQL worker lifecycle tests are positive engineering evidence, but they do not close the blockers above. No Production deployment or NeonDB Production mutation is authorized by this work.
