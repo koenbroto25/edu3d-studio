@@ -4606,3 +4606,16 @@ The multi-shot pipeline acceptance now uses Three.js so the end-to-end multi-sho
 A design baseline and acceptance plan is recorded in [docs/AI_DURABLE_QUEUE_RLS_PLAN.md](AI_DURABLE_QUEUE_RLS_PLAN.md). It does not authorize Production changes.
 
 No NeonDB Production migration/write, Vercel deployment, worker image publication, provider-secret change, or paid API usage was performed. PR #3 remains open and unmerged. Do not call the application Production-ready until the outstanding security and live-provider gates have evidence.
+
+
+### Verification refresh — 16 December 2026 (AI queue schema groundwork)
+
+**Integration PR:** [#3](https://github.com/koenbroto25/edu3d-studio/pull/3)  
+**Latest code head after CI path correction:** `9f4522530dce6a952bed37e7d8e071a59b996402`
+
+- Edu3D CI #769: validation, dependency security gate, API helper tests, typecheck, production build, and browser E2E passed. The disposable MP4 queue lifecycle test passed. The new AI queue schema test initially failed before applying SQL because its relative migration path resolved to the wrong directory. The test path was corrected in commit `9f4522530dce6a952bed37e7d8e071a59b996402`; exact-head rerun evidence is still pending and must pass before the schema acceptance is considered green.
+- [MP4 Worker Image Acceptance #201](https://github.com/koenbroto25/edu3d-studio/actions/runs/49747992900): SUCCESS — image build, non-root/runtime checks, H.264/AAC fixture, Three.js headless render, multi-shot MP4, standby, and pinned Trivy scan. Image was not published.
+- [Blender Real Render Acceptance #48](https://github.com/koenbroto25/edu3d-studio/actions/runs/49747992821): SUCCESS — real Blender MP4 render and ffprobe verification.
+- Durable AI schema groundwork exists (job/idempotency/lease/checkpoint tables and disposable PostgreSQL test), but no durable AI worker or submit/status/cancel API has been implemented. This is not an accepted or production-ready queue yet.
+
+Release blockers remain: non-BYPASSRLS runtime roles and workspace RLS, two-principal Neon Auth UAT, private Blob provider round-trip, live Gemini acceptance, durable AI worker/API lifecycle, and live YouTube/Canva publishing. No Production DB mutation, deployment, provider-secret change, paid API usage, worker image publication, or external publishing was performed. PR #3 remains open and unmerged.
