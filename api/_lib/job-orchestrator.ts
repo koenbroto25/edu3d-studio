@@ -101,8 +101,11 @@ export function claimNextTask(workflow: WorkflowState, now = new Date().toISOStr
 }
 
 export function saveTaskCheckpoint(workflow: WorkflowState, taskId: string, checkpoint: unknown, now = new Date().toISOString()): WorkflowState {
+  if (!workflow.tasks.some((task) => task.id === taskId && task.status === "running")) {
+    throw new Error("Checkpoint hanya dapat disimpan untuk task yang sedang berjalan.");
+  }
   return refreshStatus({ ...workflow, tasks: workflow.tasks.map((task) =>
-    task.id === taskId && task.status === "running" ? { ...task, checkpoint, updatedAt: now } : task
+    task.id === taskId ? { ...task, checkpoint, updatedAt: now } : task
   ) }, now);
 }
 
@@ -140,7 +143,7 @@ export function cancelWorkflow(workflow: WorkflowState, now = new Date().toISOSt
 export function resumeWorkflow(workflow: WorkflowState, now = new Date().toISOString()): WorkflowState {
   if (workflow.status !== "cancelled" && workflow.status !== "failed") throw new Error("Hanya workflow cancelled/failed yang dapat dilanjutkan.");
   const tasks = workflow.tasks.map((task) => task.status === "cancelled" || task.status === "failed" || task.status === "running"
-    ? { ...task, status: "queued" as const, updatedAt: now, error: null }
+    ? { ...task, status: "queued" as const, attempt: task.status === "failed" ? 0 : task.attempt, updatedAt: now, error: null }
     : task);
   return refreshStatus({ ...workflow, cancelledAt: null, tasks }, now);
 }
