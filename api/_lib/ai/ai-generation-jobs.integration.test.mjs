@@ -41,7 +41,7 @@ async function psqlAsAsync(role, password, sql) {
   const url = new URL(databaseUrl);
   url.username = role;
   url.password = password;
-  const { stdout } = await execFileAsync("psql", [url.toString(), "-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-F", "\\t", "-c", sql], {
+  const { stdout } = await execFileAsync("psql", [url.toString(), "-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-F", "\t", "-c", sql], {
     encoding: "utf8",
     env: { ...process.env, PGOPTIONS: `-c search_path=${schema},public` }
   });
