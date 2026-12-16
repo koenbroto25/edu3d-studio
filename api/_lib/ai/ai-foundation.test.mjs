@@ -37,6 +37,24 @@ test("model registry: unverified default candidate falls back to verified free m
   assert.equal(resolution.model?.verificationStatus, "verified")
 })
 
+test("model registry: explicit selection rejects an unverified candidate", () => {
+  const resolution = resolveModel("lesson.generate", { requestedModel: "gemini-3.5-flash-lite" })
+  assert.equal(resolution.ok, false)
+  assert.match(resolution.reason ?? "", /live verification/)
+})
+
+test("model registry: candidate is available only after live verification", () => {
+  const original = MODEL_REGISTRY["gemini-3.5-flash-lite"].verificationStatus
+  try {
+    markVerified("gemini-3.5-flash-lite", "2026-12-16T00:00:00.000Z")
+    const resolution = resolveModel("lesson.generate", { requestedModel: "gemini-3.5-flash-lite" })
+    assert.equal(resolution.ok, true)
+    assert.equal(resolution.model?.verificationStatus, "verified")
+  } finally {
+    MODEL_REGISTRY["gemini-3.5-flash-lite"].verificationStatus = original
+  }
+})
+
 test("model registry: paid model requires explicit opt-in", () => {
   const resolution = resolveModel("lesson.generate", { requestedModel: "gemini-2.5-pro" })
   assert.equal(resolution.ok, false)
@@ -144,7 +162,7 @@ test("orchestrator: successful structured generation returns ok", async () => {
   const orch = new AiOrchestrator(ledger)
   const adapter = async () => ({ ok: true, status: 200, finishReason: "STOP", body: { candidates: [{ content: { parts: [{ text: PAGES_JSON }] } }] } })
   const result = await orch.runTask({ taskId: "html.structure.generate", input: { title: "Test", brief: "Brief", language: "en" }, projectId: "proj-a", geminiAdapter: adapter })
-  assert.equal(result.ok, true); assert.equal(result.cached, false); assert.equal(result.model, "gemini-3.5-flash-lite")
+  assert.equal(result.ok, true); assert.equal(result.cached, false); assert.equal(result.model, "gemini-2.5-flash")
 })
 
 test("orchestrator: unknown task returns structured failure", async () => {

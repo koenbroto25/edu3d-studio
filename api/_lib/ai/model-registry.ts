@@ -34,7 +34,7 @@ export function resolveModel(taskId: string, options: { requestedModel?: string;
     if (!model) return { ok: false, reason: `Model ${requestedModel} is not registered` }
     if (model.status === "disabled") return { ok: false, reason: `Model ${requestedModel} is disabled`, path: "requested" }
     if (model.paid && !explicitPaidOptIn) return { ok: false, reason: `Model ${requestedModel} is paid; caller must pass explicitPaidOptIn=true` }
-    if (model.verificationStatus === "deprecated") return { ok: false, reason: `Model ${requestedModel} is deprecated and no longer served` }
+    if (model.verificationStatus !== "verified") return { ok: false, reason: `Model ${requestedModel} has not passed live verification`, path: "requested" }
     return { ok: true, model, path: "requested" }
   }
   const defaultModel = getModel(task.defaultModel)

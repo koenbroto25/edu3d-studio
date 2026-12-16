@@ -20,4 +20,4 @@
 3. deprecated models are rejected
 4. when default is unavailable, free fallbacks are tried first; paid fallbacks require opt-in
 
-The default candidate `gemini-3.5-flash-lite` is marked `candidate` (not `verified`) because live API verification requires owner credentials. The orchestrator accepts candidate models as defaults — if the live API rejects the model ID, the caller gets a structured error (never a silent paid fallback).
+The default candidate `gemini-3.5-flash-lite` is marked `candidate` (not `verified`) because live API verification requires owner credentials. The resolver never selects an unverified candidate implicitly and rejects it when explicitly requested until a successful live `/models` verification marks it `verified`. While the candidate remains unverified, the task registry selects the verified free fallback `gemini-2.5-flash`; no paid model is selected silently.
