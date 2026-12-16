@@ -174,30 +174,72 @@ export function getGeminiApiKeys(): string[] {
 }
 
 let geminiKeyCursor = 0;
+const geminiKeyCooldownUntil = new Map<string, number>();
 
-// Rotate keys between requests and retry another key only for authentication,
-// quota, transient provider, or network failures. Client/request errors are not retried.
+function retryAfterMs(response: Response, now: number): number {
+  const value = response.headers.get("retry-after");
+  if (value) {
+    const seconds = Number(value);
+    if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, 15 * 60 * 1000);
+    const date = Date.parse(value);
+    if (Number.isFinite(date)) return Math.max(0, Math.min(date - now, 15 * 60 * 1000));
+  }
+  return response.status === 429 ? 60_000 : 15_000;
+}
+
+async function isQuotaFailure(response: Response): Promise<boolean> {
+  if (response.status === 429) return true;
+  if (response.status !== 403) return false;
+  try {
+    const body = await response.clone().text();
+    return /RESOURCE_EXHAUSTED|rateLimitExceeded|quotaExceeded|userRateLimitExceeded/i.test(body);
+  } catch {
+    return false;
+  }
+}
+
+// Round-robin selection is atomic within one Node.js runtime. Vercel may run
+// multiple isolated instances, so this in-memory cursor/cooldown is best-effort
+// across instances; globally coordinated rotation requires a shared store.
 export async function fetchGemini(input: string, init: RequestInit = {}): Promise<Response> {
   const keys = getGeminiApiKeys();
   if (keys.length === 0) throw new Error("No Google API keys are configured.");
+  const now = Date.now();
   const start = geminiKeyCursor % keys.length;
   geminiKeyCursor = (start + 1) % keys.length;
+  const eligible = keys
+    .map((apiKey, index) => ({ apiKey, index, cooldownUntil: geminiKeyCooldownUntil.get(apiKey) ?? 0 }))
+    .filter((entry) => entry.cooldownUntil <= now)
+    .sort((a, b) => ((a.index - start + keys.length) % keys.length) - ((b.index - start + keys.length) % keys.length));
+  if (eligible.length === 0) {
+    throw new Error("All configured Google API keys are temporarily cooling down. Retry later.");
+  }
+
   let lastResponse: Response | undefined;
   let lastError: unknown;
-  for (let attempt = 0; attempt < keys.length; attempt += 1) {
-    const apiKey = keys[(start + attempt) % keys.length];
+  for (const { apiKey } of eligible) {
     const headers = new Headers(init.headers);
     headers.set("x-goog-api-key", apiKey);
     try {
       const response = await fetch(input, { ...init, headers });
-      if (![401, 403, 429, 500, 502, 503, 504].includes(response.status)) return response;
-      lastResponse = response;
+      if (response.status === 401 || await isQuotaFailure(response)) {
+        const cooldown = response.status === 401 ? 5 * 60 * 1000 : retryAfterMs(response, Date.now());
+        geminiKeyCooldownUntil.set(apiKey, Date.now() + cooldown);
+        lastResponse = response;
+        continue;
+      }
+      if ([500, 502, 503, 504].includes(response.status)) {
+        lastResponse = response;
+        continue;
+      }
+      // Permission/model errors and ordinary request errors are not key failures.
+      return response;
     } catch (error) {
       lastError = error;
     }
   }
   if (lastResponse) return lastResponse;
-  throw lastError instanceof Error ? lastError : new Error("All configured Google API keys failed.");
+  throw lastError instanceof Error ? lastError : new Error("All eligible Google API keys failed.");
 }
 
 export function isSafeModelName(model: string): boolean {
