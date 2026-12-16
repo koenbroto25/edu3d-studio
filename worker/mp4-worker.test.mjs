@@ -237,3 +237,15 @@ test("Blender-selected storyboard scenes use the real Blender frame renderer whi
   assert.match(manifest, /renderer === "blender"/);
   assert.match(manifest, /renderer Blender belum mendukung aset GLB/);
 });
+
+
+test("SIGTERM/SIGINT abort active MP4 work and leave its lease for recovery", async () => {
+  const source = await readFile(new URL("./mp4-worker.mjs", import.meta.url), "utf8");
+  assert.match(source, /const shutdownController = new AbortController\(\)/);
+  assert.match(source, /process\.on\("SIGTERM", \(\) => requestShutdown\("SIGTERM"\)\)/);
+  assert.match(source, /process\.on\("SIGINT", \(\) => requestShutdown\("SIGINT"\)\)/);
+  assert.match(source, /const abortOnShutdown = \(\) => controller\.abort\(new Error\("WORKER_SHUTTING_DOWN"\)\)/);
+  assert.match(source, /if \(shutdownController\.signal\.aborted \|\| \(error instanceof Error && error\.message === "WORKER_SHUTTING_DOWN"\)\)/);
+  assert.match(source, /lease left for recovery/);
+  assert.ok(source.indexOf("lease left for recovery") < source.indexOf("await releaseFailedJob(job.id, code, retry"));
+});
