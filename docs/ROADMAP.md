@@ -4573,3 +4573,8 @@ No NeonDB Production migration, Production deployment, or provider-secret change
 The current code head `eeae421` has full CI SUCCESS in run #758 and real Blender MP4 acceptance SUCCESS in run #37. Worker image run #190 has passed image build, non-root/runtime binary verification, synthetic H.264/AAC, real Three.js headless render, multi-shot MP4, and standby. Only the pinned Trivy scan remains pending. The earlier full worker image run #188 also completed SUCCESS on `a043686`.
 
 These results are CI acceptance only. The RLS/role boundary, Neon Auth two-principal UAT, private Blob provider round-trip, live Gemini provider smoke test, and durable AI generation queue remain open.
+
+
+### Worker image acceptance closed — 16 December 2026
+
+Run #190 completed SUCCESS on `eeae421`. The pinned Trivy scan passed; the worker image was built and tested but not published. Combined with Blender real-render acceptance #37 and CI #758, the media worker's isolated CI acceptance is green. This still does not constitute a Production deployment or a live project-specific render.
