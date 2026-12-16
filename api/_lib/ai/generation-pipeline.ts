@@ -83,7 +83,7 @@ export class GenerationPipeline {
     }
 
     if (result.plan) {
-      try { result.manifest = buildManifestRevision(brief, result.plan, revision, result.classify, result.scene) }
+      try { result.manifest = buildManifestRevision(brief, result.plan, revision, result.classify, result.scene, options.projectId) }
       catch (error) { result.ok = false; result.manifestError = { code: "manifest-validation", message: error instanceof Error ? error.message : "Generated manifest is invalid." }; return result }
     }
     return result
@@ -97,7 +97,7 @@ export class GenerationPipeline {
 
 function cancel(result: PipelineResult): PipelineResult { result.ok = false; result.cancelled = true; return result }
 
-function buildManifestRevision(brief: BriefInput, plan: unknown, revision: number, classification?: unknown, generatedScene?: unknown): ProjectManifest {
+function buildManifestRevision(brief: BriefInput, plan: unknown, revision: number, classification: unknown, generatedScene: unknown, projectId: string): ProjectManifest {
   const classifiedKind = classification && typeof classification === "object" && "kind" in classification
     ? String((classification as Record<string, unknown>).kind) : ""
   const validKinds: ProjectKind[] = ["website", "landing-page", "portfolio", "catalog", "dashboard", "report", "learning", "interactive", "presentation", "custom"]
@@ -113,6 +113,8 @@ function buildManifestRevision(brief: BriefInput, plan: unknown, revision: numbe
     audience: brief.audience,
     outputs
   })
+  // The manifest identity must remain the same as the durable queue/project identity.
+  manifest.project.id = projectId
   manifest.revision = revision
   manifest.project.updatedAt = new Date().toISOString()
   if (inferredKind === "learning") manifest.learning = normalizeGeneratedLearning(plan)
