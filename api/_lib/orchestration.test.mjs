@@ -216,7 +216,7 @@ test("patch proposal validator rejects rename, file creation and deletion operat
 test("patch approval requires a different reviewer and records a single decision", () => {
   const proposal = validatePatchProposal({
     proposalId: "approval-case-01", allowedPaths: ["api/_lib"],
-    patch: "--- a/api/_lib/a.ts\\n+++ b/api/_lib/a.ts\\n-old\\n+new\\n"
+    patch: "--- a/api/_lib/a.ts\n+++ b/api/_lib/a.ts\n-old\n+new\n"
   });
   const pending = createPatchApprovalRecord(proposal, "admin-a", "2026-12-17T00:00:00.000Z");
   assert.equal(pending.status, "pending");
