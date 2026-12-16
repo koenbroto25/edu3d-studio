@@ -388,9 +388,10 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     // SIGTERM during an active job must stop provider work without recording a
     // permanent failure or success. The fenced lease remains for normal expiry recovery.
     const shutdownRecoveryId = randomUUID();
-    psql("INSERT INTO ai_generation_jobs (id,workspace_id,owner_id,idempotency_key,request_hash,request,status) VALUES ('"
-      + shutdownRecoveryId + "','" + workspace + "','user-a','shutdown-recover-123','" + requestHash
-      + "','{\\"brief\\":{\\"title\\":\\"Shutdown test\\",\\"brief\\":\\"Abort before provider work\\",\\"language\\":\\"id\\"}}'::jsonb,'queued');");
+    psql(`INSERT INTO ai_generation_jobs
+      (id,workspace_id,owner_id,idempotency_key,request_hash,request,status)
+      VALUES ('${shutdownRecoveryId}','${workspace}','user-a','shutdown-recover-123','${requestHash}',
+        '{"brief":{"title":"Shutdown test","brief":"Abort before provider work","language":"id"}}'::jsonb,'queued');`);
     const shutdownWorker = startAiWorker(30000);
     try {
       const activeEvent = await waitForWorkerEvent(shutdownWorker, "ai_worker_job_resumed");
