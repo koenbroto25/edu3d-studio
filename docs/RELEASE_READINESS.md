@@ -125,3 +125,37 @@ The Blender real-render CI acceptance and disposable PostgreSQL worker lifecycle
 ### Latest CI evidence — 16 December 2026
 
 The current code head `eeae421` passed CI #758 (API tests, typecheck, build, browser E2E, dependency gate, and disposable PostgreSQL worker lifecycle) and Blender real-render acceptance #37. Worker image acceptance #190 completed SUCCESS, including the pinned Trivy scan. These passes do not close the production blockers above: RLS remains disabled on the inspected tables, `edu3d_owner` has `BYPASSRLS`, live two-principal Neon Auth UAT is skipped, private Blob round-trip and live Gemini tests are not run, and AI generation is still synchronous rather than a durable queue.
+
+
+## Superseding exact-HEAD assessment — 16 December 2026
+
+This section supersedes the older branch/HEAD and worker/Blender status panels above where they conflict.
+
+**Integration candidate:** `feat/blender-real-render-acceptance`  
+**Verified code HEAD:** `93fcb10c436ebb3f65ca0f8bb51b591ea85529ba`  
+**PR:** [#3](https://github.com/koenbroto25/edu3d-studio/pull/3) — OPEN / NOT MERGED
+
+| Gate | Exact result | Evidence / boundary |
+|---|---|---|
+| Edu3D CI | PASS | [#762](https://github.com/koenbroto25/edu3d-studio/actions/runs/49746782548): validate, dependency security, API tests, typecheck, build, browser E2E, disposable PostgreSQL worker lifecycle all SUCCESS; auth-workspace-uat SKIPPED. |
+| Blender real render | PASS | [#41](https://github.com/koenbroto25/edu3d-studio/actions/runs/49746782400): actual isolated Blender MP4 render and ffprobe SUCCESS. |
+| MP4 worker image | PASS | [#194](https://github.com/koenbroto25/edu3d-studio/actions/runs/49746782384): image build, non-root/runtime checks, H.264/AAC, Three.js headless render, multi-shot MP4, standby, pinned Trivy scan SUCCESS. Image was not published. |
+| Neon Auth two-principal UAT | NOT RUN | CI job skipped; live identity/session acceptance remains required. |
+| Database RLS/runtime role isolation | BLOCKED | Isolated audit found RLS disabled/no policies on six tables; `edu3d_owner` has `BYPASSRLS`. |
+| Private Blob round-trip | NOT RUN | No provider-backed private upload/read/denial/delete evidence. |
+| Live Gemini acceptance | NOT RUN | Tests are mocked/synthetic; no live key/model smoke test. |
+| Durable AI generation queue | OPEN | Current AI pipeline is synchronous; ledger/cache/idempotency are process-local. MP4 queue does not close this gap. |
+| YouTube/Canva publishing | NOT LIVE VERIFIED | OAuth and provider round-trip not run. |
+| Production deployment / DB mutation | NOT AUTHORIZED / NOT DONE | No Production migration/write, Vercel deployment, secret change, or worker publication. |
+
+### Required next engineering work
+
+1. Implement durable AI job submit/status/cancel APIs, PostgreSQL-backed idempotency, stage checkpoints, fenced leases, retry/backoff and restart recovery; test with two workers and disposable PostgreSQL.
+2. Implement least-privilege non-bypass API/AI-worker/MP4-worker roles and table-specific RLS policies after confirming the actual trusted tenant-context mechanism. Test effective privileges as those runtime roles, not as the owner role.
+3. Run isolated two-principal Neon Auth UAT and private Blob provider round-trip.
+4. Run live Gemini validation with synthetic non-sensitive prompts and secret-safe logs.
+5. Obtain independent security review; rerun all workflows on one exact release-candidate SHA.
+
+Detailed design and acceptance criteria: [AI Durable Queue and Workspace RLS Plan](AI_DURABLE_QUEUE_RLS_PLAN.md).
+
+**Disposition: AUTOMATED CI ACCEPTANCE GREEN; ISOLATED/LIVE UAT INCOMPLETE; NOT READY FOR PRODUCTION.** PR #3 remains open and unmerged. This assessment does not authorize Production database changes, deployment, worker image publication, paid provider usage, or publishing.
