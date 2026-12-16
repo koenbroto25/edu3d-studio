@@ -20,7 +20,7 @@ export class GenerationPipeline {
   constructor(orchestrator?: AiOrchestrator) { this.orchestrator = orchestrator ?? new AiOrchestrator() }
 
   async run(brief: BriefInput, options: PipelineOptions): Promise<PipelineResult> {
-    const traceId = options.idempotencyKey ? `pipe-${deterministicHash(options.idempotencyKey)}` : randomUUID()
+    const traceId = options.idempotencyKey ? `pipe-${await deterministicHash(options.idempotencyKey)}` : randomUUID()
     const revision = (options.currentRevision ?? 0) + 1
     const result: PipelineResult = { ...options.previous, traceId, ok: true, revision, stages: [], cancelled: false }
     if (options.signal?.aborted) { result.ok = false; result.cancelled = true; return result }
@@ -166,8 +166,7 @@ function normalizeGeneratedScene(value: unknown): ProjectScene {
   }
 }
 
-function deterministicHash(input: string): string {
-  let h1 = 0x811c9dc5
-  for (let i = 0; i < input.length; i += 1) { h1 ^= input.charCodeAt(i); h1 = Math.imul(h1, 0x01000193) }
-  return (h1 >>> 0).toString(16).padStart(8, "0")
+async function deterministicHash(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input))
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("")
 }

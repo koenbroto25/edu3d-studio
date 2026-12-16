@@ -39,6 +39,21 @@ test("pipeline: end-to-end run produces trace ID, manifest, and all 4 stages", a
   assert.deepEqual(validateProjectManifest(result.manifest), [])
 })
 
+test("pipeline: request trace is a deterministic SHA-256 digest, not the raw idempotency key", async () => {
+  const key = "same-request-key-123456"
+  const brief = { title: "Trace", brief: "A trace test.", language: "en" }
+  const previous = { plan: { pages: [{ title: "Trace", path: "/", sections: [{ type: "hero", title: "Trace" }] }] } }
+  const first = await new GenerationPipeline(new AiOrchestrator(new UsageLedger())).run(brief, {
+    projectId: "p", idempotencyKey: key, regenerate: [], previous
+  })
+  const second = await new GenerationPipeline(new AiOrchestrator(new UsageLedger())).run(brief, {
+    projectId: "p", idempotencyKey: key, regenerate: [], previous
+  })
+  assert.equal(first.traceId, second.traceId)
+  assert.match(first.traceId, /^pipe-[a-f0-9]{64}$/)
+  assert.equal(first.traceId.includes(key), false)
+})
+
 test("pipeline: cancelled before start returns cancelled=true", async () => {
   const orch = new AiOrchestrator()
   const ctrl = new AbortController(); ctrl.abort()

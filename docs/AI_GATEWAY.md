@@ -137,3 +137,10 @@ Before claiming readiness, demonstrate:
 - Logs free of secrets/private data.
 
 CI, Vercel deployment readiness, configured environment names, and live provider operations are separate evidence categories.
+
+
+### Multi-stage AI Studio route
+
+`POST /api/ai/generate-pipeline` is authenticated against the active workspace, accepts a maximum 256 KiB JSON request, and allows only verified free Gemini models (`gemini-2.5-flash` or `gemini-2.0-flash`). Paid model opt-in is disabled for this route. It runs classification, HTML/learning plan generation, Three.js scene generation, and content review before returning a validated Project Manifest.
+
+The request trace key is hashed, but stage idempotency and usage accounting remain process-local within one API invocation. This is not durable cross-request idempotency.

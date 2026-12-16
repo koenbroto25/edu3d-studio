@@ -4523,3 +4523,14 @@ The request adapter now distinguishes 403 failure classes: quota-shaped 403 resp
 3. Confirm the AI usage ledger and key-pool state remain documented as per-runtime, and decide separately whether distributed coordination is worth its database/operational cost.
 4. Keep live Neon Auth two-principal UAT, private Blob round-trip/denial, live Gemini credential validation, real worker deployment, and production release authorization OPEN.
 5. No NeonDB Production migration/write, deployment, worker publication, or paid API call is authorized by this code/documentation update.
+
+
+### AI Studio workflow wiring — 16 December 2026
+
+The multi-stage AI pipeline is exposed through authenticated `POST /api/ai/generate-pipeline` and connected to the editor as **AI Studio · Konten + 3D + QA**. The existing one-step HTML generator remains available as **Draft HTML cepat**. The route restricts model selection to verified free models, limits the request to 256 KiB, binds quota accounting to the authenticated workspace, and returns a validated Project Manifest with generated HTML and Three.js scene when all stages pass.
+
+The pipeline preserves prior artifacts for targeted regeneration and automatically reruns downstream review after content/scene regeneration. Generated scene nodes are constrained to supported Three.js primitives and normalized before manifest validation.
+
+**Idempotency limitation:** the request trace identifier is a SHA-256 digest, but the AI usage ledger and stage cache remain in-memory within a single API invocation. Repeating the same request in a different serverless invocation is not durably deduplicated. A shared idempotency store remains a separate infrastructure task and must not be claimed complete.
+
+**Verification:** current integration head is `68c737edfcb29d79a62bc5d9deed508600128299`; the subsequent UI/AI pipeline increment is under CI validation. Do not treat the earlier CI run as evidence for these later commits.
