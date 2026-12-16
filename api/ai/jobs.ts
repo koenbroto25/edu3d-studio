@@ -1,11 +1,33 @@
 declare const process: { env: Record<string, string | undefined> };
 import { Pool } from "@neondatabase/serverless";
+import { get } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "../_lib/http.js";
 import { header, jsonError, methodNotAllowed, queryParam, readBody } from "../_lib/http.js";
-import { resolvePrincipal } from "../_lib/authorization.js";
+import { belongsToWorkspace, resolvePrincipal } from "../_lib/authorization.js";
+import { projectManifestBelongsToPrincipal } from "../_lib/ai/project-ownership.js";
+import { validateProjectManifest } from "../../src/domain/project-manifest.js";
 import { AiGenerationJobRepository, IdempotencyConflictError, TenantScopedQueryable, assertAiQueueRuntimeRole } from "../_lib/ai/ai-generation-jobs.js";
 
 declare global { var __edu3dAiJobsPool: Pool | undefined; }
+
+const PROJECT_ID_PATTERN = /^[0-9a-f-]{36}$/i;
+
+async function canAccessProject(projectId: string, principal: { id: string; workspaceId: string }): Promise<boolean> {
+  try {
+    const blob = await get(`edu3d/projects/${projectId}/current.json`, { access: "private", useCache: false });
+    if (!blob || blob.statusCode !== 200) return false;
+    const manifest: unknown = JSON.parse(await new Response(blob.stream).text());
+    if (validateProjectManifest(manifest).length) return false;
+    return projectManifestBelongsToPrincipal(
+      manifest as { project?: { id?: unknown; workspaceId?: unknown } },
+      projectId,
+      principal
+    );
+  } catch {
+    // Fail closed: a missing/invalid private manifest or unavailable Blob store cannot authorize a project.
+    return false;
+  }
+}
 async function getRepository(principal: { id: string; workspaceId: string }): Promise<AiGenerationJobRepository> {
   if (process.env.AI_QUEUE_API_ENABLED !== "true" || process.env.AI_QUEUE_RLS_ACCEPTED !== "true") throw new Error("AI_QUEUE_API_DISABLED");
   const connectionString = process.env.AI_DATABASE_URL || "";
@@ -33,7 +55,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       }
       const idempotencyKey = header(req, "idempotency-key");
       if (!idempotencyKey) return jsonError(res, 400, "Header Idempotency-Key wajib diisi.");
-      const projectId = typeof body.projectId === "string" ? body.projectId : crypto.randomUUID();
+      if (body.projectId !== undefined && body.projectId !== null
+        && (typeof body.projectId !== "string" || !PROJECT_ID_PATTERN.test(body.projectId.trim()))) {
+        return jsonError(res, 400, "Project ID tidak valid.");
+      }
+      const suppliedProjectId = typeof body.projectId === "string" ? body.projectId.trim() : "";
+      if (suppliedProjectId && !await canAccessProject(suppliedProjectId, principal)) {
+        return jsonError(res, 404, "Project tidak ditemukan.");
+      }
+      const projectId = suppliedProjectId || crypto.randomUUID();
       const request = {
         brief: {
           title: b.title.trim(), brief: b.brief.trim(), language: b.language,
