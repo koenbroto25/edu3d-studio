@@ -37,6 +37,13 @@ test("model registry: unverified default candidate falls back to verified free m
   assert.equal(resolution.model?.verificationStatus, "verified")
 })
 
+test("model registry: brief classification has a verified free fallback", () => {
+  const resolution = resolveModel("brief.classify")
+  assert.equal(resolution.ok, true)
+  assert.equal(resolution.path, "fallback")
+  assert.equal(resolution.model?.id, "gemini-2.5-flash")
+})
+
 test("model registry: explicit selection rejects an unverified candidate", () => {
   const resolution = resolveModel("lesson.generate", { requestedModel: "gemini-3.5-flash-lite" })
   assert.equal(resolution.ok, false)
