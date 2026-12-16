@@ -10,7 +10,7 @@ import { normalizeGeneratedLearning, normalizeGeneratedPages } from "../../../sr
 export type BriefInput = { title: string; brief: string; language: string; audience?: string; subject?: string; grade?: string; curriculum?: string; sourceText?: string; forceKind?: ProjectKind }
 export type PipelineStage = "classify" | "plan" | "scene" | "review"
 export type PipelinePrevious = Partial<Pick<PipelineResult, "classify" | "plan" | "scene" | "review">>
-export type PipelineOptions = { projectId: string; idempotencyKey?: string; requestedModel?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; previous?: PipelinePrevious; orchestrator?: AiOrchestrator }
+export type PipelineStageCheckpoint = { stage: PipelineStage; value: unknown; model: string; traceId: string; cached: boolean }\nexport type PipelineOptions = { projectId: string; idempotencyKey?: string; requestedModel?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; previous?: PipelinePrevious; orchestrator?: AiOrchestrator; onStageComplete?: (checkpoint: PipelineStageCheckpoint) => Promise<void> | void }
 export type PipelineResult = { traceId: string; ok: boolean; revision: number; classify?: unknown; plan?: unknown; scene?: unknown; review?: unknown; manifest?: ProjectManifest; manifestError?: { code: string; message: string }; stages: Array<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; error?: { code: string; message: string } }>; cancelled: boolean }
 
 const STAGE_ORDER: PipelineStage[] = ["classify", "plan", "scene", "review"]
@@ -36,6 +36,7 @@ export class GenerationPipeline {
       const sub = await this.runStage("brief.classify", "classify", baseInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }
+      await options.onStageComplete?.({ stage: "classify", value: sub.value, model: sub.model, traceId: sub.traceId, cached: sub.cached })
       result.classify = sub.value
     }
 
@@ -47,6 +48,7 @@ export class GenerationPipeline {
       const sub = await this.runStage(taskId, "plan", planInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }
+      await options.onStageComplete?.({ stage: "plan", value: sub.value, model: sub.model, traceId: sub.traceId, cached: sub.cached })
       result.plan = sub.value
     }
 
@@ -55,6 +57,7 @@ export class GenerationPipeline {
       const sub = await this.runStage("scene.generate", "scene", baseInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }
+      await options.onStageComplete?.({ stage: "scene", value: sub.value, model: sub.model, traceId: sub.traceId, cached: sub.cached })
       result.scene = sub.value
     }
 
@@ -64,6 +67,7 @@ export class GenerationPipeline {
       const sub = await this.runStage("content.review", "review", reviewInput, traceId, options)
       result.stages.push(sub)
       if (!sub.ok) { result.ok = false; return result }
+      await options.onStageComplete?.({ stage: "review", value: sub.value, model: sub.model, traceId: sub.traceId, cached: sub.cached })
       result.review = sub.value
       const verdict = (result.review as Record<string, unknown> | undefined)?.verdict
       if (verdict === "fail") { result.ok = false; return result }
