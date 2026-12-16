@@ -4881,3 +4881,13 @@ No Production database migration/write, Vercel deployment, provider-secret chang
 5. Prepare independent review notes and owner-run live acceptance steps. Neon Auth, private Blob, and Gemini live gates remain blocked on controlled credentials/environment and explicit authorization.
 
 **Current disposition:** IMPLEMENTATION ADVANCED; AUTOMATED ACCEPTANCE FOR THIS NEW WORK GROUP NOT YET VERIFIED. Prior exact-head CI remains valid only for its own recorded SHA. PR #3 remains open/unmerged; no Production migration/write, deployment, secret change, paid provider call, worker image publication, or external publishing was performed.
+
+
+### Additional tenant-verifier negative coverage — 16 December 2026
+
+Commit `08b7a1b23819fc179f9d19fa1a317b9ee0af1715` extends disposable PostgreSQL integration coverage to assert:
+- An incorrect 64-hex HMAC signature cannot authorize a tenant.
+- A valid signature for a different owner cannot authorize the current owner setting.
+- Removing the database-side signing secret makes a previously valid signature fail closed; the disposable fixture restores its temporary secret before continuing.
+
+This is implementation/test coverage only. Exact-head CI for the subsequent implementation and test commits must pass before acceptance is marked green. No live signing secret was created or provisioned.
