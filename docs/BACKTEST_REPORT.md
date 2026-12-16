@@ -172,3 +172,25 @@ The exact current PR head has green automated validation, browser E2E, disposabl
 **Security observation requiring follow-up:** at the time of inspection, no PostgreSQL RLS policies were present in `public`, and RLS was disabled on the inspected application tables (`workspaces`, `workspace_memberships`, `project_memberships`, `auth_audit_events`) and the MP4 queue tables. Application authorization tests do not substitute for database-level RLS. Review the intended trusted-server/database-role model and add a least-privilege RLS plan before any Production readiness claim. No RLS or schema changes were made to the parent branch.
 
 **Live Neon Auth UAT remains pending:** the isolated branch has a Neon Auth integration, but two independent test-user sessions and cross-workspace live token checks have not yet been run. No user credentials or OTPs were created or used in this acceptance.
+
+
+## Parallel acceptance work — 16 December 2026 (current PR HEAD)
+
+**PR HEAD:** `76738bb70253f8f2b05db424b6b9a4b7a94f3fb7`
+
+| Workstream | Result | Evidence / remaining boundary |
+|---|---|---|
+| 1. PostgreSQL security / RLS | AUDIT COMPLETE; FIX NOT APPLIED | On the isolated Neon child branch, `workspaces`, `workspace_memberships`, `project_memberships`, `auth_audit_events`, `mp4_render_jobs`, and `mp4_render_artifact_cleanup` have RLS disabled and no policies. The application auth reader role has SELECT grants on workspace and membership tables. The `edu3d_owner` role has BYPASSRLS, so simply enabling RLS would not protect queries made through that owner role. A safe fix requires changing runtime role usage and defining tested policies; no speculative policy was applied. |
+| 2. Neon Auth two-principal UAT | NOT RUN | Existing test suite has local JWT and synthetic two-workspace authorization tests. CI auth-workspace UAT is skipped. The isolated Neon branch reports one pre-existing auth user, so it was not treated as a clean synthetic two-user fixture and no account/session was created. |
+| 3. MP4/SRT HTTP authorization | PARTIAL | Queue lifecycle SQL, idempotency, locking, cancellation and worker fencing tested. The checked-in CI lifecycle test uses disposable PostgreSQL. No provider-backed authenticated HTTP job/status/cancel/artifact UAT was evidenced. |
+| 4. Private Blob round-trip | NOT RUN | The acceptance script supports private MP4/SRT upload/readback/delete and production guards, but requires a dedicated isolated Blob token. Existing unit tests check guard/cleanup source contracts only. No provider token was used and no Blob object was uploaded. |
+| 5. Blender lifecycle | MOCKED ONLY | Existing readiness report identifies PE-3 Blender lifecycle as mocked. The passing worker image acceptance verifies Three.js capture and the FFmpeg MP4 pipeline, not Blender render-to-MP4. No Blender executable/scene render was claimed. |
+| 6. CI / worker image | PASS | Edu3D CI run [49704793649](https://github.com/koenbroto25/edu3d-studio/actions/runs/49704793649): validate, browser-e2e, and disposable PostgreSQL worker lifecycle SUCCESS; auth-workspace-uat SKIPPED. Worker image run [49704793723](https://github.com/koenbroto25/edu3d-studio/actions/runs/49704793723): SUCCESS. Both runs use the exact PR HEAD above. |
+
+### Neon branch isolation note
+
+The isolated Neon branch is a point-in-time copy of its parent and contains one pre-existing Neon Auth user and one workspace. These records were not used as synthetic test identities. The MP4 acceptance fixtures are explicitly named `synthetic-workspace-a` and `synthetic-workspace-b`; only those fixture rows were inserted into the two MP4 queue tables. No Production branch was modified.
+
+### Disposition
+
+The six workstreams were run in parallel as far as safe evidence allowed. CI and the isolated PostgreSQL queue acceptance are green. Live Neon Auth, Blob provider, authenticated HTTP artifact access, Blender render, and a safe RLS/runtime-role implementation remain open. **Do not mark these six workstreams fully complete or the product Production-ready.**
