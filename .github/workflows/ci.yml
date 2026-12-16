@@ -91,10 +91,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - name: Run disposable queue lifecycle integration
+      - name: Run disposable MP4 queue lifecycle integration
         env:
           MP4_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/edu3d_test
         run: node --test worker/mp4-worker-db.integration.test.mjs
+      - name: Run disposable AI generation queue schema acceptance
+        env:
+          AI_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/edu3d_test
+        run: node --test api/_lib/ai/ai-generation-jobs.integration.test.mjs
 
   auth-workspace-uat:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_auth_uat == 'I_CONFIRM_DISPOSABLE_NEON_AUTH' }}
