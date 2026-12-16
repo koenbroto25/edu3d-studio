@@ -115,7 +115,7 @@ export class AiGenerationJobRepository {
       `UPDATE ai_generation_jobs SET heartbeat_at=now(), locked_at=now(),
          updated_at=now()
        WHERE id=$1 AND status='processing' AND locked_by=$2 AND lease_token=$3::uuid
-       RETURNING id RETURNING id`,
+       RETURNING id`,
       [jobId, workerId, leaseToken]
     );
     if (!result.rows.length) throw new LeaseLostError();
@@ -187,7 +187,7 @@ export class AiGenerationJobRepository {
 
   async fail(jobId: string, workerId: string, leaseToken: string, errorCode: string, retryable: boolean): Promise<void> {
     const code = /^[A-Z0-9_]{1,64}$/.test(errorCode) ? errorCode : "AI_JOB_FAILED";
-    await this.db.query(
+    const result = await this.db.query(
       `UPDATE ai_generation_jobs SET
          status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN $5 AND attempts < max_attempts THEN 'queued' ELSE 'failed' END,
          error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN 'CANCELLED_BY_OWNER' ELSE $4 END,
