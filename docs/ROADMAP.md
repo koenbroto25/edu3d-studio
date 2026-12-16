@@ -1,11 +1,52 @@
 # Edu3D Studio — Product Strategy & Execution Roadmap
 
 **Document status:** Product direction and delivery plan  
-**Last revised:** 14 December 2026  
+**Last revised:** 16 December 2026  
 **Canonical branch:** `main`  
 **Product version baseline:** repository currently reports `0.3.0`; this is not a declaration that the roadmap capabilities are implemented.
 
 > This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
+
+## Current execution update — worker acceptance and learner-export CI (16 December 2026)
+
+This section is the latest evidence checkpoint for the active renderer and learner-export work. It supersedes earlier pending/failure labels for the exact commits and runs listed below; historical sections are retained for audit traceability.
+
+### Exact-head verification
+
+| Workstream | Exact commit / run | Result | What the evidence establishes |
+|---|---|---|---|
+| PR #3 — Blender/MP4 renderer integration | `d7cae9911dfd16331712631c55b4e2866fc2cf9b`; Edu3D CI run `49719649406` | **PASS** | General CI completed successfully on the corrected renderer-import commit. |
+| Blender Real Render Acceptance | Same PR #3 head; run `49719649403` | **PASS** | Isolated Blender real-render acceptance completed successfully. This remains distinct from live provider storage/auth acceptance. |
+| MP4 Worker Image Acceptance | Same PR #3 head; run `49719649422` | **PASS** | Worker image acceptance completed successfully, including the real Three.js and Blender frame captures, multi-shot MP4 pipeline, standby checks and image scan. This closes the literal escaped-newline import failure recorded in the previous addendum. |
+| PR #5 — learner HTML export acceptance tests | `53ebd92f6d320e6128a4e08d04439758b0280e88`; Edu3D CI run `49720161848` (#724) | **PASS** | Both `validate` and `browser-e2e` jobs completed successfully. The focused changes align tests with the learner-safe export contract. |
+
+### Learner HTML export contract and test correction
+
+- The static learner export intentionally displays question prompts and answer options; these are learner-facing content, not teacher answer-key leakage.
+- The static export must not embed teacher `correctAnswer` metadata, teacher explanations, answer-bearing data attributes, or local grading logic. Completion is acknowledged without claiming a trusted score; teacher review remains the grading path for this static package.
+- PR #5 corrects stale assertions that incorrectly treated visible option strings (including `4000` and `Air`) as proof of answer-key exposure, and updates browser E2E to test the current submit-for-teacher-review interaction.
+- The untrusted HTML fixture is checked for absence of executable injection content and teacher-only explanation content. Do not weaken the actual learner projection or answer-key isolation implementation merely to satisfy a test.
+
+### Review and release state
+
+- PR #3 remains **OPEN / NOT MERGED**; its corrected implementation has green exact-head CI and worker acceptance, but is not yet part of canonical `main`.
+- PR #5 remains **OPEN / NOT MERGED**; its test-only changes have green exact-head Edu3D CI.
+- PR #4 remains **OPEN / NOT MERGED** and contains the roadmap updates. Its own branch/checks must be refreshed and pass before merge; green CI on PR #5 does not validate PR #4's documentation branch.
+- No production database changes, live private Blob round-trip, two-principal Neon Auth/workspace UAT, Vercel deployment, or YouTube publishing is established by these runs.
+- Do not merge any PR or enable deployment solely because these CI gates are green. Keep merge and deployment as separate explicit release decisions.
+
+### Updated next execution queue
+
+1. Refresh PR #4 checks against its latest documentation commit; resolve any base/head conflict and require its own validation to pass.
+2. Review PR #3 renderer diff and PR #5 test-only diff together for scope and acceptance completeness; keep them separate until each is independently reviewed.
+3. Run the saved-project storyboard acceptance with a representative multi-shot fixture through the normal job lifecycle; confirm final MP4 metadata, SRT timeline, cancellation/retry and cleanup beyond the synthetic worker-image gate.
+4. Complete private Blob MP4/SRT upload, authorized readback and cleanup in a dedicated non-production store.
+5. Complete two-principal/two-workspace Neon Auth UAT against disposable resources; verify cross-workspace project/job/asset denial and revocation behavior.
+6. Update operational runbook and release evidence, then request explicit owner approval for any merge. Deployment remains a separate approval.
+
+**Checkpoint:** exact-head renderer/worker acceptance on PR #3 and application/browser CI on PR #5 are now green. The changes remain on unmerged PR branches. Live storage/auth UAT, full saved-project storyboard lifecycle acceptance, and release approval remain open.
+
+---
 
 ## Current execution update — Blender-backed MP4 worker acceptance (16 December 2026)
 
