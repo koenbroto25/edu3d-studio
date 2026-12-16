@@ -181,6 +181,10 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
          locked_by, locked_at, heartbeat_at)
       VALUES ('${recoveryId}', '${workspace}', 'user-a', 'recover-12345678', '${requestHash}',
         '{}'::jsonb, 'processing', 1, 'dead-worker', now()-interval '10 minutes', now()-interval '10 minutes');
+      INSERT INTO ai_generation_stage_checkpoints
+        (job_id, workspace_id, stage, input_hash, output_hash, output, model_id, prompt_id, prompt_version)
+      VALUES ('${recoveryId}', '${workspace}', 'classify', '${"e".repeat(64)}', '${"f".repeat(64)}',
+        '{"kind":"learning"}'::jsonb, 'gemini-2.5-flash', 'brief.classify.v1', 1);
     `);
     assert.equal(scalar(`
       UPDATE ai_generation_jobs SET status='queued', locked_by=NULL, locked_at=NULL, heartbeat_at=NULL,
@@ -188,6 +192,23 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       WHERE id='${recoveryId}' AND status='processing' AND heartbeat_at < now()-interval '60 seconds'
       RETURNING status;
     `), "queued");
+    assert.equal(scalar(`SELECT output->>'kind' FROM ai_generation_stage_checkpoints WHERE job_id='${recoveryId}' AND stage='classify'`), "learning",
+      "committed stage checkpoint must survive stale worker recovery");
+    const resumedClaim = await psqlAsAsync(workerLoginRole, workerLoginPassword, `
+      WITH candidate AS (
+        SELECT id FROM ai_generation_jobs
+        WHERE id='${recoveryId}' AND status='queued' AND available_at <= now() AND attempts < max_attempts
+        ORDER BY available_at, created_at LIMIT 1 FOR UPDATE SKIP LOCKED
+      )
+      UPDATE ai_generation_jobs j
+      SET status='processing', attempts=j.attempts+1, locked_by='restarted-worker',
+          lease_token='${randomUUID()}'::uuid, locked_at=now(), heartbeat_at=now(), updated_at=now()
+      FROM candidate c WHERE j.id=c.id
+      RETURNING j.id;
+    `);
+    assert.equal(resumedClaim, recoveryId, "a restarted worker must be able to reclaim the recovered job");
+    assert.equal(psqlAs(workerLoginRole, workerLoginPassword,
+      `SELECT output->>'kind' FROM ai_generation_stage_checkpoints WHERE job_id='${recoveryId}' AND stage='classify'`), "learning");
 
     // Cancellation is durable and wins over worker success finalization.
     psql(`UPDATE ai_generation_jobs SET status='processing', locked_by='ai-worker-b', locked_at=now(), heartbeat_at=now() WHERE id='${recoveryId}'`);
