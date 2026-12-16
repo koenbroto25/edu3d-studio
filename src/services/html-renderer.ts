@@ -1,4 +1,4 @@
-import { validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.ts"
+import { projectLearningForStudent, validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.ts"
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = {
@@ -22,9 +22,12 @@ function renderSection(section: ProjectManifest["content"]["pages"][number]["sec
 function renderLearningPractice(manifest: ProjectManifest): string {
   const learning = manifest.learning
   if (!learning) return ""
+  // The learner export is derived from a safe projection. It intentionally contains
+  // visible prompt/option text, but never answer-key or teacher-explanation fields.
+  const studentLearning = projectLearningForStudent(learning)
   const questions = [
-    ...learning.lessons.flatMap(lesson => lesson.activities.flatMap(activity => activity.questions ?? [])),
-    ...learning.assessment
+    ...studentLearning.lessons.flatMap(lesson => lesson.activities.flatMap(activity => activity.questions ?? [])),
+    ...studentLearning.assessment
   ]
   if (!questions.length) return ""
   const cards = questions.map((question, index) => {
@@ -32,7 +35,7 @@ function renderLearningPractice(manifest: ProjectManifest): string {
       ? ["Benar", "Salah"]
       : question.options ?? []
     const control = options.length
-      ? `<fieldset><legend>Pilih jawaban</legend>${options.map(option => `<label class="practice-option"><input type="radio" name="q-${index}" value="${escapeHtml(option)}"><span>${escapeHtml(option)}</span></label>`).join("")}</fieldset>`
+      ? `<fieldset><legend>Pilih jawaban</legend>${options.map(option => `<label class="practice-option"><input type="radio" name="q-${index}" aria-label="${escapeHtml(option)}"><span>${escapeHtml(option)}</span></label>`).join("")}</fieldset>`
       : `<label class="practice-answer">Jawaban <input type="text" name="q-${index}" autocomplete="off"></label>`
     return `<article class="practice-question"><h3>${index + 1}. ${escapeHtml(question.prompt)}</h3>${control}<p class="practice-feedback" aria-live="polite"></p></article>`
   }).join("")
