@@ -1,34 +1,84 @@
-# Release Readiness
+# Edu3D Studio — Release Readiness
 
-**Tanggal:** 16 December 2026  
-**Assessment:** READY FOR ISOLATED UAT
+**Assessment date:** 16 December 2026  
+**Branch:** `fix/learner-safe-renderer-backtest`  
+**Verified code HEAD:** `23b13bf6a02449d9e0f3c5049364147e7a0ba82e`  
+**Disposition:** READY FOR ISOLATED UAT — NOT READY FOR PRODUCTION RELEASE
 
-## Checklist
+## Readiness checklist
 
-| Criterion | Status | Evidence |
+| Criterion | Status | Evidence / limitation |
 |---|---|---|
-| AI Foundation implemented + tested | PASS | 52 tests (ai-foundation.test.mjs) |
-| Creative Variation Engine implemented + tested | PASS | 19 tests (creative-variation-engine.test.mjs) |
-| Production Engine Architecture implemented + tested | PASS | 37 tests (production-engines.test.mjs) |
-| MP4 lifecycle re-audited | PASS | 24 existing tests; audit doc |
-| Security regression tested | PASS | 9 new + 39 existing tests |
-| All local tests PASS | PASS | 319 tests, 318 PASS, 1 SKIP |
-| Typecheck PASS | PASS | `npm run typecheck` |
-| Production build PASS | PASS | `npm run build` (256 modules) |
-| npm audit clean | PASS | 0 vulnerabilities |
-| Browser E2E PASS | PASS | 10/10 |
-| GitHub CI on exact HEAD PASS | PENDING | Commits not yet pushed (owner action required) |
-| Skipped/manual tests identified | PASS | 1 SKIP (mp4-worker-db.integration — requires PostgreSQL) |
-| Roadmap + documentation updated | PASS | 8 new docs + ROADMAP update |
-| No unauthorized Production changes | PASS | No Neon/Blob/Vercel production writes |
-| No merge without owner approval | PASS | PR #1 untouched |
+| AI Foundation | PASS (mock/test scope) | Task/model/prompt registries, validator, usage ledger, orchestrator |
+| Creative Variation Engine | PASS (test scope) | Deterministic seed and variation tests |
+| Generation pipeline | PASS (test scope) | Pipeline tests |
+| Production Specification PE-0 | PASS (contract/test scope) | Engine-neutral contract |
+| Motion Graphics PE-1 | IMPLEMENTED / TESTED | Local and CI tests; live full production acceptance remains separate |
+| Three.js PE-2 | PASS | Browser rendering and portable viewer tests |
+| Blender PE-3 | PARTIAL | Mocked lifecycle only; real isolated Blender render-to-MP4 acceptance not evidenced here |
+| Hybrid PE-4 | PASS (test scope) | Engine routing/aggregation tests |
+| MP4 worker lifecycle integration | PASS | Disposable PostgreSQL integration job |
+| Worker image acceptance | PASS | Run 49699730753; synthetic MP4 probe, Three.js render, Trivy scan |
+| Local test suite | PASS with one skip | 198 total; 197 PASS, 0 FAIL, 1 SKIP (executor report) |
+| TypeScript typecheck | PASS | Exact-HEAD CI validate job |
+| Production build | PASS | Exact-HEAD CI validate job |
+| Dependency security audit | PASS | Exact-HEAD CI validate job; executor reports 0 vulnerabilities |
+| Browser E2E | PASS | 10/10 executor report; exact-HEAD browser-e2e CI job SUCCESS |
+| Exact-HEAD Edu3D CI | PASS | Run 49699730826 |
+| Auth/workspace live UAT | NOT RUN | auth-workspace-uat job SKIPPED; isolated credentials/manual dispatch required |
+| Gemini live provider acceptance | PENDING | Mock coverage is not live provider evidence |
+| Neon Auth two-user/two-workspace UAT | PENDING | Live isolation evidence required |
+| Blob private round-trip | PENDING | Mock coverage is not live storage evidence |
+| MP4/SRT provider-backed HTTP authorization | PENDING | Requires isolated provider-backed UAT |
+| Independent security review | PENDING | External review/sign-off outstanding |
+| PR #1 approval and merge | OWNER ACTION | PR remains OPEN and unmerged |
+| Production deployment / migration | NOT AUTHORIZED | No implicit authorization |
 
-## Not Ready For
+## Exact-HEAD CI evidence
 
-- **PRODUCTION RELEASE**: Live provider acceptance (Gemini/Neon/Blob) unverified.
-- **RELEASE REVIEW**: Commits not pushed; CI not verified on marathon HEAD.
-- **INDEPENDENT AUDIT**: Security review by third party recommended.
+- Edu3D CI run [49699730826](https://github.com/koenbroto25/edu3d-studio/actions/runs/49699730826): validate, browser-e2e, and worker-lifecycle-integration SUCCESS; auth-workspace-uat SKIPPED.
+- MP4 Worker Image Acceptance run [49699730753](https://github.com/koenbroto25/edu3d-studio/actions/runs/49699730753): worker-image SUCCESS.
+- Both runs correspond to code HEAD `23b13bf6a02449d9e0f3c5049364147e7a0ba82e`.
 
-## Ready For
+## Required isolated UAT sequence
 
-- **ISOLATED UAT**: Owner can push, set credentials, and run the full stack in a preview/isolated environment with real provider credentials. All code paths have mock-tested coverage; live testing is the next gate.
+1. **Neon Auth and workspace isolation**
+   - Use an isolated, non-production Neon environment.
+   - Create two distinct test principals in separate workspaces.
+   - Verify session lifecycle, authorized same-workspace access, and denied cross-workspace reads/writes.
+   - Verify revoked/expired/invalid sessions fail closed.
+   - Record sanitized request IDs and test outcomes; never record tokens or secrets.
+
+2. **Blob storage**
+   - Use a dedicated isolated Blob store and scoped acceptance token.
+   - Verify upload, authorized download, unauthorized access denial, ownership binding, and cleanup.
+   - Do not use production Blob credentials or production objects.
+
+3. **MP4/SRT HTTP authorization**
+   - Verify authenticated job creation, workspace ownership, status polling, cancellation, retry, and artifact access.
+   - Verify both MP4 and SRT completion gates.
+   - Verify cross-workspace access is denied and failed uploads enter cleanup/failure paths.
+
+4. **Gemini**
+   - Validate key configuration and project grouping using secret-safe diagnostics.
+   - Use synthetic/non-sensitive prompts only.
+   - Verify quota cooldown, retry bounds, and no paid fallback.
+   - Do not paste keys into chat, commit them, or print them in logs.
+
+5. **Independent review**
+   - Review PR #1 diff, security-sensitive paths, migration/workflow changes, and test coverage.
+   - Resolve findings and require fresh CI on any changed HEAD.
+
+## Owner-controlled actions
+
+The following remain explicit owner decisions and must not be performed implicitly:
+- Merge PR #1.
+- Enable Vercel deployment or deploy any environment.
+- Publish/provision worker images or paid compute.
+- Apply production database migrations or write production data.
+- Enable paid API usage.
+- Approve production release.
+
+## Release decision
+
+**Do not declare production release readiness yet.** The automated exact-HEAD CI and worker-image checks are green, but live identity, workspace isolation, private storage, provider-backed MP4/SRT authorization, and independent security review are not evidenced as complete. Proceed only with isolated UAT using dedicated test resources.
