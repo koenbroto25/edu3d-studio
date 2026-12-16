@@ -10,7 +10,7 @@ import { normalizeGeneratedLearning, normalizeGeneratedPages } from "../../../sr
 export type BriefInput = { title: string; brief: string; language: string; audience?: string; forceKind?: ProjectKind }
 export type PipelineStage = "classify" | "plan" | "scene" | "review"
 export type PipelinePrevious = Partial<Pick<PipelineResult, "classify" | "plan" | "scene" | "review">>
-export type PipelineOptions = { projectId: string; idempotencyKey?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; previous?: PipelinePrevious; orchestrator?: AiOrchestrator }
+export type PipelineOptions = { projectId: string; idempotencyKey?: string; requestedModel?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; previous?: PipelinePrevious; orchestrator?: AiOrchestrator }
 export type PipelineResult = { traceId: string; ok: boolean; revision: number; classify?: unknown; plan?: unknown; scene?: unknown; review?: unknown; manifest?: ProjectManifest; manifestError?: { code: string; message: string }; stages: Array<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; error?: { code: string; message: string } }>; cancelled: boolean }
 
 const STAGE_ORDER: PipelineStage[] = ["classify", "plan", "scene", "review"]
@@ -77,7 +77,7 @@ export class GenerationPipeline {
   }
 
   private async runStage(taskId: string, stage: PipelineStage, input: Record<string, unknown>, traceId: string, options: PipelineOptions): Promise<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; error?: { code: string; message: string } }> {
-    const subResult: AiRunResult = await this.orchestrator.runTask({ taskId, input, projectId: options.projectId, idempotencyKey: `${traceId}:${stage}`, explicitPaidOptIn: options.explicitPaidOptIn })
+    const subResult: AiRunResult = await this.orchestrator.runTask({ taskId, input, projectId: options.projectId, idempotencyKey: `${traceId}:${stage}`, requestedModel: options.requestedModel, explicitPaidOptIn: options.explicitPaidOptIn })
     return { stage, ok: subResult.ok, traceId: subResult.traceId, model: subResult.model, cached: subResult.cached, ...(subResult.error ? { error: subResult.error } : {}) }
   }
 }

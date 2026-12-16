@@ -173,6 +173,50 @@ export async function listProjectRevisions(id: string): Promise<ProjectManifest[
   return payload.revisions
 }
 
+
+export interface AiPipelineStageResult {
+  stage: "classify" | "plan" | "scene" | "review"
+  ok: boolean
+  traceId: string
+  model: string
+  cached: boolean
+  error?: { code: string; message: string }
+}
+export interface AiPipelineResult {
+  traceId: string
+  ok: boolean
+  revision: number
+  classify?: unknown
+  plan?: unknown
+  scene?: unknown
+  review?: unknown
+  manifest?: ProjectManifest
+  manifestError?: { code: string; message: string }
+  stages: AiPipelineStageResult[]
+  cancelled: boolean
+}
+export async function generateProjectPipelineDraft(input: {
+  title: string
+  brief: string
+  language?: string
+  audience?: string
+  kind?: string
+  model?: "gemini-2.5-flash" | "gemini-2.0-flash"
+  idempotencyKey?: string
+  regenerate?: Array<"classify" | "plan" | "scene" | "review">
+  currentRevision?: number
+  previous?: Partial<Pick<AiPipelineResult, "classify" | "plan" | "scene" | "review">>
+}): Promise<AiPipelineResult> {
+  const response = await apiFetch('/api/ai/generate-pipeline', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+  const payload = await readJson<{ pipeline: AiPipelineResult }>(response)
+  return payload.pipeline
+}
+
 export async function generateProjectDraft(input: {
   title: string
   brief: string

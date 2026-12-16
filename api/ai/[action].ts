@@ -8,11 +8,13 @@ import regenerateSection from "../../src/server/ai/regenerate-section.js";
 import tts from "../../src/server/ai/tts.js";
 import voiceover from "../../src/server/ai/voiceover.js";
 import generateExperience from "../../src/server/ai/generate-experience.js";
+import generatePipeline from "../../src/server/ai/generate-pipeline.js";
 
 const handlers: Record<string, (req: ApiRequest, res: ApiResponse) => Promise<void>> = {
   "generate-learning": generateLearning,
   "generate-experience": generateExperience,
   "generate-project": generateProject,
+  "generate-pipeline": generatePipeline,
   generate,
   models,
   "regenerate-section": regenerateSection,
