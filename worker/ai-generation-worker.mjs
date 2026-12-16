@@ -5,7 +5,7 @@ import { AiGenerationJobRepository, LeaseLostError, assertAiQueueRuntimeRole } f
 import { GenerationPipeline } from "../api/_lib/ai/generation-pipeline.ts";
 
 const connectionString = process.env.AI_DATABASE_URL || "";
-if (process.env.AI_WORKER_ENABLED !== "true") throw new Error("AI_WORKER_ENABLED=true is required to start the durable AI worker.");
+if (process.env.AI_WORKER_ENABLED !== "true" || process.env.AI_QUEUE_RLS_ACCEPTED !== "true") throw new Error("AI_WORKER_ENABLED=true and AI_QUEUE_RLS_ACCEPTED=true are required to start the durable AI worker.");
 if (!connectionString) throw new Error("Dedicated AI_DATABASE_URL is required; DATABASE_URL fallback is prohibited.");
 const pool = new Pool({ connectionString, max: 2 });
 await assertAiQueueRuntimeRole(pool);
