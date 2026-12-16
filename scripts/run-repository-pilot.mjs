@@ -19,8 +19,9 @@ try {
 if (manifest) {
   const pageRoutes = manifest.content?.pages ?? [];
   const routeMap = { "/": "student/index.html", "/o1": "student/o1.html", "/o2": "student/o2.html", "/o3": "student/o3.html", "/game-practice": "student/game-practice.html" };
-  const routesPresent = Object.entries(routeMap).every(([route, file]) => pageRoutes.some(page => page.path === route) && exists(project + file));
-  check("A-manifest", "route-artifact-integrity", await Promise.all(Object.values(routeMap).map(file => exists(project + file))).then(values => values.every(Boolean)) && routesPresent,
+  const routesPresent = Object.keys(routeMap).every(route => pageRoutes.some(page => page.path === route));
+  const filesPresent = await Promise.all(Object.values(routeMap).map(file => exists(project + file))).then(values => values.every(Boolean));
+  check("A-manifest", "route-artifact-integrity", routesPresent && filesPresent,
     "Five manifest routes map to five checked-in student HTML files.");
   check("A-manifest", "project-identity", manifest.project?.id === "cadas-g04-m01-numeria" && manifest.project?.language === "id",
     "Project identity and Indonesian language metadata are present.");
