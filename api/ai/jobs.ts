@@ -3,7 +3,7 @@ import { Pool } from "@neondatabase/serverless";
 import { get } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "../_lib/http.js";
 import { header, jsonError, methodNotAllowed, queryParam, readBody } from "../_lib/http.js";
-import { belongsToWorkspace, resolvePrincipal } from "../_lib/authorization.js";
+import { resolvePrincipal } from "../_lib/authorization.js";
 import { projectManifestBelongsToPrincipal } from "../_lib/ai/project-ownership.js";
 import { validateProjectManifest } from "../../src/domain/project-manifest.js";
 import { AiGenerationJobRepository, IdempotencyConflictError, TenantScopedQueryable, assertAiQueueRuntimeRole } from "../_lib/ai/ai-generation-jobs.js";
