@@ -94,6 +94,10 @@ async function runJob(claim) {
           (["classify", "plan", "scene", "review"].indexOf(checkpoint.stage) + 1) * 22);
       }
     });
+    if (shutdownController.signal.aborted) {
+      console.info(JSON.stringify({ event: "ai_worker_job_interrupted_for_shutdown", jobId: job.id, workerId }));
+      return;
+    }
     if (leaseLost) throw new LeaseLostError();
     if (result.cancelled || await repository.cancellationRequested(job.id, workerId, leaseToken)) {
       await pool.query(
