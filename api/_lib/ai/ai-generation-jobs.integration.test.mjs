@@ -51,6 +51,7 @@ function startAiWorker(pauseAfterClaimMs) {
     env: {
       ...process.env,
       NODE_ENV: "test",
+      AI_WORKER_TEST_DRIVER: "pg",
       AI_WORKER_DATABASE_URL: workerUrl.toString(),
       AI_WORKER_ENABLED: "true",
       AI_QUEUE_RLS_ACCEPTED: "true",
