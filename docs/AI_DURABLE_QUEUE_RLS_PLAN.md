@@ -234,3 +234,49 @@ Still open: actual worker SIGKILL/restart; project ownership check; independent 
 4. The process restart test proves lease recovery and durable checkpoint reload/stage selection, not successful completion of the remaining AI stages against a live provider.
 
 **Disposition: AUTOMATED CODE, MEDIA, QUEUE, PROJECT-SCOPE, AND WORKER-RESTART ACCEPTANCE GREEN ON THIS CODE CANDIDATE; NOT READY FOR PRODUCTION.** No Production DB write/migration, Vercel deployment, provider-secret change, paid Gemini call, worker image publication, or external publishing was performed.
+
+
+## Signed tenant context hardening — 16 December 2026
+
+**Verified code candidate:** `a68bb446441256a8a2df5f8d1f95667c332f2d37`.
+
+### Security change
+
+- Added migration `20261216_ai_generation_signed_tenant_context.sql`.
+- API tenant context is now HMAC-SHA256 signed over the canonical payload `workspaceId + newline + ownerId`. The signing key is a 32-byte secret encoded as 64 hexadecimal characters in `AI_TENANT_CONTEXT_SECRET`.
+- The matching 32-byte key is stored in `ai_generation_tenant_context_secret`; runtime API/worker roles cannot read this table.
+- A pinned-search-path `SECURITY DEFINER` function validates both the transaction-local workspace/owner GUCs and the HMAC signature before the API RLS policy exposes or accepts a row.
+- The API runtime fails closed with HTTP 503 when `AI_TENANT_CONTEXT_SECRET` is missing or malformed. Worker role access remains separately scoped to its queue-processing policy.
+- PostgreSQL integration acceptance proves: a valid signature sees its own workspace rows; forged GUCs without a signature see no rows; a signature for another workspace is rejected; API cannot read the signing secret or worker checkpoints.
+
+### Secret provisioning — required before enabling the live queue
+
+1. Generate a new secret locally with `openssl rand -hex 32`. Do not paste it into source control, this PR, chat, or logs.
+2. Configure that exact 64-character value as the server-side `AI_TENANT_CONTEXT_SECRET` environment variable.
+3. After applying the migrations with a privileged database identity, provision the matching bytes in the application schema:
+
+```sql
+INSERT INTO ai_generation_tenant_context_secret (singleton, secret)
+VALUES (true, decode('<same-64-character-hex-secret>', 'hex'))
+ON CONFLICT (singleton)
+DO UPDATE SET secret = EXCLUDED.secret, created_at = now();
+```
+
+4. Coordinate secret rotation between the database row and runtime environment. If either side is absent or mismatched, API queue access must remain unavailable; do not bypass the signature check.
+
+No real secret has been generated or provisioned by this work. No production migration or deployment has been performed.
+
+### Exact-candidate acceptance
+
+- [Edu3D CI #49777590218](https://github.com/koenbroto25/edu3d-studio/actions/runs/49777590218): **SUCCESS** — dependency security gate, API helper/project-scope/HMAC tests, typecheck, build, Browser E2E, disposable PostgreSQL RLS/queue integration, and actual worker process kill/restart/checkpoint reload all passed. Neon Auth two-workspace UAT was **SKIPPED by design**.
+- [Blender Real Render Acceptance #49777590162](https://github.com/koenbroto25/edu3d-studio/actions/runs/49777590162): **SUCCESS**.
+- [MP4 Worker Image Acceptance #49777590155](https://github.com/koenbroto25/edu3d-studio/actions/runs/49777590155): **SUCCESS**, including pinned Trivy scan. Image was not published.
+
+### Remaining release gates
+
+- Provision the signing secret in a controlled live environment and run two-principal Neon Auth UAT.
+- Complete private Blob round-trip and synthetic live Gemini acceptance.
+- Verify YouTube/Canva OAuth and publishing flows.
+- Obtain independent review of the SECURITY DEFINER/RLS migration and secret rotation procedure.
+
+**Disposition: SIGNED-TENANT-CONTEXT, PROJECT-SCOPE, QUEUE, WORKER-RESTART, MEDIA, AND AUTOMATED CI ACCEPTANCE GREEN ON THIS CODE CANDIDATE; LIVE SECRET PROVISIONING AND PROVIDER UAT REMAIN OPEN. NOT READY FOR PRODUCTION.**
