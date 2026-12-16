@@ -3053,3 +3053,49 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 2. Complete academic crosswalk and resolve the one-Core-Learning-HTML versus three-session-HTML source discrepancy with owner/teacher approval.
 3. Conduct teacher/owner review and supervised student usability checks before academic lock.
 4. Keep Gemini paid calls, audio/captions, Three.js render, MP4 generation, and YouTube/Canva publishing gated until explicitly authorized and their QA gates are ready.
+
+## 13.69 — Gemini-first autonomous parallel execution architecture (17 December 2026)
+
+### Decision
+Edu3D Studio workstreams should run through a durable AI orchestration control plane rather than serial manual prompts. Gemini is the planner/reasoner and specialist-agent engine; deterministic repository tools, test runners, policy checks and CI remain the authority for whether a task is actually complete. The system must never equate a model's claim with verified success.
+
+### Target architecture
+1. **Goal intake and task planner:** turn a user goal into a versioned plan with acceptance criteria, constraints, required evidence, risk class and estimated token/API budget. Gemini emits schema-validated JSON task definitions, not free-form execution instructions.
+2. **Dependency DAG and scheduler:** represent tasks as a directed acyclic graph. Start independent tasks concurrently; release dependent tasks only when their prerequisites pass. Use bounded concurrency, priority, per-task timeouts, idempotency keys and cancellation.
+3. **Specialist workers:** use scoped agents for repository reconnaissance, implementation, tests, security/privacy review, academic/content review, UX review, documentation/roadmap and release evidence. Each worker receives only the files/tools and task context it needs.
+4. **Isolated execution and integration:** parallel workers produce isolated patchsets/worktrees and test evidence. A single integrator resolves conflicts, applies approved patches to the active feature branch, runs format/typecheck/build/tests, and commits coherent checkpoints. Do not let parallel workers push conflicting changes to the same branch simultaneously.
+5. **Verification and repair loop:** run targeted tests after each task, then full CI at integration checkpoints. Parse failing logs into structured defects, route each defect to the appropriate worker, apply bounded repair attempts, and rerun the exact failing test plus regression suite. Escalate rather than loop indefinitely.
+6. **Durable state and audit trail:** persist run/task status, plan version, parent/dependency IDs, model and prompt version, selected key alias (never the secret), token/cost estimates, patch/commit SHA, test evidence, retries, approvals and timestamps. Resume interrupted runs from the last verified checkpoint.
+7. **Policy and approval gate:** enforce allowlisted tools and paths, least-privilege credentials, secret redaction, branch protection, no unapproved production writes/deploys/publishing, and explicit human approval for irreversible or externally visible actions.
+
+### Gemini API key router
+- Keep Gemini keys server-side in secret storage; never expose keys to browser bundles, logs, model prompts, artifacts or GitHub commits.
+- Implement health-aware round robin across configured key aliases, not blind rotation: track per-key quota/429 state, cooldown, latency and recent failures; skip unhealthy keys and resume them after cooldown.
+- Apply per-model and per-key concurrency limits, request budgets, token ceilings, exponential backoff with jitter, idempotent retries for safe requests, and explicit handling for quota exhaustion. Do not retry non-idempotent external actions automatically.
+- Record which key alias/model handled a request without recording the key value. Support a no-provider/mock mode for CI and local development.
+- Keep provider calls disabled in this project until the owner explicitly authorizes live/paid Gemini execution and confirms the intended key pool and budget. The architecture can be implemented and tested with mocks first.
+
+### Parallel work lanes for the current Edu3D backlog
+- **Lane A — Manifest persistence:** authenticated create/read/revision API tests with isolated private-Blob mocks; authorization matrix, revision conflict, retry/idempotency and schema compatibility.
+- **Lane B — Academic governance:** source crosswalk, lesson objective/assessment traceability, resolve Core Learning HTML versus three-session HTML discrepancy, teacher/owner approval evidence.
+- **Lane C — Student/teacher UX and accessibility:** page-flow review, mobile/desktop checks, keyboard/focus/semantic checks and supervised usability protocol.
+- **Lane D — Security and privacy:** answer-key isolation, role authorization, local-only student storage contract, external-request audit and secret-leak scanning.
+- **Lane E — Orchestration foundation:** task/DAG schemas, durable run state, worker contracts, Gemini key-router abstraction, mock provider, retry/cancel/resume and audit events.
+- **Lane F — CI and release evidence:** deterministic unit/API/E2E/security gates, artifact provenance, exact-head status and QA/roadmap updates.
+- **Lane G — Media pipeline (blocked):** source intake, script/storyboard, voice/audio, captions, Three.js scenes, render and media QA remain gated until academic approval, rights checks and explicit provider/budget authorization.
+
+### Execution policy and completion definition
+- Run A–F concurrently where dependency edges permit; keep G blocked until its gates pass. Each task must declare files owned, dependencies, acceptance tests and rollback strategy.
+- Merge parallel patchsets through one integrator; avoid multiple long-lived feature branches and do not merge PR #10 without explicit user approval.
+- A task is complete only when implementation, deterministic tests, security checks, evidence and documentation are all green on the same commit SHA.
+- A workflow is complete only when all required DAG nodes are terminal-success or explicitly human-blocked with an owner/action; never mark skipped or blocked work as passed.
+- On CI failure: classify -> assign repair worker -> patch -> rerun exact failure -> run regression -> update QA/roadmap. Stop after a bounded retry budget and ask for human intervention when unresolved.
+- Current safety boundary remains: no production DB/storage mutation, Vercel deployment, paid Gemini request, secret provisioning, media rendering or external publication without explicit authorization.
+
+### Immediate implementation order
+1. Build the orchestration contract and durable task/run state model, including DAG dependencies, worker inputs/outputs and evidence records.
+2. Implement a mock Gemini provider and health-aware key-router interface; test round robin, 429 cooldown, key failover, retries, budget exhaustion and secret redaction without live provider calls.
+3. Implement bounded parallel workers and a single integration queue with conflict detection, cancellation and resumable checkpoints.
+4. Connect GitHub/CI tools through a strict allowlist; automate failure-log triage and bounded repair/retest cycles.
+5. Pilot the orchestration against current backlog lanes A–F in mock/dry-run mode; enable paid Gemini only after explicit owner approval.
+6. Keep media and external publishing workflows as separate approval-gated DAGs.
