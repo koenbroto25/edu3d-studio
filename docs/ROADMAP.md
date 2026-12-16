@@ -4619,3 +4619,10 @@ No NeonDB Production migration/write, Vercel deployment, worker image publicatio
 - Durable AI schema groundwork exists (job/idempotency/lease/checkpoint tables and disposable PostgreSQL test), but no durable AI worker or submit/status/cancel API has been implemented. This is not an accepted or production-ready queue yet.
 
 Release blockers remain: non-BYPASSRLS runtime roles and workspace RLS, two-principal Neon Auth UAT, private Blob provider round-trip, live Gemini acceptance, durable AI worker/API lifecycle, and live YouTube/Canva publishing. No Production DB mutation, deployment, provider-secret change, paid API usage, worker image publication, or external publishing was performed. PR #3 remains open and unmerged.
+
+
+### Durable AI implementation progress — 16 December 2026
+
+The AI generation schema foundation is now paired with a pipeline checkpoint-resume seam: successful stage values are returned directly by `GenerationPipeline`, rather than being recovered only from the in-memory `UsageLedger`. A fresh-orchestrator test now exercises continuation from saved classify/plan outputs into scene/review. This change is committed on PR #3 (initial code commit `afa6588`, restart test commit `7f50622`). The new exact-head CI run is queued/pending; do not count the test as PASS yet.
+
+Still outstanding: durable PostgreSQL repository and worker, fenced lease/heartbeat/recovery, API submit/status/cancel, two-worker/restart/cancellation integration, trusted workspace context, non-BYPASSRLS runtime roles and RLS. No Production DB mutation or deployment is authorized/performed.
