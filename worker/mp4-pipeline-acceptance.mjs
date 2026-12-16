@@ -32,9 +32,12 @@ try {
       { title: "Second scene", narration: "Second narration segment", durationMs: 1300, sceneId: "00000000-0000-4000-8000-000000000003" }
     ]
   };
+  // Blender has its own real-render acceptance workflow. Keep this multi-shot
+  // end-to-end pipeline test on Three.js so it validates queue-to-MP4 behavior
+  // without starting the Blender process repeatedly in the same container.
   const scene = {
     id: "00000000-0000-4000-8000-000000000003",
-    renderer: "blender",
+    renderer: "threejs",
     background: "#101827",
     camera: { position: [4, -6, 3], fov: 45 },
     nodes: [
