@@ -85,7 +85,9 @@ export class AiGenerationJobRepository {
       [principal.workspaceId, idempotencyKey]
     );
     const job = existing.rows[0] as AiJobRow | undefined;
-    if (!job) throw new Error("AI_JOB_ENQUEUE_RACE");
+    // A workspace-level key may already belong to another owner. RLS intentionally hides that row;
+    // report a generic idempotency conflict instead of leaking its existence via a 502 race error.
+    if (!job) throw new IdempotencyConflictError();
     if (job.request_hash !== requestHash) throw new IdempotencyConflictError();
     return { job, created: false };
   }
