@@ -182,7 +182,14 @@ A prior security audit was performed on an **isolated Neon child branch**, not t
 - Edu3D CI run [#757](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734234831) passed validate (API tests, typecheck, build), browser E2E, dependency security gate, and disposable PostgreSQL worker lifecycle on commit `d28999237409d7fa9e8d4ecdc60acb3d4f0b2e12`.
 - CI run [#756](https://github.com/koenbroto25/edu3d-studio/actions/runs/49733882375) passed on commit `a043686199b91630ae49e0104c7b3da136956a91`, including the AI Studio browser workflow and QA review panel.
 - Blender real-render acceptance [#35](https://github.com/koenbroto25/edu3d-studio/actions/runs/49733882386) passed on commit `a043686199b91630ae49e0104c7b3da136956a91`: isolated worker image build, real Blender MP4 render, and ffprobe verification. This is CI acceptance evidence, not a Production render deployment.
-- Current branch head is `eeae421a3c2d800988e24ae91623412e2f18776d`; CI [#758](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271803), worker image acceptance [#190](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734234817), and Blender acceptance [#37](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271799) are still running/queued at this revision.
+- Current code head `eeae421a3c2d800988e24ae91623412e2f18776d` passed Edu3D CI [#758](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271803) and Blender real-render acceptance [#37](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271799). Worker image acceptance [#190](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271817) has passed image build, non-root/runtime checks, H.264/AAC fixture, Three.js scene render, multi-shot MP4, and standby; the pinned Trivy scan is still in progress. Earlier worker image acceptance [#188](https://github.com/koenbroto25/edu3d-studio/actions/runs/49733882359) completed SUCCESS on `a043686`.
 - `auth-workspace-uat` remains SKIPPED. Two-principal Neon Auth UAT, private Blob provider round-trip, and live Gemini credential/model smoke tests have not been evidenced.
 
 No NeonDB Production mutation, deployment, or provider-secret change was performed.
+
+
+### Latest verification refresh — 16 December 2026
+
+- CI [#758](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271803) completed SUCCESS on `eeae421`: validate, API helper tests, typecheck, production build, browser E2E, dependency security gate, and disposable PostgreSQL worker lifecycle all passed. Auth workspace UAT remained SKIPPED.
+- Blender real-render acceptance [#37](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271799) completed SUCCESS on `eeae421`.
+- Worker image acceptance [#190](https://github.com/koenbroto25/edu3d-studio/actions/runs/49734271817) is still in progress only at the pinned Trivy image scan; all preceding image/runtime/render/standby steps passed. Do not call this run complete until Trivy finishes.

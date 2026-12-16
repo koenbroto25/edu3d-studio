@@ -120,3 +120,8 @@ Detailed evidence: see `docs/BACKTEST_REPORT.md`, section “NeonDB isolated Pos
 6. **Publishing integrations — PLANNED / NOT LIVE VERIFIED.** YouTube and Canva authorization and round-trip publishing remain unverified.
 
 The Blender real-render CI acceptance and disposable PostgreSQL worker lifecycle tests are positive engineering evidence, but they do not close the blockers above. No Production deployment or NeonDB Production mutation is authorized by this work.
+
+
+### Latest CI evidence — 16 December 2026
+
+The current code head `eeae421` passed CI #758 (API tests, typecheck, build, browser E2E, dependency gate, and disposable PostgreSQL worker lifecycle) and Blender real-render acceptance #37. Worker image acceptance #190 has passed all build/runtime/render/standby steps and is awaiting its pinned Trivy scan. These passes do not close the production blockers above: RLS remains disabled on the inspected tables, `edu3d_owner` has `BYPASSRLS`, live two-principal Neon Auth UAT is skipped, private Blob round-trip and live Gemini tests are not run, and AI generation is still synchronous rather than a durable queue.

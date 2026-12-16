@@ -4566,3 +4566,10 @@ Current integration branch head: `964219f24b59aa6196277cbf323fd32d50e4b32e`. CI 
 - YouTube/Canva publishing is not live verified.
 
 No NeonDB Production migration, Production deployment, or provider-secret change was made. Historical roadmap paragraphs describing the unverified Gemini candidate as a default are superseded by the verified-model gate documented in the latest AI model registry section.
+
+
+### Verification refresh — 16 December 2026
+
+The current code head `eeae421` has full CI SUCCESS in run #758 and real Blender MP4 acceptance SUCCESS in run #37. Worker image run #190 has passed image build, non-root/runtime binary verification, synthetic H.264/AAC, real Three.js headless render, multi-shot MP4, and standby. Only the pinned Trivy scan remains pending. The earlier full worker image run #188 also completed SUCCESS on `a043686`.
+
+These results are CI acceptance only. The RLS/role boundary, Neon Auth two-principal UAT, private Blob provider round-trip, live Gemini provider smoke test, and durable AI generation queue remain open.
