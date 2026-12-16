@@ -79,11 +79,14 @@ test("pipeline: partial regeneration only re-runs listed stages", async () => {
   const r1 = await pipeline.run({ title: "Partial", brief: "B", language: "en" }, { projectId: "p" })
   assert.equal(r1.stages.length, 4)
   const r2 = await pipeline.run({ title: "Partial", brief: "B", language: "en" }, { projectId: "p", regenerate: ["scene"], currentRevision: r1.revision, previous: { classify: r1.classify, plan: r1.plan, scene: r1.scene, review: r1.review } })
-  assert.equal(r2.stages.length, 1); assert.equal(r2.stages[0].stage, "scene")
+  assert.equal(r2.stages.length, 2); assert.deepEqual(r2.stages.map(stage => stage.stage), ["scene", "review"])
   assert.equal(r2.revision, r1.revision + 1)
   assert.deepEqual(r2.plan, r1.plan)
   assert.ok(r2.manifest)
   assert.equal(r2.manifest.project.title, "Partial")
+  assert.equal(r2.manifest.threejs.enabled, true)
+  assert.equal(r2.manifest.threejs.scenes[0].id, "scene-1")
+  assert.deepEqual(validateProjectManifest(r2.manifest), [])
 })
 
 test("pipeline: failed scene stage stops before review and does not return a successful manifest", async () => {
