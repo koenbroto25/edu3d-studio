@@ -89,7 +89,7 @@ function validateNode(value: unknown, schema: SchemaContract, path: string, erro
 export function sanitizeOutput(value: unknown, schema: SchemaContract): unknown { return sanitizeNode(value, schema) }
 function sanitizeNode(value: unknown, schema: SchemaContract): unknown {
   if (value === undefined || value === null) return value
-  if (schema.kind === "array" && Array.isArray(value) && schema.items) return value.map(item => sanitizeNode(item, schema.items))
+  if (schema.kind === "array" && Array.isArray(value) && schema.items) return value.map(item => sanitizeNode(item, schema.items!))
   if (schema.kind === "object" && isRecord(value)) {
     const known = schema.properties ? Object.keys(schema.properties) : []
     const result: Record<string, unknown> = {}

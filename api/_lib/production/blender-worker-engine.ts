@@ -38,8 +38,8 @@ export class BlenderWorkerEngine {
 
   heartbeat(jobId: string, progress: number): BlenderJob | null { const job = this.queue.find(j => j.id === jobId); if (!job) return null; job.heartbeatAt = this.now(); job.progress = Math.max(0, Math.min(100, progress)); if (job.status === "claimed") job.status = "rendering"; return job }
   timeout(jobId: string): BlenderJob | null { const job = this.queue.find(j => j.id === jobId); if (!job) return null; job.status = "timed-out"; job.error = { code: "timeout", message: `Worker exceeded ${job.timeoutMs}ms timeout` }; job.finalizedAt = this.now(); return job }
-  retry(jobId: string): BlenderJob | null { const job = this.queue.find(j => j.id === jobId); if (!job || job.retryCount >= job.maxRetries || (job.status !== "failed" && job.status !== "timed-out")) return job; job.retryCount += 1; job.status = "queued"; job.progress = 0; job.claimedAt = null; job.heartbeatAt = null; job.error = undefined; return job }
-  cancel(jobId: string): BlenderJob | null { const job = this.queue.find(j => j.id === jobId); if (!job || job.status === "succeeded" || job.status === "cancelled") return job; job.status = "cancelled"; job.finalizedAt = this.now(); return job }
+  retry(jobId: string): BlenderJob | null { const job = this.queue.find(j => j.id === jobId); if (!job || job.retryCount >= job.maxRetries || (job.status !== "failed" && job.status !== "timed-out")) return job ?? null; job.retryCount += 1; job.status = "queued"; job.progress = 0; job.claimedAt = null; job.heartbeatAt = null; job.error = undefined; return job }
+  cancel(jobId: string): BlenderJob | null { const job = this.queue.find(j => j.id === jobId); if (!job || job.status === "succeeded" || job.status === "cancelled") return job ?? null; job.status = "cancelled"; job.finalizedAt = this.now(); return job }
 
   succeed(jobId: string, manifest: ArtifactManifest): BlenderJob | null {
     const job = this.queue.find(j => j.id === jobId)
