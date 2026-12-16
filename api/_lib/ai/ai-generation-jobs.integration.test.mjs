@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const databaseUrl = process.env.AI_TEST_DATABASE_URL;
 const schema = "ai_jobs_" + randomUUID().replaceAll("-", "");
+const apiLoginRole = "ai_api_test_" + randomUUID().replaceAll("-", "").slice(0, 16);
+const workerLoginRole = "ai_worker_test_" + randomUUID().replaceAll("-", "").slice(0, 16);
 const migrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_jobs.sql", import.meta.url));
 const fencingMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_lease_fencing.sql", import.meta.url));
 const rlsMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_rls.sql", import.meta.url));
@@ -35,6 +37,11 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       env: { ...process.env, PGOPTIONS: "-c search_path=" + schema + ",public" }, stdio: "pipe"
     });
 
+    psql(`CREATE ROLE "${apiLoginRole}" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS;
+      GRANT edu3d_ai_api TO "${apiLoginRole}";
+      CREATE ROLE "${workerLoginRole}" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS;
+      GRANT edu3d_ai_worker TO "${workerLoginRole}";`);
+
     const jobId = randomUUID();
     const workspace = "workspace-ai-a";
     const requestHash = "a".repeat(64);
@@ -49,9 +56,9 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     `;
     assert.equal(scalar(enqueue), jobId);
     // Forced RLS: API sees only the transaction-local workspace and owner.
-    assert.equal(scalar("BEGIN; SET LOCAL ROLE edu3d_ai_api; SET LOCAL search_path TO " + schema + ", public; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "1");
+    assert.equal(scalar("BEGIN; SET LOCAL ROLE " + apiLoginRole + "; SET LOCAL search_path TO " + schema + ", public; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "1");
     assert.equal(scalar("BEGIN; SET LOCAL ROLE edu3d_ai_api; SET LOCAL search_path TO " + schema + ", public; SELECT set_config('app.workspace_id','workspace-ai-b',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "0");
-    assert.equal(scalar("BEGIN; SET LOCAL ROLE edu3d_ai_worker; SET LOCAL search_path TO " + schema + ", public; SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "1");
+    assert.equal(scalar("BEGIN; SET LOCAL ROLE " + workerLoginRole + "; SET LOCAL search_path TO " + schema + ", public; SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;"), "1");
     assert.equal(psqlFails("BEGIN; SET LOCAL ROLE edu3d_ai_api; SET LOCAL search_path TO " + schema + ", public; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_stage_checkpoints; COMMIT;"), true, "API role must not read worker checkpoints");
     assert.equal(scalar(enqueue.replace(jobId, randomUUID())), "");
     assert.equal(scalar(`SELECT count(*) FROM ai_generation_jobs WHERE workspace_id='${workspace}' AND idempotency_key='key-12345678'`), "1");
