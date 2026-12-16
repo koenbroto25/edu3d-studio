@@ -44,6 +44,15 @@ test("model registry: brief classification has a verified free fallback", () => 
   assert.equal(resolution.model?.id, "gemini-2.5-flash")
 })
 
+test("model registry: review, subtitle, and translation tasks use verified free fallback", () => {
+  for (const taskId of ["content.review", "subtitle.generate", "translation.generate"]) {
+    const resolution = resolveModel(taskId)
+    assert.equal(resolution.ok, true, taskId)
+    assert.equal(resolution.path, "fallback", taskId)
+    assert.equal(resolution.model?.id, "gemini-2.5-flash", taskId)
+  }
+})
+
 test("model registry: explicit selection rejects an unverified candidate", () => {
   const resolution = resolveModel("lesson.generate", { requestedModel: "gemini-3.5-flash-lite" })
   assert.equal(resolution.ok, false)
