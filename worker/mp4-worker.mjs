@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Pool } from "@neondatabase/serverless";
 import { del, get, put } from "@vercel/blob";
-import { renderSceneFrames } from "./threejs-frame-renderer.mjs";
+import { renderSceneFrames } from "./threejs-frame-renderer.mjs";\nimport { renderBlenderSceneFrames } from "./blender-frame-renderer.mjs";
 import { buildSrtFromShots } from "./srt-builder.mjs";
 import { cleanupPrivateRenderArtifacts } from "./render-artifact-cleanup.mjs";
 
@@ -85,12 +85,22 @@ async function renderMp4(request, manifest, outputPath, workdir, progress, signa
       const frameDir = join(workdir, "frames-" + index);
       await mkdir(frameDir, { recursive: true, mode: 0o700 });
       const sceneAssets = await readScene(scene, manifest.project.workspaceId);
-      await renderSceneFrames(scene, {
-        width, height, fps, durationMs: shot.durationMs, outputDir: frameDir, assets: sceneAssets,
-        progress: async value => progress(Math.round(((index + value / 100) / request.shots.length) * 85))
-      });
+      const renderer = scene.renderer || "threejs";
+      let framePattern = "frame-%06d.png";
+      if (renderer === "blender") {
+        await renderBlenderSceneFrames(scene, {
+          width, height, fps, durationMs: shot.durationMs, outputDir: frameDir, signal,
+          progress: async value => progress(Math.round(((index + value / 100) / request.shots.length) * 85))
+        });
+        framePattern = "frame-%04d.png";
+      } else {
+        await renderSceneFrames(scene, {
+          width, height, fps, durationMs: shot.durationMs, outputDir: frameDir, assets: sceneAssets,
+          progress: async value => progress(Math.round(((index + value / 100) / request.shots.length) * 85))
+        });
+      }
       const audioInput = audioBytes ? ["-i", audioPath] : ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"];
-      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-framerate",String(fps),"-i",join(frameDir,"frame-%06d.png"),...audioInput,"-map","0:v:0","-map","1:a:0","-af","aresample=48000,apad","-t",seconds,"-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",segmentPath], signal);
+      await run(FFMPEG_PATH, ["-hide_banner","-loglevel","error","-y","-framerate",String(fps),"-i",join(frameDir,framePattern),...audioInput,"-map","0:v:0","-map","1:a:0","-af","aresample=48000,apad","-t",seconds,"-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart",segmentPath], signal);
     } else {
       await writeFile(textPath, shot.title + (shot.narration ? "\n\n" + shot.narration : ""), { mode: 0o600 });
       const filter = "drawtext=fontfile=" + font + ":textfile=" + textPath + ":fontcolor=white:fontsize=" + Math.max(28, Math.round(width / 32)) + ":line_spacing=16:x=(w-text_w)/2:y=(h-text_h)/2:box=1:boxcolor=black@0.42:boxborderw=32";
