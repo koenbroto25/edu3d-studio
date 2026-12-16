@@ -170,3 +170,8 @@ Candidate head `9f4522530dce6a952bed37e7d8e071a59b996402` corrects the AI queue 
 - Durable AI schema: groundwork added, acceptance pending. Durable worker/API/checkpoint-resume lifecycle is still not implemented.
 
 The application remains NOT READY FOR PRODUCTION. RLS/runtime role remediation, two-principal Neon Auth UAT, private Blob round-trip, live Gemini validation, durable AI worker/API, and YouTube/Canva live verification remain open. No Production DB write, deployment, secret change, paid provider call, image publication, or external publishing was performed. PR #3 remains open and unmerged.
+
+
+### Durable pipeline seam update — 16 December 2026
+
+The pipeline now returns stage outputs directly and has a fresh-orchestrator resume test, committed in PR #3 (`afa6588`, `7f50622`). The exact-head Edu3D CI run is pending, so this is implementation progress only, not accepted functionality. No durable worker, job API, lease/recovery runtime, or RLS/role remediation is complete. Disposition remains NOT READY FOR PRODUCTION.
