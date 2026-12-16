@@ -36,6 +36,12 @@ test("authenticated admin can start and retrieve a workspace-owned mock pilot", 
   assert.equal(get.statusCode, 200);
   assert.equal(get.body.run.status, "succeeded");
   assert.equal(get.headers["Cache-Control"], "no-store");
+  const otherWorkspace = createOrchestrationHandler({
+    enabled: true, resolvePrincipal: async () => ({ id: "user:other", role: "admin", workspaceId: "workspace-other" }), createStore: () => store
+  });
+  const isolated = response();
+  await otherWorkspace({ method: "GET", headers: {}, query: { id: post.body.run.runId } }, isolated);
+  assert.equal(isolated.statusCode, 404);
 });
 
 test("API is fail-closed when disabled, unauthorized, wrong role or wrong workspace", async () => {
