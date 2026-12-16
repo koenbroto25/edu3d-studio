@@ -3039,3 +3039,17 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 6. Keep YouTube/Canva publishing and live external-provider tests gated until authorized OAuth and provider acceptance are available.
 
 **Checkpoint:** G04-M01 content artifacts are committed to draft PR #10. Exact-head CI #900 passed in full. Five-page desktop/mobile Playwright coverage is now added in commit `9d44edfe3f62bd810684d0dec45bff2cf7391ac4`; its own CI result is pending. No release-ready or merge-ready claim is made.
+
+
+## 13.68 — Exact-head Numeria retest passed (17 December 2026)
+- Corrected the stale over-escaped external-link regex in the five-page Numeria Playwright test.
+- CI #903 on fix commit `df44b37e1965d7a50ed33b9a2af4c2972b1ae30c`: SUCCESS.
+- CI #904 on then-current branch head `265ea3ddab93872b9b6c217955a58f7e5df71143`: both `validate` and `browser-e2e` SUCCESS. Full validate pipeline and browser E2E completed, including five student pages at desktop/mobile widths, internal links, no viewport overflow, localStorage-only Game Practice, and no external requests.
+- Updated the production-proof QA report with exact run IDs and remaining release blockers.
+- Keep PR #10 draft/open/unmerged. CI success is not academic approval or release approval.
+
+### Next execution queue
+1. Add authenticated Project Manifest create/read/revision API tests using isolated private-Blob mocks, including authorization and revision-conflict behavior; never write synthetic data to production storage.
+2. Complete academic crosswalk and resolve the one-Core-Learning-HTML versus three-session-HTML source discrepancy with owner/teacher approval.
+3. Conduct teacher/owner review and supervised student usability checks before academic lock.
+4. Keep Gemini paid calls, audio/captions, Three.js render, MP4 generation, and YouTube/Canva publishing gated until explicitly authorized and their QA gates are ready.
