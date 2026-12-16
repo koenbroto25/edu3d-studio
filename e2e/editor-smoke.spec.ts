@@ -658,7 +658,7 @@ test("checks all five CADAS Numeria student pages on desktop and mobile with loc
 
       const links = await page.locator("a[href]").evaluateAll(anchors => anchors.map(anchor => (anchor as HTMLAnchorElement).getAttribute("href") || ""))
       for (const href of links) {
-        expect(href, \`${name} must not link to an external destination\`).not.toMatch(/^https?:\/\//i)
+        expect(href, name + " must not link to an external destination").not.toMatch(/^https?:\/\//i)
         if (href.endsWith(".html")) expect(names, `${name} links to missing student page ${href}`).toContain(href)
       }
     }
