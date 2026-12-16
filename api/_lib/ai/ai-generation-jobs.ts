@@ -43,7 +43,7 @@ export class TenantScopedQueryable implements Queryable {
 
   private async signTenantContext(): Promise<string> {
     const key = await crypto.subtle.importKey(
-      "raw", this.secretBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+      "raw", this.secretBytes.buffer as ArrayBuffer, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
     );
     const payload = new TextEncoder().encode(this.principal.workspaceId + "\n" + this.principal.id);
     const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, payload));
