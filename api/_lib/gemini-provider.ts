@@ -21,7 +21,8 @@ export class MockGeminiProvider implements GeminiProvider {
 
 /** Live provider is unusable unless explicitly enabled by the caller's approval gate. */
 export class LiveGeminiProvider implements GeminiProvider {
-  constructor(private readonly enabled: boolean) {}
+  private readonly enabled: boolean;
+  constructor(enabled: boolean) { this.enabled = enabled; }
   async generate(input: GeminiGenerateInput, signal?: AbortSignal): Promise<GeminiGenerateResult> {
     if (!this.enabled) throw new Error("Live Gemini provider is disabled by policy.");
     if (!isSafeModelName(input.model)) throw new Error("Invalid Gemini model.");
