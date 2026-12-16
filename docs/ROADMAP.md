@@ -4909,3 +4909,16 @@ The disposable PostgreSQL AI queue test passed the actual process restart path: 
 The same schema integration test passed SECURITY DEFINER/search-path/PUBLIC-grant assertions and negative cases for incorrect HMAC, a signature belonging to another owner, and a missing database-side signing secret. Expected permission-denied messages in the test log are negative assertions confirming API cannot read the secret table or worker checkpoints.
 
 **Disposition:** NEW WORKER-COMPLETION AND TENANT-VERIFIER HARDENING ACCEPTED BY EXACT-HEAD AUTOMATED CI AND MEDIA WORKFLOWS. Live Neon Auth, private Blob, Gemini, YouTube/Canva, and independent security review remain open. **NOT PRODUCTION-READY.** No Production DB mutation, deployment, secret provisioning, paid provider request, worker image publication, or external publishing was performed.
+
+
+### Independent security review package prepared — 16 December 2026
+
+Added [`docs/AI_QUEUE_SECURITY_REVIEW.md`](AI_QUEUE_SECURITY_REVIEW.md) as a structured review pack covering:
+- API/worker/migration identity and least-privilege boundaries.
+- SECURITY DEFINER ownership, pinned search_path, pgcrypto schema, function grants, and schema CREATE rights.
+- HMAC tenant-context threat model and fail-closed negative cases.
+- Queue lease fencing, concurrent claims, cancellation, retry, checkpoint integrity, and worker restart.
+- API principal derivation, project manifest ownership, idempotency, and SQL grants.
+- Secret provisioning/rotation risks and required reviewer evidence.
+
+The document is a checklist for an independent reviewer, not a claim that the review has occurred. It explicitly notes the current single-active-key rotation limitation and calls for reviewer assessment before production. No secret values are included.
