@@ -95,7 +95,11 @@ async function runJob(claim) {
     }
     if (!result.ok) {
       const code = result.stages.find(stage => !stage.ok)?.error?.code || result.manifestError?.code || "AI_PIPELINE_FAILED";
-      await repository.fail(job.id,workerId,leaseToken,code,true);
+      const reviewRejected = result.review && typeof result.review === "object"
+        && result.review.verdict === "fail";
+      const retryable = !reviewRejected && !result.manifestError
+        && result.stages.some(stage => !stage.ok);
+      await repository.fail(job.id,workerId,leaseToken,code,retryable);
       return;
     }
     await repository.finish(job.id,workerId,leaseToken,result);
