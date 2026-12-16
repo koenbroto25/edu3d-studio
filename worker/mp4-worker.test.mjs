@@ -234,5 +234,5 @@ test("Blender-selected storyboard scenes use the real Blender frame renderer whi
   assert.match(script, /scene\.render\.image_settings\.file_format = "PNG"/);
   assert.match(script, /bpy\.ops\.render\.render\(animation=True\)/);
   assert.match(manifest, /renderer\?: "threejs" \| "blender"/);
-  assert.match(manifest, /renderer === "blender".*aset GLB/i);
+  assert.match(manifest, /renderer === "blender"/);\n  assert.match(manifest, /renderer Blender belum mendukung aset GLB/);
 });
