@@ -19,7 +19,7 @@ model + prompt + validation + usage accounting.
 Each task pins: ID, capabilities, input/output SchemaContract, defaultModel, allowedModels, allowedFallbackModels (strict subset), promptId+version, maxInputBytes, maxOutputTokens, timeoutMs, retryPolicy, quotaClass, costClass, cachePolicy, paidModelRequiresExplicitOptIn.
 
 ### AI-P1: Model Registry (`api/_lib/ai/model-registry.ts`)
-4 models: `gemini-3.5-flash-lite` (default candidate, free), `gemini-2.5-flash` (known-good free fallback), `gemini-2.0-flash`, `gemini-2.5-pro` (paid).
+4 models: `gemini-3.5-flash-lite` (unverified free candidate), `gemini-2.5-flash` (verified free fallback currently selected by default), `gemini-2.0-flash` (verified free), `gemini-2.5-pro` (paid). The resolver never selects an unverified candidate as an implicit default; the candidate must pass live model-discovery verification first.
 
 `resolveModel()` enforces allowlist + paid opt-in gate. **Never silently falls back to a paid model.** Paid fallback requires both task.allowedFallbackModels listing AND caller `explicitPaidOptIn=true`.
 
