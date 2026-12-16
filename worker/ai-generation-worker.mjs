@@ -4,9 +4,9 @@ import { Pool } from "@neondatabase/serverless";
 import { AiGenerationJobRepository, LeaseLostError, assertAiQueueRuntimeRole } from "../api/_lib/ai/ai-generation-jobs.ts";
 import { GenerationPipeline } from "../api/_lib/ai/generation-pipeline.ts";
 
-const connectionString = process.env.AI_DATABASE_URL || "";
+const connectionString = process.env.AI_WORKER_DATABASE_URL || "";
 if (process.env.AI_WORKER_ENABLED !== "true" || process.env.AI_QUEUE_RLS_ACCEPTED !== "true") throw new Error("AI_WORKER_ENABLED=true and AI_QUEUE_RLS_ACCEPTED=true are required to start the durable AI worker.");
-if (!connectionString) throw new Error("Dedicated AI_DATABASE_URL is required; DATABASE_URL fallback is prohibited.");
+if (!connectionString) throw new Error("Dedicated AI_WORKER_DATABASE_URL is required; API credentials and DATABASE_URL fallback are prohibited.");
 const pool = new Pool({ connectionString, max: 2 });
 await assertAiQueueRuntimeRole(pool);
 const repository = new AiGenerationJobRepository(pool);
