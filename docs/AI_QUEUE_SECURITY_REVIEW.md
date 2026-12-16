@@ -115,3 +115,10 @@ New implementation to inspect on PR #3:
 Reviewer must verify the new process test genuinely observes SIGTERM shutdown (not SIGKILL), that heartbeat activity stops after shutdown, no terminal state is written by the old process, lease fencing remains intact, and replacement recovery completes exactly once. Exact-head CI is required before accepting this evidence.
 
 **Status:** implementation committed; exact-head automated acceptance not yet verified. This addendum does not represent an independent review or live provider/production acceptance.
+
+
+## MP4 worker shutdown addendum — 16 December 2026
+
+MP4 worker now propagates SIGTERM/SIGINT into the active render AbortController and exits the active job path without terminalizing or releasing its lease. The lease is intentionally left to expire so another worker can recover it. Static contract tests check the shutdown branch and ensure it is separate from failed-job retry release.
+
+**Evidence limitation:** unlike the AI worker's disposable PostgreSQL child-process SIGTERM acceptance, MP4 worker currently has static contract coverage only. A full child-process test would require an isolated Blob-backed runtime fixture; do not treat this as live shutdown acceptance.
