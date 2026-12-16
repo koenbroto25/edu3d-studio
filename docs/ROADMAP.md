@@ -4637,3 +4637,37 @@ Still outstanding: durable PostgreSQL repository and worker, fenced lease/heartb
 - [Blender Real Render Acceptance](https://github.com/koenbroto25/edu3d-studio/actions/runs/49749625703): SUCCESS — real MP4 render and ffprobe.
 
 The AI pipeline now emits each successful stage result through `onStageComplete`; a fresh-orchestrator test verifies resumption using prior classify/plan outputs. The AI job schema test also passes on disposable PostgreSQL. These are foundations only: no durable worker loop or submit/status/cancel API exists yet. RLS/runtime role remediation and live provider UAT remain blockers. No Production DB mutation, deployment, provider-secret change, paid API usage, worker image publication, or external publishing was performed.
+
+
+---
+
+## Superseding implementation status — 16 December 2026
+
+**Current integration candidate:** `feat/blender-real-render-acceptance`  
+**Verified exact HEAD:** `5858a64846554cfbf24f1c8e8a26a7a85dc75d0b`  
+**PR #3:** OPEN / UNMERGED; base `main`.
+
+### Latest exact-head acceptance
+
+- [Edu3D CI #832](https://github.com/koenbroto25/edu3d-studio/actions/runs/49764422488): SUCCESS — API helper tests, typecheck, production build, Browser E2E, disposable PostgreSQL worker lifecycle integration all passed. Neon Auth UAT skipped by design.
+- [Blender Real Render Acceptance #111](https://github.com/koenbroto25/edu3d-studio/actions/runs/49764422474): SUCCESS — real Blender MP4 render and ffprobe passed.
+- [MP4 Worker Image Acceptance #264](https://github.com/koenbroto25/edu3d-studio/actions/runs/49764422527): SUCCESS — image build, runtime checks, H.264/AAC fixture, Three.js scene render, multi-shot MP4, standby, and pinned Trivy scan passed. Image not published.
+
+### Durable queue hardening added
+
+- Authenticated submit/status/cancel API and dedicated AI worker are implemented behind fail-closed flags and separate API/worker DB credentials.
+- Queue RLS and separate API/worker group roles are present.
+- Disposable PostgreSQL acceptance authenticates using temporary API/worker LOGIN roles; the exact-head integration test passed.
+- RLS-hidden idempotency collisions map to generic HTTP 409.
+- Lease recovery timeout is configurable and bounded; worker heartbeat cadence is capped relative to the lease timeout.
+
+### Remaining work before production consideration
+
+1. Real simultaneous two-worker PostgreSQL claim test.
+2. Kill/restart worker at each stage and verify durable checkpoint resumption.
+3. Validate request `projectId` ownership against the authenticated workspace.
+4. Independent security review of the tenant-context mechanism: session custom settings `app.workspace_id` / `app.owner_id` can be forged by any session with arbitrary SQL access. Do not rely on GUC-based RLS alone against SQL injection or compromised runtime credentials.
+5. Live two-principal Neon Auth UAT, private Blob round-trip, and synthetic live Gemini validation.
+6. YouTube/Canva OAuth and publishing acceptance.
+
+**Disposition: AUTOMATED CI GREEN; LIVE SECURITY/PROVIDER UAT INCOMPLETE; NOT READY FOR PRODUCTION.** No Production DB write/migration, deployment, provider-secret change, paid API usage, worker image publication, or external publishing was performed.
