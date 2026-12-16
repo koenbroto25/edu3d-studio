@@ -7,6 +7,77 @@
 
 > This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
 
+## AI Work & Creative Intelligence — proposed execution phase (16 December 2026)
+
+**Status: DESIGN / IMPLEMENTATION PLAN.** This phase is not yet an implemented end-to-end autonomous production system. It is based on inspection of the current `main` README, `docs/AI_GATEWAY.md`, `docs/ARCHITECTURE.md`, and package scripts.
+
+### Verified baseline and boundaries
+
+- Gemini-backed structured page generation, learning-artifact generation, and a prompt-first learning-experience blueprint path exist in the source baseline. A configured Google API key name or successful CI does not prove a live Gemini request or production quality.
+- Gemini TTS/voiceover utilities and storyboard editing exist. Bounded synchronous voiceover processing is not a durable media pipeline.
+- Project manifests, private asset APIs, and JSON-backed production-job records exist. Persisted job records are not a durable queue with workers, retries, cancellation, checkpoints, and recovery.
+- The Blender/Three.js MP4 worker work is under review on PR #3, not canonical `main` at this checkpoint. Its isolated acceptance results must not be represented as a merged production capability.
+- The inspected gateway describes image generation as a target adapter contract, not a verified live image-generation integration.
+- Canva and YouTube are not live-verified integrations. No public publishing should occur without explicit user approval.
+
+### Product objective
+
+Deliver one traceable production workflow:
+
+`brief → source/research dossier → creative direction → storyboard → visual assets → HTML/3D/audio/video production → automated QA → human approval → export/publish`.
+
+Gemini is the planning and orchestration intelligence, not the only production engine. Provider adapters must allow image, speech, render, design, and publishing services to be replaced independently.
+
+### Workstreams and exit criteria
+
+| ID | Workstream | Required implementation | Exit evidence |
+|---|---|---|---|
+| AW-01 | AI Work orchestrator | Typed stage graph, task dependencies, immutable input revision, idempotency keys, durable job state, progress events, bounded retries, cancellation, checkpoint/resume, dead-letter handling | Integration test drives a multi-stage project through success, retry, cancellation, resume, and failure recovery without duplicate artifacts |
+| AW-02 | Gemini director adapter | Brief classification, research plan, creative brief, structured storyboard, provider/model/usage trace, schema validation, prompt-injection boundaries, targeted regeneration | Live authenticated sandbox generation plus schema/contract tests and traceable project revision |
+| AW-03 | Image generation adapter | Provider-neutral interface, capability/model discovery, reference images, aspect ratios, asset IDs, private storage, provenance/licensing metadata, quotas and safe fallback | Live sandbox image generation, private asset round-trip, reproducibility metadata, and visual acceptance set |
+| AW-04 | Creative design system | Design tokens, visual style profiles, typography, layout rules, composition, camera/light presets, character/subject consistency references, responsive and accessibility constraints | Same project produces consistent HTML, storyboard, thumbnail, and 3D art direction |
+| AW-05 | Visual QA and revision agent | Inspect generated images/video frames, detect clipping, low resolution, inconsistent subjects, illegible text, unsafe/mismatched content, scene/story mismatch; return structured findings and targeted repair instructions | Golden visual test set with documented thresholds, reviewer agreement, regression checks, and bounded revision loops |
+| AW-06 | 3D/video production | Shared storyboard timeline, Three.js/Blender capability routing, narration/subtitle synchronization, durable worker, MP4 validation, private artifact storage | Saved-project multi-shot render through normal job lifecycle; playable MP4, audio/subtitle sync, retry/cancel/cleanup evidence |
+| AW-07 | Design and publishing connectors | Canva operations only where supported by approved API/scopes; YouTube OAuth, resumable upload, processing verification, privacy settings | Real authorized sandbox round-trip; publishing remains disabled until explicit per-output approval |
+| AW-08 | Cost, governance and observability | Per-stage budget ceilings, provider quotas, model allowlists, content provenance, asset rights, audit log, secret redaction, human approval gates | Budget enforcement, fail-closed permissions, complete trace and audit evidence |
+
+### Recommended provider strategy
+
+1. **Gemini:** primary content director for planning, structured generation, research synthesis, and QA reasoning.
+2. **Dedicated image-generation adapter:** use a model/provider selected by image quality, reference consistency, licensing, latency, and cost. Do not hardwire a single vendor into the manifest.
+3. **Three.js and Blender:** browser-native interactive 3D and controlled offline/server worker rendering, respectively.
+4. **Speech/TTS adapter:** narration generation and pronunciation/language controls, independently replaceable.
+5. **Canva:** optional design workflow for supported graphic/presentation tasks; not a dependency for core HTML/3D output.
+6. **Video worker:** deterministic composition, captions, audio, transitions, and encoding. AI proposes; the renderer executes validated instructions.
+
+Do not add multiple providers before a measurable evaluation set exists. Compare candidate image models using the same briefs and score composition, fidelity, text rendering, reference consistency, editability, licensing, latency, and total cost.
+
+### Delivery order
+
+- **AW-0 — Contract and baseline:** inventory existing Gemini routes, schemas, manifests, job APIs, asset APIs, worker lifecycle and tests. Record exact gaps; no credential changes or production writes.
+- **AW-1 — Orchestrator foundation:** define typed stage/task contracts and durable state transitions; add idempotency, retries, cancellation, checkpoint/resume and observability.
+- **AW-2 — Visual generation:** implement image adapter and private asset lifecycle; add design-token and reference-consistency support.
+- **AW-3 — Visual QA:** add structured review and targeted regeneration with a strict retry/budget ceiling and human override.
+- **AW-4 — End-to-end vertical slice:** one representative project from brief through image assets, HTML/3D, narration and MP4, with exact input/output revision lineage.
+- **AW-5 — Connectors and release:** Canva/YouTube only after API authorization and sandbox acceptance; human approval before publication.
+
+### Non-negotiable controls
+
+- Never expose provider keys or OAuth credentials in browser code, generated HTML, logs, or chat.
+- Generated content and source files are untrusted input; validate schemas and sanitize output. Never execute arbitrary model-generated server code.
+- Keep assets private by default and record source, rights/licence, provider/model, prompt/version, checksum, and project revision.
+- Enforce per-project cost, duration, file-size, concurrency, and regeneration limits.
+- QA must fail closed on missing provenance, invalid schema, answer-key leakage, inaccessible text, broken media, or unapproved publication.
+- Preserve human review for factual/educational correctness and final publication.
+- Do not write test fixtures to production user storage or mutate production databases during this phase.
+
+### First acceptance vertical slice
+
+Use a short educational explainer as a controlled test: a single brief, a verified source dossier, a coherent visual style, a small set of consistent generated images, a short Three.js scene, narration and captions, and a rendered MP4 plus learner-safe HTML. Compare the same brief across candidate image providers. The slice is complete only when all outputs are traceable to one saved project revision and pass automated plus human visual review.
+
+**Checkpoint:** this phase is a roadmap proposal based on source inspection. No image provider, autonomous orchestrator, end-to-end visual QA, Canva operation, or YouTube publishing is claimed live or complete. Each capability must earn its status through the exit evidence above.
+
+
 ## Latest execution status — P0 authorization acceptance (14 December 2026, latest recheck)
 
 **Latest source commit:** `cbce7d51bbea5dae6387393c47d95056f6ac5567` on `main`. GitHub Actions CI **#418** completed **SUCCESS** for this exact commit. Vercel Production deployment `dpl_DuZZJyDjhRwAT9m4g8Vuf1TAu24o` was confirmed **READY**, built from the same commit, and assigned the primary alias `https://edu3d-studio.vercel.app` with no alias error. The Vercel commit status is success.
