@@ -134,3 +134,20 @@ The exact marathon HEAD has successful automated CI and worker-image acceptance.
 4. Verify Gemini key pool against the owner's configured project metadata without exposing key material.
 5. Perform independent PR diff/security review.
 6. Re-run CI on any code-changing commit and update this report with exact SHA and run IDs.
+
+
+## SYNTHETIC ACCEPTANCE RECHECK — 16 DECEMBER 2026
+
+**Verified PR head:** `bd20926247c225ea43c93fa93235fad31c1bb427`
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Edu3D CI — validate | [49701807208](https://github.com/koenbroto25/edu3d-studio/actions/runs/49701807208) | SUCCESS |
+| Edu3D CI — browser-e2e | [49701807208](https://github.com/koenbroto25/edu3d-studio/actions/runs/49701807208) | SUCCESS |
+| Edu3D CI — worker-lifecycle-integration (disposable PostgreSQL) | [49701807208](https://github.com/koenbroto25/edu3d-studio/actions/runs/49701807208) | SUCCESS |
+| Edu3D CI — auth-workspace-uat | [49701807208](https://github.com/koenbroto25/edu3d-studio/actions/runs/49701807208) | SKIPPED |
+| MP4 Worker Image Acceptance — worker-image | [49701807169](https://github.com/koenbroto25/edu3d-studio/actions/runs/49701807169) | SUCCESS |
+
+The exact current PR head has green automated validation, browser E2E, disposable PostgreSQL lifecycle integration, and worker image acceptance. The auth-workspace job remains skipped because the workflow requires dedicated external identity/database credentials. Existing unit tests cover signed JWT validation, workspace UUID selection, role restrictions, two-principal workspace separation, and cross-workspace denial using synthetic fixtures. Blob provider acceptance tests verify guard and cleanup behavior statically; they do not perform a real Blob round-trip without a provider token.
+
+**Evidence boundary:** these results prove CI/test-environment behavior only. They do not prove live Neon Auth, live Vercel Blob, Gemini provider access, production HTTP authorization, or Blender render-to-MP4. No Production credentials, records, migrations, or services were used by this recheck.
