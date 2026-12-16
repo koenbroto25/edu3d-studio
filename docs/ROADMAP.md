@@ -4989,3 +4989,12 @@ No production database write/migration, Vercel deployment, secret provisioning, 
 - Added static contract tests for signal propagation and the shutdown branch's separation from permanent failure/retry release.
 - AI worker has a disposable PostgreSQL child-process acceptance that sends SIGTERM, verifies non-terminal state/retained lease, and proves replacement-worker completion. MP4 worker shutdown currently has static contract coverage only; a live Blob-backed child-process shutdown acceptance remains a separate external integration gate.
 - Exact-head CI for all changes in this section is pending until the newest PR SHA's workflows complete.
+
+
+## CI runner dependency-install reliability — 16 December 2026
+
+**Finding:** An intermediate Edu3D CI browser job failed before E2E execution because the GitHub-hosted runner's optional Microsoft apt repository returned HTTP 403 during `playwright install --with-deps chromium`. This was an environment package-source failure, not an application/browser-test assertion.
+
+**Correction:** The CI workflow now removes only the optional `packages.microsoft.com` apt source from the ephemeral hosted runner before Playwright installs Chromium and its required system packages. No project dependency, runtime environment, or production configuration is changed.
+
+**Verification:** The workflow adjustment is committed in `1d39afad34fde7301ea3dd5b63fe67d148df5dfe`. Exact-head CI for the latest follow-up commit must complete before marking the workaround accepted. Prior worker-lifecycle integration passed on `235073cbc3c2f57b4cb18c5b7768edf515e5f07a`; Blender acceptance passed on `26aabcd4bfa29ef2581e9748a35c621faa4973fc`. These are component evidence, not a substitute for all three workflows on one exact HEAD.
