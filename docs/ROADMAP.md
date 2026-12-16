@@ -4671,3 +4671,16 @@ The AI pipeline now emits each successful stage result through `onStageComplete`
 6. YouTube/Canva OAuth and publishing acceptance.
 
 **Disposition: AUTOMATED CI GREEN; LIVE SECURITY/PROVIDER UAT INCOMPLETE; NOT READY FOR PRODUCTION.** No Production DB write/migration, deployment, provider-secret change, paid API usage, worker image publication, or external publishing was performed.
+
+
+---
+
+## Queue concurrency/recovery test update — 16 December 2026
+
+Candidate code commit `6f4dfee0a5eb0bd6d3a1c545634ed9dbfe2d84d7` adds:
+- Two simultaneous independent worker LOGIN sessions claiming two queued jobs with the production SKIP LOCKED SQL. Assertions require unique IDs and exact fixture coverage.
+- Checkpoint persistence across stale-lease recovery, followed by reclaim/read using a worker LOGIN connection.
+
+The previous exact-head code candidate `d9483b1` passed Edu3D CI #833, Blender #112, and MP4 Worker Image #265. CI for `6f4dfee` was pending/in progress when this note was written; do not treat previous results as validating these new tests.
+
+Remaining release gates include actual worker process kill/restart, project ownership validation, tenant-context trust review, Neon Auth/Blob/Gemini live UAT, and publishing verification. Not production-ready.
