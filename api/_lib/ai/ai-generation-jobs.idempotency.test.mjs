@@ -41,11 +41,7 @@ test("same key with a different visible request hash returns conflict", async ()
 });
 
 test("same key and same request returns the existing job", async () => {
-  const { repository } = repositoryWith([[], [{
-    id: "existing-job", request_hash: "placeholder"
-  }]]);
   // The request hash is computed from the canonical serialized request by the repository.
-  const { repository: freshRepository } = repositoryWith([[], []]);
   const crypto = globalThis.crypto;
   const serialized = JSON.stringify(request);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
@@ -56,6 +52,4 @@ test("same key and same request returns the existing job", async () => {
   const result = await same.repository.enqueue(principal, "workspace-key-789", request);
   assert.equal(result.created, false);
   assert.equal(result.job.id, "existing-job");
-  void repository;
-  void freshRepository;
 });
