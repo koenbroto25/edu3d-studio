@@ -106,3 +106,17 @@ The following remain explicit owner decisions and must not be performed implicit
 - Live Neon Auth two-user/two-workspace UAT remains pending.
 
 Detailed evidence: see `docs/BACKTEST_REPORT.md`, section “NeonDB isolated PostgreSQL acceptance — 16 December 2026”.
+
+
+## Parallel acceptance audit — 16 December 2026
+
+**Audit HEAD:** `76738bb70253f8f2b05db424b6b9a4b7a94f3fb7`
+
+- **PostgreSQL/RLS:** isolated Neon audit found RLS disabled and no policies on workspace, membership, audit, and MP4 queue tables. The application auth reader has SELECT grants; the `edu3d_owner` role has BYPASSRLS. Do not enable policies without first moving application runtime access to a non-BYPASSRLS role and testing policy context. No speculative RLS change was applied.
+- **Neon Auth:** synthetic local JWT/workspace unit tests exist; live two-user UAT remains skipped. The copied Neon child branch contained one pre-existing user, not two clean synthetic principals.
+- **MP4/SRT HTTP:** database queue lifecycle passed, but authenticated HTTP status/cancel/download and cross-workspace artifact UAT remains open.
+- **Blob:** private upload/readback/delete acceptance script exists, but live round-trip was not run because no dedicated isolated Blob token is configured for this session.
+- **Blender:** PE-3 remains mocked; no Blender render-to-MP4 acceptance evidence. Three.js and FFmpeg worker image tests are not Blender evidence.
+- **CI:** exact-head Edu3D CI [49704793649](https://github.com/koenbroto25/edu3d-studio/actions/runs/49704793649) passed validate, browser-e2e, and disposable PostgreSQL lifecycle; auth-workspace-uat skipped. Exact-head worker image [49704793723](https://github.com/koenbroto25/edu3d-studio/actions/runs/49704793723) passed.
+
+**Release disposition remains NOT READY FOR PRODUCTION.** Detailed evidence and boundaries are in `docs/BACKTEST_REPORT.md`, section “Parallel acceptance work”.
