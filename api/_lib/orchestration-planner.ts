@@ -10,6 +10,14 @@ export interface PlannerOptions {
 }
 export interface PlannedRun { plan: RunPlan; model: string; planningTokens: number; }
 
+function hasSensitiveField(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  if (Array.isArray(value)) return value.some(hasSensitiveField);
+  return Object.entries(value as Record<string, unknown>).some(([key, nested]) =>
+    /secret|password|credential|api[_-]?key|access[_-]?token/i.test(key) || hasSensitiveField(nested)
+  );
+}
+
 export async function planRunWithGemini(provider: GeminiProvider, goal: string, options: PlannerOptions): Promise<PlannedRun> {
   if (!goal.trim() || goal.length > 12000) throw new Error("Goal is empty or exceeds the planning limit.");
   if (!Number.isFinite(options.tokenBudget) || options.tokenBudget < 0) throw new Error("Invalid run token budget.");
@@ -31,18 +39,25 @@ export async function planRunWithGemini(provider: GeminiProvider, goal: string, 
   if (typeof candidate.id !== "string" || typeof candidate.goal !== "string" || !Array.isArray(candidate.tasks)) {
     throw new Error("Planner response is missing required run fields.");
   }
-  const tasks = candidate.tasks as Array<Record<string, unknown>>;
+  if (tasks.length > 100) throw new Error("Planner returned too many tasks.");
   for (const task of tasks) {
     if (!task || typeof task !== "object" || typeof task.id !== "string" || typeof task.title !== "string"
-      || typeof task.worker !== "string" || !Array.isArray(task.dependsOn) || !Array.isArray(task.allowedPaths)
+      || typeof task.worker !== "string" || !Array.isArray(task.dependsOn) || !task.dependsOn.every(item => typeof item === "string")
+      || !Array.isArray(task.allowedPaths) || !task.allowedPaths.every(item => typeof item === "string")
       || !["low", "medium", "high", "external"].includes(String(task.risk))) {
       throw new Error("Planner returned an invalid task contract.");
     }
+    if (task.maxAttempts !== undefined && (!Number.isInteger(task.maxAttempts) || Number(task.maxAttempts) < 1 || Number(task.maxAttempts) > 3)) throw new Error("Planner returned an invalid retry limit.");
+    if (task.timeoutMs !== undefined && (!Number.isInteger(task.timeoutMs) || Number(task.timeoutMs) < 100 || Number(task.timeoutMs) > 300000)) throw new Error("Planner returned an invalid timeout.");
+    if (task.estimatedTokens !== undefined && (!Number.isFinite(task.estimatedTokens) || Number(task.estimatedTokens) < 0)) throw new Error("Planner returned an invalid token estimate.");
+    if (hasSensitiveField(task.input)) throw new Error("Planner attempted to place secret-like fields in task input.");
     if (!options.allowedWorkers.includes(task.worker)) throw new Error("Planner selected a worker outside the allowlist: " + task.worker);
   }
+  if (!Number.isInteger(candidate.version) || Number(candidate.version) < 1) throw new Error("Planner returned an invalid plan version.");
+  const requestedConcurrency = options.maxConcurrency ?? (Number.isFinite(Number(candidate.maxConcurrency)) ? Number(candidate.maxConcurrency) : 2);
   const plan: RunPlan = {
     id: candidate.id, version: Number(candidate.version), goal: candidate.goal, tasks: tasks as unknown as RunPlan["tasks"],
-    maxConcurrency: Math.min(8, Math.max(1, Math.floor(options.maxConcurrency ?? Number(candidate.maxConcurrency) ?? 2))),
+    maxConcurrency: Math.min(8, Math.max(1, Math.floor(requestedConcurrency))),
     tokenBudget: options.tokenBudget,
     allowLiveProviders: false,
     allowExternalEffects: false
