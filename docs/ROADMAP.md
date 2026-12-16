@@ -3002,3 +3002,41 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 8. Integrate the student runtime, accessibility tests and fail-closed academic/teacher release workflow.
 
 **Checkpoint:** manifest-level persistence round-trip and legacy compatibility tests are now committed. API-level Blob persistence tests and all later production workstreams remain open; CI #448 is pending.
+
+
+## 13.67 — CADAS G04-M01 Numeria learning package and exact-head CI follow-up (17 December 2026)
+
+### Delivery added on the draft PR
+- Added `projects/cadas-g04-m01-numeria/` as a concrete end-to-end learning-content proof package.
+- Pinned source provenance to CADAS Production snapshot `a1ac37b6e8ea533c31cc36d11a5b359c085edefb`; reviewed production README, complete Grades 4–9 Regular session plan, G04-M01 references/raw materials/thematic concept/chapter metadata, G04 shared student delivery map, and relevant cross-cutting standards.
+- Scope is explicitly bounded to G04-M01: reading/writing numbers to 10,000, place value, compare/order, compose/decompose, estimation/reasonableness. Arithmetic operations and factors/multiples are excluded.
+- Deliverables: project manifest; student landing page; three standalone O1/O2/O3 session HTML pages; separate three-mission Game Practice; teacher scripts/storyboards and Teacher Clinic guide; teacher worksheet/rubric; production-proof QA report.
+- Delivery allocation: three online sessions plus one Teacher Clinic. O1 includes explicit teaching/modeling, not merely drill. Planned video duration is 17 minutes total (6+5+6); no media has yet been rendered.
+- Source discrepancy recorded: thematic concept describes one Core Learning HTML with three checkpoints, while mandatory production README/session planning requires one integrated HTML per online session. Draft follows the mandatory production rule (three session pages plus Game Practice); owner/academic confirmation remains pending.
+- No CADAS-specific shortcut was invented. Nearest-hundred tasks are labelled contextual estimation, not formal rounding mastery.
+- Answer keys are not stored in the public manifest, student HTML, or public teacher worksheet. Student response notes/progress stay local in the browser; they are not sent to a teacher/server.
+
+### Regression and security test additions
+- Added `src/services/cadas-g04-m01.test.mjs` to validate the manifest through the runtime schema, preserve the 3+1 delivery allocation and fail-closed release gates, and verify student HTML package separation and absence of answer-key leakage.
+- The first exact-head CI attempt on `3ab29b0e7dd94e7b24feb92e8e939f4cebf44319` passed dependency audit, API tests, TypeScript and build, but browser E2E failed 1/10.
+- Root cause was a stale pre-hardening browser assertion: it expected the removed `Periksa jawaban` local auto-grading button and answer-feedback/score behavior. The current renderer intentionally exports learner prompts and input controls only, excludes answer keys/teacher explanations, and acknowledges completion without claiming a trusted score.
+- Updated the E2E test to assert the current security contract: learner prompts remain visible, no answer-key fields leak, student completion is acknowledged, no external network request occurs, and the layout remains usable at 375px viewport.
+- Fix commit: `bbf789a606c69fb48e3df5cd4753ee2af99bad5b`.
+- Exact-head CI run #898 (run `49877599758`) was queued/in progress when this section was written. Do not declare it green until both `validate` and `browser-e2e` complete successfully on the same SHA.
+
+### Release and governance status
+- Draft PR #10 remains open and unmerged. No merge is authorized by this work.
+- Academic review, teacher/owner approval, student usability testing, media QA, and release approval remain pending.
+- Gemini live generation, voice/audio, captions, Three.js learning-scene production, MP4 render/inspection, YouTube/Canva OAuth/publishing, and live private Blob round-trip have not been performed.
+- No production database mutation, Vercel deployment, paid Gemini call, secret provisioning, or external publication was performed.
+
+### Next execution sequence
+1. Complete CI run #898 and any successor exact-head checks; fix all regressions before merge consideration.
+2. Add browser coverage for the five standalone student HTML artifacts at desktop/mobile widths, including local-only storage and navigation checks.
+3. Add source-level academic crosswalk review with teacher/owner approval before academic lock; resolve the Core Learning HTML versus three-session HTML discrepancy explicitly.
+4. Add an authenticated project-manifest create/read/revision round-trip test using isolated mocked private Blob operations; do not write synthetic data to production storage.
+5. Add a server-authorized grading workflow if automatic grading is required; never ship teacher keys to learner HTML.
+6. Implement controlled source intake, source anchors/rights, Gemini generation, narration/audio/captions, Three.js scenes and MP4 rendering only behind the respective release gates.
+7. Keep YouTube/Canva publishing and live external-provider tests gated until authorized OAuth and provider acceptance are available.
+
+**Checkpoint:** G04-M01 content artifacts and regression assertions are committed to the draft PR. The latest exact-head CI is still in progress; no release-ready or merge-ready claim is made.
