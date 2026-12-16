@@ -1,4 +1,3 @@
-import { createHash, randomUUID } from "node:crypto";
 
 export type AiJobStatus = "queued" | "processing" | "succeeded" | "failed" | "cancelled";
 export type AiStage = "classify" | "plan" | "scene" | "review";
@@ -19,7 +18,10 @@ export type AiJobRow = {
 };
 
 const STAGES: AiStage[] = ["classify", "plan", "scene", "review"];
-const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 
 export class IdempotencyConflictError extends Error { constructor() { super("IDEMPOTENCY_KEY_REUSED"); this.name = "IdempotencyConflictError"; } }
 export class LeaseLostError extends Error { constructor() { super("AI_JOB_LEASE_LOST"); this.name = "LeaseLostError"; } }
@@ -32,7 +34,7 @@ export class AiGenerationJobRepository {
     if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) throw new Error("INVALID_IDEMPOTENCY_KEY");
     const serialized = JSON.stringify(request);
     if (new TextEncoder().encode(serialized).length > 262144) throw new Error("AI_REQUEST_TOO_LARGE");
-    const requestHash = sha256(serialized);
+    const requestHash = await sha256(serialized);
     const inserted = await this.db.query(
       `INSERT INTO ai_generation_jobs
         (workspace_id, owner_id, project_id, idempotency_key, request_hash, request, model_policy)
@@ -53,7 +55,7 @@ export class AiGenerationJobRepository {
   }
 
   async claim(workerId: string, leaseSeconds = 90): Promise<{ job: AiJobRow; leaseToken: string } | null> {
-    const leaseToken = randomUUID();
+    const leaseToken = crypto.randomUUID();
     const result = await this.db.query(
       `WITH candidate AS (
          SELECT id FROM ai_generation_jobs
@@ -112,7 +114,7 @@ export class AiGenerationJobRepository {
          completed_at=now()
        RETURNING stage`,
       [input.jobId,input.workspaceId,input.workerId,input.leaseToken,input.stage,
-       sha256(inputJson),sha256(outputJson),outputJson,input.modelId,input.promptId,input.promptVersion]
+       await sha256(inputJson),await sha256(outputJson),outputJson,input.modelId,input.promptId,input.promptVersion]
     );
     if (!result.rows.length) throw new LeaseLostError();
   }
