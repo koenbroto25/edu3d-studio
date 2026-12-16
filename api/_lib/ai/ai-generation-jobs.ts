@@ -31,7 +31,7 @@ export class AiGenerationJobRepository {
     if (!principal.id || !principal.workspaceId) throw new Error("AUTH_REQUIRED");
     if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) throw new Error("INVALID_IDEMPOTENCY_KEY");
     const serialized = JSON.stringify(request);
-    if (Buffer.byteLength(serialized, "utf8") > 262144) throw new Error("AI_REQUEST_TOO_LARGE");
+    if (new TextEncoder().encode(serialized).length > 262144) throw new Error("AI_REQUEST_TOO_LARGE");
     const requestHash = sha256(serialized);
     const inserted = await this.db.query(
       `INSERT INTO ai_generation_jobs
@@ -60,7 +60,7 @@ export class AiGenerationJobRepository {
          WHERE status='queued' AND available_at <= now() AND attempts < max_attempts
            AND cancel_requested_at IS NULL
          ORDER BY available_at, created_at
-         FOR UPDATE SKIP LOCKED LIMIT 1
+         LIMIT 1 FOR UPDATE SKIP LOCKED
        )
        UPDATE ai_generation_jobs j
        SET status='processing', attempts=j.attempts+1, locked_by=$1, lease_token=$2::uuid,
@@ -97,7 +97,7 @@ export class AiGenerationJobRepository {
   }): Promise<void> {
     if (!STAGES.includes(input.stage)) throw new Error("INVALID_AI_STAGE");
     const inputJson = JSON.stringify(input.input), outputJson = JSON.stringify(input.output);
-    if (Buffer.byteLength(outputJson, "utf8") > 1048576) throw new Error("AI_STAGE_OUTPUT_TOO_LARGE");
+    if (new TextEncoder().encode(outputJson).length > 1048576) throw new Error("AI_STAGE_OUTPUT_TOO_LARGE");
     const result = await this.db.query(
       `INSERT INTO ai_generation_stage_checkpoints
         (job_id,workspace_id,stage,input_hash,output_hash,output,model_id,prompt_id,prompt_version)
