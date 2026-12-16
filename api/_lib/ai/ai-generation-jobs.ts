@@ -29,7 +29,12 @@ export class LeaseLostError extends Error { constructor() { super("AI_JOB_LEASE_
 
 /** Pin each API query to one transaction and bind verified principal scope locally. */
 export class TenantScopedQueryable implements Queryable {
-  constructor(private readonly pool: { connect: () => Promise<any> }, private readonly principal: AiJobPrincipal) {
+  private readonly pool: { connect: () => Promise<any> };
+  private readonly principal: AiJobPrincipal;
+
+  constructor(pool: { connect: () => Promise<any> }, principal: AiJobPrincipal) {
+    this.pool = pool;
+    this.principal = principal;
     if (!principal.id || !principal.workspaceId) throw new Error("AUTH_REQUIRED");
   }
 
@@ -54,7 +59,11 @@ export class TenantScopedQueryable implements Queryable {
 }
 
 export class AiGenerationJobRepository {
-  constructor(private readonly db: Queryable) {}
+  private readonly db: Queryable;
+
+  constructor(db: Queryable) {
+    this.db = db;
+  }
 
   async enqueue(principal: AiJobPrincipal, idempotencyKey: string, request: AiJobRequest): Promise<{ job: AiJobRow; created: boolean }> {
     if (!principal.id || !principal.workspaceId) throw new Error("AUTH_REQUIRED");
