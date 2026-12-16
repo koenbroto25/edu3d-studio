@@ -74,6 +74,14 @@ export class GenerationPipeline {
       if (verdict === "fail") { result.ok = false; return result }
     }
 
+    // A persisted review verdict remains authoritative after worker restart.
+    // Do not let an empty regenerate list turn a previously rejected result into success.
+    if (result.review && typeof result.review === "object"
+      && (result.review as Record<string, unknown>).verdict === "fail") {
+      result.ok = false
+      return result
+    }
+
     if (result.plan) {
       try { result.manifest = buildManifestRevision(brief, result.plan, revision, result.classify, result.scene) }
       catch (error) { result.ok = false; result.manifestError = { code: "manifest-validation", message: error instanceof Error ? error.message : "Generated manifest is invalid." }; return result }
