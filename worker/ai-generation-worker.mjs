@@ -25,6 +25,14 @@ let stopping = false;
 process.on("SIGTERM", () => { stopping = true; });
 process.on("SIGINT", () => { stopping = true; });
 
+async function createGenerationPipeline() {
+  if (process.env.NODE_ENV === "test" && process.env.AI_WORKER_TEST_PROVIDER === "deterministic") {
+    const { createDeterministicTestOrchestrator } = await import("./ai-generation-worker.test-provider.mjs");
+    return new GenerationPipeline(createDeterministicTestOrchestrator());
+  }
+  return new GenerationPipeline();
+}
+
 async function runJob(claim) {
   const { job, leaseToken } = claim;
   const brief = job.request.brief;
@@ -53,7 +61,7 @@ async function runJob(claim) {
   heartbeat.unref?.();
   try {
     if (await repository.cancellationRequested(job.id, workerId, leaseToken)) controller.abort();
-    const pipeline = new GenerationPipeline();
+    const pipeline = await createGenerationPipeline();
     const result = await pipeline.run(brief, {
       projectId: job.project_id || job.id,
       idempotencyKey: job.id,
@@ -91,6 +99,7 @@ async function runJob(claim) {
       return;
     }
     await repository.finish(job.id,workerId,leaseToken,result);
+    console.info(JSON.stringify({ event: "ai_worker_job_succeeded", jobId: job.id, workerId }));
   } catch (error) {
     if (error instanceof LeaseLostError || leaseLost) return;
     const code = error instanceof Error && /^[A-Z0-9_]{1,64}$/.test(error.message) ? error.message : "AI_WORKER_ERROR";
