@@ -174,3 +174,16 @@ These changes are in candidate head `95a13fe85076b7b71b3b268d0bf59830752ef9e2` a
 Remaining open: true concurrent worker competition; actual process kill/restart at each checkpoint; project ownership validation; independent review of the GUC tenant-context trust boundary; live Neon Auth, Blob, and Gemini UAT; YouTube/Canva publishing. PR #3 is open and unmerged.
 
 **Disposition: NOT READY FOR PRODUCTION.** No Production migration/write, deployment, secret change, paid provider call, worker image publication, or external publishing is authorized.
+
+
+## 11. Concurrent claim and checkpoint recovery tests — 16 December 2026
+
+Candidate code commit: `6f4dfee0a5eb0bd6d3a1c545634ed9dbfe2d84d7`.
+
+Additional PostgreSQL integration assertions:
+1. Start two separate worker LOGIN connections concurrently against two queued rows using the same atomic `FOR UPDATE SKIP LOCKED` claim SQL as production. Require two unique returned job IDs and exact coverage of the fixtures.
+2. Persist a stage checkpoint before simulating stale worker loss. Run lease recovery, assert checkpoint remains, reclaim the job through a worker LOGIN connection, and assert the restarted worker session can still read the checkpoint.
+
+These are stronger database-level acceptance tests, but they do not yet spawn/kill/restart the actual worker process. Exact-head CI for this candidate was pending/in progress at documentation time; previous green workflow results do not validate these new assertions.
+
+Still open: actual worker SIGKILL/restart; project ownership check; independent tenant-context trust review; live Neon Auth, Blob and Gemini UAT; publishing acceptance.
