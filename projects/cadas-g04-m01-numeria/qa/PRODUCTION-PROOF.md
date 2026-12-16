@@ -31,7 +31,7 @@
 - Manifest JSON parses; its learning/learningExperience lesson counts, delivery IDs, video IDs, page routes, and pending release gates were checked structurally.
 - HTML source inspection confirms Indonesian document language, viewport metadata, interactive inputs, hint controls and local-only storage on session pages.
 - Exact-head GitHub Actions run #900 on commit `5f98a923f4708c4c08ddcc6f834cd021aa917fec` passed both `validate` and `browser-e2e`; dependency security gate, API helper tests, TypeScript, build, Chromium install and browser smoke tests all passed.
-- Additional Playwright coverage for all five CADAS student pages (landing, O1, O2, O3 and Game Practice) has now been added to the PR branch. Its result is pending the new exact-head CI run.
+- Additional Playwright coverage for all five CADAS student pages (landing, O1, O2 and Game Practice) was added. CI #901 exposed a test-source syntax error in the external-link regular expression (over-escaped slash delimiters); application build and validate job passed, but browser tests did not start. The assertion was corrected in commit `df44b37e1965d7a50ed33b9a2af4c2972b1ae30c`; rerun pending.
 
 ## Not yet verified / release blockers
 - Re-run exact-head CI for the newly added five-page desktop/mobile browser coverage.
