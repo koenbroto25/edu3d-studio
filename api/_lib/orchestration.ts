@@ -1,0 +1,181 @@
+/**
+ * Deterministic orchestration kernel. Provider and persistence adapters are injected;
+ * this module never performs network, GitHub, Blob, deployment, or paid-model actions.
+ */
+export type TaskStatus = "pending" | "ready" | "running" | "succeeded" | "failed" | "blocked" | "cancelled";
+export type RiskClass = "low" | "medium" | "high" | "external";
+export interface Evidence { kind: "test" | "review" | "artifact" | "approval" | "log"; ref: string; sha?: string; passed: boolean; }
+export interface WorkerTask<I = unknown> {
+  id: string; title: string; worker: string; dependsOn: string[]; input: I;
+  risk: RiskClass; allowedPaths: string[]; maxAttempts?: number; timeoutMs?: number; estimatedTokens?: number;
+}
+export interface RunPlan { id: string; version: number; goal: string; tasks: WorkerTask[]; maxConcurrency: number; tokenBudget: number; allowLiveProviders: boolean; allowExternalEffects: boolean; }
+export interface TaskRecord { taskId: string; status: TaskStatus; attempts: number; output?: unknown; error?: string; evidence: Evidence[]; startedAt?: string; finishedAt?: string; }
+export interface RunRecord { runId: string; planVersion: number; status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "needs_approval"; tasks: Record<string, TaskRecord>; tokenUsage: number; events: Array<{ at: string; type: string; taskId?: string; detail?: string }>; }
+export interface WorkerContext { runId: string; task: WorkerTask; attempt: number; signal: AbortSignal; completed: Readonly<Record<string, unknown>>; }
+export type Worker = (context: WorkerContext) => Promise<{ output: unknown; evidence?: Evidence[]; tokensUsed?: number }>;
+export interface RunStore { create(record: RunRecord): Promise<void>; save(record: RunRecord): Promise<void>; }
+export interface OrchestratorOptions { workers: Record<string, Worker>; store: RunStore; now?: () => string; cancelled?: () => boolean; }
+
+const TERMINAL = new Set<TaskStatus>(["succeeded", "failed", "blocked", "cancelled"]);
+const safePath = (path: string) => path.length > 0 && !path.startsWith("/") && !path.split("/").includes("..") && !path.includes("\\") && !path.includes("*");
+
+export function validatePlan(plan: RunPlan): string[] {
+  const errors: string[] = [];
+  if (!plan.id.trim() || !plan.goal.trim()) errors.push("run id and goal are required");
+  if (!Number.isInteger(plan.version) || plan.version < 1) errors.push("plan version must be a positive integer");
+  if (!Number.isInteger(plan.maxConcurrency) || plan.maxConcurrency < 1 || plan.maxConcurrency > 8) errors.push("maxConcurrency must be between 1 and 8");
+  if (!Number.isFinite(plan.tokenBudget) || plan.tokenBudget < 0) errors.push("tokenBudget must be non-negative");
+  const ids = new Set<string>();
+  for (const task of plan.tasks) {
+    if (!/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(task.id)) errors.push("invalid task id: " + task.id);
+    if (ids.has(task.id)) errors.push("duplicate task id: " + task.id);
+    ids.add(task.id);
+    if (!task.title.trim() || !task.worker.trim()) errors.push("task " + task.id + " requires title and worker");
+    if (!Array.isArray(task.dependsOn) || new Set(task.dependsOn).size !== task.dependsOn.length) errors.push("task " + task.id + " has invalid dependencies");
+    if (!Array.isArray(task.allowedPaths) || task.allowedPaths.some(path => !safePath(path))) errors.push("task " + task.id + " has unsafe allowed path");
+    if ((task.maxAttempts ?? 2) < 1 || (task.maxAttempts ?? 2) > 3) errors.push("task " + task.id + " maxAttempts must be 1..3");
+    if ((task.timeoutMs ?? 60000) < 100 || (task.timeoutMs ?? 60000) > 300000) errors.push("task " + task.id + " timeout must be 100..300000ms");
+  }
+  for (const task of plan.tasks) for (const dependency of task.dependsOn) {
+    if (!ids.has(dependency)) errors.push("task " + task.id + " depends on missing task " + dependency);
+    if (dependency === task.id) errors.push("task " + task.id + " cannot depend on itself");
+  }
+  const byId = new Map(plan.tasks.map(task => [task.id, task]));
+  const visiting = new Set<string>(), visited = new Set<string>();
+  const visit = (id: string) => {
+    if (visiting.has(id)) { errors.push("dependency cycle at " + id); return; }
+    if (visited.has(id)) return;
+    visiting.add(id);
+    for (const dep of byId.get(id)?.dependsOn ?? []) if (byId.has(dep)) visit(dep);
+    visiting.delete(id); visited.add(id);
+  };
+  for (const task of plan.tasks) visit(task.id);
+  return [...new Set(errors)];
+}
+
+export function createRunRecord(plan: RunPlan, now = new Date().toISOString()): RunRecord {
+  const errors = validatePlan(plan);
+  if (errors.length) throw new Error("Invalid plan: " + errors.join("; "));
+  const tasks: RunRecord["tasks"] = {};
+  for (const task of plan.tasks) tasks[task.id] = { taskId: task.id, status: "pending", attempts: 0, evidence: [] };
+  return { runId: plan.id, planVersion: plan.version, status: "queued", tasks, tokenUsage: 0, events: [{ at: now, type: "run.created", detail: "plan-v" + plan.version }] };
+}
+function canRun(task: WorkerTask, record: RunRecord): boolean { return task.dependsOn.every(id => record.tasks[id]?.status === "succeeded"); }
+function dependenciesFailed(task: WorkerTask, record: RunRecord): boolean { return task.dependsOn.some(id => ["failed", "blocked", "cancelled"].includes(record.tasks[id]?.status ?? "")); }
+function event(record: RunRecord, type: string, now: () => string, taskId?: string, detail?: string) {
+  record.events.push({ at: now(), type, ...(taskId ? { taskId } : {}), ...(detail ? { detail } : {}) });
+}
+
+export async function executePlan(plan: RunPlan, options: OrchestratorOptions): Promise<RunRecord> {
+  const errors = validatePlan(plan);
+  if (errors.length) throw new Error("Invalid plan: " + errors.join("; "));
+  const now = options.now ?? (() => new Date().toISOString());
+  const record = createRunRecord(plan, now());
+  await options.store.create(record);
+  record.status = "running"; event(record, "run.started", now); await options.store.save(record);
+  const outputs: Record<string, unknown> = {};
+  const active = new Map<string, Promise<void>>();
+  let halted = false;
+
+  const execute = async (task: WorkerTask) => {
+    const state = record.tasks[task.id], worker = options.workers[task.worker];
+    if (!worker) { state.status = "failed"; state.error = "Worker is not registered."; event(record, "task.failed", now, task.id, state.error); return; }
+    for (let attempt = 1; attempt <= (task.maxAttempts ?? 2); attempt++) {
+      if (options.cancelled?.()) { state.status = "cancelled"; event(record, "task.cancelled", now, task.id); return; }
+      state.status = "running"; state.attempts = attempt; state.startedAt ??= now(); event(record, "task.started", now, task.id, "attempt " + attempt);
+      const controller = new AbortController();
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeout = setTimeout(() => { controller.abort(); reject(new Error("Task timed out.")); }, task.timeoutMs ?? 60000);
+        });
+        const result = await Promise.race([worker({ runId: plan.id, task, attempt, signal: controller.signal, completed: outputs }), timeoutPromise]);
+        if (timeout) clearTimeout(timeout);
+        const tokens = Math.max(0, Math.floor(result.tokensUsed ?? 0));
+        if (record.tokenUsage + tokens > plan.tokenBudget) throw new Error("Run token budget exceeded.");
+        record.tokenUsage += tokens; state.output = result.output; state.evidence = result.evidence ?? [];
+        state.status = "succeeded"; state.finishedAt = now(); outputs[task.id] = result.output;
+        event(record, "task.succeeded", now, task.id); return;
+      } catch (error) {
+        if (timeout) clearTimeout(timeout);
+        state.error = error instanceof Error ? error.message : "Worker failed.";
+        event(record, "task.retry", now, task.id, state.error);
+      }
+    }
+    state.status = "failed"; state.finishedAt = now(); event(record, "task.failed", now, task.id, state.error);
+  };
+
+  while (true) {
+    if (options.cancelled?.()) {
+      halted = true;
+      for (const state of Object.values(record.tasks)) if (state.status === "pending" || state.status === "ready") state.status = "cancelled";
+      break;
+    }
+    for (const task of plan.tasks) {
+      const state = record.tasks[task.id];
+      if (state.status !== "pending") continue;
+      if (dependenciesFailed(task, record)) { state.status = "blocked"; state.error = "A dependency did not succeed."; event(record, "task.blocked", now, task.id); }
+      else if (canRun(task, record)) state.status = "ready";
+    }
+    while (active.size < plan.maxConcurrency) {
+      const next = plan.tasks.find(task => record.tasks[task.id].status === "ready" && !active.has(task.id));
+      if (!next) break;
+      active.set(next.id, execute(next).finally(() => active.delete(next.id)));
+    }
+    await options.store.save(record);
+    if (active.size) { await Promise.race(active.values()); continue; }
+    if (!Object.values(record.tasks).some(state => !TERMINAL.has(state.status))) break;
+    for (const state of Object.values(record.tasks)) if (state.status === "pending" || state.status === "ready") {
+      state.status = "blocked"; state.error = "No runnable dependency path."; event(record, "task.blocked", now, state.taskId);
+    }
+    break;
+  }
+  await Promise.all(active.values());
+  const states = Object.values(record.tasks);
+  record.status = halted || states.some(state => state.status === "cancelled") ? "cancelled"
+    : states.some(state => state.status === "failed" || state.status === "blocked") ? "failed" : "succeeded";
+  event(record, "run." + record.status, now); await options.store.save(record); return record;
+}
+
+export function authorizeTask(task: WorkerTask, plan: RunPlan): { allowed: boolean; reason?: string } {
+  if (task.risk === "external" && !plan.allowExternalEffects) return { allowed: false, reason: "External side effects require explicit approval." };
+  if (task.risk === "high" && !plan.allowLiveProviders) return { allowed: false, reason: "High-risk/live provider work is disabled." };
+  if (task.worker.toLowerCase().includes("gemini") && !plan.allowLiveProviders) return { allowed: false, reason: "Live Gemini calls are disabled; use a mock provider." };
+  return { allowed: true };
+}
+export interface GeminiKeyHealth { alias: string; key: string; cooldownUntil: number; failures: number; lastLatencyMs?: number; }
+export class GeminiKeyRouter {
+  private cursor = 0;
+  private readonly health: GeminiKeyHealth[];
+  constructor(keys: Array<{ alias: string; key: string }>, private readonly cooldownMs = 30000) {
+    this.health = keys.filter(item => item.alias && item.key).map(item => ({ ...item, cooldownUntil: 0, failures: 0 }));
+  }
+  next(now = Date.now()): { alias: string; key: string } | null {
+    if (!this.health.length) return null;
+    for (let offset = 0; offset < this.health.length; offset++) {
+      const index = (this.cursor + offset) % this.health.length, item = this.health[index];
+      if (item.cooldownUntil <= now) { this.cursor = (index + 1) % this.health.length; return { alias: item.alias, key: item.key }; }
+    }
+    return null;
+  }
+  report(alias: string, result: { status?: number; latencyMs?: number }, now = Date.now()): void {
+    const item = this.health.find(entry => entry.alias === alias); if (!item) return;
+    item.lastLatencyMs = result.latencyMs;
+    if (result.status === 429 || result.status === 401 || result.status === 403 || (result.status ?? 200) >= 500) {
+      item.failures++; item.cooldownUntil = now + Math.min(this.cooldownMs * 2 ** (item.failures - 1), 300000);
+    } else if ((result.status ?? 200) < 400) { item.failures = 0; item.cooldownUntil = 0; }
+  }
+  snapshot(): Array<Omit<GeminiKeyHealth, "key">> { return this.health.map(({ key: _secret, ...safe }) => safe); }
+}
+export interface ApprovalGate { id: string; required: boolean; approved: boolean; reason: string; }
+export function mediaPipelineGates(): ApprovalGate[] {
+  return [
+    { id: "source-rights", required: true, approved: false, reason: "Source provenance and usage rights review." },
+    { id: "academic-review", required: true, approved: false, reason: "Teacher/owner academic approval." },
+    { id: "provider-budget", required: true, approved: false, reason: "Explicit live-provider and budget authorization." },
+    { id: "media-qa", required: true, approved: false, reason: "Rendered media inspected for quality and accessibility." },
+    { id: "publication", required: true, approved: false, reason: "Explicit external publication approval." }
+  ];
+}
+export function canStartMediaPipeline(gates: ApprovalGate[]): boolean { return gates.every(gate => !gate.required || gate.approved); }
