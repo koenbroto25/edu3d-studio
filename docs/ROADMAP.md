@@ -5018,3 +5018,8 @@ The CI runner workaround for the optional Microsoft apt repository was exercised
 **Disposition:** Code-side worker shutdown/retry hardening and all three automated acceptance workflows are green on the exact SHA above. MP4 worker shutdown has static contract coverage; a full Blob-backed process shutdown acceptance is still not run. Independent security review, live Neon Auth, private Blob, Gemini provider, YouTube/Canva OAuth, and publishing gates remain open. **NOT PRODUCTION-READY.**
 
 No Production DB migration/write, Vercel deployment, secret provisioning, paid/live Gemini request, worker image publication, external publishing, or PR merge was performed.
+
+
+## MP4 graceful-shutdown follow-up — 16 December 2026
+
+A source-level follow-up found that SIGTERM/SIGINT reached the MP4 worker's FFmpeg and Blender paths, but was not passed into the Three.js/Playwright frame renderer. The worker now passes the active AbortSignal into `renderSceneFrames`; the renderer checks cancellation between frames and closes the headless browser on abort. A regression contract test asserts this propagation. Exact-head CI, Blender acceptance, and MP4 image acceptance must be rerun on the resulting commit before this change is considered validated. Full Blob-backed process-level MP4 shutdown acceptance remains an external test gap.
