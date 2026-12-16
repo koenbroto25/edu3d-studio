@@ -67,7 +67,7 @@ window.__renderFrame(0);
 </script></body></html>`;
 }
 
-export async function renderSceneFrames(scene, { width, height, fps, durationMs, outputDir, assets = {}, progress = async () => {} }) {
+export async function renderSceneFrames(scene, { width, height, fps, durationMs, outputDir, assets = {}, progress = async () => {}, signal }) {
   if (!scene || !Array.isArray(scene.nodes) || scene.nodes.length > 500) throw new Error("INVALID_SCENE_SPEC");
   for (const node of scene.nodes.filter(item => item.type === "gltf-model")) {
     if (!node.assetId || !assets[node.assetId]) throw new Error("GLTF_ASSET_NOT_AVAILABLE");
@@ -107,8 +107,12 @@ export async function renderSceneFrames(scene, { width, height, fps, durationMs,
   await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
   const address = server.address();
   let browser;
+  const abortBrowser = () => { void browser?.close().catch(() => {}); };
+  signal?.throwIfAborted();
+  signal?.addEventListener("abort", abortBrowser, { once: true });
   try {
     browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader"] });
+    signal?.throwIfAborted();
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     let pageError = null;
     page.on("pageerror", error => { pageError = error; });
@@ -118,6 +122,7 @@ export async function renderSceneFrames(scene, { width, height, fps, durationMs,
     });
     if (pageError) throw pageError;
     for (let frame = 0; frame < frameCount; frame++) {
+      signal?.throwIfAborted();
       await page.evaluate(time => window.__renderFrame(time), frame / fps);
       await page.locator("canvas").screenshot({ path: join(outputDir, "frame-" + String(frame).padStart(6, "0") + ".png"), animations: "disabled" });
       if (pageError) throw pageError;
@@ -126,6 +131,7 @@ export async function renderSceneFrames(scene, { width, height, fps, durationMs,
     await progress(85);
     return frameCount;
   } finally {
+    signal?.removeEventListener("abort", abortBrowser);
     if (browser) await browser.close().catch(() => {});
     await new Promise(resolve => server.close(resolve));
   }
