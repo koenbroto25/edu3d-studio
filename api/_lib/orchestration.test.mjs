@@ -51,3 +51,17 @@ test("media workflow remains blocked until every approval gate passes", () => {
   for (const gate of gates) gate.approved = true;
   assert.equal(canStartMediaPipeline(gates), true);
 });
+
+test("scheduler blocks high-risk and external workers before dispatch", async () => {
+  let calls = 0;
+  const risky = { ...task("live-provider", [], "gemini-worker"), risk: "high" };
+  const publish = { ...task("publish", [], "publisher"), risk: "external" };
+  const result = await executePlan(plan([risky, publish]), {
+    workers: { "gemini-worker": async () => { calls++; return { output: "unexpected" }; }, publisher: async () => { calls++; return { output: "unexpected" }; } },
+    store: { async create() {}, async save() {} }
+  });
+  assert.equal(calls, 0);
+  assert.equal(result.tasks["live-provider"].status, "blocked");
+  assert.equal(result.tasks.publish.status, "blocked");
+  assert.equal(result.status, "failed");
+});
