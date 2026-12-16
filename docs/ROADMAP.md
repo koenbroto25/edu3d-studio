@@ -4935,3 +4935,19 @@ The document is a checklist for an independent reviewer, not a claim that the re
 **Verification:** The changes are committed, but exact-head CI for the new commits is pending. Do not mark this finding closed until Edu3D CI, Blender acceptance, and MP4 worker-image acceptance complete on the latest branch SHA.
 
 **Security/release boundary:** This is a code-side correctness fix only. No live Gemini request, secret provisioning, database migration, deployment, image publication, or PR merge was performed.
+
+## Worker retry policy hardening — 16 December 2026
+
+**Finding:** The worker previously retried every failed pipeline stage and most unexpected worker exceptions. That included permanent failures such as provider authorization errors, unknown tasks, invalid configuration, validation failures, and deterministic checkpoint errors. Repeating those failures wastes attempts and can obscure the real cause.
+
+**Implemented on this branch:**
+- Added `worker/ai-generation-retry-policy.mjs` with a fail-closed allowlist for explicit transient provider/network failures and selected transient PostgreSQL SQLSTATEs.
+- Provider HTTP 429/quota and transient 5xx/network failures can retry, bounded by the queue's existing `max_attempts` and exponential backoff.
+- Authorization, client errors, model/configuration errors, validation failures, unknown exceptions, review rejection, manifest validation errors, cancellation, and lease loss are not retried.
+- Worker result handling now retries only when the failed stage's error code is explicitly classified as transient.
+- Unexpected exception handling preserves a safe machine error code when present and retries only recognized transient codes.
+- Added focused unit tests for transient, permanent, SQLSTATE, transport, and unknown error cases.
+
+Commits: `614f17d`, `a3cf38a`, `70501a0`.
+
+**Verification gate:** exact-head Edu3D CI, worker lifecycle integration, Blender render acceptance, and MP4 worker-image acceptance must all pass before this work is accepted. No live database, provider credentials, deployment, or paid provider call was used.
