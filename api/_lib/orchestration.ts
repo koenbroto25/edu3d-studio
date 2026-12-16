@@ -28,7 +28,7 @@ export function validatePlan(plan: RunPlan): string[] {
   if (!Number.isFinite(plan.tokenBudget) || plan.tokenBudget < 0) errors.push("tokenBudget must be non-negative");
   const ids = new Set<string>();
   for (const task of plan.tasks) {
-    if (!/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(task.id)) errors.push("invalid task id: " + task.id);
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(task.id)) errors.push("invalid task id: " + task.id);
     if (ids.has(task.id)) errors.push("duplicate task id: " + task.id);
     ids.add(task.id);
     if (!task.title.trim() || !task.worker.trim()) errors.push("task " + task.id + " requires title and worker");
