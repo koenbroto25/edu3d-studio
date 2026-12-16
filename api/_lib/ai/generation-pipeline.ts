@@ -4,14 +4,14 @@
  */
 import { randomUUID } from "./ai-orchestrator.js"
 import { AiOrchestrator, type AiRunResult } from "./ai-orchestrator.js"
-import { createProjectManifest, type ProjectKind, type ProjectManifest } from "../../../src/domain/project-manifest.js"
+import { createProjectManifest, validateProjectManifest, type ProjectKind, type ProjectManifest, type ProjectScene, type ProjectSceneNode } from "../../../src/domain/project-manifest.js"
 import { normalizeGeneratedLearning, normalizeGeneratedPages } from "../../../src/domain/ai-project-output.js"
 
 export type BriefInput = { title: string; brief: string; language: string; audience?: string; forceKind?: ProjectKind }
 export type PipelineStage = "classify" | "plan" | "scene" | "review"
 export type PipelinePrevious = Partial<Pick<PipelineResult, "classify" | "plan" | "scene" | "review">>
 export type PipelineOptions = { projectId: string; idempotencyKey?: string; explicitPaidOptIn?: boolean; signal?: AbortSignal; regenerate?: PipelineStage[]; currentRevision?: number; previous?: PipelinePrevious; orchestrator?: AiOrchestrator }
-export type PipelineResult = { traceId: string; ok: boolean; revision: number; classify?: unknown; plan?: unknown; scene?: unknown; review?: unknown; manifest?: Partial<ProjectManifest>; stages: Array<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; error?: { code: string; message: string } }>; cancelled: boolean }
+export type PipelineResult = { traceId: string; ok: boolean; revision: number; classify?: unknown; plan?: unknown; scene?: unknown; review?: unknown; manifest?: ProjectManifest; manifestError?: { code: string; message: string }; stages: Array<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; error?: { code: string; message: string } }>; cancelled: boolean }
 
 const STAGE_ORDER: PipelineStage[] = ["classify", "plan", "scene", "review"]
 
@@ -25,10 +25,13 @@ export class GenerationPipeline {
     const result: PipelineResult = { ...options.previous, traceId, ok: true, revision, stages: [], cancelled: false }
     if (options.signal?.aborted) { result.ok = false; result.cancelled = true; return result }
 
-    const regenerate = options.regenerate ?? STAGE_ORDER
+    const regenerate = new Set(options.regenerate ?? STAGE_ORDER)
+    // Invalidate downstream work when an upstream artifact changes.
+    if (regenerate.has("classify")) { regenerate.add("plan"); regenerate.add("scene"); regenerate.add("review") }
+    else if (regenerate.has("plan") || regenerate.has("scene")) regenerate.add("review")
     const baseInput = { title: brief.title, brief: brief.brief, language: brief.language, audience: brief.audience ?? "" }
 
-    if (regenerate.includes("classify")) {
+    if (regenerate.has("classify")) {
       if (options.signal?.aborted) return cancel(result)
       const sub = await this.runStage("brief.classify", "classify", baseInput, traceId, options)
       result.stages.push(sub)
@@ -36,7 +39,7 @@ export class GenerationPipeline {
       result.classify = (await this.orchestrator.getUsageLedger().idempotencyGet(`${traceId}:classify`))?.value
     }
 
-    if (regenerate.includes("plan")) {
+    if (regenerate.has("plan")) {
       if (options.signal?.aborted) return cancel(result)
       const kind = brief.forceKind ?? (typeof result.classify === "object" && result.classify && "kind" in (result.classify as Record<string, unknown>) ? String((result.classify as Record<string, unknown>).kind) : "website")
       const taskId = kind === "learning" ? "lesson.generate" : "html.structure.generate"
@@ -47,7 +50,7 @@ export class GenerationPipeline {
       result.plan = (await this.orchestrator.getUsageLedger().idempotencyGet(`${traceId}:plan`))?.value
     }
 
-    if (regenerate.includes("scene")) {
+    if (regenerate.has("scene")) {
       if (options.signal?.aborted) return cancel(result)
       const sub = await this.runStage("scene.generate", "scene", baseInput, traceId, options)
       result.stages.push(sub)
@@ -55,7 +58,7 @@ export class GenerationPipeline {
       result.scene = (await this.orchestrator.getUsageLedger().idempotencyGet(`${traceId}:scene`))?.value
     }
 
-    if (regenerate.includes("review")) {
+    if (regenerate.has("review")) {
       if (options.signal?.aborted) return cancel(result)
       const reviewInput = { content: JSON.stringify({ plan: result.plan ?? null, scene: result.scene ?? null }), context: `Project: ${brief.title}; language: ${brief.language}` }
       const sub = await this.runStage("content.review", "review", reviewInput, traceId, options)
@@ -66,7 +69,10 @@ export class GenerationPipeline {
       if (verdict === "fail") { result.ok = false; return result }
     }
 
-    if (result.plan) result.manifest = buildManifestRevision(brief, result.plan, revision, result.classify)
+    if (result.plan) {
+      try { result.manifest = buildManifestRevision(brief, result.plan, revision, result.classify, result.scene) }
+      catch (error) { result.ok = false; result.manifestError = { code: "manifest-validation", message: error instanceof Error ? error.message : "Generated manifest is invalid." }; return result }
+    }
     return result
   }
 
@@ -78,24 +84,77 @@ export class GenerationPipeline {
 
 function cancel(result: PipelineResult): PipelineResult { result.ok = false; result.cancelled = true; return result }
 
-function buildManifestRevision(brief: BriefInput, plan: unknown, revision: number, classification?: unknown): ProjectManifest {
+function buildManifestRevision(brief: BriefInput, plan: unknown, revision: number, classification?: unknown, generatedScene?: unknown): ProjectManifest {
   const classifiedKind = classification && typeof classification === "object" && "kind" in classification
     ? String((classification as Record<string, unknown>).kind) : ""
   const validKinds: ProjectKind[] = ["website", "landing-page", "portfolio", "catalog", "dashboard", "report", "learning", "interactive", "presentation", "custom"]
   const inferredKind = brief.forceKind ?? (validKinds.includes(classifiedKind as ProjectKind) ? classifiedKind as ProjectKind : "custom")
+  const scene = generatedScene === undefined ? null : normalizeGeneratedScene(generatedScene)
   const manifest = createProjectManifest({
     title: brief.title,
     brief: brief.brief,
     kind: inferredKind,
     language: brief.language,
     audience: brief.audience,
-    outputs: inferredKind === "learning" ? ["html", "learning"] : ["html"]
+    outputs: [...(inferredKind === "learning" ? ["html", "learning" as const] : ["html" as const]), ...(scene ? ["threejs" as const] : [])]
   })
   manifest.revision = revision
   manifest.project.updatedAt = new Date().toISOString()
   if (inferredKind === "learning") manifest.learning = normalizeGeneratedLearning(plan)
   else manifest.content.pages = normalizeGeneratedPages(plan)
+  if (scene) { manifest.threejs.enabled = true; manifest.threejs.scenes = [scene] }
+  const errors = validateProjectManifest(manifest)
+  if (errors.length) throw new Error("Generated Project Manifest failed validation: " + errors.join(" "))
   return manifest
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function safeVector(value: unknown, fallback: [number, number, number]): [number, number, number] {
+  if (!Array.isArray(value) || value.length !== 3 || !value.every(item => typeof item === "number" && Number.isFinite(item) && Math.abs(item) <= 100_000)) return fallback
+  return [value[0], value[1], value[2]]
+}
+
+function normalizeGeneratedScene(value: unknown): ProjectScene {
+  if (!isRecord(value) || typeof value.id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(value.id)
+    || typeof value.title !== "string" || !value.title.trim() || value.title.length > 160
+    || !isRecord(value.camera) || !Array.isArray(value.nodes) || value.nodes.length < 1 || value.nodes.length > 60) {
+    throw new Error("AI scene output is missing required fields or exceeds the node limit.")
+  }
+  const background = typeof value.background === "string" && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.background)
+    ? value.background : "#101827"
+  const fov = typeof value.camera.fov === "number" && Number.isFinite(value.camera.fov) && value.camera.fov >= 10 && value.camera.fov <= 120
+    ? value.camera.fov : 60
+  const allowedTypes = new Set<ProjectSceneNode["type"]>(["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"])
+  const nodes: ProjectSceneNode[] = value.nodes.map((raw, index) => {
+    if (!isRecord(raw) || typeof raw.id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(raw.id)
+      || typeof raw.type !== "string" || !allowedTypes.has(raw.type as ProjectSceneNode["type"])) {
+      throw new Error(`AI scene node ${index + 1} has an unsupported ID or type.`)
+    }
+    const type = raw.type as ProjectSceneNode["type"]
+    const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 120) : `${type}-${index + 1}`
+    const node: ProjectSceneNode = {
+      id: raw.id, name, type,
+      position: safeVector(raw.position, [0, 0, 0]),
+      rotation: safeVector(raw.rotation, [0, 0, 0]),
+      scale: safeVector(raw.scale, [1, 1, 1])
+    }
+    if (typeof raw.parentId === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(raw.parentId)) node.parentId = raw.parentId
+    if (typeof raw.color === "string" && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw.color)) node.color = raw.color
+    if (typeof raw.emissive === "string" && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw.emissive)) node.emissive = raw.emissive
+    for (const field of ["emissiveIntensity", "roughness", "metalness", "intensity", "radius", "width", "height", "depth", "majorRadius", "minorRadius"] as const) {
+      const candidate = raw[field]
+      if (typeof candidate === "number" && Number.isFinite(candidate)) node[field] = candidate
+    }
+    if (raw.rotationSpeed !== undefined) node.rotationSpeed = safeVector(raw.rotationSpeed, [0, 0, 0])
+    return node
+  })
+  return {
+    id: value.id, title: value.title.trim(), sceneType: "ai-generated", assetIds: [],
+    background, camera: { position: safeVector(value.camera.position, [0, 0, 8]), fov }, nodes
+  }
 }
 
 function deterministicHash(input: string): string {
