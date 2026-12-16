@@ -4,7 +4,7 @@ import { execFile, execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
-import { randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const databaseUrl = process.env.AI_TEST_DATABASE_URL;
@@ -16,6 +16,11 @@ const workerLoginPassword = randomUUID() + randomUUID();
 const migrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_jobs.sql", import.meta.url));
 const fencingMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_lease_fencing.sql", import.meta.url));
 const rlsMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_rls.sql", import.meta.url));
+const signedContextMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_signed_tenant_context.sql", import.meta.url));
+const tenantSecretHex = randomBytes(32).toString("hex");
+function tenantSignature(workspaceId, ownerId) {
+  return createHmac("sha256", Buffer.from(tenantSecretHex, "hex")).update(workspaceId + "\n" + ownerId).digest("hex");
+}
 
 function psql(sql, extraEnv = {}) {
   return execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-F", "\t", "-c", sql], {
@@ -111,6 +116,10 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-q", "-f", rlsMigrationPath], {
       env: { ...process.env, PGOPTIONS: "-c search_path=" + schema + ",public" }, stdio: "pipe"
     });
+    execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-q", "-f", signedContextMigrationPath], {
+      env: { ...process.env, PGOPTIONS: "-c search_path=" + schema + ",public" }, stdio: "pipe"
+    });
+    psql("INSERT INTO ai_generation_tenant_context_secret(singleton,secret) VALUES (true,decode('" + tenantSecretHex + "','hex'))");
 
     psql(`CREATE ROLE "${apiLoginRole}" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '${apiLoginPassword}';
       GRANT edu3d_ai_api TO "${apiLoginRole}";
@@ -130,10 +139,16 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       RETURNING id;
     `;
     assert.equal(scalar(enqueue), jobId);
-    // Forced RLS: API sees only the transaction-local workspace and owner.
-    assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "1");
-    assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','workspace-ai-b',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "0");
+    // Signed tenant context permits the verified workspace, but forged GUCs alone do not.
+    const signatureA = tenantSignature(workspace, "user-a");
+    assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT set_config('app.tenant_signature','" + signatureA + "',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "1");
+    assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','workspace-ai-b',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "0",
+      "forged workspace/owner GUCs without an HMAC must not reveal rows");
+    assert.equal(psqlAs(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','workspace-ai-b',true); SELECT set_config('app.owner_id','user-a',true); SELECT set_config('app.tenant_signature','" + signatureA + "',true); SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "'; COMMIT;").split("\n").at(-1), "0",
+      "a signature for another workspace must not authorize forged tenant settings");
     assert.equal(psqlAs(workerLoginRole, workerLoginPassword, "SELECT count(*) FROM ai_generation_jobs WHERE id='" + jobId + "';"), "1");
+    assert.equal(psqlAsFails(apiLoginRole, apiLoginPassword, "SELECT * FROM ai_generation_tenant_context_secret"), true,
+      "API login must not read the signing secret");
     assert.equal(psqlAsFails(apiLoginRole, apiLoginPassword, "BEGIN; SELECT set_config('app.workspace_id','" + workspace + "',true); SELECT set_config('app.owner_id','user-a',true); SELECT count(*) FROM ai_generation_stage_checkpoints; COMMIT;"), true, "API login must not read worker checkpoints");
     assert.equal(scalar(enqueue.replace(jobId, randomUUID())), "");
     assert.equal(scalar(`SELECT count(*) FROM ai_generation_jobs WHERE workspace_id='${workspace}' AND idempotency_key='key-12345678'`), "1");
