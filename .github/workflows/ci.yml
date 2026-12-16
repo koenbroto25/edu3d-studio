@@ -2,7 +2,7 @@ name: Edu3D CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/cadas-g04-m01-production-proof]
   pull_request:
     branches: [main]
 
