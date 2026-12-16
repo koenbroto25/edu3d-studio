@@ -113,6 +113,88 @@ test("Gemini fetch rotates to the next key after a quota response", async () => 
   }
 });
 
+test("Gemini fetch treats 403 quota responses as project quota and retries another project", async () => {
+  const saved = Object.fromEntries(Object.keys(process.env).filter((key) => /^GOOGLE_API_KEY(?:_\d+)?(?:_PROJECT)?$/.test(key)).map((key) => [key, process.env[key]]));
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  try {
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?(?:_PROJECT)?$/.test(key)) delete process.env[key];
+    resetSharedGeminiKeyPool();
+    process.env.GOOGLE_API_KEY_1 = "alpha-key";
+    process.env.GOOGLE_API_KEY_1_PROJECT = "alpha";
+    process.env.GOOGLE_API_KEY_2 = "alpha-sibling";
+    process.env.GOOGLE_API_KEY_2_PROJECT = "alpha";
+    process.env.GOOGLE_API_KEY_3 = "beta-key";
+    process.env.GOOGLE_API_KEY_3_PROJECT = "beta";
+    globalThis.fetch = async (_input, init) => {
+      const key = new Headers(init?.headers).get("x-goog-api-key");
+      calls.push(key);
+      return key === "alpha-key"
+        ? new Response(JSON.stringify({ error: { status: "RESOURCE_EXHAUSTED", message: "Quota exceeded" } }), { status: 403 })
+        : new Response("ok", { status: 200 });
+    };
+    const response = await fetchGemini("https://example.test/gemini", { method: "GET" });
+    assert.equal(response.status, 200);
+    assert.deepEqual(calls, ["alpha-key", "beta-key"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?(?:_PROJECT)?$/.test(key)) delete process.env[key];
+    for (const [key, value] of Object.entries(saved)) process.env[key] = value;
+    resetSharedGeminiKeyPool();
+  }
+});
+
+test("Gemini fetch quarantines explicit invalid-key 403 responses and retries a sibling", async () => {
+  const saved = Object.fromEntries(Object.keys(process.env).filter((key) => /^GOOGLE_API_KEY(?:_\d+)?(?:_PROJECT)?$/.test(key)).map((key) => [key, process.env[key]]));
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  try {
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?(?:_PROJECT)?$/.test(key)) delete process.env[key];
+    resetSharedGeminiKeyPool();
+    process.env.GOOGLE_API_KEY_1 = "invalid-key";
+    process.env.GOOGLE_API_KEY_2 = "valid-sibling";
+    globalThis.fetch = async (_input, init) => {
+      const key = new Headers(init?.headers).get("x-goog-api-key");
+      calls.push(key);
+      return key === "invalid-key"
+        ? new Response(JSON.stringify({ error: { status: "PERMISSION_DENIED", message: "API_KEY_INVALID" } }), { status: 403 })
+        : new Response("ok", { status: 200 });
+    };
+    const response = await fetchGemini("https://example.test/gemini", { method: "GET" });
+    assert.equal(response.status, 200);
+    assert.deepEqual(calls, ["invalid-key", "valid-sibling"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?(?:_PROJECT)?$/.test(key)) delete process.env[key];
+    for (const [key, value] of Object.entries(saved)) process.env[key] = value;
+    resetSharedGeminiKeyPool();
+  }
+});
+
+test("Gemini fetch does not retry model permission 403 or quarantine the key", async () => {
+  const saved = Object.fromEntries(Object.keys(process.env).filter((key) => /^GOOGLE_API_KEY(?:_\d+)?(?:_PROJECT)?$/.test(key)).map((key) => [key, process.env[key]]));
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  try {
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?(?:_PROJECT)?$/.test(key)) delete process.env[key];
+    resetSharedGeminiKeyPool();
+    process.env.GOOGLE_API_KEY_1 = "healthy-key";
+    process.env.GOOGLE_API_KEY_2 = "other-key";
+    globalThis.fetch = async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ error: { status: "PERMISSION_DENIED", message: "Model is not enabled for this project" } }), { status: 403 });
+    };
+    const response = await fetchGemini("https://example.test/gemini", { method: "GET" });
+    assert.equal(response.status, 403);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const key of Object.keys(process.env)) if (/^GOOGLE_API_KEY(?:_\d+)?(?:_PROJECT)?$/.test(key)) delete process.env[key];
+    for (const [key, value] of Object.entries(saved)) process.env[key] = value;
+    resetSharedGeminiKeyPool();
+  }
+});
+
 test("Gemini fetch does not retry non-retryable request errors", async () => {
   const saved = Object.fromEntries(Object.keys(process.env).filter((key) => /^GOOGLE_API_KEY(?:_\d+)?$/.test(key)).map((key) => [key, process.env[key]]));
   const originalFetch = globalThis.fetch;
