@@ -29,6 +29,14 @@ test("model registry: default candidate is gemini-3.5-flash-lite and is free", (
   assert.ok(model); assert.equal(model.paid, false); assert.equal(model.verificationStatus, "candidate")
 })
 
+test("model registry: unverified default candidate falls back to verified free model", () => {
+  const resolution = resolveModel("lesson.generate")
+  assert.equal(resolution.ok, true)
+  assert.equal(resolution.model?.id, "gemini-2.5-flash")
+  assert.equal(resolution.path, "fallback")
+  assert.equal(resolution.model?.verificationStatus, "verified")
+})
+
 test("model registry: paid model requires explicit opt-in", () => {
   const resolution = resolveModel("lesson.generate", { requestedModel: "gemini-2.5-pro" })
   assert.equal(resolution.ok, false)
