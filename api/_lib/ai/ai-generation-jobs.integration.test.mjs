@@ -122,6 +122,16 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     });
     psql("INSERT INTO ai_generation_tenant_context_secret(singleton,secret) VALUES (true,decode('" + tenantSecretHex + "','hex'))");
 
+    const cryptoSchema = scalar("SELECT namespace.nspname FROM pg_extension extension JOIN pg_namespace namespace ON namespace.oid=extension.extnamespace WHERE extension.extname='pgcrypto'");
+    assert.ok(cryptoSchema, "pgcrypto must be installed in a discoverable schema");
+    assert.equal(scalar("SELECT prosecdef::text FROM pg_proc procedure JOIN pg_namespace namespace ON namespace.oid=procedure.pronamespace WHERE namespace.nspname='" + schema + "' AND procedure.proname='ai_generation_tenant_context_matches'"), "true",
+      "tenant verifier must remain SECURITY DEFINER");
+    const verifierConfig = scalar("SELECT array_to_string(proconfig, ',') FROM pg_proc procedure JOIN pg_namespace namespace ON namespace.oid=procedure.pronamespace WHERE namespace.nspname='" + schema + "' AND procedure.proname='ai_generation_tenant_context_matches'");
+    assert.ok(verifierConfig.includes("search_path=pg_catalog, " + schema + ", " + cryptoSchema),
+      "tenant verifier must pin its application and pgcrypto schemas");
+    assert.equal(scalar("SELECT count(*) FROM pg_proc procedure JOIN pg_namespace namespace ON namespace.oid=procedure.pronamespace CROSS JOIN LATERAL aclexplode(COALESCE(procedure.proacl,acldefault('f',procedure.proowner))) privilege WHERE namespace.nspname='" + schema + "' AND procedure.proname='ai_generation_tenant_context_matches' AND privilege.grantee=0 AND privilege.privilege_type='EXECUTE'"), "0",
+      "PUBLIC must not be able to execute the SECURITY DEFINER tenant verifier");
+
     psql(`CREATE ROLE "${apiLoginRole}" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '${apiLoginPassword}';
       GRANT edu3d_ai_api TO "${apiLoginRole}";
       CREATE ROLE "${workerLoginRole}" LOGIN INHERIT NOSUPERUSER NOBYPASSRLS PASSWORD '${workerLoginPassword}';
