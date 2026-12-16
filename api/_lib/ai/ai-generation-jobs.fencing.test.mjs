@@ -39,3 +39,24 @@ test("current lease holder may record a retryable failure", async () => {
     repository.fail("job-id", "worker-current", "00000000-0000-4000-8000-000000000002", "AI_FAILED", true)
   );
 });
+
+test("stale lease cannot heartbeat, checkpoint, advance, or finalize a job", async () => {
+  const { db, calls } = fakeDb([]);
+  const repository = new AiGenerationJobRepository(db);
+  const lease = "00000000-0000-4000-8000-000000000003";
+
+  await assert.rejects(repository.heartbeat("job-id", "worker-old", lease), LeaseLostError);
+  await assert.rejects(repository.saveCheckpoint({
+    jobId: "job-id", workspaceId: "workspace-a", workerId: "worker-old", leaseToken: lease,
+    stage: "classify", input: { brief: "x" }, output: { kind: "lesson" },
+    modelId: "test-model", promptId: "test.prompt", promptVersion: 1
+  }), LeaseLostError);
+  await assert.rejects(repository.updateProgress("job-id", "worker-old", lease, "classify", 22), LeaseLostError);
+  await assert.rejects(repository.finish("job-id", "worker-old", lease, { ok: true }), LeaseLostError);
+
+  assert.equal(calls.length, 4);
+  for (const call of calls) {
+    assert.match(call.sql, /lease_token=\$3::uuid/);
+    assert.ok(call.params.includes(lease));
+  }
+});
