@@ -4981,3 +4981,11 @@ The changes above are **IMPLEMENTED; exact-head acceptance PENDING**. The previo
 
 ### Release boundary
 No production database write/migration, Vercel deployment, secret provisioning, live/paid Gemini request, worker image publication, or PR merge was performed. PR #3 remains open/unmerged. Independent security review and owner-controlled Neon Auth, Private Blob, Gemini, YouTube/Canva gates remain outstanding.
+
+
+## MP4 worker shutdown alignment — 16 December 2026
+
+- MP4 worker now shares the controlled SIGTERM/SIGINT shutdown model: the active render receives an AbortSignal, child render processes can be cancelled, and the worker does not mark a shutdown-interrupted job failed/succeeded or release its lease. Recovery remains lease-expiry based.
+- Added static contract tests for signal propagation and the shutdown branch's separation from permanent failure/retry release.
+- AI worker has a disposable PostgreSQL child-process acceptance that sends SIGTERM, verifies non-terminal state/retained lease, and proves replacement-worker completion. MP4 worker shutdown currently has static contract coverage only; a live Blob-backed child-process shutdown acceptance remains a separate external integration gate.
+- Exact-head CI for all changes in this section is pending until the newest PR SHA's workflows complete.
