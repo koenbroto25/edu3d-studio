@@ -1,3 +1,4 @@
+declare const process: { env: Record<string, string | undefined> };
 import { get, head, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
