@@ -177,3 +177,30 @@ test("failure messages are redacted before specialist repair routing", () => {
   assert.equal(safe.includes("AIza0123456789abcdefghijklmnop"), false);
   assert.match(safe, /REDACTED/);
 });
+
+
+test("patch proposal validator accepts bounded allowlisted text diffs without applying them", () => {
+  const proposal = validatePatchProposal({
+    proposalId: "test-fix-001",
+    allowedPaths: ["api/_lib"],
+    patch: "*** Begin Patch\n--- a/api/_lib/example.ts\n+++ b/api/_lib/example.ts\n@@\n-old\n+new\n"
+  });
+  assert.equal(proposal.patchRef, "patch-proposal/test-fix-001");
+  assert.deepEqual(proposal.files, ["api/_lib/example.ts"]);
+  assert.ok(proposal.patchBytes > 0);
+});
+test("patch proposal validator rejects traversal, unapproved paths, binary and secret-bearing patches", () => {
+  const base = { proposalId: "test-fix-002", allowedPaths: ["api/_lib"] };
+  assert.throws(() => validatePatchProposal({ ...base, patch: "--- a/api/_lib/x.ts\n+++ b/../../outside.ts\n+bad" }), /unsafe|allowlist/i);
+  assert.throws(() => validatePatchProposal({ ...base, patch: "--- a/src/x.ts\n+++ b/src/x.ts\n+bad" }), /allowlist/i);
+  assert.throws(() => validatePatchProposal({ ...base, patch: "GIT binary patch\n" }), /Binary/i);
+  assert.throws(() => validatePatchProposal({ ...base, patch: "--- a/api/_lib/x.ts\n+++ b/api/_lib/x.ts\n+password=supersecret" }), /secret/i);
+});
+test("patch proposal validator enforces size, file-count and duplicate-file limits", () => {
+  const base = { proposalId: "test-fix-003", allowedPaths: ["api/_lib"] };
+  assert.throws(() => validatePatchProposal({ ...base, patch: "x".repeat(65 * 1024) }), /64 KiB/i);
+  const many = Array.from({ length: 11 }, (_, i) => `--- a/api/_lib/${i}.ts\n+++ b/api/_lib/${i}.ts\n+x\n`).join("");
+  assert.throws(() => validatePatchProposal({ ...base, patch: many }), /one to ten/i);
+  const duplicate = "--- a/api/_lib/x.ts\n+++ b/api/_lib/x.ts\n+x\n--- a/api/_lib/x.ts\n+++ b/api/_lib/x.ts\n+y";
+  assert.throws(() => validatePatchProposal({ ...base, patch: duplicate }), /unique/i);
+});
