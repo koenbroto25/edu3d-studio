@@ -33,6 +33,8 @@ jobs:
           npm audit --omit=dev --audit-level=high
       - name: API helper tests
         run: npm test
+      - name: Real repository orchestrator pilot
+        run: npm run test:repo-pilot
       - name: Typecheck
         run: npm run typecheck
       - name: Build
