@@ -98,3 +98,14 @@ The three passing workflow results above belong to `68cee1a`, before the subsequ
 7. Live two-principal Neon Auth UAT, private Blob round-trip, live Gemini acceptance, and YouTube/Canva publishing remain unverified.
 
 **Disposition: AUTOMATED ACCEPTANCE GREEN ON PRIOR HEAD; NEW HEAD PENDING CI; NOT READY FOR PRODUCTION.** No production DB writes/migrations, deployment, secret changes, paid provider calls, worker image publication, or external publishing were performed.
+
+
+## Follow-up hardening — 16 December 2026
+
+After the prior audit, the PR adds:
+- Disposable PostgreSQL acceptance now authenticates through generated, temporary API and worker LOGIN-role credentials rather than using `SET LOCAL ROLE` from the owner connection. Passwords are random per test run and are not persisted.
+- Stale-lease recovery now accepts a bounded timeout parameter. The worker derives its heartbeat interval from the configured lease duration, keeping heartbeat cadence below one-third of the lease window.
+- Added unit tests for configured recovery timeout and bounds.
+- Added the generic 409 handling for idempotency collisions hidden by owner-scoped RLS.
+
+**Latest candidate head:** `95a13fe85076b7b71b3b268d0bf59830752ef9e2`. Fresh exact-head CI is still required; do not transfer earlier green results to this commit. True concurrent two-worker execution, actual process-kill/restart acceptance, project ownership validation, and independent review of the tenant-context trust boundary remain open.
