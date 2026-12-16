@@ -9,8 +9,14 @@ test("retries explicitly transient provider failures", () => {
 });
 
 test("retries known transient transport and database failures", () => {
-  for (const code of ["ECONNRESET", "ETIMEDOUT", "EAI_AGAIN", "UND_ERR_SOCKET", "40001", "40P01", "53300", "57P01", "08006"]) {
+  for (const code of ["ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN", "UND_ERR_SOCKET", "40001", "40P01", "53300", "57P01", "57P02", "57P03", "08006"]) {
     assert.equal(isRetryableAiFailure(code), true, code);
+  }
+});
+
+test("does not retry unreviewed PostgreSQL connection SQLSTATEs", () => {
+  for (const code of ["08000", "08003", "08004", "08007", "08P01", "XX000"]) {
+    assert.equal(isRetryableAiFailure(code), false, code);
   }
 });
 
