@@ -32,9 +32,11 @@ async function getRepository(principal: { id: string; workspaceId: string }): Pr
   if (process.env.AI_QUEUE_API_ENABLED !== "true" || process.env.AI_QUEUE_RLS_ACCEPTED !== "true") throw new Error("AI_QUEUE_API_DISABLED");
   const connectionString = process.env.AI_DATABASE_URL || "";
   if (!connectionString) throw new Error("AI_DATABASE_UNAVAILABLE");
+  const tenantContextSecret = process.env.AI_TENANT_CONTEXT_SECRET || "";
+  if (!/^[0-9a-f]{64}$/i.test(tenantContextSecret)) throw new Error("AI_TENANT_CONTEXT_SECRET_REQUIRED");
   globalThis.__edu3dAiJobsPool ??= new Pool({ connectionString, max: 2 });
   await assertAiQueueRuntimeRole(globalThis.__edu3dAiJobsPool);
-  return new AiGenerationJobRepository(new TenantScopedQueryable(globalThis.__edu3dAiJobsPool, principal));
+  return new AiGenerationJobRepository(new TenantScopedQueryable(globalThis.__edu3dAiJobsPool, principal, tenantContextSecret));
 }
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   res.setHeader("Cache-Control", "no-store");
@@ -104,6 +106,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (message === "AI_QUEUE_API_DISABLED") return jsonError(res, 503, "AI durable queue belum diaktifkan untuk runtime ini.");
     if (message === "AI_QUEUE_RUNTIME_ROLE_MUST_NOT_BYPASS_RLS") return jsonError(res, 503, "AI queue membutuhkan database runtime role non-BYPASSRLS.");
     if (message === "AI_DATABASE_UNAVAILABLE") return jsonError(res, 503, "AI job database belum dikonfigurasi.");
+    if (message === "AI_TENANT_CONTEXT_SECRET_REQUIRED") return jsonError(res, 503, "AI tenant context secret belum dikonfigurasi secara aman.");
     if (message === "INVALID_IDEMPOTENCY_KEY") return jsonError(res, 400, "Idempotency-Key tidak valid.");
     if (message === "AI_REQUEST_TOO_LARGE") return jsonError(res, 413, "Request AI terlalu besar.");
     return jsonError(res, 502, "AI job service gagal memproses permintaan.");
