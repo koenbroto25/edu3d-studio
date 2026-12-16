@@ -21,7 +21,8 @@ const RETRYABLE_DATABASE_CODES = new Set([
   "53300", // too_many_connections
   "57P01", // admin_shutdown
   "57P02", // crash_shutdown
-  "57P03"  // cannot_connect_now
+  "57P03", // cannot_connect_now
+  "08006"  // connection_failure; explicitly approved transient reconnect case
 ]);
 
 /**
