@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot, runVerificationRepairLoop } from "./orchestration.ts";
+import { validatePlan, executePlan, authorizeTask, GeminiKeyRouter, mediaPipelineGates, canStartMediaPipeline, classifyFailure, runEdu3dPilot, createEdu3dPilotPlan, createRunRecord, resumeEdu3dPilot, runVerificationRepairLoop, sanitizeFailureMessage } from "./orchestration.ts";
 const plan = (tasks, extra = {}) => ({ id: "run-demo", version: 1, goal: "Pilot orchestration", tasks, maxConcurrency: 2, tokenBudget: 100, allowLiveProviders: false, allowExternalEffects: false, ...extra });
 const task = (id, dependsOn = [], worker = "mock") => ({ id, title: id, worker, dependsOn, input: {}, risk: "low", allowedPaths: ["src"] });
 
@@ -169,4 +169,11 @@ test("verification repair loop enforces a strict repair ceiling", async () => {
   assert.equal(verifies, 2);
   assert.equal(repairs, 1);
   assert.equal(result.stoppedReason, "repair limit reached");
+});
+
+test("failure messages are redacted before specialist repair routing", () => {
+  const safe = sanitizeFailureMessage("Bearer ghp_abcdefghijklmnopqrstuvwxyz123456 GOOGLE_KEY=AIza0123456789abcdefghijklmnop");
+  assert.equal(safe.includes("ghp_abcdefghijklmnopqrstuvwxyz123456"), false);
+  assert.equal(safe.includes("AIza0123456789abcdefghijklmnop"), false);
+  assert.match(safe, /REDACTED/);
 });
