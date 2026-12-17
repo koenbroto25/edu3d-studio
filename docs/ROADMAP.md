@@ -3283,4 +3283,4 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - Added docs/CADAS_G04_M01_RELEASE_PROOF.md and linked it from README. It separates automated structure/learner-safety verification from academic, teacher, learner, media and owner acceptance.
 - The product candidate is five offline learner routes (landing, three sessions, one game/practice page); teacher answer keys remain excluded from learner HTML.
 - Automated proof at 3b277745e0a05594785ceacf017494616da2a00b: 132/132 tests, repository pilot 16/16, typecheck, production build and dependency audit all passed in a disposable sandbox.
-- The latest README and proof-ledger commits are documentation-only; their exact-head CI must complete. PR #10 remains Draft pending human instructional acceptance and final browser CI.
+- Exact branch head 17a20f900939ca4e4f53be3e629d4be5a2b815dc passed push run #1074 and PR run #1075; validate and browser-e2e both passed. PR #10 remains Draft pending human instructional acceptance.
