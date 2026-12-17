@@ -1,9 +1,9 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import SceneCanvas from './components/SceneCanvas'
-import SceneStudioPanel from './components/SceneStudioPanel'
+import { lazy, Suspense, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+const SceneCanvas = lazy(() => import('./components/SceneCanvas'))
+const SceneStudioPanel = lazy(() => import('./components/SceneStudioPanel'))
 import type { ProjectScene } from './domain/project-manifest'
 import { demoThreeScene } from './data/demo-three-scene'
-import HtmlStudioPanel from './components/HtmlStudioPanel'
+const HtmlStudioPanel = lazy(() => import('./components/HtmlStudioPanel'))
 import manifest from './data/scene-manifest.json'
 import { parseSceneManifest } from './services/manifest'
 import {
@@ -293,12 +293,16 @@ export default function App() {
         <section className="panel preview">
           <div className="panel-heading"><span>02 / THREE.JS SCENE PREVIEW</span><span className="live">● LIVE RENDER</span></div>
           <div className="scene-title"><div><h2>{manifest.title}</h2><p>Simulasi orbit sederhana · drag untuk memutar · scroll untuk zoom</p></div><span className="tag">INTERACTIVE</span></div>
-          <SceneCanvas sceneSpec={sceneSpec} transformMode={sceneTransformMode} selectedNodeId={selectedSceneNodeId} onSceneChange={setSceneSpec} onSelectionChange={setSelectedSceneNodeId} />
-          <SceneStudioPanel scene={sceneSpec} onChange={setSceneSpec} transformMode={sceneTransformMode} onTransformModeChange={setSceneTransformMode} selectedId={selectedSceneNodeId} onSelectedIdChange={setSelectedSceneNodeId} />
+          <Suspense fallback={<div className="muted" role="status">Memuat studio 3D…</div>}>
+            <SceneCanvas sceneSpec={sceneSpec} transformMode={sceneTransformMode} selectedNodeId={selectedSceneNodeId} onSceneChange={setSceneSpec} onSelectionChange={setSelectedSceneNodeId} />
+            <SceneStudioPanel scene={sceneSpec} onChange={setSceneSpec} transformMode={sceneTransformMode} onTransformModeChange={setSceneTransformMode} selectedId={selectedSceneNodeId} onSelectedIdChange={setSelectedSceneNodeId} />
+          </Suspense>
           <div className="scene-legend"><span><i className="sun"/> Matahari</span><span><i className="planet"/> Planet</span><span><i className="moon"/> Satelit</span></div>
         </section>
       </section>
-      <HtmlStudioPanel initialTitle="Proyek baru" sceneSpec={sceneSpec} onSceneChange={setSceneSpec} />
+      <Suspense fallback={<section className="panel muted" role="status">Memuat HTML Studio…</section>}>
+        <HtmlStudioPanel initialTitle="Proyek baru" sceneSpec={sceneSpec} onSceneChange={setSceneSpec} />
+      </Suspense>
       <section className="lower-grid">
         <article className="panel lesson">
           <div className="panel-heading"><span>03 / STUDENT HTML PLAYER</span><span className="tag">PREVIEW</span></div>
