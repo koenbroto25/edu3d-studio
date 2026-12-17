@@ -1,0 +1,70 @@
+# AI End-to-End Runtime Acceptance and Gap Register
+
+**Status:** CODE/CI FOUNDATION VERIFIED; LIVE END-TO-END ACCEPTANCE OPEN.  
+**Candidate baseline:** PR #3 head `5b5530bcdf40654cd9088b6e53e12df137cad9a9`.  
+**Scope:** authenticated request -> durable queue -> AI worker -> Gemini -> validated ProjectManifest -> private artifact persistence/readback -> user-visible retrieval.
+
+## 1. Acceptance definition
+
+A successful end-to-end run is one traceable job created by an authenticated test principal, claimed by a dedicated worker, processed through every required AI stage, validated, persisted privately, retrieved by the same principal, and independently checked for content integrity. A mocked provider run is useful CI evidence but is not a live-provider acceptance. A synthetic Blender render is not evidence that AI-generated lesson content was rendered into a production learning artifact.
+
+## 2. Current evidence and gaps
+
+| Boundary | Existing evidence | Gap / next acceptance |
+|---|---|---|
+| Authenticated principal | Neon Auth resolver and two-user/two-workspace UAT script exist | UAT workflow skipped; no live identities/workspaces verified |
+| API enqueue/status/cancel | `POST/GET/DELETE /api/ai/jobs`, idempotency and tenant-scoped repository implemented | No deployed isolated API request/response acceptance with real auth tokens |
+| Durable queue | Disposable PostgreSQL integration covers schema, RLS, lease fencing, checkpoint, cancellation | No isolated shared API+worker runtime acceptance against an operator-provisioned test DB |
+| Worker lifecycle | Actual child process restart/SIGTERM tests; deterministic provider completes remaining stages | Does not prove real provider execution or deployed worker service health |
+| Gemini provider | `fetchGemini` and project-aware key pool wired into orchestrator | Unit tests mock fetch; live Gemini request/quota/model access unverified |
+| Cancellation | Worker abort signal was wired to pipeline, but pipeline did not forward it to orchestrator/provider | Fix in this branch forwards AbortSignal and stops retry after cancellation; exact-head CI required |
+| Manifest | Four-stage classify/plan/scene/review pipeline validates output and manifest | No owner-visible end-to-end result persisted and reopened from private storage |
+| Private Blob | Explicit private MP4/SRT Blob round-trip script and manual workflow exist | Not run; it tests storage primitives, not AI manifest/project persistence |
+| Media production | Blender and MP4 worker synthetic acceptance pass | No AI-generated lesson/scene -> rendered media -> captions -> private artifact acceptance |
+| Observability | Structured worker events and stage checkpoints | Need one redacted correlation record tying API request, job, stage, provider model, artifact checksum and cleanup |
+| Cost/quota safety | Paid fallback disabled by default; key-pool retries bounded | Need isolated spend cap/short acceptance brief and provider quota monitoring before live call |
+| Release/security | Independent security review pack exists | Reviewer verdict, live role catalog verification, secret rotation runbook remain open |
+
+## 3. Required isolated E2E trial
+
+Use a disposable non-production environment only. Do not point this run at production Neon, production Blob, or public publishing credentials.
+
+1. Provision two isolated test identities and separate workspaces; confirm cross-workspace denial.
+2. Provision a dedicated PostgreSQL database/schema and dedicated API/worker runtime roles; apply only reviewed queue migrations to that disposable target.
+3. Configure the same 32-byte tenant HMAC secret in API runtime and database secret table through an operator-controlled secret manager. Never put values in GitHub comments or logs.
+4. Provision a dedicated private Blob store/token with automatic deletion and a unique acceptance prefix.
+5. Configure one explicitly approved Gemini test key in a non-production project. Keep paid fallback disabled and set a bounded request/time budget. Do not assume multiple keys multiply quota.
+6. Start the API with `AI_QUEUE_API_ENABLED=true`, `AI_QUEUE_RLS_ACCEPTED=true`, `AI_DATABASE_URL`, and `AI_TENANT_CONTEXT_SECRET`; start worker with dedicated `AI_WORKER_DATABASE_URL`, `AI_WORKER_ENABLED=true`, and `AI_QUEUE_RLS_ACCEPTED=true`.
+7. Authenticate as test user A; submit one small learning brief with a unique Idempotency-Key; record returned job ID.
+8. Poll status until terminal with a strict deadline. Capture redacted stage transitions, attempt count, provider model, latency and error code. Never log prompt contents, auth tokens, API keys or tenant secret.
+9. Assert all four checkpoints, review verdict pass/warn, valid manifest identity, and terminal succeeded state. Assert user B cannot read/cancel user A's job.
+10. Persist manifest/artifacts privately, retrieve as user A, reject user B access, verify SHA-256, then delete all acceptance objects and disposable DB resources.
+11. Record provider request count/cost estimate and confirm no public URL, YouTube upload, or external publication occurred.
+
+## 4. Runtime invariants / failure acceptance
+
+- Provider timeout, 429, 401/403, malformed JSON, invalid structured output, and 5xx are separately classified; only reviewed transient classes retry within a hard budget.
+- Cancellation or worker shutdown aborts the in-flight provider request; it must not be retried or terminalized as success.
+- Lease loss prevents checkpoint/progress/final writes from stale workers.
+- Worker restart resumes from durable checkpoints and produces one terminal result.
+- Cross-workspace access and private Blob retrieval are denied.
+- Missing/mismatched tenant secret, missing provider key, unavailable DB, or unavailable private Blob fails closed with a safe error.
+- All artifacts are content-hashed and cleanup is verified even after a partial failure.
+
+## 5. Execution status
+
+- [x] Disposable PostgreSQL queue schema/RLS/lease/checkpoint integration.
+- [x] Real child-process worker restart and deterministic remaining-stage completion.
+- [x] Worker SIGTERM/recovery acceptance with deterministic test provider.
+- [x] Blender/MP4 synthetic render and worker image CI acceptance.
+- [x] Private Blob acceptance script and manual workflow authored (not executed).
+- [x] Neon Auth two-principal UAT script and manual workflow authored (not executed).
+- [ ] Exact-head CI for provider cancellation propagation fix.
+- [ ] Isolated live Neon Auth UAT.
+- [ ] Isolated live Gemini request through queued worker.
+- [ ] Private ProjectManifest/artifact Blob upload, readback, authorization and deletion.
+- [ ] End-to-end AI learning output reopened by authenticated user.
+- [ ] AI-generated scene/media/caption production acceptance.
+- [ ] Independent security review and owner release approval.
+
+**Disposition:** NOT PRODUCTION-READY. No production DB change, Vercel deployment, live provider request, worker activation, paid call, image publication, or external publishing was performed by this work.
