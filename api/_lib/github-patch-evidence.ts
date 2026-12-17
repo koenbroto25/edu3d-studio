@@ -170,6 +170,13 @@ export async function getGitHubVerifiedPatchEvidence(
     || typeof origin.head_sha !== "string" || !shaPattern.test(origin.head_sha)) {
     return { failureCategory: "unknown", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
   }
+  const parents = Array.isArray(commitPayload.parents) ? commitPayload.parents.map(object) : [];
+  // The originating failed run must be for the direct parent of this patch
+  // commit; this prevents attaching an unrelated historical failure to a
+  // candidate merely because both belong to the same branch.
+  if (String(parents[0]?.sha ?? "") !== origin.head_sha) {
+    return { failureCategory: "unknown", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
+  }
   const compare = await getJson(base + "/compare/" + origin.head_sha + "..." + sha);
   if (!compare || compare.status !== "ahead") {
     return { failureCategory: "unknown", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
