@@ -104,3 +104,7 @@ The three PRs are Draft and remain unmerged. GitHub reports the stack mergeable.
 ## Operator runbook
 
 The non-production setup, minimum GitHub read-only permissions, negative/positive test sequence, feature-gate controls and rollback steps are documented in [PATCH_APPROVAL_SETUP.md](PATCH_APPROVAL_SETUP.md). The feature gate remains disabled; this documentation does not constitute live integration or release approval.
+
+## Repeatable apply/retest runner
+
+Added `scripts/verify-patch-retest.mjs` with regression tests for the docs/test-only path allowlist, path traversal, renames, binary/duplicate/oversized patches, and secret/environment-file rejection. It verifies the exact source/candidate parent relationship and candidate tree, then runs clean install, tests, repository pilot, typecheck, build and dependency audits. It writes pass/fail evidence but does not provision a sandbox or call GitHub write APIs. Exact-head CI is required to verify this runner; live sandbox orchestration remains open.
