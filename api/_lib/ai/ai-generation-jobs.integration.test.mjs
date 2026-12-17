@@ -81,12 +81,14 @@ function startAiWorker(pauseAfterClaimMs, deterministicProvider = false, blobDir
 
 function startMp4Worker(blobDir) {
   const workerId = "mp4-ai-e2e-" + randomUUID();
+  const workerDatabaseUrl = new URL(databaseUrl);
+  workerDatabaseUrl.searchParams.set("options", "-c search_path=" + schema + ",public");
   const child = spawn(process.execPath, ["worker/mp4-worker.mjs"], {
     cwd: process.cwd(),
     env: {
       ...process.env,
       NODE_ENV: "test",
-      DATABASE_URL: databaseUrl,
+      DATABASE_URL: workerDatabaseUrl.toString(),
       BLOB_READ_WRITE_TOKEN: "test-only-not-a-real-token",
       MP4_WORKER_TEST_DRIVER: "pg",
       MP4_WORKER_TEST_BLOB_DIR: blobDir,
