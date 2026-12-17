@@ -35,7 +35,7 @@ const passingJobs = [
 test("GitHub evidence verifier accepts only completed exact-head CI and required gates", async () => {
   const f = fixtureFetcher({ runs: [passingRun], jobs: passingJobs });
   const evidence = await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: f.fetcher });
-  assert.deepEqual(evidence, { ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true });
+  assert.deepEqual(evidence, { failureCategory: "unknown", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true });
   assert.equal(f.calls.length, 3);
   assert.match(f.calls[0].url, new RegExp(sha));
   assert.equal(f.calls[0].init.headers.Authorization, "Bearer test-token");
