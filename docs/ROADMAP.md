@@ -3497,7 +3497,7 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Patch application now occurs in a detached temporary Git worktree. The original checkout is never patched; the runner removes/prunes the worktree on completion and writes a machine-readable result even when a test command fails.
 - Child processes receive an explicit minimal environment only; no GitHub write token, production credentials or application service secrets are forwarded.
 - Added runner policy tests and included them in the dedicated patch-approval CI job. Exact runner-policy job passed on PR #12 run #1143 (SHA 2c02c2d263df3d6521d982155f05adf83219027f); full push/PR CI for that code SHA is still running.
-- The earlier Vercel sandbox session stopped (HTTP 410) before the runner could be exercised end-to-end. Therefore the runner implementation and policy tests are present, but a real disposable candidate invocation with persisted evidence remains an explicit release blocker.
+- The first fresh sandbox attempt correctly refused execution because a newline-parsing bug misclassified `.env.example`; this was fixed. A subsequent real disposable candidate invocation passed all 12 runner steps, and the compact acceptance record is persisted at docs/evidence/patch-retest-runner-2026-12-17.json.
 - Runbook docs/PATCH_APPROVAL_SETUP.md now documents invocation and warns to use a fresh ephemeral, secret-free runner. Do not enable auto-approval or deploy production.
 
 ## 13.91 — Restricted Vercel preview release (17 December 2026)
@@ -3508,3 +3508,14 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Vercel production deployment remains disabled by the branch-specific ignore rule. No production domain alias was assigned, no production feature flag was activated, and no production data or Blob was written.
 - The build retains the Three.js >500 kB advisory; no warning threshold was raised.
 - Remaining: live preview smoke test through SSO-authenticated browser, exact end-to-end disposable runner invocation, live trusted GitHub origin-run integration, owner/teacher/learner sign-off, rollback rehearsal and explicit production release approval.
+
+## 13.92 — Real disposable patch apply/retest acceptance (17 December 2026)
+
+- A fresh Vercel sandbox was created without repository source injection, then the public repository was cloned manually. Network egress was allowlisted to GitHub and npm registry hosts only; no application secrets or GitHub write credentials were supplied.
+- The first run failed closed because the tracked-file inventory split on the literal characters `\\n`, treating `.env.example` plus the remaining file list as one path. This defect was corrected and covered by CI.
+- A real local candidate commit was created as a direct child of source `d458c272e1f7e68f5380d210d4562cb27ef60230`, changing only `docs/RELEASE_PROOF.md`. Candidate SHA: `8043e87ea5a797743aaccdbd410f0a99017de61c`; patch SHA-256: `f09539fe4f65cd0744f24adf41944c3dcb5feebe89d3ffc48fa9494a23c6e6f1`.
+- The runner applied the patch in a detached temporary worktree, compared both index and worktree against the exact candidate tree, then passed clean install, 151/151 tests, repository pilot 16/16, typecheck, production build, full dependency audit and production dependency audit. All 12 runner steps returned exit code 0; both audits reported 0 vulnerabilities.
+- The first runner build was accidentally using `NODE_ENV=test` and produced a 481 kB main entry. The runner was corrected to set `NODE_ENV=production` for the build; the verified production output returned to 248.08 kB (77.36 kB gzip), HTML Studio 49.15 kB (15.95 kB gzip), Three.js vendor 614.84 kB (157.83 kB gzip). The >500 kB vendor advisory remains visible.
+- Evidence summary: [patch-retest-runner-2026-12-17.json](evidence/patch-retest-runner-2026-12-17.json). Original detailed sandbox evidence SHA-256: `756fd17b2a9a4da165718d2218554b973d71ddd5de236f9991d5a39bac388a5a`.
+- The sandbox checkout remained clean and the detached worktree was removed. The local candidate commit was never pushed. No merge, deployment, GitHub write, production API, Blob write, live Gemini call or publication occurred during this test.
+- This proves the isolated apply/retest mechanism on a documentation-only candidate. It does not yet prove the trusted GitHub origin-run classifier, operator approval UI, positive automatic approval decision, or full proposal-to-apply lifecycle.
