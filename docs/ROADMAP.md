@@ -5066,3 +5066,12 @@ This is now a top-priority product blocker. Next implementation must add private
 - Added focused storage-contract tests for initial write/readback, checksum, replay, revision advance, cross-workspace denial, and concurrent etag change.
 - CI is required before this work is accepted. Blob and PostgreSQL do not share a distributed transaction, so an interrupted DB commit can leave a private orphan revision; deterministic naming makes replay safe, while orphan cleanup remains a follow-up.
 - Still open: generated lesson/scene -> MP4 outbox dispatch; real Gemini call; authenticated Neon Auth UAT; private Blob integration readback in isolated credentials; project reopen as the owning principal and denial for another principal. No production deployment or database changes are included.
+
+
+## AI learning-to-video dispatch implementation — 17 December 2026
+
+- Learning output now produces a bounded storyboard from normalized lessons and includes the video output target.
+- The AI worker's lease-fenced terminal transaction now writes the private manifest artifact and atomically inserts an MP4 queue row using workspace + job idempotency. Render request is pinned to the exact manifest revision and 1280x720/24fps profile.
+- Added a least-privilege grant migration: the AI worker can INSERT/SELECT MP4 queue rows; the API role cannot enqueue MP4 work directly.
+- Extended disposable PostgreSQL process acceptance to assert artifact checksum/revision metadata and the MP4 queue row. The test-only in-memory Blob adapter is strictly NODE_ENV=test; it is not a live Blob acceptance.
+- Exact-head CI required. Still open: actual private Vercel Blob integration/readback, real Gemini request, authenticated Neon Auth user flow, real MP4 worker consuming the generated storyboard and verifying MP4/SRT checksums, and end-user project reopen/cross-workspace denial. No production worker activation, deployment, DB mutation, or YouTube publishing.
