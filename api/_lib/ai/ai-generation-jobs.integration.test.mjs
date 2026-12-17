@@ -108,10 +108,11 @@ function startMp4Worker(blobDir) {
 async function waitForMp4Status(jobId, expected, timeoutMs = 60000, worker) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const status = scalar("SELECT status FROM mp4_render_jobs WHERE id='" + jobId + "'");
+    const state = scalar("SELECT status || ':' || COALESCE(error_code,'') FROM mp4_render_jobs WHERE id='" + jobId + "'");
+    const [status, errorCode] = state.split(":");
     if (status === expected) return;
     if (status === "failed" || status === "cancelled") {
-      throw new Error("MP4 worker reached " + status + " for " + jobId + ": " + (worker?.output || "no worker output"));
+      throw new Error("MP4 worker reached " + status + " (" + errorCode + ") for " + jobId + ": " + (worker?.output || "no worker output"));
     }
     await new Promise(resolve => setTimeout(resolve, 100));
   }
@@ -454,6 +455,14 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       assert.equal(psqlAsFails(apiLoginRole, apiLoginPassword,
         "INSERT INTO mp4_render_jobs (workspace_id,project_id,manifest_revision,request,idempotency_key) VALUES ('" + workspace + "','" + processRecoveryId + "',1,'{}'::jsonb,'api-forbidden-123')"),
         true, "the API role must not be able to dispatch MP4 work directly");
+
+      // Verify the exact private manifest produced by the AI worker is available
+      // to the separate MP4 worker process.
+      const storedManifestPath = join(blobDir, "edu3d", "projects", processRecoveryId, "current.json");
+      const storedManifest = JSON.parse(await readFile(storedManifestPath, "utf8"));
+      assert.equal(storedManifest.project.workspaceId, workspace);
+      assert.equal(storedManifest.project.id, processRecoveryId);
+      assert.equal(storedManifest.storyboard.shots.length, 1);
 
       // Start the real MP4 worker process against the persisted AI manifest and
       // the same isolated file-backed private Blob adapter. FFmpeg renders the
