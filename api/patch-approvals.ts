@@ -8,6 +8,7 @@ import {
   validatePatchProposal, type PatchApprovalRecord, type PatchAutoApprovalContext
 } from "./_lib/orchestration.js";
 import { BlobPatchApprovalStore, type PatchApprovalStore, type PrivateApprovalBlobPort } from "./_lib/patch-approval-store.js";
+import { productionGitHubEvidenceProvider } from "./_lib/github-patch-evidence.js";
 
 export interface PatchApprovalRouteDependencies {
   enabled: boolean;
@@ -92,5 +93,6 @@ const blobPort = { get, head, put } as unknown as PrivateApprovalBlobPort;
 export default createPatchApprovalHandler({
   enabled: process.env.EDU3D_PATCH_APPROVALS_ENABLED === "true",
   resolvePrincipal,
-  createStore: () => new BlobPatchApprovalStore(blobPort)
+  createStore: () => new BlobPatchApprovalStore(blobPort),
+  getVerifiedEvidence: productionGitHubEvidenceProvider
 });
