@@ -3484,3 +3484,9 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Complete operator-facing approval status/review experience and an end-to-end proposal-to-result demonstration.
 - Complete live Neon Auth, Gemini, Blob and any selected output-channel acceptance, plus CADAS academic/teacher/learner sign-off.
 - Complete rollback rehearsal, security review, owner sign-off and explicit deployment approval.
+## 13.89 — Non-production approval setup and rollback runbook (17 December 2026)
+
+- Added docs/PATCH_APPROVAL_SETUP.md and linked it from README. The runbook defines server-only environment variables, minimum GitHub read-only permissions, negative/positive test sequence, feature-flag guard, credential rotation and rollback.
+- The runbook explicitly distinguishes approval decision from patch application/retest execution; no UI or API response may imply that a patch was applied merely because it was approved.
+- Current feature gate remains disabled. No live token was added and no production environment was changed.
+- This closes the operator documentation gap, not the live integration gap. A positive live-token provider run, automated isolated worker, operator-visible queue and owner sign-off remain open.
