@@ -67,7 +67,7 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   if (git(["status", "--porcelain"], root)) throw new Error("Checkout must be clean before starting a disposable worktree.");
   if (git(["rev-parse", normalizedCandidate + "^1"], root) !== normalizedSource) throw new Error("Candidate must be a direct child of the exact source commit.");
   const tracked = git(["ls-files", "--cached", "--others", "--exclude-standard"], root).split("\n").filter(Boolean);
-  const rootEnvFiles = readdirSync(root).filter(name => /^\\.env(?:\\.|$)/.test(name) && !/^\\.env\\.(?:example|sample)$/.test(name));
+  const rootEnvFiles = readdirSync(root).filter(isSensitiveEnvFile);
   const safeRuntimeEnv = Object.fromEntries(
     ["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "WINDIR"].filter(key => process.env[key]).map(key => [key, process.env[key]])
   );
