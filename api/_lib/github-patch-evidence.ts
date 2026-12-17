@@ -32,7 +32,8 @@ const hunkSections = (patch: string): string[] => {
   return hunks;
 };
 const requiredSteps: Record<string, string[]> = {
-  validate: ["Security scan gate", "Dependency security gate", "API helper tests", "Typecheck", "Build"],
+  validate: ["Security scan gate", "Dependency security gate", "API helper tests", "Real repository orchestrator pilot", "Typecheck", "Build"],
+  "patch-approval-policy": ["Patch approval policy and evidence tests"],
   "browser-e2e": ["Browser smoke tests"]
 };
 const workflowPath = ".github/workflows/ci.yml";
