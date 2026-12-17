@@ -3080,3 +3080,8 @@ The fixture is a common deterministic input for the next integration gates:
 
 ### P2 subtitle delivery
 - Storyboard editor now exports the same validated timeline as a downloadable SRT file in addition to sending it to the timed voiceover API. SRT construction is shared with the unit-tested domain helper, so subtitle export and TTS use identical cue timing.
+
+
+### P2 follow-up — deterministic drag ownership
+- The previous screen-space fallback still allowed TransformControls to claim a pointer on a speculative axis hit even when its drag plane did not produce a transform. The selected-object fallback now takes ownership for gestures within the selected-object hit radius, clears the speculative native drag state, and commits through the same canonical scene transform callback.
+- This specifically targets the remaining 3D drag E2E failures. Exact-head browser verification remains required.
