@@ -3564,3 +3564,12 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Product limitations are now stated in the QA proof: learner responses are browser-local only, not teacher/server synced; Game Practice is guided written practice, not a scored game engine; the 17-minute video plan is not rendered media.
 - Remaining human gates: resolve one-HTML-vs-three-session-HTML source discrepancy with CADAS owner, independent academic review, teacher approval, learner usability/load test, media production/inspection, manifest runtime/API/Blob round-trip and owner release sign-off.
 - Exact product/QA branch head `7f286089dd2f5b098f823c20fe0ca1a31400316e` push run #1200 and PR run #1201 were queued when recorded; do not mark this product revision CI-verified until both complete.
+
+## 13.98 — Product-source gates and exact-head regression pass (17 December 2026)
+
+- Added automated product regression checks for official source pins, bounded G04-M01 learning scope, mathematically consistent teacher examples, local-only student data, non-scored Game Practice disclosure, media-not-produced status and explicit tens-place hint.
+- Expanded read-only repository pilot to 19 checks across manifest/academic, UX, security, orchestrator, CI and product-proof lanes. Exact output on the product head: 19/19 PASS.
+- Exact product/QA/runner head `bd94ef0a73d6953d094bee11fd6f2e880ff930b5`: push CI #1212 (`49982423240`) and PR CI #1213 (`49982428167`) both completed SUCCESS. All three jobs passed on both runs: validate, patch-approval-policy and browser-e2e.
+- Full API/unit suite: 158/158 PASS. Security scan, dependency audit, repository pilot, TypeScript, production build and browser E2E all passed.
+- Earlier CI failures #1206–#1211 were test-assertion mismatches in the new product-proof tests, not product defects; assertions were aligned with the QA wording and the final exact-head runs are green.
+- Product release gates remain pending for independent teacher/owner review, learner usability, the CADAS source-packaging discrepancy, media generation/inspection, and manifest API/Blob round-trip.
