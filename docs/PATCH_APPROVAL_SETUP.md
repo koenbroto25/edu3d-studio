@@ -1,0 +1,45 @@
+# Patch Approval — Non-Production Setup and Release Runbook
+
+**Default posture: disabled and fail-closed.** This integration is an internal release-control tool. It must not be enabled for production until the isolated apply/retest worker, live evidence verification and security review are complete.
+
+## Required server-only environment
+
+| Variable | Purpose | Example / rule |
+|---|---|---|
+| EDU3D_PATCH_APPROVALS_ENABLED | Feature gate | Keep `false` until all gates below pass |
+| GITHUB_ACTIONS_READ_TOKEN | Read-only GitHub API credential | Fine-grained token; server-only; never use a VITE_ prefix |
+| EDU3D_GITHUB_REPOSITORY | Repository slug | `koenbroto25/edu3d-studio` |
+| EDU3D_GITHUB_REPOSITORY_ID | Stable repository ID | `1494583390` |
+| EDU3D_GITHUB_WORKFLOW_ID | Trusted workflow ID | `452024902` |
+| EDU3D_PATCH_APPROVAL_BRANCH | Exact protected branch to verify | Set to the branch under controlled trial |
+
+The GitHub token must be restricted to this repository and read-only access to Actions, Contents and repository metadata. It must not have Contents write, Pull Requests write, Actions write, Secrets write or Administration permissions. Prefer an organization-managed GitHub App installation token if available; otherwise use a narrowly scoped fine-grained token with rotation and expiry.
+
+## Safe enablement sequence
+
+1. Create a dedicated non-production Vercel environment and add the variables above as server-only secrets/configuration. Do not add the token to frontend variables, build logs, source code, GitHub artifacts or client requests.
+2. Keep the feature gate false while checking the provider's ability to read the workflow, exact candidate commit, changed files, stored patch hunks, candidate jobs and originating failed run.
+3. Test a known test-only/typecheck-only source failure whose run is on the candidate's direct parent. The provider must return the category only when exactly one trusted failure step is present.
+4. Test security/dependency/provider failures, multiple failed jobs, missing origin run, wrong branch, wrong repository, wrong workflow, stale head, changed hunks and unknown steps. Every such case must remain manual-review/unknown.
+5. Confirm the API rejects non-admin principals and cross-workspace reads, returns no-store headers, and rejects stale revision writes and candidate changes between initial and final verification.
+6. Verify the isolated worker applies only allowlisted patches in a disposable environment, with no production secrets, no write token, restricted egress and bounded execution. Compare the resulting tree to the exact candidate SHA and retain retest evidence.
+7. Run the full exact-head CI/browser suite and review the release proof ledger. Only then request explicit owner approval for enabling the non-production feature gate.
+
+## Runtime behavior and interpretation
+
+- A green candidate CI run is necessary but not sufficient. The provider also verifies the trusted originating failed push run and derives the category from authoritative GitHub job/step metadata.
+- PR-authored artifacts are diagnostic only; their claimed categories are never approval credentials.
+- A missing or ambiguous source run returns unknown/manual-review.
+- The automatic decision is an approval decision, not proof that a patch has been applied. The UI and logs must keep approval state separate from apply/retest execution state.
+- Human decisions remain required for security, dependency, authentication, database, infrastructure, application code, unknown or stale candidates.
+
+## Rollback and credential hygiene
+
+- Immediate disable: set EDU3D_PATCH_APPROVALS_ENABLED to false in the affected environment.
+- Revoke/rotate GITHUB_ACTIONS_READ_TOKEN if it is exposed, no longer needed or the trial ends.
+- Preserve audit records; do not delete evidence to hide a failed trial.
+- Never activate the feature flag, write production Blob data, merge a Draft PR or deploy production as part of this runbook.
+
+## Current status
+
+The code and exact-head CI/browser proof are in Draft PR #12. A real disposable patch apply/retest was demonstrated for one test-only patch, but the automated worker lifecycle and positive live-token integration are not yet complete. Therefore this runbook is preparatory only; do not enable the feature gate yet.
