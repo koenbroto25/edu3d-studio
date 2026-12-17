@@ -481,8 +481,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       const srtText = narrated.map((shot, index) => {
         const start = cursor
         cursor += Math.max(1000, shot.durationMs)
-        return String(index + 1) + '\\n' + formatSrtTime(start) + ' --> ' + formatSrtTime(cursor) + '\\n' + shot.narration!.trim()
-      }).join('\\n\\n')
+        return String(index + 1) + '\n' + formatSrtTime(start) + ' --> ' + formatSrtTime(cursor) + '\n' + shot.narration!.trim()
+      }).join('\n\n')
       const asset = await synthesizeStoryboardVoiceover({ srtText })
       const url = await openPrivateAsset(asset.id)
       setVoiceoverUrl(current => { if (current) URL.revokeObjectURL(current); return url })
