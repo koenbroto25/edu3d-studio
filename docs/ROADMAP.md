@@ -3040,3 +3040,11 @@ The fixture is a common deterministic input for the next integration gates:
 - Root cause: an existing browser test expected client-side answer grading and a “Periksa jawaban” button, but the current static HTML export deliberately omits teacher answer keys and provides a “Selesai mengerjakan” handoff. Embedding answer keys to satisfy that test would leak teacher-only data to learners.
 - Corrective action: align the browser acceptance test with the secure static-export contract: learner can complete and submit, the page confirms completion, and no answer key/teacher feedback is embedded. Server-authorized grading remains a separate P2 requirement and is not claimed complete.
 - This is a test correction, not a claim that teacher grading workflow is implemented. Re-run browser E2E and full CI after the correction.
+
+### P2 integration implementation — AI learning and narration
+- Admin workspace now exposes the existing authenticated Gemini learning-generation endpoint as a real user action.
+- Generated learning artifacts are wrapped in the canonical Project Manifest, validated by the API, and saved through the private project persistence endpoint.
+- First lesson title/content is offered as an editable narration draft; Admin can explicitly invoke the authenticated Gemini TTS endpoint, which stores WAV privately, then reopen it through the authenticated asset endpoint for browser playback.
+- Browser code uses the existing authenticated API client; provider credentials remain server-side. These explicit actions consume Gemini quota.
+- Existing CI #50073975092 passed on the prior test-only head. The new application/service integration commits require a fresh CI run before merge.
+- Still open: browser proof of the new learning/TTS flow with configured Neon Auth and Gemini credentials; Three.js project export/reopen integration; FFmpeg/MP4 production; YouTube publishing; cross-workspace UAT; academic sign-off.
