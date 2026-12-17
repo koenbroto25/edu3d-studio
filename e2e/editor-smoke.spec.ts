@@ -179,6 +179,42 @@ test("persists scene inspector transforms across an editor reload", async ({ pag
   await expect(page.getByLabel("Skala Z")).toHaveValue("1.8")
 })
 
+test("restores the editor WebGL context after a context-loss event", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await page.goto("/")
+  const canvas = page.locator(".scene-canvas canvas")
+  await expect(canvas).toBeVisible()
+
+  const recovery = await canvas.evaluate(async element => {
+    const target = element as HTMLCanvasElement
+    const gl = target.getContext("webgl2") ?? target.getContext("webgl")
+    const extension = gl?.getExtension("WEBGL_lose_context")
+    if (!gl || !extension) return { supported: false, lost: false, restored: false, contextLost: true }
+
+    const waitFor = (eventName: "webglcontextlost" | "webglcontextrestored") => new Promise<boolean>(resolve => {
+      const timeout = window.setTimeout(() => resolve(false), 5000)
+      target.addEventListener(eventName, () => {
+        window.clearTimeout(timeout)
+        resolve(true)
+      }, { once: true })
+    })
+    const lostEvent = waitFor("webglcontextlost")
+    const restoredEvent = waitFor("webglcontextrestored")
+    extension.loseContext()
+    const lost = await lostEvent
+    if (!lost) return { supported: true, lost, restored: false, contextLost: gl.isContextLost() }
+    extension.restoreContext()
+    const restored = await restoredEvent
+    return { supported: true, lost, restored, contextLost: gl.isContextLost() }
+  })
+
+  expect(recovery.supported).toBe(true)
+  expect(recovery.lost).toBe(true)
+  expect(recovery.restored).toBe(true)
+  expect(recovery.contextLost).toBe(false)
+  await expect(page.locator(".scene-runtime-status")).toHaveText("WebGL pulih.")
+})
+
 test("renders the bundled Three.js scene with Chromium software WebGL", async ({ page }) => {
   await mockWorkspaceApi(page)
   await mockThreeRuntime(page, true)
