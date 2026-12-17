@@ -3410,7 +3410,7 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 
 ### Product/release status
 - The HTML/learning/3D core has a clean-environment automated proof and exact-head browser E2E proof for the code commit above. The Numeria package remains a separate Draft product proof with academic, teacher, learner and media acceptance gates pending.
-- No disposable patch apply operation has yet been executed; the sandbox so far proves clean checkout and verification only. The apply/retest worker and operator-facing approval queue UI remain release blockers.
+- At the time of this section no patch had yet been applied in the sandbox; the real test-only apply/retest proof was completed later and is recorded in section 13.83. Productizing the worker and operator-facing approval queue UI remain release blockers.
 - Vercel automatic deployment remains intentionally blocked by the project's Ignored Build Step. The roadmap-only preview attempt was canceled by that guard. No preview or production deployment, production Blob write, feature-flag activation, paid Gemini call, merge or external publication occurred.
 - PR #10, #11 and #12 remain Draft/Open/Unmerged. The code commit e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7 is fully CI-verified; later proof-ledger and README commits require their own exact-head CI completion.
 
