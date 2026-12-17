@@ -3499,3 +3499,12 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Added runner policy tests and included them in the dedicated patch-approval CI job. Exact runner-policy job passed on PR #12 run #1143 (SHA 2c02c2d263df3d6521d982155f05adf83219027f); full push/PR CI for that code SHA is still running.
 - The earlier Vercel sandbox session stopped (HTTP 410) before the runner could be exercised end-to-end. Therefore the runner implementation and policy tests are present, but a real disposable candidate invocation with persisted evidence remains an explicit release blocker.
 - Runbook docs/PATCH_APPROVAL_SETUP.md now documents invocation and warns to use a fresh ephemeral, secret-free runner. Do not enable auto-approval or deploy production.
+
+## 13.91 — Restricted Vercel preview release (17 December 2026)
+
+- Vercel project build-ignore rule now permits only branch `feat/approval-hardening`; all other refs, including `main`, are skipped. Preview deployment remains protected by Vercel SSO.
+- Preview deployment `dpl_Gabs3FEbxoRwKe2R7YqpaywZAPZK` is READY for exact commit `26597c5690c4e223d103522a51ee0474da9a1ba4`. Branch alias: `edu3d-studio-git-feat-approval-hardening-apphubsite.vercel.app`.
+- Exact-head GitHub push CI #1147 and PR CI #1148 passed all jobs (validate, patch-approval-policy, browser-e2e).
+- Vercel production deployment remains disabled by the branch-specific ignore rule. No production domain alias was assigned, no production feature flag was activated, and no production data or Blob was written.
+- The build retains the Three.js >500 kB advisory; no warning threshold was raised.
+- Remaining: live preview smoke test through SSO-authenticated browser, exact end-to-end disposable runner invocation, live trusted GitHub origin-run integration, owner/teacher/learner sign-off, rollback rehearsal and explicit production release approval.
