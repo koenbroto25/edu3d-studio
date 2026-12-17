@@ -79,6 +79,50 @@ function startAiWorker(pauseAfterClaimMs, deterministicProvider = false, blobDir
   return { child, get output() { return output; } };
 }
 
+function startMp4Worker(blobDir) {
+  const workerId = "mp4-ai-e2e-" + randomUUID();
+  const child = spawn(process.execPath, ["worker/mp4-worker.mjs"], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      NODE_ENV: "test",
+      DATABASE_URL: databaseUrl,
+      BLOB_READ_WRITE_TOKEN: "test-only-not-a-real-token",
+      MP4_WORKER_TEST_DRIVER: "pg",
+      MP4_WORKER_TEST_BLOB_DIR: blobDir,
+      MP4_WORKER_POLL_MS: "250",
+      MP4_WORKER_LEASE_SECONDS: "30",
+      WORKER_ID: workerId,
+      EDU3D_MP4_CLEANUP_QUEUE_ENABLED: "false"
+    },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  let output = "";
+  child.stdout.on("data", chunk => { output += chunk.toString(); });
+  child.stderr.on("data", chunk => { output += chunk.toString(); });
+  return { child, workerId, get output() { return output; } };
+}
+
+async function waitForMp4Status(jobId, expected, timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const status = scalar("SELECT status FROM mp4_render_jobs WHERE id='" + jobId + "'");
+    if (status === expected) return;
+    if (status === "failed" || status === "cancelled") {
+      throw new Error("MP4 worker reached " + status + " for " + jobId);
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error("Timed out waiting for MP4 job " + jobId + " to reach " + expected);
+}
+
+async function stopMp4Worker(worker) {
+  if (worker.child.exitCode === null && worker.child.signalCode === null) {
+    worker.child.kill("SIGTERM");
+    await once(worker.child, "exit");
+  }
+}
+
 async function waitForWorkerEvent(worker, event, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -408,6 +452,24 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       assert.equal(psqlAsFails(apiLoginRole, apiLoginPassword,
         "INSERT INTO mp4_render_jobs (workspace_id,project_id,manifest_revision,request,idempotency_key) VALUES ('" + workspace + "','" + processRecoveryId + "',1,'{}'::jsonb,'api-forbidden-123')"),
         true, "the API role must not be able to dispatch MP4 work directly");
+
+      // Start the real MP4 worker process against the persisted AI manifest and
+      // the same isolated file-backed private Blob adapter. FFmpeg renders the
+      // lesson storyboard; no external provider or Blob credentials are used.
+      const mp4Worker = startMp4Worker(blobDir);
+      try {
+        await waitForMp4Status(mediaJobId, "succeeded", 60000);
+        const render = psql("SELECT output_path || E'\\t' || output_bytes FROM mp4_render_jobs WHERE id='" + mediaJobId + "'");
+        const [mp4Path, outputBytes] = render.split("\\t");
+        assert.ok(Number(outputBytes) > 1024, "real FFmpeg output must be non-empty");
+        const mp4Bytes = await readFile(join(blobDir, ...mp4Path.split("/")));
+        assert.equal(mp4Bytes.toString("ascii", 4, 8), "ftyp", "rendered artifact must be an MP4 container");
+        const srtPath = mp4Path.replace(/\\.mp4$/, ".srt");
+        const srtText = await readFile(join(blobDir, ...srtPath.split("/")), "utf8");
+        assert.match(srtText, /Materi/, "subtitle must be derived from the generated lesson storyboard");
+      } finally {
+        await stopMp4Worker(mp4Worker);
+      }
     } finally {
       await stopAiWorker(restartedWorker);
     }
