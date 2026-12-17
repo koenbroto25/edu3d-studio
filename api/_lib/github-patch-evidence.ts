@@ -11,22 +11,22 @@ type JsonObject = Record<string, unknown>;
 const object = (value: unknown): JsonObject => value && typeof value === "object" ? value as JsonObject : {};
 const successful = (value: unknown) => value === "success";
 const hunkSections = (patch: string): string[] => {
-  const lines = patch.replace(/\\r\\n/g, "\\n").split("\\n");
+  const lines = patch.replace(/\r\n/g, "\n").split("\n");
   const hunks: string[] = [];
   let current: string[] | null = null;
   for (const line of lines) {
     if (line.startsWith("@@ ")) {
-      if (current) hunks.push(current.join("\\n"));
+      if (current) hunks.push(current.join("\n"));
       current = [line];
       continue;
     }
-    if (current && (/^[ +\\-\\\\]/.test(line) || line === "")) current.push(line);
+    if (current && (/^[ +\-\\]/.test(line) || line === "")) current.push(line);
     else if (current) {
-      hunks.push(current.join("\\n"));
+      hunks.push(current.join("\n"));
       current = null;
     }
   }
-  if (current) hunks.push(current.join("\\n"));
+  if (current) hunks.push(current.join("\n"));
   return hunks;
 };
 const requiredSteps: Record<string, string[]> = {
@@ -79,9 +79,9 @@ export async function getGitHubVerifiedPatchEvidence(
   const proposalSections = new Map<string, string[]>();
   const proposalBlocks = record.patchContent.split(/(?=^diff --git )/m);
   for (const block of proposalBlocks) {
-    const header = block.match(/^diff --git a\\/(.+) b\\/([^\\n]+)$/m);
-    const oldPath = block.match(/^--- a\\/(.+)$/m)?.[1];
-    const newPath = block.match(/^\\+\\+\\+ b\\/(.+)$/m)?.[1];
+    const header = block.match(/^diff --git a\/(.+) b\/([^\n]+)$/m);
+    const oldPath = block.match(/^--- a\/(.+)$/m)?.[1];
+    const newPath = block.match(/^\\+\\+\\+ b\/(.+)$/m)?.[1];
     if (!header || !oldPath || !newPath || oldPath !== newPath || header[1] !== newPath) return null;
     const hunks = hunkSections(block);
     if (!hunks.length || proposalSections.has(newPath)) return null;
