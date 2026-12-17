@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const SHA = /^[a-f0-9]{40}$/i;
 const MAX_PATCH_BYTES = 256 * 1024;
-const isAllowedPath = path =>
+export const isAllowedPath = path =>
   /^docs\/[A-Za-z0-9._/-]+\.md$/.test(path)
   || /^(?:api|src|scripts)\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\.test\.(?:mjs|js|ts|tsx)$/.test(path);
 
