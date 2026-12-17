@@ -17,6 +17,8 @@ const migrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_
 const fencingMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_lease_fencing.sql", import.meta.url));
 const rlsMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_rls.sql", import.meta.url));
 const signedContextMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261216_ai_generation_signed_tenant_context.sql", import.meta.url));
+const mp4QueueMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261215_mp4_render_jobs.sql", import.meta.url));
+const mediaDispatchGrantMigrationPath = fileURLToPath(new URL("../../../db/migrations/20261217_ai_mp4_dispatch_grants.sql", import.meta.url));
 const tenantSecretHex = randomBytes(32).toString("hex");
 function tenantSignature(workspaceId, ownerId) {
   return createHmac("sha256", Buffer.from(tenantSecretHex, "hex")).update(workspaceId + "\n" + ownerId).digest("hex");
@@ -63,7 +65,8 @@ function startAiWorker(pauseAfterClaimMs, deterministicProvider = false) {
       AI_WORKER_POLL_MS: "500",
       AI_WORKER_LEASE_SECONDS: "30",
       AI_WORKER_TEST_PAUSE_AFTER_CLAIM_MS: String(pauseAfterClaimMs),
-      AI_WORKER_TEST_PROVIDER: deterministicProvider ? "deterministic" : ""
+      AI_WORKER_TEST_PROVIDER: deterministicProvider ? "deterministic" : "",
+      AI_WORKER_TEST_BLOB: "memory"
     },
     stdio: ["ignore", "pipe", "pipe"]
   });
@@ -124,6 +127,12 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       env: { ...process.env, PGOPTIONS: "-c search_path=" + schema + ",public" }, stdio: "pipe"
     });
     execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-q", "-f", signedContextMigrationPath], {
+      env: { ...process.env, PGOPTIONS: "-c search_path=" + schema + ",public" }, stdio: "pipe"
+    });
+    execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-q", "-f", mp4QueueMigrationPath], {
+      env: { ...process.env, PGOPTIONS: "-c search_path=" + schema + ",public" }, stdio: "pipe"
+    });
+    execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-q", "-f", mediaDispatchGrantMigrationPath], {
       env: { ...process.env, PGOPTIONS: "-c search_path=" + schema + ",public" }, stdio: "pipe"
     });
     psql("INSERT INTO ai_generation_tenant_context_secret(singleton,secret) VALUES (true,decode('" + tenantSecretHex + "','hex'))");
@@ -380,6 +389,19 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
         "final pipeline result must be persisted");
       assert.equal(scalar("SELECT result->'manifest'->'project'->>'id' FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'"),
         processRecoveryId, "the generated manifest must retain the queue's project identity");
+      const artifactHash = scalar("SELECT result->'projectArtifact'->>'sha256' FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'");
+      assert.match(artifactHash, /^[0-9a-f]{64}$/, "private manifest readback checksum must be recorded");
+      assert.equal(scalar("SELECT result->'projectArtifact'->>'revision' FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'"), "1");
+      const mediaJobId = scalar("SELECT result->'mediaDispatch'->>'jobId' FROM ai_generation_jobs WHERE id='" + processRecoveryId + "'");
+      assert.match(mediaJobId, /^[0-9a-f-]{36}$/i, "generated lesson should enqueue an MP4 render job");
+      assert.equal(scalar("SELECT status || ':' || manifest_revision FROM mp4_render_jobs WHERE id='" + mediaJobId + "'"), "queued:1",
+        "MP4 dispatch must commit atomically with AI job success");
+      assert.equal(psqlAs(workerLoginRole, workerLoginPassword,
+        "SELECT count(*) FROM mp4_render_jobs WHERE id='" + mediaJobId + "'"), "1",
+        "the dedicated AI worker role must be able to read its dispatched queue record");
+      assert.equal(psqlAsFails(apiLoginRole, apiLoginPassword,
+        "INSERT INTO mp4_render_jobs (workspace_id,project_id,manifest_revision,request,idempotency_key) VALUES ('" + workspace + "','" + processRecoveryId + "',1,'{}'::jsonb,'api-forbidden-123')"),
+        true, "the API role must not be able to dispatch MP4 work directly");
     } finally {
       await stopAiWorker(restartedWorker);
     }
