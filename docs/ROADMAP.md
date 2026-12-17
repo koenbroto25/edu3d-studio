@@ -5056,3 +5056,13 @@ This is now a top-priority product blocker. Next implementation must add private
 - Candidate head `a2c9036b13327cd4d95bb5897d24c517c73b1533` passed disposable PostgreSQL worker lifecycle and browser E2E; dependency audit passed. Both the dedicated AI acceptance validate job and standard CI validate job exposed one deterministic-test race: cancellation was triggered by a zero-delay timer before asynchronous cache lookup had reached the provider adapter.
 - The cancellation test now awaits an explicit provider-start signal before aborting, so it verifies the in-flight request path and no-retry behavior instead of relying on scheduler timing.
 - New exact-head CI is required; this is a correction, not a green status claim. Project Blob persistence, AI-to-media dispatch, live Gemini/Auth acceptance, and owner-scoped reopen remain open blockers.
+
+
+## AI project persistence implementation — 17 December 2026
+
+- Added private immutable, job-addressed ProjectManifest revisions and etag-guarded `current.json` publication from the AI worker.
+- Project manifests are validated and stamped with the queue job's owner/workspace; cross-owner overwrite is denied. SHA-256 and byte length are recorded in the job result.
+- Job success and artifact publication are fenced by a database row lock plus exact worker lease token. A same-job retry reconciles the immutable artifact without creating duplicate revisions.
+- Added focused storage-contract tests for initial write/readback, checksum, replay, revision advance, cross-owner denial, and concurrent etag change.
+- CI is required before this work is accepted. Blob and PostgreSQL do not share a distributed transaction, so an interrupted DB commit can leave a private orphan revision; deterministic naming makes replay safe, while orphan cleanup remains a follow-up.
+- Still open: generated lesson/scene -> MP4 outbox dispatch; real Gemini call; authenticated Neon Auth UAT; private Blob integration readback in isolated credentials; project reopen as the owning principal and denial for another principal. No production deployment or database changes are included.
