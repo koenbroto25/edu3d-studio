@@ -3609,3 +3609,12 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Repository-level `vercel.json` keeps Git-triggered deployments disabled. Vercel Hobby does not permit the project-level deployment-source policy API (previous response: `403 pro_plan_required`); do not represent that Pro-only control as configured. Preserve manual-only release behavior and do not spend the daily deployment quota on documentation/approval-only commits.
 - The approval setup runbook remains fail-closed. No live provider credentials or enable flag were present in the last branch-scoped Preview environment query; runtime routes remain disabled. The next integration gate is an owner-provisioned, repository-scoped read-only GitHub credential and Preview-only controlled verification, not a production enablement.
 - No production merge, deployment, alias change, live auto-approval, approval write, Blob mutation or Gemini call occurred.
+
+
+## 14.02 — Exact-head CI confirmation after roadmap update (17 December 2026)
+
+- The roadmap update commit `8b544209de59f036910d9b358f64fefd38b9b243` completed both exact-head workflows successfully: push run #1225 (`49996573831`) and PR run #1226 (`49996580693`). Each run completed all three jobs successfully: `validate`, `browser-e2e` and `patch-approval-policy`.
+- PR #12 remains Draft/Open/Unmerged, with head `8b544209de59f036910d9b358f64fefd38b9b243` and base `feat/verified-approval-evidence`; no merge or owner approval was inferred from the clean/mergeable status.
+- Vercel returned zero deployments for this exact head. The repository `vercel.json` still contains `git.deploymentEnabled: false`; no manual deployment was requested or initiated.
+- CADAS Numeria release-proof review confirms its remaining gates are human/operational: academic confirmation of the HTML packaging discrepancy, independent academic and teacher review, learner usability, manifest API/Blob round-trip, and actual media generation/inspection. Existing browser CI is not a substitute for those gates.
+- Approval runbook still requires a repository-scoped read-only GitHub token and Preview-only enable flag for live evidence-provider testing. Do not enable it or claim operational automatic approval before the controlled positive/negative integration tests pass.
