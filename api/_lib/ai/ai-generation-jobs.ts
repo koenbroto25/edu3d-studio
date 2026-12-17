@@ -218,7 +218,7 @@ export class AiGenerationJobRepository {
       const manifest = resultRecord.manifest as Record<string, any> | undefined;
       let mediaDispatch: Record<string, unknown> | undefined;
       const shots = manifest?.storyboard?.shots;
-      if (Array.isArray(shots) && shots.length > 0) {
+      if (manifest && Array.isArray(shots) && shots.length > 0) {
         const mediaRequest = {
           projectId: projectArtifact && typeof projectArtifact === "object"
             ? (projectArtifact as Record<string, unknown>).projectId : manifest.project?.id,
