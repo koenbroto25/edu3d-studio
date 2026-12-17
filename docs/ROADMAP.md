@@ -3391,3 +3391,35 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Exact head before this roadmap update: 98222656206d67d73dfea99a5bbbacda5b27ae6c.
 - Push run #1027: 49948452285; PR run #1028: 49948456346. At planning time, push run #1027's three jobs were successful; PR run #1028's validate and patch-approval-policy jobs were successful while browser E2E was still running.
 - Next: (1) finish and record exact-head run #1028; (2) inspect existing workflow artifacts and current verifier contract; (3) implement trust-chain verifier tests without trusting artifact self-claims; (4) establish an isolated apply/retest path or document a hard blocker with evidence; (5) add product-level E2E proof and operator-facing release evidence; (6) keep PRs Draft until integration and release criteria pass.
+## 13.82 — Trusted origin-run classification, approval race hardening, and product proof (17 December 2026)
+
+### Implemented on feat/approval-hardening
+- Added originRunId to the approval record. The provider derives test/typecheck only from GitHub Actions run/job/step metadata for the same repository, workflow ID, canonical workflow path, branch and direct parent SHA. Ambiguous or multiple failed jobs/steps remain unknown.
+- The candidate run must pass validate, dedicated patch-approval-policy and browser-e2e jobs, including security scan, production dependency audit, API tests, read-only repository pilot, typecheck and build. Stored proposal paths and every hunk must match GitHub's exact candidate commit patch.
+- CI artifacts were downloaded and inspected for run #1028. Both ZIPs contained only sanitized failure-summary.json with no-failure-markers. Their SHA-256 metadata is useful diagnostic provenance; artifacts are not treated as approval credentials or trusted category inputs.
+- The auto-approval route now re-reads the queue record and re-fetches evidence immediately before persistence. Approval records have monotonic revisions and the private Blob store rejects stale revision writes.
+- Added regression tests for direct-parent binding, exact workflow identity, unique failure-step classification, unknown/multiple failures, missing/stale source runs, required candidate gates, approval races and revision conflicts.
+
+### Disposable product proof
+- Created non-persistent Vercel Sandbox edu3d-proof-98222656 in Singapore with a custom outbound allowlist and no production secrets or write credentials.
+- On code commit e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7: clean npm ci succeeded; npm test passed 145/145; npm run test:repo-pilot passed 16/16 read-only checks; npm run typecheck passed; npm run build passed; npm audit and npm audit --omit=dev each reported 0 vulnerabilities.
+- The read-only product pilot verified manifest and route integrity, lesson/academic alignment, learner answer-key isolation, mobile/language metadata, security/privacy boundaries, orchestrator contracts and CI evidence aggregation.
+- Exact code-head GitHub push run #1055 (49952225766) and PR run #1056 (49952230330) both completed SUCCESS; validate, patch-approval-policy and browser-e2e all passed, including Chromium browser smoke tests.
+- Local sandbox browser launch could not be completed because the universal sandbox image lacked Chromium system shared libraries. This does not replace or override the successful GitHub-hosted browser E2E result.
+
+### Real-world fail-closed evidence
+- GitHub source run #1050 (49952110912) is a real failed push on the expected branch/workflow and direct parent of a later candidate, but it contains two failing jobs: API helper tests and patch approval policy tests. The verifier must and does classify this as unknown, not test. This is an observed negative proof of the ambiguity guard.
+- A positive live-token provider call has not yet been run. The production provider still requires a configured read-only GITHUB_ACTIONS_READ_TOKEN and EDU3D_PATCH_APPROVAL_BRANCH; no production token was copied into the sandbox.
+
+### Product/release status
+- The HTML/learning/3D core has a clean-environment automated proof and exact-head browser E2E proof for the code commit above. The Numeria package remains a separate Draft product proof with academic, teacher, learner and media acceptance gates pending.
+- No disposable patch apply operation has yet been executed; the sandbox so far proves clean checkout and verification only. The apply/retest worker and operator-facing approval queue UI remain release blockers.
+- Vercel automatic deployment remains intentionally blocked by the project's Ignored Build Step. The roadmap-only preview attempt was canceled by that guard. No preview or production deployment, production Blob write, feature-flag activation, paid Gemini call, merge or external publication occurred.
+- PR #10, #11 and #12 remain Draft/Open/Unmerged. The code commit e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7 is fully CI-verified; later proof-ledger and README commits require their own exact-head CI completion.
+
+### Next parallel release work
+1. Complete exact-head CI for the current documentation-updated branch tip.
+2. Configure and verify the read-only GitHub provider only in a non-production environment; test both a positive single-failure case and the real ambiguous negative case.
+3. Implement isolated patch apply/retest with bounded diff, no secrets, restricted egress and complete result evidence.
+4. Build the Admin approval queue/status UX and demonstrate proposal → evidence → decision → apply/retest result end to end.
+5. Complete live acceptance for the selected product scope and create a signed-off internal RC proof bundle before any deployment approval.
