@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { assertNoSensitiveRuntime, isAllowedPath, parsePatchPaths } from "../../scripts/verify-patch-retest.mjs";
 
 const diff = (path, body = "@@ -1 +1 @@\n-old\n+new") =>
@@ -50,4 +54,51 @@ test("patch retest requires exact full commit identifiers before worktree creati
     runPatchRetest({ sourceSha: "deadbeef", candidateSha: "bad", patchFile: "missing.patch" }),
     /full 40-character commit SHAs/
   );
+});
+
+
+test("patch retest CLI exits non-zero and cleans worktree when a retest command fails", () => {
+  const root = mkdtempSync(join(tmpdir(), "edu3d-runner-cli-test-"));
+  const repo = join(root, "repo");
+  const bin = join(root, "bin");
+  mkdirSync(repo);
+  mkdirSync(bin);
+  const git = (args) => execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  try {
+    git(["init", "-q"]);
+    git(["config", "user.name", "Runner Test"]);
+    git(["config", "user.email", "runner-test@example.invalid"]);
+    mkdirSync(join(repo, "docs"));
+    writeFileSync(join(repo, "docs", "README.md"), "baseline\n");
+    git(["add", "docs/README.md"]);
+    git(["commit", "-m", "source"]);
+    const sourceSha = git(["rev-parse", "HEAD"]);
+    writeFileSync(join(repo, "docs", "README.md"), "baseline\ncandidate\n");
+    git(["add", "docs/README.md"]);
+    git(["commit", "-m", "candidate"]);
+    const candidateSha = git(["rev-parse", "HEAD"]);
+    const patchFile = join(root, "candidate.patch");
+    writeFileSync(patchFile, execFileSync("git", ["diff", "--binary", sourceSha, candidateSha], { cwd: repo }));
+    git(["checkout", "--detach", sourceSha]);
+    const fakeNpm = join(bin, "npm");
+    writeFileSync(fakeNpm, "#!/bin/sh\nexit 42\n");
+    chmodSync(fakeNpm, 0o755);
+    const evidenceFile = join(root, "evidence.json");
+    const runnerPath = resolve("scripts/verify-patch-retest.mjs");
+    const result = spawnSync(process.execPath, [runnerPath,
+      "--source-sha", sourceSha, "--candidate-sha", candidateSha,
+      "--patch-file", patchFile, "--evidence-file", evidenceFile
+    ], {
+      cwd: repo, encoding: "utf8", timeout: 30000,
+      env: { ...process.env, PATH: bin + ":" + process.env.PATH }
+    });
+    assert.equal(result.status, 1, "CLI must return non-zero when a retest command fails");
+    const evidence = JSON.parse(readFileSync(evidenceFile, "utf8"));
+    assert.equal(evidence.status, "failed");
+    assert.match(evidence.failure, /clean dependency install failed/);
+    assert.equal(git(["status", "--porcelain"]), "");
+    assert.equal(git(["worktree", "list", "--porcelain"]).split("\n\n").length, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
