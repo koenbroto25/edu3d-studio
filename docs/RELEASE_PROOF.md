@@ -8,7 +8,7 @@ This ledger separates source implementation, automated verification, browser acc
 
 - Repository: https://github.com/koenbroto25/edu3d-studio
 - Working branch: feat/approval-hardening
-- Current integrated release-candidate commit: 6bd5a632dc8aa233d582a058cb0ab409f9318e54. It includes the trusted approval hardening and the lazy-loaded CADAS/3D/HTML product shell.
+- Current integrated release-candidate branch head: d0def7db311d1bc43d3f09c2fd2521d014279637 (product UI code remains the previously browser-verified commit; subsequent commits harden the approval runner and evidence ledger). It includes the trusted approval hardening and the lazy-loaded CADAS/3D/HTML product shell.
 - Approval-hardening PR: https://github.com/koenbroto25/edu3d-studio/pull/12
 - Learning-product proof PR: https://github.com/koenbroto25/edu3d-studio/pull/10
 - Evidence run links are recorded below and must always be checked against the exact candidate SHA.
@@ -127,3 +127,8 @@ A documentation-only candidate was successfully applied and retested in a fresh 
 ### Negative control
 
 A synthetic `src/App.tsx` patch was rejected before worktree creation with the docs/test-only allowlist error (exit 1), and the checkout remained clean. Candidate and patch hashes are included in the retest evidence JSON.
+
+
+## Final runner acceptance update
+
+The final runner policy suite passed 7/7. A real documentation-only candidate passed all 12 isolated retest steps: 152/152 tests, repository pilot 16/16, typecheck, production build, full audit and production audit (0 vulnerabilities). The final candidate/source/patch fingerprints and the application-code rejection control are stored in [patch-retest-runner-2026-12-17.json](evidence/patch-retest-runner-2026-12-17.json). Exact-head push/PR CI for the latest evidence-only head d0def7db311d1bc43d3f09c2fd2521d014279637 is still running; do not treat it as passed until both workflows complete.
