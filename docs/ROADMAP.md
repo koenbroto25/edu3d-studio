@@ -3015,3 +3015,33 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 - `browser-e2e`: Chromium browser smoke tests passed, including offline learner HTML completion with no client-side grading/answer key.
 - PR #14 remains Draft/Open/Unmerged. This restores the tested branch baseline but does not mean `main` itself has changed.
 - No runtime source, database, provider secret, production data, or deployment was changed.
+
+---
+
+## Renderer follow-up audit — 17 December 2026
+
+**Audited source:** `src/components/SceneCanvas.tsx` at main baseline `99bd0e592ba43422db8a94ffd3b1a45b811cae82`.
+
+Confirmed implementation:
+- Manifest-provided scene objects and parent hierarchy are materialized into Three.js objects.
+- GLB is fetched through the authenticated same-origin asset API and parsed using GLTFLoader.
+- Network/HTTP and GLB parse failures are surfaced to the editor.
+- Late GLB completion after unmount disposes loaded mesh geometry/materials.
+- ResizeObserver updates camera aspect and renderer dimensions.
+- Animation loop, TransformControls, listeners, observer, geometries, materials and textures are disposed during unmount.
+
+Remaining renderer gaps:
+1. `webglcontextrestored` currently changes only the status text. It does not explicitly rebuild renderer/scene-owned GPU resources. Do not mark recovery PASS.
+2. There is no focused component-level suite that instruments renderer construction/disposal, context loss/restore, ResizeObserver, and GLTFLoader success/failure/unmount races.
+3. Asset lifecycle tests must cover failed authorization/404, malformed GLB, fetch failure, parse failure, and late completion after unmount.
+4. `SceneStudioPanel` exports only scene JSON itself; the production portable-package path must be validated separately using `buildSceneAssetPackage` and the offline viewer. A scene JSON download is not proof of a standalone project package.
+5. Real GPU/browser/touch acceptance remains distinct from mocked Chromium software WebGL.
+
+No renderer runtime changes are included in the learner-safe CI repair. A renderer refactor must include deterministic component tests and browser acceptance on its own exact SHA before it is considered accepted.
+
+## Updated immediate execution boundary — 17 December 2026
+
+- Learner-safe CI recovery is implemented on PR #14, exact head `95b11160d6386a80f1d552db72e21290867d584c`, CI run #1280 SUCCESS for both validation and browser E2E.
+- PR #14 remains Draft/Open/Unmerged; `main` remains unchanged until an authorized merge.
+- The next engineering priority is renderer context recovery and lifecycle acceptance, followed by standalone Three.js package reopen and Numeria acceptance.
+- CADAS Numeria academic review and teacher approval remain human gates. No generated/mock evidence may be marked as actual media or approved content.
