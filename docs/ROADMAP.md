@@ -3045,3 +3045,55 @@ No renderer runtime changes are included in the learner-safe CI repair. A render
 - PR #14 remains Draft/Open/Unmerged; `main` remains unchanged until an authorized merge.
 - The next engineering priority is renderer context recovery and lifecycle acceptance, followed by standalone Three.js package reopen and Numeria acceptance.
 - CADAS Numeria academic review and teacher approval remain human gates. No generated/mock evidence may be marked as actual media or approved content.
+
+---
+
+## Pre-release integration control — 17 December 2026 (current audit)
+
+### Verified repository baseline
+- Default branch `main` remains `99bd0e592ba43422db8a94ffd3b1a45b811cae82`.
+- The learner-safe regression fix is on PR #14, branch `fix/main-learner-safe-ci-and-scene-acceptance`, head `ffec4e9c2ca1b1ea987ecc3b53a73a5199974026`.
+- Exact-head Edu3D CI run #1282 (`50027329474`) passed both `validate` and `browser-e2e`. The validation job passed dependency audit, API helper tests, typecheck and production build. The browser job passed Chromium smoke tests.
+- PR #14 remains open; this fix has not changed `main`.
+- Active main ruleset forbids deletion and non-fast-forward updates, requires pull requests, and requires approval of the last push. No bypass actor is configured. Branch-protection endpoint is not readable through the current GitHub App integration; the repository ruleset itself is readable.
+
+### Parallel workstream evidence and disposition
+| Workstream | Exact branch/PR | Verified evidence | Remaining pre-release gate |
+|---|---|---|---|
+| Learner-safe HTML | PR #14 | Exact-head CI #1282 PASS; learner choices retained; answer/grading metadata excluded | Independent last-push review, merge through protected PR |
+| Three.js QA contract | PR #13 | Eight acceptance gates documented; PR retargeted to PR #14 branch to inherit learner-safe CI repair | Implement renderer lifecycle/context recovery tests and portable export acceptance; PR is documentation only |
+| AI/media worker | PR #3, `feat/blender-real-render-acceptance`, SHA `5b5530bcdf40654cd9088b6e53e12df137cad9a9` | Edu3D CI #49808663845 PASS including `worker-lifecycle-integration`; Blender real-render #49808663859 PASS with uploaded MP4 acceptance artifact; MP4 worker image #49808663843 PASS | Live Neon Auth UAT skipped; isolated Blob round-trip not run; review 541-commit/137-file delta; production migration and worker deployment not authorized |
+| AW1 orchestration | PR #7 | Unit/CI PASS | Current implementation is workflow-state persistence, not a production dispatcher/lease-recovery service; compare with the durable AI queue in PR #3 before adopting a second queue |
+| Gemini key pool | Included in PR #3 | Project-aware round-robin/cooldown/quarantine implementation and unit tests present | Live provider smoke, owner-authorized credentials, spend/quota validation and cross-instance coordination remain unverified; no paid calls made |
+| Numeria package | PR #10 | Exact-head CI #49954755960 PASS; manifest and five student pages exist | Owner confirmation of one-vs-three HTML packaging, independent academic review, teacher approval, learner usability, manifest API/Blob round-trip, actual audio/video/captions and media QA |
+| Trusted patch evidence | PR #11 → PR #12 chain | PR #12 exact-head CI #50023447023 PASS; exact-SHA evidence checks and bounded test-only retest runner present | OS/container sandbox and restricted egress not proven; live trusted GitHub token/evidence not tested; keep automatic approval disabled |
+| Blender/MP4 production | PR #3 | Real Blender MP4 render and worker image acceptance workflows passed | Inspect/reopen actual artifact, prove private Blob round-trip and authenticated user download; distinguish synthetic CI output from customer content |
+
+### Integration topology — do not merge branches blindly
+- PR #3 targets `main` and contains 541 commits / 137 changed files. It is the current candidate for the AI generation queue, Gemini key-pool and media worker implementation.
+- PR #10 targets `main`; PR #11 targets PR #10; PR #12 targets PR #11. Preserve this dependency chain unless an explicit integration rebase is reviewed.
+- PR #7 is a separate orchestration implementation and must not be adopted as a second queue until its dispatcher/lease/recovery responsibilities are reconciled with PR #3.
+- PR #13 now targets PR #14's learner-safe branch; merge order must respect this dependency.
+- All open PRs remain unmerged. Passing CI on a feature branch is not equivalent to integration on `main`.
+
+### Release candidate definition of done
+A release candidate is not ready until all of the following are true on one integrated exact SHA:
+1. Protected-main PR sequence is reviewed and merged without bypass; CI, dependency audit, typecheck, build and browser E2E pass on the resulting main SHA.
+2. One durable queue is selected. Atomic claim, lease fencing, heartbeat, stage checkpoints, process crash/SIGTERM recovery, idempotency and concurrent worker behavior pass against disposable PostgreSQL.
+3. Authenticated disposable Neon Auth UAT proves identity, workspace isolation and denial cases. Live production auth must not be inferred from mocks.
+4. Private Blob upload/download/delete round-trip is proven in a dedicated isolated store, with no production token.
+5. Three.js tests prove invalid-scene rejection, GLB success/failure/race cleanup, context loss/restoration, renderer lifecycle, resize and mobile layout. Offline package includes viewer/runtime/manifest/assets and reopens without API access.
+6. Numeria has a confirmed packaging decision, independent academic review, teacher approval, learner usability evidence, and complete source traceability.
+7. At least one real learning package contains actual inspected narration/audio, captions and rendered video, plus interactive learner HTML and Three.js content. Plans or mocks do not count as generated media.
+8. Authenticated Admin/teacher/learner browser acceptance proves save/reopen/export and role/workspace boundaries.
+9. Patch approval remains disabled until a real OS/container sandbox with restricted egress, credential isolation, exact-SHA evidence and rollback is independently verified.
+10. Vercel Preview is created manually only after the release candidate is coherent and owner-authorized. Git integration remains disconnected; no automatic deployment.
+
+### Immediate execution order
+- First: land the tested learner-safe CI correction through the protected PR process; keep PR #13 stacked on that correction.
+- Second: review PR #3's large worker/media delta and its PostgreSQL integration evidence; do not apply its migrations to production.
+- Third: integrate the Numeria/patch-approval chain only after overlap/conflict review against PR #3.
+- Fourth: implement the remaining Three.js acceptance tests and offline package proof.
+- Fifth: complete isolated auth/Blob acceptance and human academic/teacher gates; then produce one integrated release candidate.
+
+**Release disposition: BLOCKED / NOT PRODUCTION-READY.** No production deploy, production database mutation, live approval activation, paid provider call, or public publishing has been performed.
