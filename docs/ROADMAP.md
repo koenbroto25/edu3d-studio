@@ -3581,3 +3581,12 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - The Vercel team is on the Hobby plan. The account API rejected deployment-source policy configuration with `403 pro_plan_required`; do not claim Pro-only deployment policies are active. The repository-level `vercel.json` setting is the control used here.
 - Exact configuration commit CI push run #1217 and PR run #1218 were still running at the time of this note. Await both exact-head results before treating the commit as fully verified.
 - Existing Preview `dpl_82g6UvfAeZu9QvYSJQVe4RNJzTsE` remains READY for code head `7c04d05c79d7f284b90738faf05e85c5f5930666`. No production deployment or merge was performed.
+
+
+## 14.00 — Preview provider credentials and SSO access verification (17 December 2026)
+
+- Re-resolved the Vercel project and team scope before querying environment metadata: project `edu3d-studio`, project ID `prj_GsC3AqqLsm9ophsMMwCQnBS9gaVf`, team ID `team_ZSpwwL9NiuhstzRw4wt9ArBh`.
+- Queried Preview environment variables for branch `feat/approval-hardening` with decryption disabled. Vercel returned an empty list. No GitHub read-only provider credential or approval enable flag is configured for this Preview branch; live provider verification and auto-approval remain disabled.
+- Project SSO protection is enabled with deployment type `all_except_custom_domains`. An authorized browser session may be required for the deployment alias. This prevents us from treating the READY build as a public runtime smoke pass; do not weaken project-wide SSO to bypass the gate.
+- The latest roadmap/configuration commit `466039dff914f052ea112867bf8da10ace630f63` was independently checked: push CI #1217 and PR CI #1218 both completed SUCCESS. The checked-in `vercel.json` disables automatic Git-triggered deployments. No new deployment for this config commit was observed; the existing Preview remains tied to code head `7c04d05c79d7f284b90738faf05e85c5f5930666`.
+- Safe next steps require owner action: configure a least-privilege read-only GitHub credential and Preview-only enable flag in Vercel; provide an authorized SSO browser route for Preview runtime testing. Then run positive and negative approval tests against actual GitHub run/commit/patch metadata. Never place credentials in repository files, CI logs, PR comments or chat. Production remains disabled.
