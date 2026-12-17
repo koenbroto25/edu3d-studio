@@ -239,8 +239,8 @@ test('omits teacher-only explanations and grading metadata from learner exports'
     }]
   }
   const html = renderProjectHtml(manifest)
-  assert.match(html, /Which is matter\\?/)
-  assert.match(html, /<span>Air<\\/span>/)
+  assert.ok(html.includes("Which is matter?"))
+  assert.ok(html.includes("<span>Air</span>"))
   assert.doesNotMatch(html, /PRIVATE_TEACHER_EXPLANATION_7f2c/)
   assert.doesNotMatch(html, /PRIVATE_ASSESSMENT_EXPLANATION_9a41/)
   assert.doesNotMatch(html, /correctAnswer|data-answer|data-explanation/)
