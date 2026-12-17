@@ -207,3 +207,25 @@ test("pipeline resumes from persisted stage values with a fresh orchestrator ins
   assert.ok(resumed.manifest);
   assert.deepEqual(validateProjectManifest(resumed.manifest), []);
 });
+
+
+test("pipeline propagates AbortSignal to every provider task and reports cancellation", async () => {
+  const controller = new AbortController();
+  const seen = [];
+  const orchestrator = {
+    async runTask(options) {
+      seen.push(options.signal);
+      controller.abort(new Error("test cancellation"));
+      return { traceId: "trace", ok: false, taskId: options.taskId, model: "test", error: { code: "cancelled", message: "aborted" }, cached: false, latencyMs: 1, retryCount: 0, finishReason: null };
+    }
+  };
+  const result = await new GenerationPipeline(orchestrator).run(
+    { title: "Abort propagation", brief: "Test abort propagation.", language: "en" },
+    { projectId: "abort-test", signal: controller.signal }
+  );
+  assert.equal(seen.length, 1, "pipeline stops after the first cancelled stage");
+  assert.equal(seen[0], controller.signal, "the exact worker signal reaches the provider orchestrator");
+  assert.equal(result.cancelled, true);
+  assert.equal(result.ok, false);
+  assert.equal(result.manifest, undefined);
+});
