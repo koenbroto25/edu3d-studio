@@ -3673,3 +3673,13 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - The last PR discussion includes a Vercel deployment-quota failure (>100 deployments/day). Preserve manual-only deployment behavior and avoid spending quota on documentation-only commits.
 - Outstanding gates remain unchanged: owner-provisioned least-privilege repository read-only GitHub credential, Preview-only feature authorization, authenticated Admin browser acceptance through SSO, positive/negative live evidence-provider tests, end-to-end disposable apply/retest worker lifecycle, and owner review. Keep live auto-approval and Production disabled.
 - No merge, deployment, approval write, production data mutation, paid Gemini call, or external publication occurred.
+
+## 14.06 — Exact-head CI completion and product release boundary (17 December 2026)
+
+- PR #12 current exact head: `c8654f21cfeecb1cdfdbeeb4f8624b42bc81d1b0`, branch `feat/approval-hardening`, base `feat/verified-approval-evidence`. PR remains Draft/Open/Unmerged; GitHub reports mergeable.
+- Exact-head push workflow #1243 (run `50009829348`) completed SUCCESS. Jobs: `validate`, `patch-approval-policy`, and `browser-e2e` all completed successfully.
+- Exact-head PR workflow #1244 (run `50009840783`) completed SUCCESS. The same three required jobs all completed successfully.
+- These checks prove repository CI only. They do not prove current-head Vercel deployment, authenticated Admin acceptance, live GitHub credential integration, live automatic approval, or the complete proposal-to-apply/retest lifecycle.
+- CADAS G04-M01 remains an internal product candidate, not a learner release. Its current proof still requires owner/academic resolution of the one-Core-Learning-HTML versus three-session-HTML packaging discrepancy, independent academic/teacher review, learner usability testing, manifest API/Blob round-trip, and actual voice/audio/caption/scene/MP4 production and inspection.
+- The Vercel Preview branch currently has no configured repository-scoped read-only GitHub credential or explicit approval enable flag. Preserve fail-closed behavior. Do not activate live auto-approval, perform production writes, or bypass SSO.
+- Next parallel work is limited to source-level product QA, automated regression coverage and release-proof consolidation until the owner supplies the required academic decisions, authorized test account/session and Preview-only integration configuration. No merge, deployment, paid Gemini call or external publication is authorized by this CI result.
