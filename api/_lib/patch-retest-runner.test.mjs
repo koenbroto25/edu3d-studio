@@ -26,6 +26,12 @@ test("patch retest rejects traversal, absolute, backslash and rename paths", () 
   assert.throws(() => parsePatchPaths("diff --git a/docs\\a.md b/docs\\a.md\n"), /Quoted|backslash|allowlist/);
 });
 
+test("patch retest rejects empty path segments and file mode changes", () => {
+  assert.throws(() => parsePatchPaths(diff("docs//release.md")), /allowlist/);
+  const modeChange = "diff --git a/docs/release.md b/docs/release.md\\nold mode 100644\\nnew mode 120000\\n";
+  assert.throws(() => parsePatchPaths(modeChange), /mode changes/);
+});
+
 test("patch retest rejects binary, duplicate and oversized patches", () => {
   assert.throws(() => parsePatchPaths(diff("docs/a.md", "GIT binary patch")), /Binary/);
   assert.throws(() => parsePatchPaths(diff("docs/a.md") + diff("docs/a.md")), /Duplicate/);
