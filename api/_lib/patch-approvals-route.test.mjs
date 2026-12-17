@@ -87,3 +87,22 @@ test("patch approval API is disabled by default and rejects non-admin users", as
   await service({ method: "POST", headers: {}, body: { action: "submit", proposal: proposal("approval-api-004") } }, denied);
   assert.equal(denied.statusCode, 403);
 });
+
+test("patch approval API hides records from a different workspace", async () => {
+  const store = memoryStore();
+  const ownerHandler = createPatchApprovalHandler({ enabled: true, resolvePrincipal: async () => admin, createStore: () => store });
+  const submit = response();
+  await ownerHandler({ method: "POST", headers: {}, body: { action: "submit", proposal: proposal("approval-api-workspace") } }, submit);
+  const otherWorkspace = createPatchApprovalHandler({
+    enabled: true,
+    resolvePrincipal: async () => ({ id: "user:other", role: "admin", workspaceId: "workspace-other" }),
+    createStore: () => store
+  });
+  const read = response();
+  await otherWorkspace({ method: "GET", headers: {}, query: { id: "approval-api-workspace" } }, read);
+  assert.equal(read.statusCode, 404);
+  const decide = response();
+  await otherWorkspace({ method: "POST", headers: {}, body: { action: "decide", proposalId: "approval-api-workspace", decision: "approved" } }, decide);
+  assert.equal(decide.statusCode, 404);
+  assert.equal((await store.read("approval-api-workspace")).status, "pending");
+});
