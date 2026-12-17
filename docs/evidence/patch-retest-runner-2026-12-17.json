@@ -2,10 +2,10 @@
   "schemaVersion": "1.0.0",
   "status": "passed",
   "purpose": "Disposable patch apply/retest worker acceptance; documentation-only patch in an ephemeral local candidate commit.",
-  "sourceSha": "d458c272e1f7e68f5380d210d4562cb27ef60230",
-  "candidateSha": "8043e87ea5a797743aaccdbd410f0a99017de61c",
-  "patchSha256": "f09539fe4f65cd0744f24adf41944c3dcb5feebe89d3ffc48fa9494a23c6e6f1",
-  "sourceEvidenceSha256": "756fd17b2a9a4da165718d2218554b973d71ddd5de236f9991d5a39bac388a5a",
+  "sourceSha": "971a45dcb1da50ded8bc76f53851f8a383fc9bfc",
+  "candidateSha": "05be1cb0fdfb95ec72641dab2f31ffd9e00f6f45",
+  "patchSha256": "f29849c660a2ede300a5d9ad4dd365ee3135f9a355f1b99934dc9dcbc5f1379c",
+  "sourceEvidenceSha256": "51d1e6157c4e78a2b8a7988b00384dbaa6ce7717233b30a55f752fc3256fa38e",
   "files": [
     "docs/RELEASE_PROOF.md"
   ],
@@ -60,8 +60,8 @@
     }
   ],
   "tests": {
-    "total": 151,
-    "passed": 151,
+    "total": 152,
+    "passed": 152,
     "failed": 0
   },
   "repositoryPilot": {
@@ -94,7 +94,7 @@
       "vulnerabilities": 0
     }
   },
-  "generatedAt": "2026-12-17T05:00:53.755Z",
+  "generatedAt": "2026-12-17T05:04:54.784Z",
   "isolation": {
     "detachedWorktree": true,
     "originalCheckoutCleanAfter": true,
@@ -103,7 +103,7 @@
     "productionCalls": false,
     "deployments": false
   },
-  "note": "The candidate commit was created locally inside a disposable sandbox and was not pushed. This proves the apply/retest runner mechanics, not trusted GitHub origin-run classification or live auto-approval.",
+  "note": "Final code acceptance: docs-only candidate passed in detached worktree; synthetic application-code patch rejected; file-mode/symlink and empty path-segment guards pass. Candidate commit is local to disposable sandbox and was not pushed.",
   "negativeControls": [
     {
       "name": "application-code patch rejected",
@@ -113,6 +113,16 @@
       "exitCode": 1,
       "expectedError": "Path is outside the docs/test-only allowlist: src/App.tsx",
       "checkoutCleanAfter": true
+    },
+    {
+      "name": "file-mode/symlink changes rejected",
+      "result": "passed",
+      "detail": "Unit test rejects old/new mode metadata including symlink mode 120000."
     }
-  ]
+  ],
+  "policyTests": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0
+  }
 }
