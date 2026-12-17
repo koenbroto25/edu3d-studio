@@ -260,3 +260,27 @@ export async function generateLearningExperience(input: { prompt: string; source
   const payload = await readJson<{ experience: GeneratedLearningExperience }>(response)
   return payload.experience
 }
+
+
+export async function synthesizeNarration(input: { text: string; voice?: string; style?: string }): Promise<AssetRecord> {
+  const response = await apiFetch('/api/ai/tts', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+  const payload = await readJson<{ asset: AssetRecord; provider: string; model: string; voice: string }>(response)
+  if (!payload.asset?.id) throw new Error('Gemini tidak mengembalikan referensi aset audio.')
+  return payload.asset
+}
+
+export async function openPrivateAsset(id: string): Promise<string> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('ID aset tidak valid.')
+  const response = await apiFetch('/api/assets?id=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({})) as { error?: string }
+    throw new Error(payload.error || 'Aset gagal dibuka (HTTP ' + response.status + ').')
+  }
+  const blob = await response.blob()
+  if (!blob.size || !blob.type.startsWith('audio/')) throw new Error('Aset bukan audio yang dapat diputar.')
+  return URL.createObjectURL(blob)
+}
