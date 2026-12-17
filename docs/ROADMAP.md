@@ -3290,7 +3290,7 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - Added a dedicated Three.js vendor chunk so the scene runtime remains independently cacheable and is only requested with the lazy 3D editor.
 - Disposable sandbox build at ae1deee24d4caa0ced886c737c618b1eb8db2112 passed. Output: main entry 248.08 kB / 77.36 kB gzip; HTML Studio 49.15 kB / 15.95 kB gzip; Three.js vendor 614.84 kB / 157.83 kB gzip.
 - Vite's >500 kB advisory remains visible for the Three.js vendor chunk; do not suppress it by raising the warning threshold. The chunk is lazy and isolated, but deeper renderer optimization remains a performance follow-up.
-- The latest exact-head browser E2E must pass after these changes; earlier #1074/#1075 results do not apply to commit ae1deee24d4caa0ced886c737c618b1eb8db2112.
+- Exact product branch head 5855c96197e6796954f95ee4ef7847e413f4f44e passed push run #1105 and PR run #1106; validate and browser-e2e succeeded on both runs. The code change at ae1deee was therefore browser-verified.
 
 
 ### 13.87.1 — Clean-room verification after lazy-loading changes
