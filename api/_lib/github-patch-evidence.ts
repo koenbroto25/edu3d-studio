@@ -67,7 +67,7 @@ export async function getGitHubVerifiedPatchEvidence(
       if (!step || step.status !== "completed" || !successful(step.conclusion)) return null;
     }
   }
-  return { ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
+  return { failureCategory: "unknown", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
 }
 
 export const productionGitHubEvidenceProvider = (record: PatchApprovalRecord) =>
