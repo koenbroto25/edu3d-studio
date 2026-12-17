@@ -6,6 +6,9 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const databaseUrl = process.env.AI_TEST_DATABASE_URL;
 const schema = "ai_jobs_" + randomUUID().replaceAll("-", "");
@@ -45,7 +48,7 @@ function psqlAsFails(role, password, sql) {
   try { psqlAs(role, password, sql); return false; } catch { return true; }
 }
 
-function startAiWorker(pauseAfterClaimMs, deterministicProvider = false) {
+function startAiWorker(pauseAfterClaimMs, deterministicProvider = false, blobDir) {
   const workerUrl = new URL(databaseUrl);
   workerUrl.username = workerLoginRole;
   workerUrl.password = workerLoginPassword;
@@ -66,7 +69,7 @@ function startAiWorker(pauseAfterClaimMs, deterministicProvider = false) {
       AI_WORKER_LEASE_SECONDS: "30",
       AI_WORKER_TEST_PAUSE_AFTER_CLAIM_MS: String(pauseAfterClaimMs),
       AI_WORKER_TEST_PROVIDER: deterministicProvider ? "deterministic" : "",
-      AI_WORKER_TEST_BLOB: "memory"
+      AI_WORKER_TEST_BLOB_DIR: blobDir
     },
     stdio: ["ignore", "pipe", "pipe"]
   });
@@ -114,6 +117,7 @@ async function psqlAsAsync(role, password, sql) {
 test("AI generation queue schema supports durable idempotency, checkpoints, leases and cancellation", { skip: !databaseUrl }, async () => {
   assert.ok(databaseUrl, "AI_TEST_DATABASE_URL is required");
   psql(`CREATE SCHEMA "${schema}"`, { PGOPTIONS: "" });
+  const blobDir = await mkdtemp(join(tmpdir(), "edu3d-ai-e2e-blob-"));
   try {
     execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", "-q", "-f", migrationPath], {
       env: { ...process.env, PGOPTIONS: `-c search_path=${schema},public` }, stdio: "pipe"
@@ -355,7 +359,7 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       + "INSERT INTO ai_generation_stage_checkpoints (job_id,workspace_id,stage,input_hash,output_hash,output,model_id,prompt_id,prompt_version) VALUES ('"
       + processRecoveryId + "','" + workspace + "','classify','" + "a".repeat(64) + "','" + "b".repeat(64)
       + "','{\"kind\":\"learning\"}'::jsonb,'test-model','brief.classify.v1',1);");
-    const firstWorker = startAiWorker(30000);
+    const firstWorker = startAiWorker(30000, false, blobDir);
     try {
       const firstEvent = await waitForWorkerEvent(firstWorker, "ai_worker_job_resumed");
       assert.equal(firstEvent.jobId, processRecoveryId);
@@ -369,7 +373,7 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     // production recovery method, claims the job, and reads the same checkpoint.
     psql("UPDATE ai_generation_jobs SET heartbeat_at=now()-interval '10 minutes' WHERE id='"
       + processRecoveryId + "' AND status='processing'");
-    const restartedWorker = startAiWorker(0, true);
+    const restartedWorker = startAiWorker(0, true, blobDir);
     try {
       const restartedEvent = await waitForWorkerEvent(restartedWorker, "ai_worker_job_resumed");
       assert.equal(restartedEvent.jobId, processRecoveryId);
@@ -416,7 +420,7 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       (id,workspace_id,owner_id,idempotency_key,request_hash,request,status)
       VALUES ('${shutdownRecoveryId}','${workspace}','user-a','shutdown-recover-123','${requestHash}',
         '{"brief":{"title":"Shutdown test","brief":"Abort before provider work","language":"id"}}'::jsonb,'queued');`);
-    const shutdownWorker = startAiWorker(30000);
+    const shutdownWorker = startAiWorker(30000, false, blobDir);
     try {
       const activeEvent = await waitForWorkerEvent(shutdownWorker, "ai_worker_job_resumed");
       assert.equal(activeEvent.jobId, shutdownRecoveryId);
@@ -446,5 +450,6 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
 
   } finally {
     psql(`DROP SCHEMA IF EXISTS "${schema}" CASCADE; DROP ROLE IF EXISTS "${apiLoginRole}"; DROP ROLE IF EXISTS "${workerLoginRole}";`, { PGOPTIONS: "" });
+    await rm(blobDir, { recursive: true, force: true });
   }
 });
