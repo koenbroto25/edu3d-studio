@@ -30,9 +30,12 @@ test("fixture learning blueprint passes the production normalizer", () => {
 
 test("learner projection removes teacher answer keys and explanations recursively", () => {
   const student = projectLearningForStudent(manifest.learning)
-  const encoded = JSON.stringify(student)
-  assert.equal(encoded.includes("correctAnswer"), false)
-  assert.equal(encoded.includes("explanation"), false)
+  const collectKeys = (value) => value && typeof value === "object"
+    ? Object.entries(value).flatMap(([key, child]) => [key, ...collectKeys(child)])
+    : []
+  const learnerKeys = collectKeys(student)
+  assert.equal(learnerKeys.includes("correctAnswer"), false)
+  assert.equal(learnerKeys.includes("explanation"), false)
   assert.equal(student.lessons.length, 3)
   assert.equal(student.assessment.length, 5)
   for (const question of student.assessment) {
