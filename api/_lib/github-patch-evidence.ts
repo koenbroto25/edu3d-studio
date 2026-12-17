@@ -104,7 +104,7 @@ export async function getGitHubVerifiedPatchEvidence(
   const candidateRun = await getJson(base + "/actions/runs/" + runId);
   if (!candidateRun || Number(candidateRun.id) !== runId
     || Number(candidateRun.workflow_id) !== config.workflowId
-    || candidateRun.name !== "Edu3D CI" || candidateRun.path !== workflowPath + "@refs/heads/" + config.expectedBranch
+    || candidateRun.name !== "Edu3D CI" || candidateRun.path !== workflowPath
     || candidateRun.head_sha !== sha || candidateRun.head_branch !== config.expectedBranch
     || candidateRun.status !== "completed" || candidateRun.conclusion !== "success"
     || !["push", "pull_request"].includes(String(candidateRun.event))
@@ -162,7 +162,7 @@ export async function getGitHubVerifiedPatchEvidence(
   }
   const origin = await getJson(base + "/actions/runs/" + originRunId);
   if (!origin || Number(origin.id) !== originRunId || Number(origin.workflow_id) !== config.workflowId
-    || origin.name !== "Edu3D CI" || origin.path !== workflowPath + "@refs/heads/" + config.expectedBranch
+    || origin.name !== "Edu3D CI" || origin.path !== workflowPath
     || origin.head_branch !== config.expectedBranch || origin.event !== "push"
     || origin.status !== "completed" || origin.conclusion !== "failure"
     || Number(object(origin.repository).id) !== config.repositoryId
