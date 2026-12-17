@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
 import type { LearningExperience } from "../domain/learning-experience"
+import { storyboardShotsToSrt } from "../domain/storyboard-srt"
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
 import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, synthesizeStoryboardVoiceover, openPrivateAsset, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
@@ -463,26 +464,12 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     }])
   }
 
-  function formatSrtTime(milliseconds: number): string {
-    const value = Math.max(0, Math.round(milliseconds))
-    const hours = Math.floor(value / 3600000)
-    const minutes = Math.floor((value % 3600000) / 60000)
-    const seconds = Math.floor((value % 60000) / 1000)
-    const millis = value % 1000
-    return [hours, minutes, seconds].map(part => String(part).padStart(2, '0')).join(':') + ',' + String(millis).padStart(3, '0')
-  }
-
   async function generateStoryboardVoiceover() {
     const narrated = shots.filter(shot => shot.narration?.trim())
     if (!narrated.length) return
     setVoiceoverBusy(true); setVoiceoverError('')
     try {
-      let cursor = 0
-      const srtText = narrated.map((shot, index) => {
-        const start = cursor
-        cursor += Math.max(1000, shot.durationMs)
-        return String(index + 1) + '\n' + formatSrtTime(start) + ' --> ' + formatSrtTime(cursor) + '\n' + shot.narration!.trim()
-      }).join('\n\n')
+      const srtText = storyboardShotsToSrt(narrated)
       const asset = await synthesizeStoryboardVoiceover({ srtText })
       const url = await openPrivateAsset(asset.id)
       setVoiceoverUrl(current => { if (current) URL.revokeObjectURL(current); return url })
