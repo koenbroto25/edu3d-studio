@@ -3519,3 +3519,9 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Evidence summary: [patch-retest-runner-2026-12-17.json](evidence/patch-retest-runner-2026-12-17.json). Original detailed sandbox evidence SHA-256: `756fd17b2a9a4da165718d2218554b973d71ddd5de236f9991d5a39bac388a5a`.
 - The sandbox checkout remained clean and the detached worktree was removed. The local candidate commit was never pushed. No merge, deployment, GitHub write, production API, Blob write, live Gemini call or publication occurred during this test.
 - This proves the isolated apply/retest mechanism on a documentation-only candidate. It does not yet prove the trusted GitHub origin-run classifier, operator approval UI, positive automatic approval decision, or full proposal-to-apply lifecycle.
+
+## 13.93 — Unsafe application patch negative control (17 December 2026)
+
+- A second synthetic local candidate modified only `src/App.tsx`. The runner rejected it before creating a worktree with exit code 1 and exact reason: `Path is outside the docs/test-only allowlist: src/App.tsx`.
+- Negative candidate: `a522ddda9a84939f174adc9c613721e4bf52c165`; patch SHA-256: `538758e61b85dfae747872877a98f1d890a7b3f67f494a6aa103e5d6f67129bb`.
+- The checkout remained clean after rejection. This confirms that application-code changes do not enter the low-risk auto-retest path. Evidence is appended to docs/evidence/patch-retest-runner-2026-12-17.json.
