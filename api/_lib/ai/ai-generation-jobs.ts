@@ -240,14 +240,15 @@ export class AiGenerationJobRepository {
         let mediaJob = inserted.rows[0];
         if (!mediaJob) {
           const existing = await client.query(
-            `SELECT id,status,project_id,manifest_revision,request FROM mp4_render_jobs
-             WHERE workspace_id=$1 AND idempotency_key=$2`,
-            [String(manifest.project?.workspaceId || ""), idempotencyKey]
+            `SELECT id,status,project_id,manifest_revision,request,
+                    request = $3::jsonb AS request_matches
+             FROM mp4_render_jobs WHERE workspace_id=$1 AND idempotency_key=$2`,
+            [String(manifest.project?.workspaceId || ""), idempotencyKey, JSON.stringify(mediaRequest)]
           );
           mediaJob = existing.rows[0];
           if (!mediaJob || mediaJob.project_id !== mediaRequest.projectId
             || Number(mediaJob.manifest_revision) !== Number(mediaRequest.manifestRevision)
-            || JSON.stringify(mediaJob.request) !== JSON.stringify(mediaRequest)) {
+            || mediaJob.request_matches !== true) {
             throw new Error("AI_MEDIA_DISPATCH_IDEMPOTENCY_CONFLICT");
           }
         }
