@@ -6,6 +6,8 @@ import { UsageLedger } from "./usage-accounting.ts";
 test("orchestrator passes cancellation to the provider adapter and does not retry an aborted request", async () => {
   const controller = new AbortController();
   let calls = 0;
+  let resolveProviderStarted;
+  const providerStarted = new Promise(resolve => { resolveProviderStarted = resolve; });
   const orchestrator = new AiOrchestrator(new UsageLedger());
   const resultPromise = orchestrator.runTask({
     taskId: "brief.classify",
@@ -15,12 +17,13 @@ test("orchestrator passes cancellation to the provider adapter and does not retr
     geminiAdapter: async ({ signal }) => {
       calls += 1;
       assert.equal(signal, controller.signal);
+      resolveProviderStarted();
       return await new Promise((_resolve, reject) => {
         signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
       });
     }
   });
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await providerStarted;
   controller.abort();
   const result = await resultPromise;
   assert.equal(result.ok, false);
