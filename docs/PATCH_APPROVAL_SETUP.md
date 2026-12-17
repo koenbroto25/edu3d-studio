@@ -77,3 +77,19 @@ node scripts/verify-patch-retest.mjs \
 ```
 
 The runner does not call GitHub write APIs, merge branches, deploy, or contact production services. It emits a machine-readable result with the patch SHA-256 and per-command exit codes. Run it only in a fresh ephemeral runner; do not run candidate code in a developer workstation that holds credentials. GitHub CI currently tests the runner's policy guards; an end-to-end invocation against a real disposable candidate is still required before treating it as an operational approval worker.
+
+## Trusted origin-run integrity checks
+
+The GitHub evidence provider now requires all of the following before it derives a low-risk failure category:
+
+- The candidate run must be an exact-head successful run from the configured repository, workflow ID/path and expected branch; all required candidate jobs and required steps must be completed successfully.
+- The origin must be a failed push run from the same repository, workflow and branch, and its SHA must be the candidate commit's direct first parent.
+- The GitHub blob SHA for `.github/workflows/ci.yml` at the origin SHA must equal the workflow blob SHA at the candidate SHA. A workflow change between the failed run and candidate forces `unknown`.
+- The origin run must contain exactly one record for each required job: `validate`, `patch-approval-policy` and `browser-e2e`. Missing or duplicate jobs force `unknown`.
+- Exactly one failed step across the origin run must map to the bounded test/typecheck category. Multiple failures, security/dependency failures, missing steps, cancelled jobs and unknown step names remain manual review.
+
+The provider tests include positive test/typecheck cases and negative cases for changed workflow revision, missing origin jobs, unrelated historical runs, stale identities and ambiguous failures.
+
+## Current Vercel preview environment check
+
+At the latest inspection, the project had no `GITHUB_ACTIONS_READ_TOKEN`, `EDU3D_GITHUB_*` or `EDU3D_PATCH_APPROVALS_ENABLED` environment variables. The absent feature gate evaluates to disabled. Do not add a token or enable the flag until the owner provisions a repository-scoped, read-only credential and explicitly authorizes the non-production live integration trial.
