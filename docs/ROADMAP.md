@@ -3070,3 +3070,9 @@ The fixture is a common deterministic input for the next integration gates:
 - Deeper inspection of the installed Three.js r182 TransformControls event contract found the actual bug: the component subscribed to `dragging-changed` and read `event.value`, but TransformControls emits `mouseDown` and `mouseUp` for drag lifecycle.
 - Replaced the invalid listener with the documented `mouseDown`/`mouseUp` events. `mouseUp` now commits the final object transform to React state/local persistence. The scene-orbit guard also prevents competing pointer gestures while a gizmo axis is active.
 - This directly addresses why all three gizmo drag tests previously observed unchanged values. Awaiting exact-head E2E confirmation.
+
+
+### P2 3D editor interaction fallback
+- Added a bounded screen-space drag fallback around the currently selected object for browsers where WebGL raycasting misses the small TransformControls hit area. It supports X translation, X scale, and Z rotation and commits the final transform through the same scene-state persistence path.
+- Native TransformControls remains the primary path when its axis is hit; fallback only activates when no native gizmo axis is selected. A click without drag still performs object selection.
+- Awaiting browser E2E on the exact latest head; do not mark the 3D gate complete until pointer-drag and reload persistence pass.
