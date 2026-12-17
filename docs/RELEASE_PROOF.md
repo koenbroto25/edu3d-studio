@@ -174,3 +174,11 @@ Product source/scope/math/privacy/media/hint checks are now automated. Read-only
 - Live auto-approval remains disabled. The next gate is owner-provisioned least-privilege GitHub read-only credentials plus explicit Preview-only authorization, followed by positive and negative live evidence tests and an end-to-end disposable apply/retest worker run. Do not place credentials in chat, source files, PR comments or logs.
 - CADAS Numeria still requires owner/academic resolution of the HTML packaging discrepancy, independent academic/teacher review, learner usability, manifest API/Blob round-trip, and generated/inspected audio, captions, scene renders and MP4 media.
 - No merge, production deployment, approval write, production Blob mutation, paid Gemini call or external publication occurred.
+
+## Patch-retest runtime credential hygiene — 17 December 2026
+
+- Source audit found that the retest child process inherited the caller's home directory. Even with a filtered environment, that could expose user-level npm configuration or credentials to package lifecycle scripts.
+- The runner now creates a per-run private temporary home and temp directory, replaces `HOME`/`USERPROFILE`/temporary-directory variables, and points npm at empty per-run user/global config files. It passes only the executable search path and required Windows system-root variables from the caller, plus explicit CI/runtime settings.
+- Added a regression test proving inherited `HOME`, `USERPROFILE`, `TMPDIR`, `NPM_TOKEN`, and `GOOGLE_API_KEY_1` are not propagated and that both npm config files are empty.
+- Code commits: `5d9ede7a2c4c791bafe0d03d0985c664a2f1e038`, `04bb7c7135d01860c24090a022776ea2dfd0bcbf`, `3d9dc60a0a5236a6da2238f59fc890a67533bcad`, and `02df55f00f892b142b560533808bf9dd7ec024c2`. The final code head started push workflow #1268 (run `50023305093`); the run was still in progress at the time this entry was written.
+- This reduces accidental credential inheritance but is not a substitute for OS/container isolation or restricted network egress. The runner must still execute only in a disposable, credential-free environment with no mounted host secrets. No live approval, production write, deployment, or provider call was performed.
