@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { getGitHubVerifiedPatchEvidence } from "./github-patch-evidence.ts";
 
 const sha = "a".repeat(40);
-const record = { candidateHead: sha };
+const record = { candidateHead: sha, proposal: { files: ["docs/guide.md"] } };
 const config = { token: "test-token", repository: "owner/repo", expectedBranch: "feature/approval", fetcher: undefined };
 
 function response(payload, ok = true) {
