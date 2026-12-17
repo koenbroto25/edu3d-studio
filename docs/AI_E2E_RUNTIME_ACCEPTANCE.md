@@ -123,3 +123,14 @@ Implemented on the AI E2E candidate branch (CI pending at time of writing):
 - Added storage-contract tests for initial publication/readback/checksum, same-job replay, revision advancement, cross-workspace rejection, and etag race rejection.
 
 Important limitation: Blob and PostgreSQL do not share a distributed transaction. A process crash after immutable revision upload but before the DB commit may leave an unreferenced private revision. The deterministic job-addressed path makes retry safe; orphan cleanup/observability remains a follow-up. This implementation does not yet dispatch generated learning output to MP4, nor does it prove live Gemini, authenticated Neon Auth, or live private Blob credentials. Exact-head CI and isolated runtime acceptance are still required.
+
+
+## Transactional lesson-to-MP4 dispatch — 17 December 2026
+
+Implemented on the candidate branch; exact-head CI pending:
+- Learning manifests now include a bounded storyboard derived from normalized AI-generated lessons (up to 20 lesson shots, bounded narration text, 12–45 second shot duration) and declare the `video` output target.
+- The fenced AI finalization transaction inserts a matching `mp4_render_jobs` row in the same PostgreSQL transaction as project artifact metadata and AI job success. The request pins project ID, manifest revision, output profile (1280x720/24fps), and storyboard shots.
+- Dispatch is idempotent on workspace + `ai-job-<jobId>`; an existing row is accepted only if PostgreSQL JSONB equality, project ID, and revision match. A conflicting payload aborts the transaction.
+- Added a least-privilege migration granting only INSERT/SELECT on `mp4_render_jobs` to `edu3d_ai_worker`; the API role receives no direct dispatch grant.
+- Extended disposable PostgreSQL worker-process acceptance to apply both queue migrations, use an in-memory private Blob adapter only in NODE_ENV=test, verify recorded manifest checksum/revision, and assert the transactional MP4 job is queued and visible to the worker role but not writable by the API role.
+- This test adapter is not evidence of live Vercel Blob. Real private Blob readback, real Gemini, authenticated Neon Auth, and a real MP4 worker rendering from the persisted manifest remain separate acceptance gates. The MP4 worker is not activated in production by this change.
