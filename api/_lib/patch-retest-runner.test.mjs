@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { assertNoSensitiveRuntime, isAllowedPath, isSensitiveEnvFile, parsePatchPaths } from "../../scripts/verify-patch-retest.mjs";
+import { assertNoSensitiveRuntime, createSanitizedRuntimeEnv, isAllowedPath, isSensitiveEnvFile, parsePatchPaths } from "../../scripts/verify-patch-retest.mjs";
 
 const diff = (path, body = "@@ -1 +1 @@\n-old\n+new") =>
   `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n${body}\n`;
@@ -45,6 +45,26 @@ test("patch retest rejects binary, duplicate and oversized patches", () => {
 test("patch retest detects ignored root environment files without blocking safe examples", () => {
   for (const name of [".env", ".env.local", ".env.production", ".env.development.local"]) assert.equal(isSensitiveEnvFile(name), true);
   for (const name of [".env.example", ".env.sample", "README.md"]) assert.equal(isSensitiveEnvFile(name), false);
+});
+
+test("patch retest builds an isolated home and empty npm configs without inheriting credentials", () => {
+  const root = mkdtempSync(join(tmpdir(), "edu3d-runner-env-test-"));
+  try {
+    const env = createSanitizedRuntimeEnv({
+      PATH: "/usr/bin", HOME: "/home/credentialed-user", USERPROFILE: "C:\\Users\\credentialed-user",
+      TMPDIR: "/tmp/credentialed-user", NPM_TOKEN: "must-not-leak", GOOGLE_API_KEY_1: "must-not-leak"
+    }, root);
+    assert.notEqual(env.HOME, "/home/credentialed-user");
+    assert.equal(env.USERPROFILE, env.HOME);
+    assert.notEqual(env.TMPDIR, "/tmp/credentialed-user");
+    assert.equal("NPM_TOKEN" in env, false);
+    assert.equal("GOOGLE_API_KEY_1" in env, false);
+    assert.equal(env.NPM_CONFIG_USERCONFIG.startsWith(root), true);
+    assert.equal(readFileSync(env.NPM_CONFIG_USERCONFIG, "utf8"), "");
+    assert.equal(readFileSync(env.NPM_CONFIG_GLOBALCONFIG, "utf8"), "");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("patch retest refuses secret-bearing environments and tracked env files", () => {
