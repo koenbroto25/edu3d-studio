@@ -4,12 +4,65 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Pool } from "@neondatabase/serverless";
-import { del, get, put } from "@vercel/blob";
+import { Pool as NeonPool } from "@neondatabase/serverless";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { del as blobDel, get as blobGet, put as blobPut } from "@vercel/blob";
 import { renderSceneFrames } from "./threejs-frame-renderer.mjs";
 import { renderBlenderSceneFrames } from "./blender-frame-renderer.mjs";
 import { buildSrtFromShots } from "./srt-builder.mjs";
 import { cleanupPrivateRenderArtifacts } from "./render-artifact-cleanup.mjs";
+
+let Pool = NeonPool;
+if (process.env.NODE_ENV === "test" && process.env.MP4_WORKER_TEST_DRIVER === "pg") {
+  const { Pool: PostgresPool } = await import("pg");
+  Pool = PostgresPool;
+}
+function createTestFileBlobStorage(root) {
+  function resolve(path) {
+    if (typeof path !== "string" || !path.startsWith("edu3d/")
+      || path.split("/").some(part => !part || part === "." || part === "..")) {
+      throw new Error("TEST_BLOB_PATH_INVALID");
+    }
+    return join(root, ...path.split("/"));
+  }
+  async function bytes(path) {
+    try { return await readFile(resolve(path)); }
+    catch (error) { if (error?.code === "ENOENT") return null; throw error; }
+  }
+  return {
+    async get(path) {
+      const value = await bytes(path);
+      return value ? { statusCode: 200, stream: new Response(value).body } : null;
+    },
+    async head(path) {
+      const value = await bytes(path);
+      return value ? { etag: createHash("sha256").update(value).digest("hex") } : null;
+    },
+    async put(path, body, options) {
+      const filename = resolve(path);
+      const current = await bytes(path);
+      const etag = current ? createHash("sha256").update(current).digest("hex") : null;
+      if (options.ifMatch && etag !== options.ifMatch) {
+        const error = new Error("precondition failed"); error.name = "PreconditionFailed"; throw error;
+      }
+      if (!options.allowOverwrite && current) {
+        const error = new Error("precondition failed"); error.name = "PreconditionFailed"; throw error;
+      }
+      await mkdir(dirname(filename), { recursive: true, mode: 0o700 });
+      await writeFile(filename, Buffer.from(body), { mode: 0o600 });
+      return { pathname: path };
+    },
+    async del(path) {
+      await rm(resolve(path), { force: true });
+    }
+  };
+}
+const testBlobStorage = process.env.NODE_ENV === "test" && process.env.MP4_WORKER_TEST_BLOB_DIR
+  ? createTestFileBlobStorage(process.env.MP4_WORKER_TEST_BLOB_DIR) : null;
+const get = testBlobStorage?.get ?? blobGet;
+const put = testBlobStorage?.put ?? blobPut;
+const del = testBlobStorage?.del ?? blobDel;
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const BLOB_READ_WRITE_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
