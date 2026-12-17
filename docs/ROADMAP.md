@@ -3245,3 +3245,27 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 ### Remaining work / boundary
 - This is the deterministic policy engine and unit-test layer, not yet a durable, end-to-end approval queue. Persistent storage, authenticated Admin review UI/API, verified CI-evidence ingestion, and sandbox-only patch application/retest remain to be wired.
 - Keep PR #10 Draft/Open/Unmerged. Do not merge, deploy, enable live Gemini or write production storage without separate explicit approval.
+
+
+## 13.76 — Persistent patch approval queue and authenticated API (17 December 2026)
+
+### Implemented
+- Added private Vercel Blob persistence for patch approval records with identity/schema checks, create-only writes, and ETag-conditional updates to prevent concurrent decisions silently overwriting one another.
+- Added `api/patch-approvals.ts` with `submit`, `GET by proposal ID`, `decide`, and `auto-approve` actions.
+- All actions require an authenticated Admin principal. Records are scoped to the Admin's workspace; another workspace receives 404. Human decisions enforce separation of duties and one immutable decision.
+- Submission validates unified diffs and retains the validated diff in the private record for a future isolated apply stage.
+- Auto-approval does not accept CI/security/dependency booleans from the HTTP client. It requires an injected server-side verified-evidence provider. If no provider is configured or evidence is unavailable, the API returns 503 and leaves the record pending.
+- Feature flag `EDU3D_PATCH_APPROVALS_ENABLED` defaults to disabled unless explicitly set to `true`. No production Blob write was performed during implementation.
+
+### Tests added
+- Route tests cover submission, different-reviewer decisions, duplicate decisions, non-admin denial, disabled behavior, client-evidence spoofing, trusted-evidence auto-approval, and workspace isolation.
+- Store tests cover private record create/read, duplicate creation, path validation, ETag conditional writes, and stale-write conflict behavior.
+
+### Remaining integration gates
+- The production route currently has no configured trusted-evidence provider. Automatic approval therefore remains fail-closed (503) until a signed/verified GitHub Actions evidence handoff is implemented.
+- The persistent queue is an API foundation, not yet an Admin dashboard.
+- Approved patches are not yet applied. The next stage must implement an isolated disposable worktree/sandbox apply + diff revalidation + test/retest flow, with no merge, deploy, production data write, or paid Gemini call.
+- Keep PR #10 Draft/Open/Unmerged. Do not enable the feature flag in production before security review and end-to-end verification.
+
+### Verification
+- New store and API tests are included in the existing `npm test` glob. Record final CI results against the exact PR head after the latest code and tests complete.
