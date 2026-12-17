@@ -24,12 +24,21 @@ function assertScope(manifest, projectId, workspaceId, ownerId) {
   }
 }
 
-async function updateCurrent(storage, key, body, current) {
-  const currentHead = await storage.head(key);
+async function readCurrentSnapshot(storage, key) {
+  const before = await storage.head(key);
+  const value = await readBlobJson(storage, key);
+  const after = await storage.head(key);
+  if ((before?.etag ?? null) !== (after?.etag ?? null) || Boolean(before) !== Boolean(value)) {
+    throw new Error("AI_PROJECT_CURRENT_REVISION_CONFLICT");
+  }
+  return { value, etag: before?.etag ?? null };
+}
+
+async function updateCurrent(storage, key, body, expectedEtag) {
   try {
     await storage.put(key, body, {
       access: "private", addRandomSuffix: false, contentType: "application/json", cacheControlMaxAge: 60,
-      ...(currentHead?.etag ? { allowOverwrite: true, ifMatch: currentHead.etag } : {})
+      ...(expectedEtag ? { allowOverwrite: true, ifMatch: expectedEtag } : {})
     });
   } catch (error) {
     const name = error instanceof Error ? error.name : "";
@@ -57,8 +66,8 @@ export async function publishAiProjectManifest({ manifest: input, jobId, workspa
   const projectId = input.project.id;
   const currentKey = projectPath(projectId);
   const immutableKey = revisionPath(projectId, jobId);
-  const [current, priorArtifact] = await Promise.all([
-    readBlobJson(storage, currentKey),
+  const [{ value: current, etag: currentEtag }, priorArtifact] = await Promise.all([
+    readCurrentSnapshot(storage, currentKey),
     readBlobJson(storage, immutableKey)
   ]);
 
@@ -76,7 +85,7 @@ export async function publishAiProjectManifest({ manifest: input, jobId, workspa
         if (Number(current.revision) + 1 !== Number(priorArtifact.revision)) {
           throw new Error("AI_PROJECT_CURRENT_REVISION_CONFLICT");
         }
-        await updateCurrent(storage, currentKey, artifactBody, current);
+        await updateCurrent(storage, currentKey, artifactBody, currentEtag);
       }
     } else {
       if (Number(priorArtifact.revision) !== 1) throw new Error("AI_PROJECT_CURRENT_REVISION_CONFLICT");
@@ -107,7 +116,7 @@ export async function publishAiProjectManifest({ manifest: input, jobId, workspa
   await storage.put(immutableKey, body, {
     access: "private", addRandomSuffix: false, contentType: "application/json", cacheControlMaxAge: 60
   });
-  await updateCurrent(storage, currentKey, body, current);
+  await updateCurrent(storage, currentKey, body, currentEtag);
 
   return {
     projectId, revision: next.revision, currentPath: currentKey,
