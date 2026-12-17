@@ -5023,3 +5023,22 @@ No Production DB migration/write, Vercel deployment, secret provisioning, paid/l
 ## MP4 graceful-shutdown follow-up — 16 December 2026
 
 A source-level follow-up found that SIGTERM/SIGINT reached the MP4 worker's FFmpeg and Blender paths, but was not passed into the Three.js/Playwright frame renderer. The worker now passes the active AbortSignal into `renderSceneFrames`; the renderer checks cancellation between frames and closes the headless browser on abort. A regression contract test asserts this propagation. Exact-head CI, Blender acceptance, and MP4 image acceptance must be rerun on the resulting commit before this change is considered validated. Full Blob-backed process-level MP4 shutdown acceptance remains an external test gap.
+
+
+## AI end-to-end runtime focus and gap closure — 17 December 2026
+
+The owner has directed the next workstream to focus on actual end-to-end AI operation rather than adding unrelated UI or renderer scope. A dedicated acceptance register has been added at `docs/AI_E2E_RUNTIME_ACCEPTANCE.md`.
+
+### Evidence-based gap audit
+- Durable queue and worker process lifecycle are CI-proven only with disposable PostgreSQL and deterministic test provider. The live Neon Auth UAT workflow is opt-in and was skipped; live Gemini and private Blob acceptance workflows have not been run.
+- `api/ai/jobs.ts` depends on authenticated Neon identity, private project manifest access, queue API enablement, a non-BYPASSRLS runtime role, and a matching API/database tenant HMAC secret.
+- `worker/ai-generation-worker.mjs` separately requires a dedicated worker DB URL plus explicit worker/RLS acceptance flags.
+- `worker/blob-provider-acceptance.mjs` validates private Blob byte round-trip and deletion of synthetic MP4/SRT fixtures only; it does not prove AI project manifest persistence or learner retrieval.
+- Blender/MP4 CI renders synthetic acceptance media; it does not prove generated lesson content is converted to publishable media.
+- **New code finding:** the worker's AbortSignal was accepted by `GenerationPipeline` but not forwarded into `AiOrchestrator.runTask` or the Gemini fetch. That meant shutdown/cancellation could leave an in-flight provider request running and potentially consume retries. A dedicated fix and regression tests are being implemented on `feat/ai-e2e-runtime-acceptance`.
+
+### Scope and safety
+- Focus is one bounded learning brief through authenticated enqueue, durable queue, live Gemini, validated manifest, private persistence/readback, and cleanup.
+- The first real-provider trial must use disposable Neon/Auth/Blob resources, one explicitly approved non-production Gemini key, paid fallback disabled, and a strict request/time budget.
+- No production migration/write, production worker activation, Vercel deployment, public publishing, or automatic patch approval is authorized by this workstream.
+- Do not claim E2E complete until one correlated job has authenticated principal, all stage checkpoints, provider evidence, private artifact checksum/readback, cross-user denial, and verified cleanup.
