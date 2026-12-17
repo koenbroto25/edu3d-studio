@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import SceneCanvas from './components/SceneCanvas'
 import SceneStudioPanel from './components/SceneStudioPanel'
-import type { ProjectScene } from './domain/project-manifest'
+import { createProjectManifest, type ProjectScene, type LearningArtifact } from './domain/project-manifest'
 import { demoThreeScene } from './data/demo-three-scene'
 import HtmlStudioPanel from './components/HtmlStudioPanel'
 import manifest from './data/scene-manifest.json'
@@ -15,7 +15,11 @@ import {
   loginAdmin,
   logoutAdmin,
   type AssetRecord,
-  type ProductionJob
+  type ProductionJob,
+  generateLearningDraft,
+  saveProjectManifest,
+  synthesizeNarration,
+  openPrivateAsset
 } from './services/orchestrator'
 
 type AuthState = 'checking' | 'signed-out' | 'signed-in'
@@ -46,6 +50,15 @@ export default function App() {
   const [loadingJobs, setLoadingJobs] = useState(false)
   const [answer, setAnswer] = useState('')
   const [checked, setChecked] = useState(false)
+  const [generatedLearning, setGeneratedLearning] = useState<LearningArtifact | null>(null)
+  const [learningBusy, setLearningBusy] = useState(false)
+  const [learningError, setLearningError] = useState('')
+  const [learningSavedId, setLearningSavedId] = useState('')
+  const [narrationText, setNarrationText] = useState('')
+  const [narrationVoice, setNarrationVoice] = useState('Kore')
+  const [narrationBusy, setNarrationBusy] = useState(false)
+  const [narrationError, setNarrationError] = useState('')
+  const [narrationUrl, setNarrationUrl] = useState('')
 
   useEffect(() => {
     try {
@@ -186,6 +199,40 @@ export default function App() {
     return result.manifest
   }
 
+  async function createLearningMaterial() {
+    setLearningBusy(true); setLearningError(''); setLearningSavedId('')
+    try {
+      const learning = await generateLearningDraft({
+        title: topic.trim() || 'Materi pembelajaran',
+        brief: 'Buat materi pembelajaran lengkap yang dapat digunakan ulang. Sertakan tujuan, penjelasan bertahap, contoh, aktivitas, latihan, refleksi, dan asesmen dengan kunci jawaban serta rubrik guru.',
+        subject: manifest.subject, grade: manifest.grade,
+        curriculum: 'Gunakan kurikulum yang dinyatakan guru; tandai hal yang perlu diverifikasi dan jangan mengarang standar resmi.',
+        audience: manifest.grade, language: 'id'
+      })
+      const project = createProjectManifest({ title: topic.trim() || 'Materi pembelajaran', brief: 'Materi belajar yang dibuat melalui AI dan menunggu review guru.', kind: 'learning', language: 'id', audience: manifest.grade, outputs: ['learning'] })
+      project.learning = learning
+      const saved = await saveProjectManifest(project)
+      setGeneratedLearning(learning); setLearningSavedId(saved.project.id)
+      const firstLesson = learning.lessons[0]
+      if (firstLesson) setNarrationText([firstLesson.title, firstLesson.content].join('\n\n'))
+    } catch (error) { setLearningError(error instanceof Error ? error.message : 'Generasi atau penyimpanan materi gagal.') }
+    finally { setLearningBusy(false) }
+  }
+
+  async function createNarration() {
+    if (!narrationText.trim()) return
+    setNarrationBusy(true); setNarrationError('')
+    try {
+      const asset = await synthesizeNarration({ text: narrationText.trim(), voice: narrationVoice })
+      const url = await openPrivateAsset(asset.id)
+      setNarrationUrl(current => { if (current) URL.revokeObjectURL(current); return url })
+      await refreshAssets()
+    } catch (error) { setNarrationError(error instanceof Error ? error.message : 'Produksi narasi gagal.') }
+    finally { setNarrationBusy(false) }
+  }
+
+  useEffect(() => () => { if (narrationUrl) URL.revokeObjectURL(narrationUrl) }, [narrationUrl])
+
   async function startJob() {
     setJobError('')
     const validatedManifest = validateManifestDraft()
@@ -262,6 +309,22 @@ export default function App() {
           <p className="intro">Satu storyboard dan scene manifest menjadi dasar HTML interaktif dan video animasi.</p>
         </div>
         <div className="hero-stat"><b>01</b><span>Single source<br/>of truth</span></div>
+      </section>
+      <section className="panel learning-production">
+        <div className="panel-heading"><span>AI LEARNING MATERIAL PRODUCTION</span><span className="tag">GEMINI · PRIVATE MANIFEST</span></div>
+        <h2>Hasilkan materi belajar</h2>
+        <p className="muted">Membuat materi dengan Gemini, memvalidasi Project Manifest, lalu menyimpannya ke private storage. Hasil tetap memerlukan review akademik guru.</p>
+        <button className="primary" type="button" onClick={createLearningMaterial} disabled={learningBusy || !topic.trim()}>{learningBusy ? 'Membuat dan menyimpan materi…' : 'Generate materi dengan AI'}</button>
+        {learningError && <p className="auth-error" role="alert">{learningError}</p>}
+        {generatedLearning && <div className="generated-learning" role="status"><p className="feedback good">Materi tersimpan · Project {learningSavedId.slice(0, 8)}</p><p><b>{generatedLearning.subject} · {generatedLearning.grade}</b></p><ul>{generatedLearning.lessons.map(lesson => <li key={lesson.id}>{lesson.title}</li>)}</ul><p>{generatedLearning.assessment.length} soal asesmen tersedia. Kunci jawaban tersimpan di manifest guru dan tidak disertakan pada ekspor siswa.</p></div>}
+        <div className="panel-heading"><span>GEMINI TEXT-TO-SPEECH</span><span className="tag">PRIVATE WAV</span></div>
+        <label htmlFor="narration-text">Naskah narasi</label>
+        <textarea id="narration-text" value={narrationText} onChange={event => setNarrationText(event.target.value)} rows={5} maxLength={12000} placeholder="Generate materi terlebih dahulu atau masukkan naskah narasi." />
+        <label htmlFor="narration-voice">Suara narator</label>
+        <select id="narration-voice" value={narrationVoice} onChange={event => setNarrationVoice(event.target.value)}><option value="Kore">Kore</option><option value="Zephyr">Zephyr</option><option value="Puck">Puck</option><option value="Charon">Charon</option><option value="Aoede">Aoede</option></select>
+        <button className="secondary" type="button" onClick={createNarration} disabled={narrationBusy || !narrationText.trim()}>{narrationBusy ? 'Membuat audio…' : 'Buat audio narasi'}</button>
+        {narrationError && <p className="auth-error" role="alert">{narrationError}</p>}
+        {narrationUrl && <audio controls preload="metadata" src={narrationUrl}>Browser tidak mendukung pemutar audio.</audio>}
       </section>
       <section className="workspace">
         <aside className="panel brief">
