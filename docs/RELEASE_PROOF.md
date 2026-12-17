@@ -8,7 +8,7 @@ This ledger separates source implementation, automated verification, browser acc
 
 - Repository: https://github.com/koenbroto25/edu3d-studio
 - Working branch: feat/approval-hardening
-- Candidate commit at the time of this ledger: e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7
+- Verified product-code commit: e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7 (later commits in this ledger are documentation-only).
 - Approval-hardening PR: https://github.com/koenbroto25/edu3d-studio/pull/12
 - Learning-product proof PR: https://github.com/koenbroto25/edu3d-studio/pull/10
 - Evidence run links are recorded below and must always be checked against the exact candidate SHA.
@@ -35,7 +35,7 @@ The read-only pilot covers six lanes: manifest (3), academic governance (5), UX 
 
 - The CI browser suite has previously passed on exact commit `98222656206d67d73dfea99a5bbbacda5b27ae6c` in PR run #1028.
 - The current candidate's exact-head PR run #1056 (`49952230330`) and push run #1055 (`49952225766`) must complete successfully before this ledger marks the candidate browser-verified.
-- The disposable sandbox downloaded Chromium but could not launch it because the universal image lacked required system shared libraries. This is an environment limitation, not an application E2E pass. The authoritative browser acceptance remains the GitHub-hosted CI job.
+- The disposable sandbox downloaded Chromium but could not launch it because the universal image lacked required system shared libraries. This is an environment limitation, not an application defect or an E2E pass. The authoritative browser acceptance is the successful GitHub-hosted CI run above.
 - The preview deployment for the roadmap-only commit was intentionally skipped by the project's Vercel Ignored Build Step. Automatic deployments remain disabled; no production deployment was performed.
 
 ## Approval evidence chain
