@@ -27,9 +27,9 @@ for (const file of files) {
   // Only explicit failed assertions, command errors, or vulnerability findings
   // can produce a triage category.
   const failureLines = lines.filter(line =>
-    /^\\s*not ok \\d+\\b/i.test(line)
-    || /^\\s*(?:npm ERR!|Error:|error:|\\[ERROR\\])/i.test(line)
-    || (/^\\s*(?:found \\d+ vulnerabilities|\\d+ vulnerabilities)/i.test(line)
+    /^\s*not ok \d+\b/i.test(line)
+    || /^\s*(?:npm ERR!|Error:|error:|\[ERROR\])/i.test(line)
+    || (/^\s*(?:found \d+ vulnerabilities|\d+ vulnerabilities)/i.test(line)
       && !/found 0 vulnerabilities/i.test(line))
   );
   if (!failureLines.length) continue;
