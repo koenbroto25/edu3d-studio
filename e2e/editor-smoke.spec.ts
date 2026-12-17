@@ -233,7 +233,7 @@ test("renders the bundled Three.js scene with Chromium software WebGL", async ({
     await rm(root, { recursive: true, force: true })
   }
 })
-test("exports learning practice and grades answered versus skipped questions locally", async ({ page }) => {
+test("exports a self-contained learning practice without exposing teacher answer keys", async ({ page }) => {
   await mockWorkspaceApi(page)
   await page.goto("/")
   await page.getByLabel("Nama proyek").fill("Learning Practice Browser Test")
@@ -266,14 +266,16 @@ test("exports learning practice and grades answered versus skipped questions loc
     await page.goto(`${server.origin}/index.html`)
     const questions = page.locator(".practice-question")
     await expect(questions).toHaveCount(3)
-    // Leave the multiple-choice item unanswered; answer short-answer and true/false items.
+    // Static exports must not embed teacher answer keys for client-side grading.
+    // Learners complete the worksheet and submit it for teacher feedback.
     await page.locator('input[name="q-1"]').fill("Matter")
     await page.getByRole("radio", { name: "Benar" }).check()
-    await page.getByRole("button", { name: "Periksa jawaban" }).click()
-    await expect(questions.nth(0).locator(".practice-feedback")).toContainText("Belum tepat.")
-    await expect(questions.nth(1).locator(".practice-feedback")).toContainText("Benar.")
-    await expect(questions.nth(2).locator(".practice-feedback")).toContainText("Benar.")
-    await expect(page.getByRole("status")).toContainText("2 dari 3")
+    await expect(page.getByRole("button", { name: "Selesai mengerjakan" })).toBeVisible()
+    await page.getByRole("button", { name: "Selesai mengerjakan" }).click()
+    await expect(page.getByRole("status")).toContainText("Latihan selesai")
+    expect(html).not.toContain("correctAnswer")
+    expect(html).not.toContain("answer-key")
+    expect(html).not.toContain("Belum tepat.")
     await page.setViewportSize({ width: 375, height: 812 })
     await expect(questions.first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
