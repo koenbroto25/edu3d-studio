@@ -89,7 +89,7 @@ The AI worker also does not currently dispatch the generated lesson/scene into t
 Implementation sequence required:
 1. Add a worker-side project artifact store adapter with private-only writes, immutable revision objects, atomic/current pointer semantics, bounded size, checksum metadata, and lease-fenced publication.
 2. Ensure a failed/cancelled/stale worker cannot publish or overwrite the current project pointer; stage artifact upload before the fenced terminal DB transition and make retry idempotent.
-3. Add owner-scoped API retrieval/reopen path and tests for same-owner read, cross-owner denial, missing object, checksum mismatch, and stale revision conflict.
+3. Add owner-scoped API retrieval/reopen path and tests for same-owner read, cross-workspace denial, missing object, checksum mismatch, and stale revision conflict.
 4. Add a separate media dispatch/outbox boundary after manifest success; idempotently create a media job from validated learning/scene artifacts, then verify MP4/SRT outputs and private readback.
 5. Run the complete disposable Neon/Auth + Gemini + Blob + worker + media acceptance before release.
 
@@ -120,6 +120,6 @@ Implemented on the AI E2E candidate branch (CI pending at time of writing):
 - SHA-256 and byte length are stored in the job result as `projectArtifact` metadata. The immutable revision is private; no public URL is created.
 - Retries after a successful Blob write are idempotent: the same job-addressed immutable artifact is read back and reconciled to current without creating a second revision.
 - Repository finalization now locks the processing job row with `SELECT ... FOR UPDATE`, verifies worker ID + lease token + no cancellation, publishes the Blob artifact, and marks the job succeeded within the same DB transaction. Lease recovery/cancellation updates block on that row lock; a stale worker cannot pass the fencing check and publish as active owner.
-- Added storage-contract tests for initial publication/readback/checksum, same-job replay, revision advancement, cross-owner rejection, and etag race rejection.
+- Added storage-contract tests for initial publication/readback/checksum, same-job replay, revision advancement, cross-workspace rejection, and etag race rejection.
 
 Important limitation: Blob and PostgreSQL do not share a distributed transaction. A process crash after immutable revision upload but before the DB commit may leave an unreferenced private revision. The deterministic job-addressed path makes retry safe; orphan cleanup/observability remains a follow-up. This implementation does not yet dispatch generated learning output to MP4, nor does it prove live Gemini, authenticated Neon Auth, or live private Blob credentials. Exact-head CI and isolated runtime acceptance are still required.
