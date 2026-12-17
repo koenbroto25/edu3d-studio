@@ -60,7 +60,7 @@ function fixtureFetcher({
     if (url.endsWith("/actions/workflows/" + workflowId)) return response(workflowInfo, failAt === "workflow" ? false : true);
     if (url.includes("/actions/runs?head_sha=")) return response({ workflow_runs: runs });
     if (url.endsWith("/actions/runs/101")) return response(candidate, failAt === "candidate" ? false : true);
-    if (url.endsWith("/commits/" + sha)) return response({ files }, failAt === "commit" ? false : true);
+    if (url.endsWith("/commits/" + sha)) return response({ files, parents: [{ sha: originSha }] }, failAt === "commit" ? false : true);
     if (url.endsWith("/actions/runs/101/jobs?per_page=100")) return response({ jobs: candidateJobSet }, failAt === "candidate-jobs" ? false : true);
     if (url.endsWith("/actions/runs/" + originRunId)) return response(origin, failAt === "origin" ? false : true);
     if (url.includes("/compare/")) return response({ status: compareStatus }, failAt === "compare" ? false : true);
@@ -147,4 +147,15 @@ test("GitHub evidence fails closed for missing configuration, missing SHA and AP
   assert.equal(await getGitHubVerifiedPatchEvidence(record, { ...config, token: "" }), null);
   const failed = fixtureFetcher({ failAt: "workflow" });
   assert.equal(await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: failed.fetcher }), null);
+});
+
+test("GitHub evidence refuses an unrelated historical failure run", async () => {
+  const f = fixtureFetcher();
+  const fetcher = async url => {
+    const result = await f.fetcher(url);
+    if (url.endsWith("/commits/" + sha)) return response({ files: [{ filename: "docs/guide.md", status: "modified", patch: "@@ -1 +1 @@\\n-old\\n+new" }], parents: [{ sha: "c".repeat(40) }] });
+    return result;
+  };
+  const evidence = await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher });
+  assert.equal(evidence.failureCategory, "unknown");
 });
