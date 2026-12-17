@@ -284,3 +284,15 @@ export async function openPrivateAsset(id: string): Promise<string> {
   if (!blob.size || !blob.type.startsWith('audio/')) throw new Error('Aset bukan audio yang dapat diputar.')
   return URL.createObjectURL(blob)
 }
+
+
+export async function synthesizeStoryboardVoiceover(input: { srtText: string; voice?: string }): Promise<AssetRecord> {
+  const response = await apiFetch('/api/ai/voiceover', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+  const payload = await readJson<{ asset: AssetRecord; provider: string; model: string; voice: string; cueCount: number }>(response)
+  if (!payload.asset?.id) throw new Error('Gemini tidak mengembalikan aset voiceover.')
+  return payload.asset
+}
