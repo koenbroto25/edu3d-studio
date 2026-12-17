@@ -53,7 +53,7 @@ test("Numeria manifest pins official Phase B sources and bounded learning scope"
   const manifest = JSON.parse(read("project-manifest.json"));
   const sources = new Map(manifest.sources.map(source => [source.id, source.uri]));
   assert.match(sources.get("official-book"), /Matematika-BS-KLS-IV\.pdf/);
-  assert.match(sources.get("curriculum-guide"), /Panduan Mata Pelajaran Matematika/);
+  assert.match(sources.get("curriculum-guide"), /33608/);
   assert.match(manifest.audience.curriculum, /Fase B/);
   assert.match(manifest.learning.objectives.join(" "), /10\.000/);
   assert.doesNotMatch(manifest.learning.objectives.join(" "), /penjumlahan|pengurangan|perkalian|pembagian|faktor|kelipatan/i);
@@ -70,8 +70,8 @@ test("Numeria teacher guidance contains consistent place-value and estimation ex
 
 test("Numeria QA explicitly discloses local-only data and non-release media state", () => {
   const qa = read("qa/PRODUCTION-PROOF.md");
-  assert.match(qa, /not teacher\/server synced/i);
+  assert.match(qa, /not transmitted to a teacher or server/i);
   assert.match(qa, /not a scored game engine/i);
-  assert.match(qa, /not rendered media/i);
+  assert.match(qa, /not been produced or inspected/i);
   assert.match(qa, /owner confirmation remains pending/i);
 });
