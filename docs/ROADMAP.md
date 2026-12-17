@@ -3291,3 +3291,10 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - Disposable sandbox build at ae1deee24d4caa0ced886c737c618b1eb8db2112 passed. Output: main entry 248.08 kB / 77.36 kB gzip; HTML Studio 49.15 kB / 15.95 kB gzip; Three.js vendor 614.84 kB / 157.83 kB gzip.
 - Vite's >500 kB advisory remains visible for the Three.js vendor chunk; do not suppress it by raising the warning threshold. The chunk is lazy and isolated, but deeper renderer optimization remains a performance follow-up.
 - The latest exact-head browser E2E must pass after these changes; earlier #1074/#1075 results do not apply to commit ae1deee24d4caa0ced886c737c618b1eb8db2112.
+
+
+### 13.87.1 — Clean-room verification after lazy-loading changes
+
+- At branch tip d17e146aa451c3904e2e102eb61f11938f0a3002, the disposable sandbox completed npm ci (0 vulnerabilities), 132/132 tests, repository pilot 16/16, typecheck, production build and npm audit (0 vulnerabilities).
+- Lazy-loading is verified in the production bundle: initial entry 248.08 kB / 77.36 kB gzip, HTML Studio 49.15 kB / 15.95 kB gzip, Three.js vendor 614.84 kB / 157.83 kB gzip. The vendor warning remains visible; it is not suppressed.
+- Fresh exact-head push/PR CI and browser E2E for d17e146aa451c3904e2e102eb61f11938f0a3002 are required; prior #1074/#1075 do not prove this new head.
