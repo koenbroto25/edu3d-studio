@@ -86,7 +86,7 @@ test("AI manifest publisher advances an existing project revision without changi
   assert.equal(current.project.ownerId, ownerId);
 });
 
-test("AI manifest publisher refuses cross-owner overwrite", async () => {
+test("AI manifest publisher refuses cross-workspace overwrite", async () => {
   const storage = createMemoryBlobStore();
   const projectId = randomUUID();
   const first = await publishAiProjectManifest({
@@ -94,7 +94,7 @@ test("AI manifest publisher refuses cross-owner overwrite", async () => {
   });
   await assert.rejects(
     publishAiProjectManifest({
-      manifest: makeManifest(projectId), jobId: randomUUID(), workspaceId, ownerId: "other-owner", storage
+      manifest: makeManifest(projectId), jobId: randomUUID(), workspaceId: "other-workspace", ownerId: "other-owner", storage
     }),
     /AI_PROJECT_MANIFEST_OWNERSHIP_CONFLICT/
   );
