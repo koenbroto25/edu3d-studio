@@ -3269,3 +3269,20 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 
 ### Verification
 - New store and API tests are included in the existing `npm test` glob. Record final CI results against the exact PR head after the latest code and tests complete.
+
+
+## 13.77 — Exact-commit GitHub evidence verification (17 December 2026)
+
+### Implemented in follow-up PR
+- Added a server-side GitHub Actions evidence provider. It accepts no caller-supplied pass/fail booleans.
+- Every approval proposal must bind to a 40-character candidate commit SHA. Evidence lookup is pinned to that SHA and the configured expected branch.
+- The provider requires a completed successful `Edu3D CI` workflow, successful `validate` and `browser-e2e` jobs, and successful named security scan, production dependency audit, API tests, typecheck, build, and browser smoke steps.
+- It independently fetches the candidate commit and requires its changed-file set to exactly match the proposal's validated file list; unexpected, missing, created, deleted, or renamed paths fail closed.
+- The production route is wired to this provider. Missing GitHub token, expected branch, candidate SHA, workflow evidence, or commit metadata returns no evidence; the approval remains pending.
+- Split the CI audit into distinct `Security scan gate` and `Dependency security gate` steps so the provider can require both signals independently.
+
+### Verification and deployment gates
+- Added unit tests for exact SHA, branch, workflow, required steps, changed-file identity, missing configuration, and API failure cases.
+- GitHub token environment variable expected by the API: `GITHUB_ACTIONS_READ_TOKEN` (read-only Actions/checks and contents metadata permissions). Expected branch is `EDU3D_PATCH_APPROVAL_BRANCH`; repository defaults to `koenbroto25/edu3d-studio`.
+- No production token or Blob write was used. Do not enable `EDU3D_PATCH_APPROVALS_ENABLED` until the secret and expected branch are configured and reviewed.
+- This evidence verifier checks commit path identity and successful CI gates; a later sandbox apply stage must still revalidate patch content against the candidate diff before applying anything.
