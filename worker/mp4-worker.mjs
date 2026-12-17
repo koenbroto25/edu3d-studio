@@ -99,6 +99,13 @@ function run(command, args, signal) {
     });
   });
 }
+function canonicalJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
 function safeText(value) {
   return String(value || "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 1200);
 }
@@ -401,7 +408,7 @@ async function processJob(job) {
   const manifest = await readProject(job.project_id);
   if (manifest?.project?.id !== job.project_id || manifest?.project?.workspaceId !== job.workspace_id) throw new Error("PROJECT_WORKSPACE_MISMATCH");
   if (Number(manifest.revision) !== Number(job.manifest_revision)) throw new Error("PROJECT_REVISION_CHANGED");
-  if (JSON.stringify(manifest.storyboard?.shots) !== JSON.stringify(job.request.shots)) throw new Error("STORYBOARD_MISMATCH");
+  if (canonicalJson(manifest.storyboard?.shots) !== canonicalJson(job.request.shots)) throw new Error("STORYBOARD_MISMATCH");
   const workdir = await mkdtemp(join(tmpdir(), "edu3d-mp4-"));
   const controller = new AbortController();
   const abortOnShutdown = () => controller.abort(new Error("WORKER_SHUTTING_DOWN"));
