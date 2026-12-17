@@ -8,7 +8,7 @@ This ledger separates source implementation, automated verification, browser acc
 
 - Repository: https://github.com/koenbroto25/edu3d-studio
 - Working branch: feat/approval-hardening
-- Current integrated release-candidate branch head: d0def7db311d1bc43d3f09c2fd2521d014279637 (product UI code remains the previously browser-verified commit; subsequent commits harden the approval runner and evidence ledger). It includes the trusted approval hardening and the lazy-loaded CADAS/3D/HTML product shell.
+- Current integrated release-candidate branch head: 4fc9f2a30fa48c1278b94c18caabfb8f05c91865 (product UI code remains the previously browser-verified commit; subsequent commits harden the approval runner and evidence ledger). It includes the trusted approval hardening and the lazy-loaded CADAS/3D/HTML product shell.
 - Approval-hardening PR: https://github.com/koenbroto25/edu3d-studio/pull/12
 - Learning-product proof PR: https://github.com/koenbroto25/edu3d-studio/pull/10
 - Evidence run links are recorded below and must always be checked against the exact candidate SHA.
