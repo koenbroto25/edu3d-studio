@@ -81,7 +81,7 @@ export async function getGitHubVerifiedPatchEvidence(
   for (const block of proposalBlocks) {
     const header = block.match(/^diff --git a\/(.+) b\/([^\n]+)$/m);
     const oldPath = block.match(/^--- a\/(.+)$/m)?.[1];
-    const newPath = block.match(/^\\+\\+\\+ b\/(.+)$/m)?.[1];
+    const newPath = block.match(/^\+\+\+ b\/(.+)$/m)?.[1];
     if (!header || !oldPath || !newPath || oldPath !== newPath || header[1] !== newPath) return null;
     const hunks = hunkSections(block);
     if (!hunks.length || proposalSections.has(newPath)) return null;
