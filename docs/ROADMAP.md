@@ -3544,3 +3544,13 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Full disposable validation at that commit passed 154/154 tests, repository pilot 16/16, typecheck, production build, full audit and production audit (0 vulnerabilities). Main entry 248.08 kB (77.36 kB gzip); HTML Studio 49.15 kB (15.95 kB gzip); Three.js vendor 614.84 kB (157.83 kB gzip).
 - The Vercel project environment contains no `GITHUB_ACTIONS_READ_TOKEN`, `EDU3D_GITHUB_*` or `EDU3D_PATCH_APPROVALS_ENABLED` variables. The absent feature flag means the route remains disabled; no live token was added and no live auto-approval was attempted.
 - Push/PR CI #1186/#1187 for code commit `070f972c26f5687369e149a41726683e38dd5f14` was in progress at verification time. The runbook now records the exact token and environment prerequisites.
+
+## 13.96 — Exact-head CI and preview release status (17 December 2026)
+
+- Exact integrated branch head `7363e275674937294849fc870f3ae6e787f7ba52`: push run #1191 (`49981353711`) and PR run #1192 (`49981356004`) both completed SUCCESS. All three jobs passed on both runs: validate, patch-approval-policy and browser-e2e.
+- Disposable sandbox at code commit `070f972c26f5687369e149a41726683e38dd5f14`: targeted evidence/orchestration/runner tests 42/42; full suite 154/154; repository pilot 16/16; typecheck/build pass; full and production dependency audits both report 0 vulnerabilities.
+- Existing preview `dpl_Gabs3FEbxoRwKe2R7YqpaywZAPZK` remains READY with branch alias `edu3d-studio-git-feat-approval-hardening-apphubsite.vercel.app`. Its product UI code is from commit `26597c5690c4e223d103522a51ee0474da9a1ba4`; subsequent changes in this stack are approval evidence/provider hardening and documentation, not user-facing product UI.
+- A new preview for head `7363e275674937294849fc870f3ae6e787f7ba52` was blocked by Vercel API 402 `api-deployments-free-per-day` (more than 100 deployments; retry after 24 hours). The mapped CLI fallback was attempted but the sandbox CLI is logged out. No temporary or production deployment was created. User action is required to resolve the quota or authenticate CLI; do not retry until permitted.
+- The Vercel ignored-build rule remains restricted to `feat/approval-hardening`; main and all other refs are skipped. Production remains disabled.
+- No `GITHUB_ACTIONS_READ_TOKEN`, `EDU3D_GITHUB_*` or `EDU3D_PATCH_APPROVALS_ENABLED` variable exists in the Vercel project. The approval API remains disabled; live auto-approval has not been activated.
+- PR #12 remains Draft/Open/Unmerged and GitHub reports it mergeable. No production merge, feature-flag activation, production Blob write, live Gemini call or external publication occurred.
