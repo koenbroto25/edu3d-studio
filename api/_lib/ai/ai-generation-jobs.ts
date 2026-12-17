@@ -204,13 +204,14 @@ export class AiGenerationJobRepository {
     try {
       await client.query("BEGIN");
       const owned = await client.query(
-        `SELECT id FROM ai_generation_jobs
+        `SELECT id,workspace_id FROM ai_generation_jobs
          WHERE id=$1 AND status='processing' AND locked_by=$2
            AND lease_token=$3::uuid AND cancel_requested_at IS NULL
          FOR UPDATE`,
         [jobId, workerId, leaseToken]
       );
       if (!owned.rows.length) throw new LeaseLostError();
+      const jobWorkspaceId = String(owned.rows[0].workspace_id);
 
       const projectArtifact = await publishArtifact();
       const resultRecord = resultValue && typeof resultValue === "object"
@@ -234,7 +235,7 @@ export class AiGenerationJobRepository {
            VALUES ($1,$2::uuid,$3,$4::jsonb,$5)
            ON CONFLICT (workspace_id,idempotency_key) DO NOTHING
            RETURNING id,status`,
-          [String(manifest.project?.workspaceId || ""), mediaRequest.projectId,
+          [jobWorkspaceId, mediaRequest.projectId,
            mediaRequest.manifestRevision, JSON.stringify(mediaRequest), idempotencyKey]
         );
         let mediaJob = inserted.rows[0];
@@ -243,7 +244,7 @@ export class AiGenerationJobRepository {
             `SELECT id,status,project_id,manifest_revision,request,
                     request = $3::jsonb AS request_matches
              FROM mp4_render_jobs WHERE workspace_id=$1 AND idempotency_key=$2`,
-            [String(manifest.project?.workspaceId || ""), idempotencyKey, JSON.stringify(mediaRequest)]
+            [jobWorkspaceId, idempotencyKey, JSON.stringify(mediaRequest)]
           );
           mediaJob = existing.rows[0];
           if (!mediaJob || mediaJob.project_id !== mediaRequest.projectId
