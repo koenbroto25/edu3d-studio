@@ -3034,3 +3034,9 @@ The fixture is a common deterministic input for the next integration gates:
 ### PR tracking
 - PR #18 is the scoped P0–P1 fixture/test candidate based directly on `main`.
 - PR #17 is a broad historical branch and must not be merged as the vehicle for this scoped work.
+
+### P0–P3 CI follow-up — browser acceptance alignment
+- Latest CI run #50072956868: validation job PASS (dependency security gate, API helper tests, typecheck, build); browser-e2e job FAIL (9 passed, 1 failed).
+- Root cause: an existing browser test expected client-side answer grading and a “Periksa jawaban” button, but the current static HTML export deliberately omits teacher answer keys and provides a “Selesai mengerjakan” handoff. Embedding answer keys to satisfy that test would leak teacher-only data to learners.
+- Corrective action: align the browser acceptance test with the secure static-export contract: learner can complete and submit, the page confirms completion, and no answer key/teacher feedback is embedded. Server-authorized grading remains a separate P2 requirement and is not claimed complete.
+- This is a test correction, not a claim that teacher grading workflow is implemented. Re-run browser E2E and full CI after the correction.
