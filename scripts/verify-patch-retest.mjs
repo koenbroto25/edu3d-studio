@@ -16,7 +16,7 @@ export function parsePatchPaths(patch) {
   if (typeof patch !== "string" || !patch.length) throw new Error("Patch content is required.");
   if (Buffer.byteLength(patch, "utf8") > MAX_PATCH_BYTES) throw new Error("Patch exceeds the 256 KiB safety limit.");
   if (/^(?:GIT binary patch|Binary files )/m.test(patch)) throw new Error("Binary patches are not eligible for isolated auto-approval.");
-  if (/^(?:new file mode|deleted file mode|old mode|new mode)\\s/m.test(patch)) throw new Error("File creation, deletion, symlink or mode changes are not eligible for isolated auto-approval.");
+  if (/^(?:new file mode|deleted file mode|old mode|new mode)\s/m.test(patch)) throw new Error("File creation, deletion, symlink or mode changes are not eligible for isolated auto-approval.");
   const paths = [];
   for (const line of patch.split(/\r?\n/)) {
     if (!line.startsWith("diff --git ")) continue;
