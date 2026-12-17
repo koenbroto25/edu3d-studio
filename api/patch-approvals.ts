@@ -2,7 +2,7 @@ declare const process: { env: Record<string, string | undefined> };
 import { get, head, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
-import { resolvePrincipal, type Principal } from "./_lib/authorization.js";
+import { resolvePrincipal, belongsToWorkspace, type Principal } from "./_lib/authorization.js";
 import {
   createPatchApprovalRecord, decidePatchProposal, evaluatePatchAutoApproval,
   validatePatchProposal, type PatchApprovalRecord, type PatchAutoApprovalContext
@@ -28,7 +28,7 @@ export function createPatchApprovalHandler(deps: PatchApprovalRouteDependencies)
       if (!id) return jsonError(res, 400, "Proposal ID wajib diisi.");
       try {
         const record = await store.read(id);
-        if (!record) return jsonError(res, 404, "Patch proposal tidak ditemukan.");
+        if (!record || !belongsToWorkspace(record, principal)) return jsonError(res, 404, "Patch proposal tidak ditemukan.");
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).json({ record });
       } catch {
@@ -46,6 +46,9 @@ export function createPatchApprovalHandler(deps: PatchApprovalRouteDependencies)
         if (!input.allowedPaths.every(path => typeof path === "string")) return jsonError(res, 400, "Allowlist path tidak valid.");
         const proposal = validatePatchProposal({ proposalId: input.proposalId, patch: input.patch, allowedPaths: input.allowedPaths as string[] });
         const record = createPatchApprovalRecord(proposal, principal.id);
+        record.ownerId = principal.id;
+        record.workspaceId = principal.workspaceId;
+        record.patchContent = input.patch;
         await store.create(record);
         res.setHeader("Cache-Control", "no-store");
         return res.status(201).json({ record });
@@ -55,7 +58,7 @@ export function createPatchApprovalHandler(deps: PatchApprovalRouteDependencies)
         const decision = body.decision;
         if (!id || (decision !== "approved" && decision !== "rejected")) return jsonError(res, 400, "Proposal ID dan keputusan valid wajib diisi.");
         const current = await store.read(id);
-        if (!current) return jsonError(res, 404, "Patch proposal tidak ditemukan.");
+        if (!current || !belongsToWorkspace(current, principal)) return jsonError(res, 404, "Patch proposal tidak ditemukan.");
         const updated = decidePatchProposal(current, principal.id, decision, new Date().toISOString(), typeof body.note === "string" ? body.note : undefined);
         await store.save(updated);
         res.setHeader("Cache-Control", "no-store");
@@ -66,7 +69,7 @@ export function createPatchApprovalHandler(deps: PatchApprovalRouteDependencies)
         if (!id) return jsonError(res, 400, "Proposal ID wajib diisi.");
         if (!deps.getVerifiedEvidence) return jsonError(res, 503, "Trusted CI evidence provider is not configured; automatic approval is fail-closed.");
         const current = await store.read(id);
-        if (!current) return jsonError(res, 404, "Patch proposal tidak ditemukan.");
+        if (!current || !belongsToWorkspace(current, principal)) return jsonError(res, 404, "Patch proposal tidak ditemukan.");
         const evidence = await deps.getVerifiedEvidence(current);
         if (!evidence) return jsonError(res, 503, "Verified evidence is unavailable; proposal remains pending for review.");
         const result = evaluatePatchAutoApproval(current, evidence);
