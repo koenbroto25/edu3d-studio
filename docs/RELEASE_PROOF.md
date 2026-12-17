@@ -136,3 +136,11 @@ The final runner policy suite passed 7/7. A real documentation-only candidate pa
 ## Trusted GitHub origin-run integrity update
 
 The provider now pins the workflow blob SHA across the origin and candidate commits and requires a complete, unique three-job origin run. The targeted suite passed 42/42; full disposable validation passed 154/154 tests, repository pilot 16/16, typecheck/build and both audits (0 vulnerabilities). No read-only GitHub token or patch-approval feature flag is configured in Vercel, so the live provider remains disabled. Exact-head CI #1186/#1187 was still running at the time of this update.
+
+## Exact-head integrated verification and deployment limits
+
+- Commit `7363e275674937294849fc870f3ae6e787f7ba52`: push #1191 and PR #1192 both PASS, including validate, patch-approval-policy and browser-e2e.
+- Disposable verification at `070f972c26f5687369e149a41726683e38dd5f14`: 154/154 tests, repository pilot 16/16, typecheck/build PASS, full and production audits 0 vulnerabilities.
+- Existing restricted preview remains READY at `https://edu3d-studio-git-feat-approval-hardening-apphubsite.vercel.app` for earlier product UI commit `26597c5690c4e223d103522a51ee0474da9a1ba4`.
+- New preview redeployment for latest head was blocked by Vercel 402 daily deployment quota (>100 deployments; retry after 24h). CLI fallback was attempted but logged out. No alternate or production deployment was created.
+- Vercel has no GitHub read-only token or approval feature flag; live auto-approval remains disabled. PR #12 remains Draft and unmerged.
