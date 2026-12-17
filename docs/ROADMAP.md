@@ -3048,3 +3048,8 @@ The fixture is a common deterministic input for the next integration gates:
 - Browser code uses the existing authenticated API client; provider credentials remain server-side. These explicit actions consume Gemini quota.
 - Existing CI #50073975092 passed on the prior test-only head. The new application/service integration commits require a fresh CI run before merge.
 - Still open: browser proof of the new learning/TTS flow with configured Neon Auth and Gemini credentials; Three.js project export/reopen integration; FFmpeg/MP4 production; YouTube publishing; cross-workspace UAT; academic sign-off.
+### P2 integration extension — storyboard-to-voiceover
+- Connected the existing storyboard timeline to the authenticated SRT voiceover endpoint.
+- Narrated shots are converted into sequential SRT cues using each shot duration; the backend synthesizes the cues, composes a timed WAV, and stores it as a private workspace asset.
+- The editor reopens the private WAV through the authenticated asset API and provides an audio preview. Invalid/overlong cue timing fails visibly rather than silently trimming speech.
+- MP4 rendering remains unimplemented; this is a verified audio-production integration only after the current branch CI passes.
