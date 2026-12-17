@@ -213,9 +213,50 @@ export class AiGenerationJobRepository {
       if (!owned.rows.length) throw new LeaseLostError();
 
       const projectArtifact = await publishArtifact();
+      const resultRecord = resultValue && typeof resultValue === "object"
+        ? resultValue as Record<string, any> : { value: resultValue };
+      const manifest = resultRecord.manifest as Record<string, any> | undefined;
+      let mediaDispatch: Record<string, unknown> | undefined;
+      const shots = manifest?.storyboard?.shots;
+      if (Array.isArray(shots) && shots.length > 0) {
+        const mediaRequest = {
+          projectId: projectArtifact && typeof projectArtifact === "object"
+            ? (projectArtifact as Record<string, unknown>).projectId : manifest.project?.id,
+          manifestRevision: projectArtifact && typeof projectArtifact === "object"
+            ? (projectArtifact as Record<string, unknown>).revision : manifest.revision,
+          output: { width: 1280, height: 720, fps: 24 },
+          shots
+        };
+        const idempotencyKey = "ai-job-" + jobId;
+        const inserted = await client.query(
+          `INSERT INTO mp4_render_jobs
+            (workspace_id,project_id,manifest_revision,request,idempotency_key)
+           VALUES ($1,$2::uuid,$3,$4::jsonb,$5)
+           ON CONFLICT (workspace_id,idempotency_key) DO NOTHING
+           RETURNING id,status`,
+          [String(manifest.project?.workspaceId || ""), mediaRequest.projectId,
+           mediaRequest.manifestRevision, JSON.stringify(mediaRequest), idempotencyKey]
+        );
+        let mediaJob = inserted.rows[0];
+        if (!mediaJob) {
+          const existing = await client.query(
+            `SELECT id,status,project_id,manifest_revision,request FROM mp4_render_jobs
+             WHERE workspace_id=$1 AND idempotency_key=$2`,
+            [String(manifest.project?.workspaceId || ""), idempotencyKey]
+          );
+          mediaJob = existing.rows[0];
+          if (!mediaJob || mediaJob.project_id !== mediaRequest.projectId
+            || Number(mediaJob.manifest_revision) !== Number(mediaRequest.manifestRevision)
+            || JSON.stringify(mediaJob.request) !== JSON.stringify(mediaRequest)) {
+            throw new Error("AI_MEDIA_DISPATCH_IDEMPOTENCY_CONFLICT");
+          }
+        }
+        mediaDispatch = { jobId: mediaJob.id, status: mediaJob.status, idempotencyKey };
+      }
       const resultJson = JSON.stringify({
-        ...(resultValue && typeof resultValue === "object" ? resultValue as Record<string, unknown> : { value: resultValue }),
-        projectArtifact
+        ...resultRecord,
+        projectArtifact,
+        ...(mediaDispatch ? { mediaDispatch } : {})
       });
       const updated = await client.query(
         `UPDATE ai_generation_jobs SET status='succeeded',progress=100,result=$4::jsonb,
