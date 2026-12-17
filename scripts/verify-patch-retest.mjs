@@ -65,7 +65,7 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   if (git(["rev-parse", "HEAD"], root) !== normalizedSource) throw new Error("Checkout HEAD must equal the exact source commit.");
   if (git(["status", "--porcelain"], root)) throw new Error("Checkout must be clean before starting a disposable worktree.");
   if (git(["rev-parse", normalizedCandidate + "^1"], root) !== normalizedSource) throw new Error("Candidate must be a direct child of the exact source commit.");
-  const tracked = git(["ls-files", "--cached", "--others", "--exclude-standard"], root).split("\\n").filter(Boolean);
+  const tracked = git(["ls-files", "--cached", "--others", "--exclude-standard"], root).split("\n").filter(Boolean);
   const rootEnvFiles = readdirSync(root).filter(name => /^\\.env(?:\\.|$)/.test(name) && !/^\\.env\\.(?:example|sample)$/.test(name));
   const safeRuntimeEnv = Object.fromEntries(
     ["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "WINDIR"].filter(key => process.env[key]).map(key => [key, process.env[key]])
@@ -76,7 +76,7 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   const resolvedPatchFile = resolve(patchFile);
   const patch = readFileSync(resolvedPatchFile, "utf8");
   const files = parsePatchPaths(patch);
-  const candidateFiles = git(["diff", "--no-renames", "--name-only", normalizedSource, normalizedCandidate], root).split("\\n").filter(Boolean).sort();
+  const candidateFiles = git(["diff", "--no-renames", "--name-only", normalizedSource, normalizedCandidate], root).split("\n").filter(Boolean).sort();
   if (JSON.stringify(files) !== JSON.stringify(candidateFiles)) throw new Error("Patch paths do not exactly match the candidate commit file set.");
   const patchSha256 = createHash("sha256").update(patch).digest("hex");
   const commands = [];
@@ -136,7 +136,7 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
     generatedAt: new Date().toISOString(),
     note: "Patch application and all retests ran in a detached disposable Git worktree. No GitHub writes, merge, deployment or production service calls are performed."
   };
-  writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + "\\n", { mode: 0o600 });
+  writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + "\n", { mode: 0o600 });
   return { evidence, output: evidencePath };
 }
 
