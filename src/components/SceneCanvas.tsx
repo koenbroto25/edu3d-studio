@@ -99,10 +99,13 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       if (selectedObject) transformControls.attach(selectedObject)
     }
     let transformDragging = false
-    transformControls.addEventListener("dragging-changed", event => {
-      transformDragging = Boolean(event.value)
+    transformControls.addEventListener("mouseDown", () => {
+      transformDragging = true
+    })
+    transformControls.addEventListener("mouseUp", () => {
+      transformDragging = false
       const activeNodeId = selectedIdRef.current
-      if (event.value || !activeNodeId || !onSceneChange) return
+      if (!activeNodeId || !onSceneChange) return
       const selectedObject = objects.get(activeNodeId)
       if (!selectedObject) return
       onSceneChange(applySceneNodeTransform(sceneSpec, activeNodeId, {
