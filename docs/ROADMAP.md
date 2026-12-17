@@ -3718,3 +3718,19 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Only after these criteria are met should release readiness and merge/deployment approval be requested.
 
 **Status:** this roadmap checkpoint records the verified state and remaining acceptance gates. It does not claim that every workstream is complete. No merge, deployment, live approval, production mutation, paid Gemini call, or external publication occurred in this sprint.
+
+## 14.09 — Patch-retest credential inheritance hardening (17 December 2026)
+
+### Finding and implementation
+- A source-level security review found that the disposable patch-retest runner inherited the invoking user's `HOME`/`USERPROFILE` and temporary-directory locations. Candidate package lifecycle scripts could therefore potentially read user-level npm configuration or other credentials mounted in the home directory, despite the child environment variable allowlist.
+- The runner now provisions a per-run private temporary home and temp directory, replaces inherited home/temp variables, and supplies empty per-run npm user/global configuration files. The child receives only `PATH`, required Windows system-root variables, and explicit CI/runtime settings; it does not inherit arbitrary provider, cloud, npm, or GitHub credentials.
+- Added regression coverage asserting that caller home/temp paths and `NPM_TOKEN`/`GOOGLE_API_KEY_1` are not propagated and npm config files are empty.
+- Updated `docs/PATCH_APPROVAL_SETUP.md` and `docs/RELEASE_PROOF.md` with the security boundary and evidence.
+
+### Verification and operational boundary
+- Code commits: `5d9ede7a2c4c791bafe0d03d0985c664a2f1e038`, `04bb7c7135d01860c24090a022776ea2dfd0bcbf`, `3d9dc60a0a5236a6da2238f59fc890a67533bcad`, `02df55f00f892b142b560533808bf9dd7ec024c2`.
+- The code-head push workflow #1268 (run `50023305093`) was observed in progress after the final code commit. The documentation commits that follow require their own exact-head CI check before any pass claim.
+- This change is environment hygiene only; it does not create an OS/container/network sandbox. Run the CLI only in an ephemeral, credential-free environment with restricted egress and no mounted host secrets.
+- PR #12 remains Draft/Open/Unmerged and targets `feat/verified-approval-evidence`, not `main`. Keep live approval disabled. No Vercel deployment was triggered; the owner reports the Vercel Git integration is now disconnected. No merge, production write, paid Gemini call, or external publication was performed.
+
+**Next gate:** wait for exact-head CI on the updated PR, then continue the independent orchestration-worker recovery and live integration acceptance work. A green CI result does not close those product gates.
