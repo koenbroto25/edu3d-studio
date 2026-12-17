@@ -197,7 +197,7 @@ export class AiGenerationJobRepository {
   async finishWithProjectArtifact(
     jobId: string, workerId: string, leaseToken: string, resultValue: unknown,
     publishArtifact: () => Promise<unknown>
-  ): Promise<void> {
+  ): Promise<unknown> {
     const pool = this.db as Queryable & { connect?: () => Promise<any> };
     if (typeof pool.connect !== "function") throw new Error("AI_ARTIFACT_FINALIZATION_REQUIRES_TRANSACTION_POOL");
     const client = await pool.connect();
@@ -270,6 +270,7 @@ export class AiGenerationJobRepository {
       );
       if (!updated.rows.length) throw new LeaseLostError();
       await client.query("COMMIT");
+      return projectArtifact;
     } catch (error) {
       try { await client.query("ROLLBACK"); } catch {}
       throw error;
