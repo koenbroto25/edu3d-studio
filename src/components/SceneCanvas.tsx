@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { applySceneNodeTransform, type ProjectScene, type ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
+import { disposeObjectResources } from "../domain/threejs-resource-lifecycle"
 
 function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
   if (node.type === "group" || node.type === "gltf-model") return new THREE.Group()
@@ -128,13 +129,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
           })
           .then(bytes => new GLTFLoader().parse(bytes, "", gltf => {
             if (!active) {
-              gltf.scene.traverse(child => {
-                const mesh = child as THREE.Mesh
-                if (!mesh.isMesh) return
-                mesh.geometry.dispose()
-                const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-                materials.forEach(material => material.dispose())
-              })
+              disposeObjectResources(gltf.scene)
               return
             }
             object.add(gltf.scene)
@@ -250,20 +245,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       renderer.domElement.removeEventListener("webglcontextlost", onContextLost)
       renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored)
       status.remove()
-      scene.traverse(object => {
-        const mesh = object as THREE.Mesh
-        if (!mesh.isMesh) return
-        mesh.geometry.dispose()
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-        materials.forEach(material => {
-          Object.values(material).forEach(value => {
-            if (value && typeof value === "object" && "isTexture" in value && value.isTexture) {
-              ;(value as THREE.Texture).dispose()
-            }
-          })
-          material.dispose()
-        })
-      })
+      disposeObjectResources(scene)
       renderer.dispose()
       renderer.domElement.remove()
     }
