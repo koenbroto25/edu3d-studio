@@ -3,7 +3,7 @@ import { createProjectManifest, type LearningArtifact, type ProjectKind, type Pr
 import type { LearningExperience } from "../domain/learning-experience"
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
-import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
+import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, synthesizeStoryboardVoiceover, openPrivateAsset, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "website", label: "Website" },
@@ -104,6 +104,9 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [draftReady, setDraftReady] = useState(false)
   const [undoCount, setUndoCount] = useState(0)
   const [regeneratingSectionId, setRegeneratingSectionId] = useState("")
+  const [voiceoverBusy, setVoiceoverBusy] = useState(false)
+  const [voiceoverError, setVoiceoverError] = useState("")
+  const [voiceoverUrl, setVoiceoverUrl] = useState("")
   const [sectionPrompts, setSectionPrompts] = useState<Record<string, string>>({})
   const undoStack = useRef<ProjectPage[][]>([])
 
@@ -460,6 +463,35 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     }])
   }
 
+  function formatSrtTime(milliseconds: number): string {
+    const value = Math.max(0, Math.round(milliseconds))
+    const hours = Math.floor(value / 3600000)
+    const minutes = Math.floor((value % 3600000) / 60000)
+    const seconds = Math.floor((value % 60000) / 1000)
+    const millis = value % 1000
+    return [hours, minutes, seconds].map(part => String(part).padStart(2, '0')).join(':') + ',' + String(millis).padStart(3, '0')
+  }
+
+  async function generateStoryboardVoiceover() {
+    const narrated = shots.filter(shot => shot.narration?.trim())
+    if (!narrated.length) return
+    setVoiceoverBusy(true); setVoiceoverError('')
+    try {
+      let cursor = 0
+      const srtText = narrated.map((shot, index) => {
+        const start = cursor
+        cursor += Math.max(1000, shot.durationMs)
+        return String(index + 1) + '\\n' + formatSrtTime(start) + ' --> ' + formatSrtTime(cursor) + '\\n' + shot.narration!.trim()
+      }).join('\\n\\n')
+      const asset = await synthesizeStoryboardVoiceover({ srtText })
+      const url = await openPrivateAsset(asset.id)
+      setVoiceoverUrl(current => { if (current) URL.revokeObjectURL(current); return url })
+    } catch (error) { setVoiceoverError(error instanceof Error ? error.message : 'Voiceover storyboard gagal dibuat.') }
+    finally { setVoiceoverBusy(false) }
+  }
+
+  useEffect(() => () => { if (voiceoverUrl) URL.revokeObjectURL(voiceoverUrl) }, [voiceoverUrl])
+
   function updateShot(id: string, patch: Partial<(typeof shots)[number]>) {
     setShots(current => current.map(shot => shot.id === id ? { ...shot, ...patch } : shot))
   }
@@ -685,7 +717,9 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       </div>
       <section className="storyboard-editor">
         <div className="panel-heading"><span>VIDEO STUDIO / STORYBOARD TIMELINE</span><span className="tag">{shots.length} shot · {(shots.reduce((sum, shot) => sum + shot.durationMs, 0) / 1000).toFixed(1)} detik</span></div>
-        <p className="muted">Susun urutan shot, durasi, scene, dan narasi. Ini adalah timeline produksi; rendering MP4 masih memerlukan worker video terpisah.</p>
+        <p className="muted">Susun urutan shot, durasi, scene, dan narasi. Voiceover dapat dibuat dari cue SRT dan disimpan privat; rendering MP4 masih memerlukan worker video terpisah.</p>
+        <div className="storyboard-toolbar"><button className="secondary" type="button" onClick={generateStoryboardVoiceover} disabled={voiceoverBusy || !shots.some(shot => shot.narration?.trim())}>{voiceoverBusy ? 'Membuat voiceover…' : 'Generate voiceover dari storyboard'}</button>{voiceoverUrl && <audio controls preload="metadata" src={voiceoverUrl}>Browser tidak mendukung pemutar audio.</audio>}</div>
+        {voiceoverError && <p className="auth-error" role="alert">{voiceoverError}</p>}
         <div className="storyboard-toolbar">
           <button className="secondary" type="button" onClick={addShot}>+ Tambah shot</button>
           <button className="text-button" type="button" onClick={() => {
