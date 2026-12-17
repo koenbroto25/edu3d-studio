@@ -142,3 +142,12 @@ Implemented on the candidate branch; exact-head CI pending:
 - The UAT now creates one private project fixture, calls the real `api/projects.ts` GET handler using User A's Neon Auth token/workspace, verifies the exact manifest reopens, then calls the same handler using User B's token/workspace and requires HTTP 404. The fixture is deleted in a `finally` block.
 - This is a manual workflow only; it was not executed because isolated Neon Auth identities/workspaces and a dedicated Blob token are not available in this run. No secrets are requested in chat.
 - The MP4 queue integration acceptance now also asserts the dispatched job inherits the workspace from the locked AI job row, rather than trusting unscoped manifest fields.
+
+
+## Candidate CI evidence — 17 December 2026
+
+- Exact candidate commit `fca7c8891dd362cfd11312383f6aca4735358e08`, AI End-to-End Candidate Acceptance run [#50058024182](https://github.com/koenbroto25/edu3d-studio/actions/runs/50058024182): **SUCCESS**.
+- `validate`: PASS — dependency audit, 307 unit/contract tests (305 pass, 2 skipped, 0 fail), TypeScript typecheck, and production build.
+- `durable-worker-lifecycle`: PASS — disposable PostgreSQL plus actual AI worker process restart acceptance, private manifest adapter readback/checksum, and transactional MP4 queue dispatch with worker/API role privilege assertions.
+- This is deterministic-provider + in-memory Blob integration evidence. It is not live Gemini, real Vercel Blob, Neon Auth two-user UAT, real MP4 rendering, voiceover, or YouTube publication evidence.
+- A TypeScript nullable-manifest issue and a media workspace-scope issue were found and corrected before this green exact-head run.
