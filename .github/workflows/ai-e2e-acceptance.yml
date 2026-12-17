@@ -26,6 +26,12 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Install Chromium for GLTF runtime acceptance
+        run: |
+          sudo bash -c 'for source in /etc/apt/sources.list.d/*; do
+            if grep -q "packages.microsoft.com" "$source" 2>/dev/null; then rm -f "$source"; fi
+          done'
+          npx playwright install --with-deps chromium
       - name: Dependency audit
         run: |
           npm audit --audit-level=high
