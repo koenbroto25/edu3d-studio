@@ -18,9 +18,9 @@ A successful end-to-end run is one traceable job created by an authenticated tes
 | Worker lifecycle | Actual child process restart/SIGTERM tests; deterministic provider completes remaining stages | Does not prove real provider execution or deployed worker service health |
 | Gemini provider | `fetchGemini` and project-aware key pool wired into orchestrator | Unit tests mock fetch; live Gemini request/quota/model access unverified |
 | Cancellation | Worker abort signal was wired to pipeline, but pipeline did not forward it to orchestrator/provider | Fix in this branch forwards AbortSignal and stops retry after cancellation; exact-head CI required |
-| Manifest | Four-stage classify/plan/scene/review pipeline validates output and manifest | No owner-visible end-to-end result persisted and reopened from private storage |
+| Manifest | Four-stage classify/plan/scene/review pipeline validates output and `finish()` persists the result JSON in `ai_generation_jobs.result` | No integration writes the validated manifest to `edu3d/projects/<id>/current.json`; API project authorization expects that private Blob object. A completed job therefore does not yet become a reopenable saved project |
 | Private Blob | Explicit private MP4/SRT Blob round-trip script and manual workflow exist | Not run; it tests storage primitives, not AI manifest/project persistence |
-| Media production | Blender and MP4 worker synthetic acceptance pass | No AI-generated lesson/scene -> rendered media -> captions -> private artifact acceptance |
+| Media production | Blender and MP4 worker synthetic acceptance pass | AI generation worker currently runs the four-stage manifest pipeline only; no proven handoff from its scene/lesson result to the MP4 worker, narration/captions, or a learner-ready media artifact |
 | Observability | Structured worker events and stage checkpoints | Need one redacted correlation record tying API request, job, stage, provider model, artifact checksum and cleanup |
 | Cost/quota safety | Paid fallback disabled by default; key-pool retries bounded | Need isolated spend cap/short acceptance brief and provider quota monitoring before live call |
 | Release/security | Independent security review pack exists | Reviewer verdict, live role catalog verification, secret rotation runbook remain open |
@@ -78,3 +78,19 @@ The base candidate branch workflow filter was updated to include pull requests t
 ## Dedicated CI workflow — 17 December 2026
 
 Added `.github/workflows/ai-e2e-acceptance.yml` for this candidate branch. It runs the full unit/contract suite, dependency audit, typecheck, production build, and actual AI worker process lifecycle against disposable PostgreSQL. It intentionally contains no live Gemini, Neon Auth, or Blob credentials and does not activate any worker outside the ephemeral CI process. Live-provider acceptance remains a separate, isolated operator-run gate; CI will not silently consume paid quota.
+
+
+## Additional persistence/integration finding — 17 December 2026
+
+Source-level audit of `AiGenerationJobRepository.finish()` confirms that successful output is currently serialized into the PostgreSQL `ai_generation_jobs.result` JSONB field. The worker does not upload the generated ProjectManifest to the private Blob path consumed by `api/ai/jobs.ts` (`edu3d/projects/<projectId>/current.json`). That endpoint requires this object to authorize later jobs against an existing project. Consequently, a successful queue row is not yet equivalent to a saved/reopenable project in the user's project library.
+
+The AI worker also does not currently dispatch the generated lesson/scene into the MP4 worker pipeline. Blender/MP4 acceptance remains synthetic and independent of generated lesson content. These are first-order end-to-end product gaps, not merely external credential gates.
+
+Implementation sequence required:
+1. Add a worker-side project artifact store adapter with private-only writes, immutable revision objects, atomic/current pointer semantics, bounded size, checksum metadata, and lease-fenced publication.
+2. Ensure a failed/cancelled/stale worker cannot publish or overwrite the current project pointer; stage artifact upload before the fenced terminal DB transition and make retry idempotent.
+3. Add owner-scoped API retrieval/reopen path and tests for same-owner read, cross-owner denial, missing object, checksum mismatch, and stale revision conflict.
+4. Add a separate media dispatch/outbox boundary after manifest success; idempotently create a media job from validated learning/scene artifacts, then verify MP4/SRT outputs and private readback.
+5. Run the complete disposable Neon/Auth + Gemini + Blob + worker + media acceptance before release.
+
+No code change to project persistence or media dispatch is claimed in this branch yet. Do not solve this by uploading from the browser or making generated objects public.
