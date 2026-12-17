@@ -3573,3 +3573,11 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Full API/unit suite: 158/158 PASS. Security scan, dependency audit, repository pilot, TypeScript, production build and browser E2E all passed.
 - Earlier CI failures #1206–#1211 were test-assertion mismatches in the new product-proof tests, not product defects; assertions were aligned with the QA wording and the final exact-head runs are green.
 - Product release gates remain pending for independent teacher/owner review, learner usability, the CADAS source-packaging discrepancy, media generation/inspection, and manifest API/Blob round-trip.
+
+## 13.99 — Disable automatic Vercel Git deployments (17 December 2026)
+
+- Added root `vercel.json` with `git.deploymentEnabled: false` on `feat/approval-hardening` at commit `466039dff914f052ea112867bf8da10ace630f63`. This is Vercel's documented project configuration to stop automatic deployments triggered by Git pushes; future Preview/Production releases must be deliberately initiated through the approved manual deployment path.
+- Verified the exact configuration by fetching `vercel.json` from that commit. After the configuration commit, the latest Vercel deployment list still shows the prior manually created Preview for `7c04d05`; no deployment for the configuration commit appeared in the returned recent history at verification time.
+- The Vercel team is on the Hobby plan. The account API rejected deployment-source policy configuration with `403 pro_plan_required`; do not claim Pro-only deployment policies are active. The repository-level `vercel.json` setting is the control used here.
+- Exact configuration commit CI push run #1217 and PR run #1218 were still running at the time of this note. Await both exact-head results before treating the commit as fully verified.
+- Existing Preview `dpl_82g6UvfAeZu9QvYSJQVe4RNJzTsE` remains READY for code head `7c04d05c79d7f284b90738faf05e85c5f5930666`. No production deployment or merge was performed.
