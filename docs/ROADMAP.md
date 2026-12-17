@@ -1,7 +1,7 @@
 # Edu3D Studio — Product Strategy & Execution Roadmap
 
 **Document status:** Product direction and delivery plan  
-**Last revised:** 14 December 2026  
+**Last revised:** 17 December 2026  
 **Canonical branch:** `main`  
 **Product version baseline:** repository currently reports `0.3.0`; this is not a declaration that the roadmap capabilities are implemented.
 
@@ -3639,3 +3639,16 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - `GET /api/patch-approvals`: HTTP 404 `Patch approval queue is not enabled.`; `GET /api/orchestration`: HTTP 404 `Orchestrator is not enabled.`. Both sensitive features remain disabled in this Preview.
 - These are authenticated-fetch/anonymous-application API smoke checks, not a logged-in browser acceptance test. No credentials were supplied, no POST/PATCH/DELETE requests were sent, no approval state was changed, and no data was written.
 - Deployment Git-triggered builds remain disabled; no new deployment was triggered. Do not infer that the current PR #12 head is deployed from this older Preview.
+
+
+## 14.03 — Exact-head marathon verification and live integration boundary (17 December 2026)
+
+- Re-read the live branch ref: `feat/approval-hardening` points to exact HEAD `1fcb758cc6c5e90fdab9d07e762c5fb542fa6b5b`.
+- Exact-head push workflow #1232 (run `49997524343`) and PR workflow #1233 (run `49997532844`) both completed SUCCESS. All three jobs passed in each run: `validate`, `browser-e2e`, and `patch-approval-policy`. The validate lane also passed the security scan, dependency security gate, API helper tests, real-repository orchestrator pilot, typecheck and production build; browser E2E installed Chromium and passed browser smoke tests.
+- PR #12 remains Draft/Open/Unmerged, head `1fcb758cc6c5e90fdab9d07e762c5fb542fa6b5b`, base `feat/verified-approval-evidence`; GitHub reports mergeable. PR #11 and PR #10 remain Draft/Open/Unmerged. No review approval or merge was performed.
+- Vercel Preview environment metadata was queried with decryption disabled and filtered to `feat/approval-hardening`: `envs=[]`, `hiddenProductionEnvCount=0`. No branch-scoped token or enable flag is configured. Do not retrieve/decrypt secrets as part of this audit.
+- Vercel deployment query for exact HEAD `1fcb758cc6c5e90fdab9d07e762c5fb542fa6b5` returned zero deployments. Repository `vercel.json` continues to set `git.deploymentEnabled=false`; no deployment was created and no quota was consumed.
+- Code review confirms the approval provider is server-side and fail-closed; the route requires an authenticated Admin, the feature flag, configured evidence provider, fresh evidence re-read and revision-safe store decision. The runner only accepts docs/test paths and uses a detached worktree with a reduced child environment; its CI policy tests pass. These controls do not substitute for live credential integration or a complete automated apply-worker lifecycle.
+- Remaining operational gates: owner-provisioned least-privilege read-only GitHub credential in Vercel Preview, explicit Preview-only authorization/feature gate, authorized SSO browser path, positive and negative live evidence tests, and end-to-end disposable apply/retest worker invocation. Production remains disabled.
+- CADAS Numeria remains a draft learning package pending owner/academic resolution of the one-versus-three HTML packaging discrepancy, independent academic and teacher review, learner usability testing, manifest API/Blob round-trip, and actual media production/inspection.
+- No PR merge, production deployment, approval decision/write, production Blob mutation, Gemini paid call, or external publication occurred.
