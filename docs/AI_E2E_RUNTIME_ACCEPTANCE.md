@@ -73,3 +73,8 @@ Use a disposable non-production environment only. Do not point this run at produ
 ## CI trigger wiring — 17 December 2026
 
 The base candidate branch workflow filter was updated to include pull requests targeting `feat/blender-real-render-acceptance`, so this stacked acceptance PR can receive the same validate, browser E2E, and disposable PostgreSQL worker-lifecycle jobs. This workflow-only change is on the base candidate branch; it does not activate live credentials or production services. A new head update is required to cause GitHub to evaluate the updated PR event configuration. Exact-head workflow results must be fetched before this change is accepted.
+
+
+## Dedicated CI workflow — 17 December 2026
+
+Added `.github/workflows/ai-e2e-acceptance.yml` for this candidate branch. It runs the full unit/contract suite, dependency audit, typecheck, production build, and actual AI worker process lifecycle against disposable PostgreSQL. It intentionally contains no live Gemini, Neon Auth, or Blob credentials and does not activate any worker outside the ephemeral CI process. Live-provider acceptance remains a separate, isolated operator-run gate; CI will not silently consume paid quota.
