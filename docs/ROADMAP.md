@@ -3423,3 +3423,11 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 3. Implement isolated patch apply/retest with bounded diff, no secrets, restricted egress and complete result evidence.
 4. Build the Admin approval queue/status UX and demonstrate proposal → evidence → decision → apply/retest result end to end.
 5. Complete live acceptance for the selected product scope and create a signed-off internal RC proof bundle before any deployment approval.
+## 13.83 — Real patch application and exact-tree retest proven in disposable worker (17 December 2026)
+
+- In disposable sandbox edu3d-proof-98222656, fetched real source commit a0b3c8db0edd46af77dada0d4e7211253adba23c and candidate commit d68e8885d80f020f50c03ee4428ec450c1b7d842.
+- Extracted the single-file test-only diff from the actual Git commit range, checked it with git apply --check, applied it using git apply --index, and compared the staged and working trees to the exact candidate commit. Both comparisons were clean.
+- After applying the patch, clean npm ci succeeded (0 vulnerabilities), npm test passed 145/145, typecheck passed, and production build passed.
+- The origin run is deliberately not eligible for automatic approval: run #1050 had two failed job lanes (API helper tests and patch-approval policy tests), so trusted classification remains unknown/manual. This validates that patch application can succeed while the policy still correctly refuses ambiguous approval.
+- The sandbox had no production secrets or write credentials. No PR/branch writes, merge, deployment, Blob write, Gemini request or external publication occurred.
+- Remaining work is now a product integration task: wire the trusted evidence and isolated apply/retest contracts into an operator-visible proposal → review/auto-decision → retest result lifecycle, configure read-only GitHub access in non-production, and complete selected live product acceptance.
