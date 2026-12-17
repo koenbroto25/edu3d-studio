@@ -19,33 +19,45 @@ if (!connectionString) throw new Error("Dedicated AI_WORKER_DATABASE_URL is requ
 const pool = new Pool({ connectionString, max: 2 });
 await assertAiQueueRuntimeRole(pool);
 const repository = new AiGenerationJobRepository(pool);
-function createTestMemoryBlobStorage() {
-  const objects = new Map();
+function createTestFileBlobStorage(root) {
+  function resolve(path) {
+    if (typeof path !== "string" || !path.startsWith("edu3d/")
+      || path.split("/").some(part => !part || part === "." || part === "..")) {
+      throw new Error("TEST_BLOB_PATH_INVALID");
+    }
+    return join(root, ...path.split("/"));
+  }
+  async function bytes(path) {
+    try { return await readFile(resolve(path)); }
+    catch (error) { if (error?.code === "ENOENT") return null; throw error; }
+  }
   return {
     async get(path) {
-      const value = objects.get(path);
-      return value ? { statusCode: 200, stream: new Response(value.body).body } : null;
+      const value = await bytes(path);
+      return value ? { statusCode: 200, stream: new Response(value).body } : null;
     },
     async head(path) {
-      const value = objects.get(path);
-      return value ? { etag: value.etag } : null;
+      const value = await bytes(path);
+      return value ? { etag: createHash("sha256").update(value).digest("hex") } : null;
     },
     async put(path, body, options) {
-      const current = objects.get(path);
-      if (options.ifMatch && current?.etag !== options.ifMatch) {
+      const filename = resolve(path);
+      const current = await bytes(path);
+      const etag = current ? createHash("sha256").update(current).digest("hex") : null;
+      if (options.ifMatch && etag !== options.ifMatch) {
         const error = new Error("precondition failed"); error.name = "PreconditionFailed"; throw error;
       }
       if (!options.allowOverwrite && current) {
         const error = new Error("precondition failed"); error.name = "PreconditionFailed"; throw error;
       }
-      const text = String(body);
-      objects.set(path, { body: text, etag: createHash("sha256").update(text).digest("hex") });
+      await mkdir(dirname(filename), { recursive: true, mode: 0o700 });
+      await writeFile(filename, String(body), { mode: 0o600 });
       return { pathname: path };
     }
   };
 }
-const projectStorage = process.env.NODE_ENV === "test" && process.env.AI_WORKER_TEST_BLOB === "memory"
-  ? createTestMemoryBlobStorage()
+const projectStorage = process.env.NODE_ENV === "test" && process.env.AI_WORKER_TEST_BLOB_DIR
+  ? createTestFileBlobStorage(process.env.AI_WORKER_TEST_BLOB_DIR)
   : { get, head, put };
 
 const workerId = process.env.AI_WORKER_ID || "ai-" + randomUUID();
