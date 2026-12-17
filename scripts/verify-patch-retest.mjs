@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,11 +66,13 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   if (head !== normalizedSource) throw new Error("Checkout HEAD must equal the exact source commit.");
   if (git(["status", "--porcelain"], root)) throw new Error("Checkout must be clean before applying the patch.");
   if (git(["rev-parse", normalizedCandidate + "^1"], root) !== normalizedSource) throw new Error("Candidate must be a direct child of the exact source commit.");
-  const tracked = git(["ls-files"], root).split("\n").filter(Boolean);
-  assertNoSensitiveRuntime(process.env, tracked);
-  const patch = readFileSync(resolve(patchFile), "utf8");
+  const tracked = git(["ls-files", "--cached", "--others", "--exclude-standard"], root).split("\n").filter(Boolean);
+  const rootEnvFiles = readdirSync(root).filter(name => /^\.env(?:\.|$)/.test(name) && !/^\.env\.(?:example|sample)$/.test(name));
+  assertNoSensitiveRuntime(process.env, [...tracked, ...rootEnvFiles]);
+  const resolvedPatchFile = resolve(patchFile);
+  const patch = readFileSync(resolvedPatchFile, "utf8");
   const files = parsePatchPaths(patch);
-  const candidateFiles = git(["diff", "--no-renames", "--name-only", sourceSha, candidateSha], root).split("\n").filter(Boolean).sort();
+  const candidateFiles = git(["diff", "--no-renames", "--name-only", normalizedSource, normalizedCandidate], root).split("\n").filter(Boolean).sort();
   if (JSON.stringify(files) !== JSON.stringify(candidateFiles)) throw new Error("Patch paths do not exactly match the candidate commit file set.");
   const patchSha256 = createHash("sha256").update(patch).digest("hex");
   const commands = [];
@@ -81,8 +83,8 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
     if (result.exitCode !== 0) { failure = name + " failed with exit code " + result.exitCode; throw new Error(failure); }
   };
   try {
-    run("git apply --check", "git", ["apply", "--check", patchFile]);
-    run("git apply --index", "git", ["apply", "--index", patchFile]);
+    run("git apply --check", "git", ["apply", "--check", resolvedPatchFile]);
+    run("git apply --index", "git", ["apply", "--index", resolvedPatchFile]);
     run("candidate tree comparison (index)", "git", ["diff", "--cached", "--exit-code", normalizedCandidate, "--"]);
     run("candidate tree comparison (worktree)", "git", ["diff", "--exit-code", normalizedCandidate, "--"]);
     run("clean dependency install", "npm", ["ci"]);
@@ -125,7 +127,7 @@ async function main(argv) {
     patchFile: args.get("--patch-file"),
     evidenceFile: args.get("--evidence-file")
   });
-  process.stdout.write(JSON.stringify({ status: result.evidence.status, output: result.output, files: result.evidence.files }, null, 2) + "\n");
+  process.stdout.write(JSON.stringify({ status: result.evidence.status, output: result.output, files: result.evidence.files, failure: result.evidence.failure }, null, 2) + "\n");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
