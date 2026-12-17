@@ -3622,9 +3622,8 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 
 ## 14.02 — Exact-head parallel CI verification (17 December 2026)
 
-- Latest PR #12 head re-read from GitHub: `52311530b81c4c77205d618722d77bf844df5db0` (branch `feat/approval-hardening`, base `feat/verified-approval-evidence`).
-- Exact-head push CI #1225 (run `49996573831`) completed SUCCESS; all three jobs passed: `validate`, `browser-e2e`, and `patch-approval-policy`.
-- Exact-head PR CI #1226 (run `49996580693`) completed SUCCESS; all three jobs passed: `validate`, `browser-e2e`, and `patch-approval-policy`.
-- PR #12 remains Draft/Open/Unmerged. PR #11 remains Draft/Open/Unmerged targeting the Numeria production-proof branch; PR #10 remains Draft/Open/Unmerged targeting `main`. These are dependent review stages, not release approval.
+- Exact PR #12 head `8b544209de59f036910d9b358f64fefd38b9b243`: push CI #1225 (run `49996573831`) and PR CI #1226 (run `49996580693`) both completed SUCCESS; all three jobs passed on both runs (`validate`, `browser-e2e`, `patch-approval-policy`).
+- The branch advanced during the audit. The subsequent roadmap update commit is `10a64220bab874d9d86a56cd7f8f24d67cb00ac5`, which is now the current PR #12 head and was verified independently: push CI #1230 (run `49997295087`) and PR CI #1231 (run `49997300930`) both completed SUCCESS; all three jobs passed on both runs.
+- PR #12 remains Draft/Open/Unmerged, targeting `feat/verified-approval-evidence`. PR #11 remains Draft/Open/Unmerged targeting the Numeria production-proof branch; PR #10 remains Draft/Open/Unmerged targeting `main`. These dependent PR stages are not release approval.
 - Passing CI validates repository checks only. It does not configure the missing Preview GitHub read-only credential/enable flag, bypass Vercel SSO, prove authenticated runtime acceptance, or authorize production activation. Keep approval automation and production release gates disabled until owner-controlled credentials and positive/negative live evidence tests are completed.
 - No PR merge, production deployment, live auto-approval, approval write, or production data mutation was performed.
