@@ -111,6 +111,9 @@ async function waitForMp4Status(jobId, expected, timeoutMs = 60000, worker) {
     const state = scalar("SELECT status || ':' || COALESCE(error_code,'') FROM mp4_render_jobs WHERE id='" + jobId + "'");
     const [status, errorCode] = state.split(":");
     if (status === expected) return;
+    if (worker && worker.child.exitCode !== null) {
+      throw new Error("MP4 worker exited with code " + worker.child.exitCode + ": " + (worker.output || "no worker output"));
+    }
     if (status === "failed" || status === "cancelled") {
       throw new Error("MP4 worker reached " + status + " (" + errorCode + ") for " + jobId + ": " + (worker?.output || "no worker output"));
     }
