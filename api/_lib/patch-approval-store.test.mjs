@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { BlobPatchApprovalStore } from "./patch-approval-store.ts";
 
 function fakeBlob() {
-  const records = new Map(); let version = 0;
+  const records = new Map(); let version = 0; let failNextConditional = false;
   return {
     records,
+    forceNextEtagConflict() { failNextConditional = true; },
     async head(path) { const item = records.get(path); return item ? { etag: item.etag } : null; },
     async get(path) {
       const item = records.get(path);
@@ -14,6 +15,7 @@ function fakeBlob() {
     async put(path, body, options) {
       const current = records.get(path);
       if (options.allowOverwrite === false && current) throw new Error("already exists");
+      if (options.ifMatch && failNextConditional) { failNextConditional = false; throw new Error("etag conflict"); }
       if (options.ifMatch && current?.etag !== options.ifMatch) throw new Error("etag conflict");
       if (options.ifMatch && !current) throw new Error("missing");
       records.set(path, { body, etag: "etag-" + (++version) });
@@ -42,6 +44,6 @@ test("private patch approval store uses conditional ETag writes", async () => {
   await store.save(record("store-case-01", "approved"));
   assert.equal((await store.read("store-case-01")).status, "approved");
   const path = "edu3d/orchestration/patch-approvals/store-case-01.json";
-  blob.records.get(path).etag = "stale-etag";
+  blob.forceNextEtagConflict();
   await assert.rejects(() => store.save(record("store-case-01", "rejected")), /etag conflict/);
 });
