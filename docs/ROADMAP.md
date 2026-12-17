@@ -5075,3 +5075,10 @@ This is now a top-priority product blocker. Next implementation must add private
 - Added a least-privilege grant migration: the AI worker can INSERT/SELECT MP4 queue rows; the API role cannot enqueue MP4 work directly.
 - Extended disposable PostgreSQL process acceptance to assert artifact checksum/revision metadata and the MP4 queue row. The test-only in-memory Blob adapter is strictly NODE_ENV=test; it is not a live Blob acceptance.
 - Exact-head CI required. Still open: actual private Vercel Blob integration/readback, real Gemini request, authenticated Neon Auth user flow, real MP4 worker consuming the generated storyboard and verifying MP4/SRT checksums, and end-user project reopen/cross-workspace denial. No production worker activation, deployment, DB mutation, or YouTube publishing.
+
+
+## Authenticated project reopen acceptance — 17 December 2026
+
+- Manual isolated Neon Auth UAT now includes a private Blob project fixture and invokes the actual project-library GET handler with two real tokens: the owning workspace must reopen the manifest (200), while a separate workspace must receive 404.
+- Requires explicit confirmation for both disposable Neon Auth and a dedicated non-production Blob token; cleanup runs in a finally block. This workflow was not triggered because the isolated credentials/resources are not configured in this execution.
+- AI-to-MP4 PostgreSQL acceptance now asserts the render queue workspace is inherited from the lease-locked AI job row. This prevents unscoped generated manifest fields from determining tenant routing.
