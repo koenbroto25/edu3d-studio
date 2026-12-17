@@ -258,13 +258,14 @@ test("automatic patch approval fails closed for application, auth, security, con
   const oversized = createPatchApprovalRecord({ proposalId: "auto-too-large", patchRef: "patch", files: ["tests/a.test.ts"], patchBytes: 17 * 1024 }, "worker");
   assert.equal(evaluatePatchAutoApproval(oversized, context).status, "manual-review");
 });
-test("automatic patch approval requires every independent verification signal", () => {
+test("automatic patch approval requires every verification signal and safe failure category", () => {
   const proposal = { proposalId: "auto-gates-001", patchRef: "patch", files: ["tests/a.test.ts"], patchBytes: 100 };
   const pending = createPatchApprovalRecord(proposal, "worker", "2026-12-17T00:00:00.000Z");
   const good = { failureCategory: "test", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
   for (const key of ["ciPassed", "securityScanPassed", "dependencyAuditPassed", "exactHeadVerified"]) {
     assert.equal(evaluatePatchAutoApproval(pending, { ...good, [key]: false }).status, "manual-review", key);
   }
+  assert.equal(evaluatePatchAutoApproval(pending, { ...good, failureCategory: "security" }).status, "manual-review");
   const expired = createPatchApprovalRecord(proposal, "worker", "2026-12-17T00:00:00.000Z", 60_000);
   assert.equal(evaluatePatchAutoApproval(expired, good, "2026-12-17T00:02:00.000Z").status, "rejected");
 });
