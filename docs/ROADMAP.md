@@ -3064,3 +3064,9 @@ The fixture is a common deterministic input for the next integration gates:
 - Extracted storyboard-to-SRT conversion into a pure domain function with bounded cue count, bounded text size, non-empty narration checks and deterministic sequential timestamps.
 - Added unit tests for timing output and invalid/oversized inputs; the editor now uses this shared tested function before calling the authenticated voiceover API.
 - Final status still depends on CI and a live isolated provider test; no provider call has been made from this session.
+
+
+### P2 root-cause correction — Three.js gizmo lifecycle
+- Deeper inspection of the installed Three.js r182 TransformControls event contract found the actual bug: the component subscribed to `dragging-changed` and read `event.value`, but TransformControls emits `mouseDown` and `mouseUp` for drag lifecycle.
+- Replaced the invalid listener with the documented `mouseDown`/`mouseUp` events. `mouseUp` now commits the final object transform to React state/local persistence. The scene-orbit guard also prevents competing pointer gestures while a gizmo axis is active.
+- This directly addresses why all three gizmo drag tests previously observed unchanged values. Awaiting exact-head E2E confirmation.
