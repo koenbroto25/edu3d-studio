@@ -28,8 +28,11 @@ const originRun = {
   repository: { id: repositoryId }, head_repository: { id: repositoryId }
 };
 const candidateJobs = [
+  { run_id: 101, name: "patch-approval-policy", status: "completed", conclusion: "success", steps: [
+    { name: "Patch approval policy and evidence tests", status: "completed", conclusion: "success" }
+  ] },
   { run_id: 101, name: "validate", status: "completed", conclusion: "success", steps: [
-    "Security scan gate", "Dependency security gate", "API helper tests", "Typecheck", "Build"
+    "Security scan gate", "Dependency security gate", "API helper tests", "Real repository orchestrator pilot", "Typecheck", "Build"
   ].map(name => ({ name, status: "completed", conclusion: "success" })) },
   { run_id: 101, name: "browser-e2e", status: "completed", conclusion: "success", steps: [
     { name: "Browser smoke tests", status: "completed", conclusion: "success" }
