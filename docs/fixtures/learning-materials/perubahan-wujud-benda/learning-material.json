@@ -1,0 +1,380 @@
+{
+  "schemaVersion": "edu3d.learning-material.v1",
+  "fixture": {
+    "id": "id-sd4-ipas-perubahan-wujud-v1",
+    "title": "Misi Sains: Perubahan Wujud Benda",
+    "status": "DEMO_FIXTURE_NOT_LIVE_AI",
+    "language": "id",
+    "subject": "IPAS",
+    "grade": "Kelas 4 SD",
+    "curriculum": "Kurikulum Merdeka",
+    "phase": "B",
+    "estimatedDurationMinutes": 3,
+    "audience": "Peserta didik kelas 4 SD dengan pengalaman mengamati benda di rumah dan sekolah.",
+    "sourceDossier": {
+      "scope": "Materi contoh yang disusun untuk demonstrasi dan acceptance testing Edu3D Studio; bukan kutipan buku resmi atau pengganti verifikasi CP/ATP sekolah.",
+      "sourceBasis": [
+        "Konsep sains dasar: wujud benda dan perubahan akibat pemanasan atau pendinginan.",
+        "Contoh kontekstual: es mencair, air mendidih, uap mengembun, dan air membeku."
+      ],
+      "assumptions": [
+        "Peserta didik telah mengenal benda padat dan cair.",
+        "Pembelajaran dilakukan dengan pengamatan aman melalui gambar/video atau demonstrasi guru."
+      ],
+      "verificationNeeded": [
+        "Guru memeriksa kesesuaian dengan CP, ATP, dan modul ajar sekolah.",
+        "Guru memeriksa istilah dan kedalaman konsep sebelum digunakan untuk pembelajaran formal."
+      ]
+    },
+    "learningObjectives": [
+      "Mengidentifikasi wujud padat, cair, dan gas melalui contoh sehari-hari.",
+      "Menjelaskan perubahan mencair, membeku, menguap, dan mengembun.",
+      "Menghubungkan perubahan wujud dengan proses menerima atau melepaskan kalor."
+    ],
+    "misconceptions": [
+      {
+        "claim": "Es menghilang ketika mencair.",
+        "correction": "Es berubah menjadi air cair; zatnya tetap ada."
+      },
+      {
+        "claim": "Uap air selalu terlihat seperti asap putih.",
+        "correction": "Uap air berupa gas yang tidak terlihat; kabut putih adalah titik air kecil."
+      }
+    ],
+    "lessons": [
+      {
+        "id": "lesson-01",
+        "title": "Kenali Tiga Wujud Benda",
+        "objectives": [
+          "Membedakan padat, cair, dan gas.",
+          "Memberi contoh tiap wujud."
+        ],
+        "content": "Benda di sekitar kita dapat berwujud padat, cair, atau gas. Benda padat memiliki bentuk relatif tetap, seperti batu dan es. Benda cair mengikuti bentuk wadahnya, seperti air. Gas menyebar memenuhi ruang yang ditempatinya, seperti udara. Air dapat ditemukan dalam ketiga wujud: es, air cair, dan uap air.",
+        "activities": [
+          {
+            "id": "activity-01",
+            "type": "practice",
+            "title": "Kelompokkan Benda",
+            "content": "Amati gambar batu, air dalam gelas, balon berisi udara, dan es batu. Kelompokkan menjadi padat, cair, atau gas."
+          },
+          {
+            "id": "activity-02",
+            "type": "reflection",
+            "title": "Pikirkan Sekitarmu",
+            "content": "Sebutkan satu contoh benda padat, cair, dan gas yang kamu temukan di rumah."
+          }
+        ]
+      },
+      {
+        "id": "lesson-02",
+        "title": "Perubahan Wujud karena Kalor",
+        "objectives": [
+          "Menjelaskan empat perubahan wujud.",
+          "Menghubungkan perubahan dengan pemanasan atau pendinginan."
+        ],
+        "content": "Mencair adalah perubahan padat menjadi cair, contohnya es yang dibiarkan di tempat hangat. Membeku adalah perubahan cair menjadi padat, contohnya air di dalam freezer. Menguap adalah perubahan cair menjadi gas, contohnya air yang berubah menjadi uap ketika dipanaskan. Mengembun adalah perubahan gas menjadi cair, contohnya titik air di bagian luar gelas dingin. Pemanasan dan pendinginan memengaruhi gerak partikel dan energi benda.",
+        "activities": [
+          {
+            "id": "activity-03",
+            "type": "explanation",
+            "title": "Peta Perubahan Wujud",
+            "content": "Padat --menerima kalor--> Cair (mencair). Cair --melepaskan kalor--> Padat (membeku). Cair --menerima kalor--> Gas (menguap). Gas --melepaskan kalor--> Cair (mengembun)."
+          },
+          {
+            "id": "activity-04",
+            "type": "example",
+            "title": "Gelas Dingin",
+            "content": "Ketika gelas berisi air dingin diletakkan di meja, bagian luarnya dapat tampak basah. Air itu berasal dari uap air di udara yang mendingin dan mengembun pada permukaan gelas."
+          }
+        ]
+      },
+      {
+        "id": "lesson-03",
+        "title": "Gunakan Konsep dalam Kehidupan",
+        "objectives": [
+          "Menganalisis contoh perubahan wujud.",
+          "Menyampaikan alasan berdasarkan pengamatan."
+        ],
+        "content": "Perubahan wujud terjadi di sekitar kita. Es krim yang meleleh mengalami pencairan. Air yang dimasukkan ke freezer membeku. Genangan air yang berkurang saat cuaca panas mengalami penguapan. Titik air pada tutup panci yang lebih dingin terbentuk melalui pengembunan. Pengamatan harus dilakukan dengan aman dan tidak menyentuh api, air mendidih, atau permukaan panas.",
+        "activities": [
+          {
+            "id": "activity-05",
+            "type": "worksheet",
+            "title": "Jurnal Pengamatan",
+            "content": "Catat satu peristiwa perubahan wujud yang pernah kamu lihat. Tuliskan wujud awal, wujud akhir, nama perubahan, serta apakah benda menerima atau melepaskan kalor."
+          },
+          {
+            "id": "activity-06",
+            "type": "quiz",
+            "title": "Cek Pemahaman",
+            "content": "Jawab latihan pilihan ganda pada bagian asesmen. Setelah menjawab, baca umpan balik untuk memahami alasan jawaban."
+          }
+        ]
+      }
+    ],
+    "assessment": [
+      {
+        "id": "q01",
+        "type": "multiple-choice",
+        "prompt": "Es batu yang dibiarkan di atas meja berubah menjadi air. Perubahan ini disebut ...",
+        "options": [
+          "Membeku",
+          "Mencair",
+          "Mengembun",
+          "Menyublim"
+        ],
+        "correctAnswer": "Mencair",
+        "explanation": "Es berubah dari wujud padat menjadi cair karena menerima kalor."
+      },
+      {
+        "id": "q02",
+        "type": "multiple-choice",
+        "prompt": "Air yang dimasukkan ke dalam freezer berubah menjadi es. Perubahan ini disebut ...",
+        "options": [
+          "Menguap",
+          "Mencair",
+          "Membeku",
+          "Mengembun"
+        ],
+        "correctAnswer": "Membeku",
+        "explanation": "Air berubah dari cair menjadi padat ketika melepaskan kalor."
+      },
+      {
+        "id": "q03",
+        "type": "multiple-choice",
+        "prompt": "Titik-titik air di luar gelas berisi es terbentuk karena ...",
+        "options": [
+          "Air di dalam gelas merembes",
+          "Uap air di udara mengembun",
+          "Gelas menghasilkan air",
+          "Es berubah langsung menjadi gas"
+        ],
+        "correctAnswer": "Uap air di udara mengembun",
+        "explanation": "Permukaan gelas yang dingin mendinginkan uap air di udara sehingga menjadi titik air."
+      },
+      {
+        "id": "q04",
+        "type": "true-false",
+        "prompt": "Menguap merupakan perubahan wujud dari cair menjadi gas.",
+        "correctAnswer": "Benar",
+        "explanation": "Pernyataan ini sesuai definisi menguap."
+      },
+      {
+        "id": "q05",
+        "type": "short-answer",
+        "prompt": "Tuliskan satu contoh peristiwa membeku dalam kehidupan sehari-hari.",
+        "correctAnswer": "Contoh: air menjadi es di dalam freezer.",
+        "explanation": "Jawaban lain yang tepat dapat diterima jika menunjukkan perubahan cair menjadi padat."
+      }
+    ],
+    "teacherAssessmentNotes": {
+      "rubric": [
+        {
+          "criterion": "Identifikasi wujud benda",
+          "score0": "Belum dapat membedakan tiga wujud.",
+          "score1": "Membedakan dengan banyak bantuan.",
+          "score2": "Membedakan secara tepat dengan satu atau dua contoh."
+        },
+        {
+          "criterion": "Penjelasan perubahan wujud",
+          "score0": "Belum menghubungkan wujud awal dan akhir.",
+          "score1": "Menyebut nama perubahan tetapi alasan belum tepat.",
+          "score2": "Menjelaskan wujud awal, wujud akhir, dan kaitan kalor."
+        },
+        {
+          "criterion": "Penerapan pada fenomena",
+          "score0": "Belum memberi contoh relevan.",
+          "score1": "Memberi contoh tanpa alasan.",
+          "score2": "Memberi contoh dan alasan berdasarkan konsep."
+        }
+      ],
+      "remediation": "Gunakan kartu gambar wujud benda, lalu minta peserta didik memasangkan proses dan perubahan wujud.",
+      "enrichment": "Bandingkan penguapan dan mendidih. Jelaskan bahwa penguapan dapat terjadi di permukaan cairan tanpa harus mendidih."
+    },
+    "thematicConcept": {
+      "title": "Misi Laboratorium Cuaca",
+      "premise": "Peserta didik membantu karakter Nara menjelaskan kejadian air di rumah dan lingkungan.",
+      "learnerRole": "Peneliti cilik",
+      "guideCharacter": "Nara",
+      "visualDirection": "Laboratorium sekolah cerah dengan kartu partikel, es, gelas dingin, awan, dan siklus perubahan wujud.",
+      "mechanics": [
+        {
+          "objective": "Mengidentifikasi wujud",
+          "interaction": "Seret label padat, cair, dan gas ke gambar benda.",
+          "feedback": "Tampilkan sifat bentuk dan contoh pembanding."
+        },
+        {
+          "objective": "Mengenali perubahan wujud",
+          "interaction": "Pilih panah proses antara gambar es, air, dan uap.",
+          "feedback": "Jelaskan wujud awal, wujud akhir, dan arah perpindahan kalor."
+        },
+        {
+          "objective": "Menerapkan konsep",
+          "interaction": "Pilih penjelasan untuk fenomena titik air pada gelas dingin.",
+          "feedback": "Berikan petunjuk bertahap sebelum jawaban akhir."
+        }
+      ]
+    },
+    "visualAssets": {
+      "illustrations": [
+        {
+          "id": "img-solid-liquid-gas",
+          "description": "Diagram tiga panel: batu dan es (padat), air dalam gelas (cair), udara dalam balon transparan (gas).",
+          "alt": "Contoh wujud padat, cair, dan gas."
+        },
+        {
+          "id": "img-state-change-map",
+          "description": "Diagram panah mencair, membeku, menguap, dan mengembun dengan label menerima atau melepaskan kalor.",
+          "alt": "Peta perubahan wujud benda."
+        },
+        {
+          "id": "img-condensation",
+          "description": "Ilustrasi gelas berisi es dengan titik air di luar permukaan gelas dan uap air di udara.",
+          "alt": "Pengembunan pada permukaan gelas dingin."
+        }
+      ],
+      "threejsScene": {
+        "id": "scene-particle-states",
+        "title": "Laboratorium Partikel",
+        "sceneType": "particle-state-comparison",
+        "learningPurpose": "Membandingkan susunan partikel pada padat, cair, dan gas secara visual.",
+        "panels": [
+          {
+            "id": "solid",
+            "label": "Padat",
+            "particleArrangement": "rapat-teratur",
+            "motion": "bergetar-di-tempat"
+          },
+          {
+            "id": "liquid",
+            "label": "Cair",
+            "particleArrangement": "rapat-tidak-teratur",
+            "motion": "bergerak-saling-melewati"
+          },
+          {
+            "id": "gas",
+            "label": "Gas",
+            "particleArrangement": "renggang",
+            "motion": "bergerak-bebas"
+          }
+        ],
+        "interaction": "Pilih panel untuk melihat penjelasan singkat sifat susunan partikelnya."
+      }
+    },
+    "videoPlan": [
+      {
+        "id": "video-01",
+        "title": "Tiga Wujud Benda",
+        "objective": "Mengenali ciri padat, cair, dan gas.",
+        "narrationOutline": "Nara memperkenalkan batu, air, dan udara. Peserta didik mengamati perbedaan bentuk dan cara tiap wujud mengisi ruang.",
+        "durationMinutes": 1
+      },
+      {
+        "id": "video-02",
+        "title": "Air Berubah Wujud",
+        "objective": "Memahami mencair, membeku, menguap, dan mengembun.",
+        "narrationOutline": "Animasi menunjukkan es mencair, air membeku, air menguap, serta uap mengembun pada gelas dingin.",
+        "durationMinutes": 1
+      },
+      {
+        "id": "video-03",
+        "title": "Detektif Perubahan Wujud",
+        "objective": "Menerapkan konsep pada kejadian sehari-hari.",
+        "narrationOutline": "Nara mengajak peserta didik mengamati es krim, freezer, genangan air, dan gelas dingin.",
+        "durationMinutes": 1
+      }
+    ],
+    "storyboard": [
+      {
+        "id": "shot-01",
+        "title": "Pembuka: Laboratorium Nara",
+        "durationMs": 15000,
+        "narration": "Halo, peneliti cilik! Hari ini kita menyelidiki tiga wujud benda."
+      },
+      {
+        "id": "shot-02",
+        "title": "Padat, Cair, dan Gas",
+        "durationMs": 30000,
+        "narration": "Batu dan es adalah benda padat. Air adalah benda cair. Udara merupakan gas."
+      },
+      {
+        "id": "shot-03",
+        "title": "Empat Perubahan Wujud",
+        "durationMs": 45000,
+        "narration": "Es mencair, air membeku, air menguap, dan uap air dapat mengembun."
+      },
+      {
+        "id": "shot-04",
+        "title": "Contoh di Sekitar Kita",
+        "durationMs": 30000,
+        "narration": "Perhatikan es krim yang meleleh, air di freezer, dan titik air pada gelas dingin."
+      },
+      {
+        "id": "shot-05",
+        "title": "Penutup dan Tantangan",
+        "durationMs": 15000,
+        "narration": "Sekarang temukan satu contoh perubahan wujud di sekitarmu dan jelaskan prosesnya."
+      }
+    ],
+    "deliveryPlan": [
+      {
+        "id": "session-01",
+        "mode": "online",
+        "objective": "Membedakan tiga wujud benda.",
+        "videoId": "video-01",
+        "guidedActivity": "Kelompokkan gambar benda bersama guru.",
+        "independentPractice": "Temukan tiga contoh di rumah.",
+        "transferTask": "Jelaskan mengapa udara di dalam balon termasuk gas.",
+        "hints": [
+          "Amati bentuk benda.",
+          "Pikirkan apakah benda mengikuti bentuk wadah.",
+          "Perhatikan apakah gas menyebar mengisi ruang."
+        ],
+        "feedback": "Berikan umpan balik berdasarkan sifat wujud, bukan sekadar hafalan nama.",
+        "evidence": "Hasil klasifikasi gambar dan penjelasan lisan."
+      },
+      {
+        "id": "session-02",
+        "mode": "online",
+        "objective": "Menjelaskan empat perubahan wujud.",
+        "videoId": "video-02",
+        "guidedActivity": "Susun kartu proses perubahan wujud.",
+        "independentPractice": "Isi tabel wujud awal, wujud akhir, dan nama proses.",
+        "transferTask": "Jelaskan titik air pada bagian luar gelas dingin.",
+        "hints": [
+          "Tentukan wujud awalnya.",
+          "Tentukan wujud akhirnya.",
+          "Hubungkan dengan menerima atau melepaskan kalor."
+        ],
+        "feedback": "Berikan petunjuk bertahap agar peserta didik dapat memperbaiki penalarannya.",
+        "evidence": "Tabel perubahan wujud yang telah diisi."
+      },
+      {
+        "id": "session-03",
+        "mode": "teacher-clinic",
+        "objective": "Menerapkan konsep pada fenomena sehari-hari.",
+        "guidedActivity": "Diskusikan jurnal pengamatan dan rubrik bersama guru.",
+        "independentPractice": "Jawab lima soal asesmen.",
+        "transferTask": "Buat penjelasan singkat tentang satu peristiwa perubahan wujud yang diamati.",
+        "hints": [
+          "Sebutkan benda yang diamati.",
+          "Jelaskan perubahan wujudnya.",
+          "Berikan alasan dengan konsep kalor."
+        ],
+        "feedback": "Guru memberi umpan balik formatif dan tindak lanjut remediasi/pengayaan.",
+        "evidence": "Jawaban asesmen, jurnal, dan rubrik guru."
+      }
+    ],
+    "releaseGates": {
+      "sourceReview": "pending",
+      "academicReview": "pending",
+      "mediaQA": "pending",
+      "teacherApproval": "pending"
+    },
+    "rightsAndAttribution": {
+      "contentOrigin": "Original demonstration content authored for Edu3D acceptance testing.",
+      "externalAssets": "None included.",
+      "teacherReviewRequired": true
+    }
+  }
+}
