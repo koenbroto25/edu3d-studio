@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { get, head, put } from "@vercel/blob";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Pool as NeonPool } from "@neondatabase/serverless";
 let Pool = NeonPool;
@@ -10,6 +11,7 @@ import { AiGenerationJobRepository, LeaseLostError, assertAiQueueRuntimeRole } f
 import { GenerationPipeline } from "../api/_lib/ai/generation-pipeline.ts";
 import { getTask } from "../api/_lib/ai/task-registry.ts";
 import { isRetryableAiFailure } from "./ai-generation-retry-policy.mjs";
+import { publishAiProjectManifest } from "./ai-project-persistence.mjs";
 
 const connectionString = process.env.AI_WORKER_DATABASE_URL || "";
 if (process.env.AI_WORKER_ENABLED !== "true" || process.env.AI_QUEUE_RLS_ACCEPTED !== "true") throw new Error("AI_WORKER_ENABLED=true and AI_QUEUE_RLS_ACCEPTED=true are required to start the durable AI worker.");
@@ -117,7 +119,17 @@ async function runJob(claim) {
       await repository.fail(job.id,workerId,leaseToken,code,retryable);
       return;
     }
-    await repository.finish(job.id,workerId,leaseToken,result);
+    if (!result.manifest) throw new Error("AI_PROJECT_MANIFEST_MISSING");
+    await repository.finishWithProjectArtifact(
+      job.id, workerId, leaseToken, result,
+      () => publishAiProjectManifest({
+        manifest: result.manifest,
+        jobId: job.id,
+        workspaceId: job.workspace_id,
+        ownerId: job.owner_id,
+        storage: { get, head, put }
+      })
+    );
     console.info(JSON.stringify({ event: "ai_worker_job_succeeded", jobId: job.id, workerId }));
   } catch (error) {
     // Shutdown is not a job failure. Keep the fenced lease untouched and let the
