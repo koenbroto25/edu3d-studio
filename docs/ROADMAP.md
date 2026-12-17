@@ -3076,3 +3076,7 @@ The fixture is a common deterministic input for the next integration gates:
 - Added a bounded screen-space drag fallback around the currently selected object for browsers where WebGL raycasting misses the small TransformControls hit area. It supports X translation, X scale, and Z rotation and commits the final transform through the same scene-state persistence path.
 - Native TransformControls remains the primary path when its axis is hit; fallback only activates when no native gizmo axis is selected. A click without drag still performs object selection.
 - Awaiting browser E2E on the exact latest head; do not mark the 3D gate complete until pointer-drag and reload persistence pass.
+
+
+### P2 subtitle delivery
+- Storyboard editor now exports the same validated timeline as a downloadable SRT file in addition to sending it to the timed voiceover API. SRT construction is shared with the unit-tested domain helper, so subtitle export and TTS use identical cue timing.
