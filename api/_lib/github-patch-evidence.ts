@@ -20,7 +20,7 @@ const hunkSections = (patch: string): string[] => {
       current = [line];
       continue;
     }
-    if (current && /^[ +\\-\\\\]/.test(line)) current.push(line);
+    if (current && (line.startsWith(" ") || line.startsWith("+") || line.startsWith("-") || line.startsWith("\\\\"))) current.push(line);
     else if (current) {
       hunks.push(current.join("\n"));
       current = null;
