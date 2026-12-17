@@ -105,17 +105,17 @@ function startMp4Worker(blobDir) {
   return { child, workerId, get output() { return output; } };
 }
 
-async function waitForMp4Status(jobId, expected, timeoutMs = 60000) {
+async function waitForMp4Status(jobId, expected, timeoutMs = 60000, worker) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const status = scalar("SELECT status FROM mp4_render_jobs WHERE id='" + jobId + "'");
     if (status === expected) return;
     if (status === "failed" || status === "cancelled") {
-      throw new Error("MP4 worker reached " + status + " for " + jobId);
+      throw new Error("MP4 worker reached " + status + " for " + jobId + ": " + (worker?.output || "no worker output"));
     }
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  throw new Error("Timed out waiting for MP4 job " + jobId + " to reach " + expected);
+  throw new Error("Timed out waiting for MP4 job " + jobId + " to reach " + expected + ": " + (worker?.output || "no worker output"));
 }
 
 async function stopMp4Worker(worker) {
@@ -460,7 +460,7 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       // lesson storyboard; no external provider or Blob credentials are used.
       const mp4Worker = startMp4Worker(blobDir);
       try {
-        await waitForMp4Status(mediaJobId, "succeeded", 60000);
+        await waitForMp4Status(mediaJobId, "succeeded", 60000, mp4Worker);
         const render = psql("SELECT output_path || E'\\t' || output_bytes FROM mp4_render_jobs WHERE id='" + mediaJobId + "'");
         const [mp4Path, outputBytes] = render.split("\\t");
         assert.ok(Number(outputBytes) > 1024, "real FFmpeg output must be non-empty");
