@@ -373,6 +373,10 @@ export interface PatchApprovalRecord {
   workspaceId?: string;
   patchContent?: string;
   candidateHead?: string;
+  /** Failed originating push run; server verifies its workflow/job identity. */
+  originRunId?: number;
+  /** Monotonic CAS revision for durable approval decisions. */
+  revision?: number;
 }
 /** Creates a review record only; approval never applies or executes a patch. */
 export function createPatchApprovalRecord(
@@ -387,7 +391,7 @@ export function createPatchApprovalRecord(
   }
   return {
     proposal: structuredClone(proposal), proposerId, status: "pending",
-    createdAt: now, expiresAt: new Date(Date.parse(now) + ttlMs).toISOString()
+    createdAt: now, expiresAt: new Date(Date.parse(now) + ttlMs).toISOString(), revision: 1
   };
 }
 /** Enforces separation of duties and a single immutable human decision. */
@@ -409,14 +413,18 @@ export function decidePatchProposal(
   }
   if (note && note.length > 500) throw new Error("Review note exceeds 500 characters.");
   return {
-    ...structuredClone(record), status: decision,
+    ...structuredClone(record), status: decision, revision: (record.revision ?? 1) + 1,
     decision: { reviewerId, status: decision, decidedAt: now, ...(note ? { note } : {}) }
   };
 }
 
 
-export type PatchAutoApprovalFailureCategory = "test" | "typecheck" | "dependency" | "security" | "timeout" | "provider-quota" | "provider" | "unknown";
+export type PatchAutoApprovalFailureCategory =
+  | "test" | "typecheck" | "dependency" | "security"
+  | "timeout" | "provider-quota" | "provider" | "unknown";
+
 export interface PatchAutoApprovalContext {
+  /** Must be produced by trusted CI triage, never inferred from caller input. */
   failureCategory: PatchAutoApprovalFailureCategory;
   ciPassed: boolean;
   securityScanPassed: boolean;
@@ -443,8 +451,8 @@ export function evaluatePatchAutoApproval(
   const manual = (reason: string): PatchAutoApprovalResult => ({ status: "manual-review", reason, record: structuredClone(record) });
   if (record.status !== "pending" || record.decision) return { status: "rejected", reason: "Proposal is not pending.", record: structuredClone(record) };
   if (!Number.isFinite(Date.parse(now)) || Date.parse(now) > Date.parse(record.expiresAt)) return { status: "rejected", reason: "Proposal has expired.", record: structuredClone(record) };
-  if (context.failureCategory !== "test" && context.failureCategory !== "typecheck") {
-    return manual("Only trusted test or typecheck failures are eligible for automatic approval.");
+  if (!["test", "typecheck"].includes(context.failureCategory)) {
+    return manual("Only trusted test/typecheck failure classifications are eligible; all other or unknown categories require manual review.");
   }
   if (!context.ciPassed || !context.securityScanPassed || !context.dependencyAuditPassed || !context.exactHeadVerified) {
     return manual("All exact-head CI, security, dependency and commit-identity checks must pass.");
