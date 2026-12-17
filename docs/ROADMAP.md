@@ -3310,3 +3310,25 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 3. Provision a disposable sandbox through an approved source path; install dependencies without exposing credentials, restrict egress, validate full patch application, run targeted test and complete CI, and export evidence only.
 4. Implement an authenticated post-CI trigger after the API and evidence contract are deployed in a non-production environment.
 5. Keep feature flag disabled; do not merge PR #10/#11, deploy, write production Blob, activate live Gemini, commit/push generated patches, or publish media as part of this checkpoint.
+
+
+## 13.79 — CI failure analysis and triage correction (17 December 2026)
+
+### Verified findings
+- PR #12 run `49946297832` executed against head `7ed3b1eff345ebec5cd60e26e32d79915dd81abf` and failed in `validate` API tests and `patch-approval-policy`; browser E2E passed.
+- Both failures point to the same evidence-verifier test: it returned `null` where the fixture expected evidence. The new hunk comparator treated a trailing empty line from the stored unified diff as part of the hunk. The parser was corrected to ignore the terminal split artifact while preserving actual context/add/remove lines.
+- The failure summary also produced a false positive: passing TAP test names mentioning quota/failure were classified as a provider-quota failure. The triage parser now considers explicit failed TAP assertions, command errors and vulnerability findings rather than generic occurrences of words such as `failure`, `failed`, or `429`.
+- CI push filtering was expanded to include `feat/approval-hardening` so the follow-up branch can be validated directly.
+
+### Current verification status
+- The fixes are committed on `feat/approval-hardening`; latest observed PR #12 head at this update is `8ddc487fb5cd1e96b863ddfbb345812dc012bb3a`.
+- A new completed workflow run for the latest head has not yet been observed. Do not mark the parser correction or PR as passing until a fresh exact-head run finishes.
+- Trusted triage ingestion is still not wired into the GitHub evidence provider. It continues to return `failureCategory: unknown`, so auto-approval remains disabled by policy.
+- Vercel Sandbox source acquisition remains blocked; no sandbox was created.
+
+### Next gates
+1. Confirm fresh CI on the exact latest PR head; inspect every failed job log and correct only evidenced failures.
+2. Add focused unit tests for triage false-positive suppression and explicit failure extraction.
+3. Implement trusted triage ingestion using GitHub run/job/step identity and artifact SHA binding; reject untrusted or fork-controlled artifact claims.
+4. Re-test diff application and the resulting tree in a disposable sandbox with no production credentials or unrestricted network.
+5. Keep all production activation, merge, deployment, Blob writes and external publishing disabled.
