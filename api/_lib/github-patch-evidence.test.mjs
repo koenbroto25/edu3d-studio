@@ -153,7 +153,7 @@ test("GitHub evidence refuses an unrelated historical failure run", async () => 
   const f = fixtureFetcher();
   const fetcher = async url => {
     const result = await f.fetcher(url);
-    if (url.endsWith("/commits/" + sha)) return response({ files: [{ filename: "docs/guide.md", status: "modified", patch: "@@ -1 +1 @@\\n-old\\n+new" }], parents: [{ sha: "c".repeat(40) }] });
+    if (url.endsWith("/commits/" + sha)) return response({ files: [{ filename: "docs/guide.md", status: "modified", patch: "@@ -1 +1 @@\n-old\n+new" }], parents: [{ sha: "c".repeat(40) }] });
     return result;
   };
   const evidence = await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher });
