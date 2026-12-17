@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SHA = /^[a-f0-9]{40}$/i;
@@ -60,10 +60,12 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   if (!SHA.test(sourceSha ?? "") || !SHA.test(candidateSha ?? "")) throw new Error("Source and candidate must be full 40-character commit SHAs.");
   if (!patchFile) throw new Error("--patch-file is required.");
   const root = git(["rev-parse", "--show-toplevel"], process.cwd());
+  const normalizedSource = sourceSha.toLowerCase();
+  const normalizedCandidate = candidateSha.toLowerCase();
   const head = git(["rev-parse", "HEAD"], root);
-  if (head !== sourceSha) throw new Error("Checkout HEAD must equal the exact source commit.");
+  if (head !== normalizedSource) throw new Error("Checkout HEAD must equal the exact source commit.");
   if (git(["status", "--porcelain"], root)) throw new Error("Checkout must be clean before applying the patch.");
-  if (git(["rev-parse", candidateSha + "^1"], root) !== sourceSha) throw new Error("Candidate must be a direct child of the exact source commit.");
+  if (git(["rev-parse", normalizedCandidate + "^1"], root) !== normalizedSource) throw new Error("Candidate must be a direct child of the exact source commit.");
   const tracked = git(["ls-files"], root).split("\n").filter(Boolean);
   assertNoSensitiveRuntime(process.env, tracked);
   const patch = readFileSync(resolve(patchFile), "utf8");
@@ -72,27 +74,33 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   if (JSON.stringify(files) !== JSON.stringify(candidateFiles)) throw new Error("Patch paths do not exactly match the candidate commit file set.");
   const patchSha256 = createHash("sha256").update(patch).digest("hex");
   const commands = [];
+  let failure = null;
   const run = (name, cmd, args) => {
     const result = command(name, cmd, args, root);
     commands.push({ name: result.name, exitCode: result.exitCode, outputTail: result.outputTail.slice(-4000) });
-    if (result.exitCode !== 0) throw new Error(name + " failed with exit code " + result.exitCode);
+    if (result.exitCode !== 0) { failure = name + " failed with exit code " + result.exitCode; throw new Error(failure); }
   };
-  run("git apply --check", "git", ["apply", "--check", patchFile]);
-  run("git apply --index", "git", ["apply", "--index", patchFile]);
-  run("candidate tree comparison (index)", "git", ["diff", "--cached", "--exit-code", candidateSha, "--"]);
-  run("candidate tree comparison (worktree)", "git", ["diff", "--exit-code", candidateSha, "--"]);
-  run("clean dependency install", "npm", ["ci"]);
-  run("full tests", "npm", ["test"]);
-  run("read-only repository pilot", "npm", ["run", "test:repo-pilot"]);
-  run("typecheck", "npm", ["run", "typecheck"]);
-  run("production build", "npm", ["run", "build"]);
-  run("full dependency audit", "npm", ["audit", "--audit-level=high"]);
-  run("production dependency audit", "npm", ["audit", "--omit=dev", "--audit-level=high"]);
+  try {
+    run("git apply --check", "git", ["apply", "--check", patchFile]);
+    run("git apply --index", "git", ["apply", "--index", patchFile]);
+    run("candidate tree comparison (index)", "git", ["diff", "--cached", "--exit-code", normalizedCandidate, "--"]);
+    run("candidate tree comparison (worktree)", "git", ["diff", "--exit-code", normalizedCandidate, "--"]);
+    run("clean dependency install", "npm", ["ci"]);
+    run("full tests", "npm", ["test"]);
+    run("read-only repository pilot", "npm", ["run", "test:repo-pilot"]);
+    run("typecheck", "npm", ["run", "typecheck"]);
+    run("production build", "npm", ["run", "build"]);
+    run("full dependency audit", "npm", ["audit", "--audit-level=high"]);
+    run("production dependency audit", "npm", ["audit", "--omit=dev", "--audit-level=high"]);
+  } catch (error) {
+    failure = failure ?? String(error?.message ?? error);
+  }
   const evidence = {
     schemaVersion: 1,
-    status: "passed",
-    sourceSha,
-    candidateSha,
+    status: failure ? "failed" : "passed",
+    failure,
+    sourceSha: normalizedSource,
+    candidateSha: normalizedCandidate,
     patchSha256,
     files,
     commands: commands.map(({ name, exitCode }) => ({ name, exitCode })),
