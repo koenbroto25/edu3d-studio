@@ -3002,3 +3002,16 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 8. Integrate the student runtime, accessibility tests and fail-closed academic/teacher release workflow.
 
 **Checkpoint:** manifest-level persistence round-trip and legacy compatibility tests are now committed. API-level Blob persistence tests and all later production workstreams remain open; CI #448 is pending.
+
+---
+
+## CI revalidation — 17 December 2026
+
+- Main baseline `99bd0e592ba43422db8a94ffd3b1a45b811cae82` failed in CI run #49294847078.
+- Root cause: learner export tests expected learner-visible choices to be absent and an obsolete local grading action; the export contract deliberately keeps choices visible but strips answer keys, grading metadata and teacher-only explanations.
+- Corrective test-only PR: #14, head `95b11160d6386a80f1d552db72e21290867d584c`.
+- Exact-head CI run #1280 (50026906997) completed SUCCESS: `validate` and `browser-e2e`.
+- `validate`: dependency security gate, API helper tests, typecheck and production build all passed.
+- `browser-e2e`: Chromium browser smoke tests passed, including offline learner HTML completion with no client-side grading/answer key.
+- PR #14 remains Draft/Open/Unmerged. This restores the tested branch baseline but does not mean `main` itself has changed.
+- No runtime source, database, provider secret, production data, or deployment was changed.
