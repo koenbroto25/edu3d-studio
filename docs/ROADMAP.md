@@ -3357,4 +3357,37 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 2. Establish an approved disposable execution environment with no production secrets, read-only source access and restricted egress; apply and retest only bounded allowlisted patches.
 3. Add an authenticated callback that re-fetches all evidence server-side and rechecks the exact candidate head immediately before recording a low-risk auto-approval.
 4. Complete security review and end-to-end tests before any feature-flag activation. Human release approval remains separate from low-risk patch approval.
+## 13.81 — Proven-product release program: evidence, integration, and customer-ready proof (17 December 2026)
 
+### Product outcome (not merely infrastructure completion)
+The objective is a releasable Edu3D Studio product demonstrated through a reproducible, end-to-end proof package. A green CI pipeline is necessary but is not a product release. Work is organized as parallel tracks with one integration owner and a single release evidence index.
+
+### Release workstreams
+1. Approval trust chain: ingest GitHub Actions evidence only after verifying repository ID, workflow identity/path, event, protected branch, run conclusion, exact head SHA, job IDs/conclusions, artifact name/size/digest, schema, and expiry. Derive test or typecheck only from server-allowlisted job/step identifiers. Everything else remains unknown and manual-review.
+2. Isolated apply/retest: provide a disposable worker with ephemeral credentials, read-only source checkout, no production secrets, restricted egress, bounded CPU/time/disk, and no GitHub write scope. Apply only validated allowlisted diffs; verify resulting tree and rerun targeted tests plus full CI.
+3. Authenticated approval lifecycle: implement idempotent callback processing with signature/authentication, replay protection, exact-candidate re-fetch, separation of duties, immutable audit evidence, and a final head-SHA compare immediately before decision persistence. No PR-controlled code may run in a privileged callback.
+4. Product workflow proof: demonstrate proposal → validation → CI evidence → isolated apply/retest → risk decision → approval queue/audit → user-visible result. Include low-risk eligible and unsafe/manual-review scenarios.
+5. User experience and operability: expose clear statuses, reasons, next actions, progress and evidence links; never present approved where only CI passed or awaiting trusted evidence is true. Add recovery, retry, timeout and stale-candidate states.
+6. Release QA and operations: run exact-head unit/API/security/dependency/type/build/browser E2E, clean-environment install, secret scan, accessibility/responsive checks, smoke test, rollback rehearsal, operator guide and release notes.
+7. Release candidate and proof bundle: publish a versioned internal RC artifact with commit SHA, workflow run URLs, test matrix, security findings, known limitations, demo script, screenshots/video only after generated and inspected, and explicit sign-off gates.
+
+### Parallel execution model
+- Track A: trusted GitHub evidence contract and verifier.
+- Track B: disposable apply/retest environment and patch execution boundary.
+- Track C: authenticated approval lifecycle and audit persistence.
+- Track D: product UX/status surfaces and operator experience.
+- Track E: release proof harness, end-to-end tests, threat-model and QA.
+- Integrator: reconcile interfaces, update this roadmap, run exact-head CI, and maintain the release evidence index.
+- Parallel changes must use isolated branches/PRs; integration is serialized by exact commit SHA and contract tests. Do not let independent workers modify the same file concurrently.
+
+### Release acceptance gates
+- No automatic approval from a green workflow alone or from PR-authored artifact claims.
+- No patch application outside the disposable isolated worker.
+- No production credentials, production Blob writes, production feature-flag activation, merge, deployment, live paid Gemini generation, or external publication during internal proof.
+- Automatic approval can be enabled only for strictly allowlisted documentation/test-only low-risk proposals after all trust-chain checks and full apply/retest pass; application, auth, security, dependency, database, infrastructure, unknown or stale candidates remain manual.
+- Release candidate is not proven until a clean end-to-end demonstration produces immutable, independently verifiable evidence and the exact release commit passes all required checks.
+
+### Current starting point and immediate execution order
+- Exact head before this roadmap update: 98222656206d67d73dfea99a5bbbacda5b27ae6c.
+- Push run #1027: 49948452285; PR run #1028: 49948456346. At planning time, push run #1027's three jobs were successful; PR run #1028's validate and patch-approval-policy jobs were successful while browser E2E was still running.
+- Next: (1) finish and record exact-head run #1028; (2) inspect existing workflow artifacts and current verifier contract; (3) implement trust-chain verifier tests without trusting artifact self-claims; (4) establish an isolated apply/retest path or document a hard blocker with evidence; (5) add product-level E2E proof and operator-facing release evidence; (6) keep PRs Draft until integration and release criteria pass.
