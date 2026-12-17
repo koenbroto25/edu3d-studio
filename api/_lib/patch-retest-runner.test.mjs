@@ -37,3 +37,11 @@ test("patch retest refuses secret-bearing environments and tracked env files", (
   assert.throws(() => assertNoSensitiveRuntime({}, [".env.production"]), /environment files/);
   assert.doesNotThrow(() => assertNoSensitiveRuntime({ CI: "true", NODE_ENV: "test" }, [".env.example"]));
 });
+
+test("patch retest requires exact full commit identifiers before worktree creation", async () => {
+  const { runPatchRetest } = await import("../../scripts/verify-patch-retest.mjs");
+  await assert.rejects(
+    runPatchRetest({ sourceSha: "deadbeef", candidateSha: "bad", patchFile: "missing.patch" }),
+    /full 40-character commit SHAs/
+  );
+});
