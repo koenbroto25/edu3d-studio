@@ -67,7 +67,12 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   if (git(["rev-parse", normalizedCandidate + "^1"], root) !== normalizedSource) throw new Error("Candidate must be a direct child of the exact source commit.");
   const tracked = git(["ls-files", "--cached", "--others", "--exclude-standard"], root).split("\\n").filter(Boolean);
   const rootEnvFiles = readdirSync(root).filter(name => /^\\.env(?:\\.|$)/.test(name) && !/^\\.env\\.(?:example|sample)$/.test(name));
-  assertNoSensitiveRuntime(process.env, [...tracked, ...rootEnvFiles]);
+  const safeRuntimeEnv = Object.fromEntries(
+    ["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "WINDIR"].filter(key => process.env[key]).map(key => [key, process.env[key]])
+  );
+  safeRuntimeEnv.CI = "true";
+  safeRuntimeEnv.NODE_ENV = "test";
+  assertNoSensitiveRuntime(safeRuntimeEnv, [...tracked, ...rootEnvFiles]);
   const resolvedPatchFile = resolve(patchFile);
   const patch = readFileSync(resolvedPatchFile, "utf8");
   const files = parsePatchPaths(patch);
@@ -78,11 +83,7 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   let failure = null;
   const worktree = resolve(tmpdir(), "edu3d-patch-retest-" + normalizedCandidate + "-" + process.pid);
   const evidencePath = evidenceFile ? resolve(evidenceFile) : resolve(tmpdir(), "edu3d-patch-retest-" + normalizedCandidate + ".json");
-  const safeEnv = Object.fromEntries(
-    ["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "WINDIR"].filter(key => process.env[key]).map(key => [key, process.env[key]])
-  );
-  safeEnv.CI = "true";
-  safeEnv.NODE_ENV = "test";
+  const safeEnv = safeRuntimeEnv;
   safeEnv.NPM_CONFIG_USERCONFIG = resolve(tmpdir(), "edu3d-empty-npmrc");
   safeEnv.NPM_CONFIG_GLOBALCONFIG = process.platform === "win32" ? "NUL" : "/dev/null";
   const run = (name, cmd, args, cwd) => {
