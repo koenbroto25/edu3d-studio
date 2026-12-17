@@ -134,3 +134,11 @@ Implemented on the candidate branch; exact-head CI pending:
 - Added a least-privilege migration granting only INSERT/SELECT on `mp4_render_jobs` to `edu3d_ai_worker`; the API role receives no direct dispatch grant.
 - Extended disposable PostgreSQL worker-process acceptance to apply both queue migrations, use an in-memory private Blob adapter only in NODE_ENV=test, verify recorded manifest checksum/revision, and assert the transactional MP4 job is queued and visible to the worker role but not writable by the API role.
 - This test adapter is not evidence of live Vercel Blob. Real private Blob readback, real Gemini, authenticated Neon Auth, and a real MP4 worker rendering from the persisted manifest remain separate acceptance gates. The MP4 worker is not activated in production by this change.
+
+
+## Authenticated project reopen acceptance harness — 17 December 2026
+
+- Extended the manual disposable Neon Auth UAT to also require a dedicated Blob acceptance token and an independent confirmation string. It refuses production runtime settings.
+- The UAT now creates one private project fixture, calls the real `api/projects.ts` GET handler using User A's Neon Auth token/workspace, verifies the exact manifest reopens, then calls the same handler using User B's token/workspace and requires HTTP 404. The fixture is deleted in a `finally` block.
+- This is a manual workflow only; it was not executed because isolated Neon Auth identities/workspaces and a dedicated Blob token are not available in this run. No secrets are requested in chat.
+- The MP4 queue integration acceptance now also asserts the dispatched job inherits the workspace from the locked AI job row, rather than trusting unscoped manifest fields.
