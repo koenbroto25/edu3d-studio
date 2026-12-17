@@ -34,6 +34,9 @@ if (manifest) {
     "Source, academic, media and teacher gates remain pending.");
   check("B-academic", "no-public-assessment-key", Array.isArray(manifest.learning?.assessment) && manifest.learning.assessment.length === 0,
     "Public assessment array contains no answer key.");
+  const sourceIds = (manifest.sources ?? []).map(source => source.id);
+  check("B-academic", "official-curriculum-sources-pinned", sourceIds.includes("official-book") && sourceIds.includes("curriculum-guide"),
+    "Official Grade IV textbook and 2025 Phase A–F Mathematics guide are pinned in the manifest.");
 }
 const html = await Promise.all(studentFiles.map(async file => ({ file, source: await read(project + file).catch(() => "") })));
 check("C-ux", "all-student-pages-present", html.every(item => item.source.length > 500), "Landing, three sessions and game pages are present.");
@@ -52,6 +55,12 @@ check("B-academic", "teacher-materials-present", teacherPack.length > 500 && tea
 const qa = await read(project + "qa/PRODUCTION-PROOF.md").catch(() => "");
 check("B-academic", "academic-discrepancy-recorded", /source discrepancy/i.test(qa) && /confirmation remains pending|confirmation.*pending/i.test(qa),
   "Packaging discrepancy is documented as awaiting owner/academic confirmation.");
+check("G-product-proof", "source-audit-and-limitations", /Academic and source audit/i.test(qa)
+  && /local only/i.test(qa) && /not a scored game engine/i.test(qa),
+  "Official curriculum audit, local-only student data and non-scored game limitation are explicit.");
+const game = html.find(item => item.file.endsWith("game-practice.html"))?.source ?? "";
+check("G-product-proof", "place-value-hint-clarity", /kolom puluhan/i.test(game),
+  "The Game Practice tens-place hint names the exact place-value column.");
 const orchestrator = await read("api/_lib/orchestration.ts").catch(() => "");
 const orchestrationTests = await read("api/_lib/orchestration.test.mjs").catch(() => "");
 check("E-orchestrator", "kernel-and-recovery-tests", /resumeEdu3dPilot/.test(orchestrator) && /run\.resumed/.test(orchestrator)
