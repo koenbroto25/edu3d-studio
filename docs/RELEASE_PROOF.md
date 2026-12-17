@@ -148,3 +148,7 @@ The provider now pins the workflow blob SHA across the origin and candidate comm
 ## CADAS Numeria academic/source audit
 
 Official 2025 Phase B guidance and the 2022 Grade IV textbook support the package's number-to-10,000, place-value, compare/order and composition/decomposition objectives. Arithmetic examples were spot-checked. The QA file records exact source references, scope boundaries, local-only learner data, non-scored Game Practice, and unresolved owner/teacher/learner/media gates. The 7f286089 product/QA head still requires its exact push and PR CI completion.
+
+## Product proof regression gates — exact-head pass
+
+Product source/scope/math/privacy/media/hint checks are now automated. Read-only repository pilot passed 19/19, full API/unit suite passed 158/158, and exact-head push #1212 plus PR #1213 both passed validate, patch-approval-policy and browser-e2e on `bd94ef0a73d6953d094bee11fd6f2e880ff930b5`. Human academic/teacher/learner/media and runtime integration gates remain pending.
