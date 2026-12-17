@@ -132,7 +132,7 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
     candidateSha: normalizedCandidate,
     patchSha256,
     files,
-    commands: commands.map(({ name, exitCode }) => ({ name, exitCode })),
+    commands: commands.map(({ name, exitCode, outputTail }) => ({ name, exitCode, outputTail })),
     generatedAt: new Date().toISOString(),
     note: "Patch application and all retests ran in a detached disposable Git worktree. No GitHub writes, merge, deployment or production service calls are performed."
   };
