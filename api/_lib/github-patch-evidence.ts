@@ -44,6 +44,16 @@ export async function getGitHubVerifiedPatchEvidence(
   matching.sort((a, b) => Number(object(b).run_number ?? 0) - Number(object(a).run_number ?? 0));
   const runId = Number(object(matching[0]).id);
   if (!Number.isSafeInteger(runId) || runId <= 0) return null;
+  const commitResponse = await request(base + "/commits/" + sha, { headers });
+  if (!commitResponse.ok) return null;
+  const commitPayload = object(await commitResponse.json());
+  const changedFiles = Array.isArray(commitPayload.files) ? commitPayload.files.map(object) : [];
+  const expectedFiles = [...record.proposal.files].sort();
+  const actualFiles = changedFiles.map(file => String(file.filename ?? "")).sort();
+  if (!expectedFiles.length || expectedFiles.length !== actualFiles.length
+    || expectedFiles.some((path, index) => path !== actualFiles[index])
+    || changedFiles.some(file => file.status !== "modified")) return null;
+
   const jobsResponse = await request(base + "/actions/runs/" + runId + "/jobs?per_page=100", { headers });
   if (!jobsResponse.ok) return null;
   const jobsPayload = object(await jobsResponse.json());
