@@ -85,3 +85,8 @@ The CADAS G04-M01 Numeria learning package is a separate Draft product proof. It
 ## Release boundary
 
 Until all gates for the selected release scope pass: do not enable automatic approvals, production feature flags, production Blob writes, live paid Gemini generation, production deployment, merge of Draft PRs, or external publishing. Documentation/test-only auto-approval remains a future controlled capability; application, authentication, security, dependency, database, infrastructure, and unknown changes remain manual-review.
+### Actual isolated patch apply/retest proof
+- In the same disposable sandbox, fetched the real source commit a0b3c8db0edd46af77dada0d4e7211253adba23c and candidate commit d68e8885d80f020f50c03ee4428ec450c1b7d842.
+- Extracted the single-file test-only diff, ran git apply --check, applied it with git apply --index, and verified both the staged tree and working tree exactly matched the candidate commit for the changed file.
+- Re-ran clean npm ci, the full suite (145/145 PASS), typecheck, and production build; npm ci reported 0 vulnerabilities.
+- This is an actual patch-application proof, but not an auto-approval proof: the originating run had two failed jobs and therefore remains unknown/manual-review. No GitHub write, PR mutation, merge or deployment occurred.
