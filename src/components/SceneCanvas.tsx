@@ -159,6 +159,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     const pointer = new THREE.Vector2()
     let dragging = false
     let pointerMoved = false
+    let fallbackDrag: { id: string; startX: number; startY: number; position: THREE.Vector3; rotation: THREE.Euler; scale: THREE.Vector3; moved: boolean } | null = null
     let downX = 0
     let downY = 0
     let lastX = 0
@@ -187,20 +188,64 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       onSelectionChange?.(selectedNodeId)
     }
     const onDown = (event: PointerEvent) => {
-      // TransformControls owns pointer gestures whenever its gizmo axis is active.
-      // Never start scene-orbit tracking for the same gesture.
+      // TransformControls owns a gesture when its raycaster has selected a gizmo axis.
       if (transformDragging || transformControls.axis !== null) return
       dragging = true
       pointerMoved = false
       downX = event.clientX
       downY = event.clientY
       lastX = event.clientX
+
+      // Screen-space fallback keeps selected-object transforms usable when a
+      // browser/WebGL implementation cannot hit-test the small 3D gizmo handles.
+      const selectedId = selectedIdRef.current
+      const selectedObject = objects.get(selectedId)
+      if (!selectedObject) return
+      const projected = selectedObject.getWorldPosition(new THREE.Vector3()).project(camera)
+      const bounds = renderer.domElement.getBoundingClientRect()
+      const centerX = bounds.left + (projected.x + 1) * bounds.width / 2
+      const centerY = bounds.top + (1 - projected.y) * bounds.height / 2
+      if (Math.hypot(event.clientX - centerX, event.clientY - centerY) <= 88) {
+        fallbackDrag = {
+          id: selectedId, startX: event.clientX, startY: event.clientY,
+          position: selectedObject.position.clone(), rotation: selectedObject.rotation.clone(),
+          scale: selectedObject.scale.clone(), moved: false
+        }
+        dragging = false
+      }
     }
     const onUp = (event: PointerEvent) => {
+      if (fallbackDrag) {
+        const active = fallbackDrag
+        fallbackDrag = null
+        if (!active.moved) {
+          selectObject(event)
+        } else if (onSceneChange) {
+          const selectedObject = objects.get(active.id)
+          if (selectedObject) onSceneChange(applySceneNodeTransform(sceneSpec, active.id, {
+            position: selectedObject.position.toArray() as [number, number, number],
+            rotation: [selectedObject.rotation.x, selectedObject.rotation.y, selectedObject.rotation.z],
+            scale: selectedObject.scale.toArray() as [number, number, number]
+          }))
+        }
+        return
+      }
       if (dragging && !pointerMoved && !transformDragging && transformControls.axis === null) selectObject(event)
       dragging = false
     }
     const onMove = (event: PointerEvent) => {
+      if (fallbackDrag) {
+        const deltaX = event.clientX - fallbackDrag.startX
+        const deltaY = event.clientY - fallbackDrag.startY
+        if (Math.abs(deltaX) + Math.abs(deltaY) > 4) fallbackDrag.moved = true
+        if (!fallbackDrag.moved) return
+        const selectedObject = objects.get(fallbackDrag.id)
+        if (!selectedObject) return
+        if (transformMode === "translate") selectedObject.position.x = fallbackDrag.position.x + deltaX * 0.01
+        else if (transformMode === "scale") selectedObject.scale.x = Math.max(0.05, fallbackDrag.scale.x + deltaX * 0.01)
+        else selectedObject.rotation.z = fallbackDrag.rotation.z + (deltaX + deltaY) * 0.015
+        return
+      }
       if (!dragging || transformDragging || transformControls.axis !== null) return
       if (Math.abs(event.clientX - downX) + Math.abs(event.clientY - downY) > 4) pointerMoved = true
       world.rotation.y += (event.clientX - lastX) * 0.008
