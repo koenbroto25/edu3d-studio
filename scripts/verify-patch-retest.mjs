@@ -94,7 +94,8 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   const rootEnvFiles = readdirSync(root).filter(isSensitiveEnvFile);
   const isolatedRoot = mkdtempSync(resolve(tmpdir(), "edu3d-patch-retest-env-"));
   const safeRuntimeEnv = createSanitizedRuntimeEnv(process.env, isolatedRoot);
-  assertNoSensitiveRuntime(safeRuntimeEnv, [...tracked, ...rootEnvFiles]);
+  try { assertNoSensitiveRuntime(safeRuntimeEnv, [...tracked, ...rootEnvFiles]); }
+  catch (error) { rmSync(isolatedRoot, { recursive: true, force: true }); throw error; }
   const resolvedPatchFile = resolve(patchFile);
   const patch = readFileSync(resolvedPatchFile, "utf8");
   const files = parsePatchPaths(patch);
