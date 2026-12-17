@@ -151,3 +151,13 @@ Implemented on the candidate branch; exact-head CI pending:
 - `durable-worker-lifecycle`: PASS — disposable PostgreSQL plus actual AI worker process restart acceptance, private manifest adapter readback/checksum, and transactional MP4 queue dispatch with worker/API role privilege assertions.
 - This is deterministic-provider + in-memory Blob integration evidence. It is not live Gemini, real Vercel Blob, Neon Auth two-user UAT, real MP4 rendering, voiceover, or YouTube publication evidence.
 - A TypeScript nullable-manifest issue and a media workspace-scope issue were found and corrected before this green exact-head run.
+
+
+## Real MP4 worker process acceptance — 17 December 2026
+
+- Exact candidate commit `119f9199b9d995b06a5ddb01af9a425bd4858208`, AI End-to-End Candidate Acceptance run [#50061227115](https://github.com/koenbroto25/edu3d-studio/actions/runs/50061227115): **SUCCESS**.
+- `validate`: PASS — dependency audit, 307 unit/contract tests (305 pass, 2 skipped, 0 fail), TypeScript typecheck, and production build.
+- `durable-worker-lifecycle`: PASS — the disposable PostgreSQL integration now starts a separate real MP4 worker process against the same file-backed private test store written by the AI worker. FFmpeg renders the lesson storyboard; the test reads back the MP4 and SRT sidecar and verifies MP4 container signature, non-empty output, and subtitle content.
+- The test exposed and fixed a JSONB object-key-order mismatch in storyboard comparison; worker now compares canonical JSON, not insertion-order JSON.stringify output.
+- A CI harness dependency was also fixed: the dedicated AI E2E workflow installs FFmpeg and DejaVu fonts before the process-level render acceptance.
+- This proves a deterministic-provider + file-backed test-store render path, not a live Gemini or Vercel Blob render. Current generated storyboard uses text narration and silent audio; TTS/voiceover is not yet part of automatic dispatch. Neon Auth two-user/project-reopen UAT and real private Blob acceptance remain manual, unexecuted gates.
