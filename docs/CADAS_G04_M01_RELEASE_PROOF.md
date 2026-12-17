@@ -35,6 +35,7 @@ The read-only pilot verified:
 ## Browser acceptance
 
 - Exact branch head 17a20f900939ca4e4f53be3e629d4be5a2b815dc: push run #1074 (49953190037) and PR run #1075 (49953196429) both completed SUCCESS. Validate and browser-e2e jobs passed on both runs.
+- The later lazy-loading/performance changes at commit ae1deee24d4caa0ced886c737c618b1eb8db2112 require a new exact-head CI browser run; do not reuse the earlier E2E result for that commit.
 - No learner-facing production deployment has been performed.
 
 ## Required human/product gates
@@ -58,3 +59,10 @@ The read-only pilot verified:
 ## Release decision
 
 The artifact structure and learner-safety export rules are automated-test verified. The package is not yet a released instructional product: academic/source confirmation, teacher review, learner usability acceptance, media inspection and owner sign-off remain mandatory. Keep this PR Draft until those gates are documented.
+
+
+## Product performance work
+
+- SceneCanvas, SceneStudioPanel and HtmlStudioPanel are now lazy-loaded behind React Suspense boundaries so the initial authenticated shell does not bundle the entire 3D/HTML editor eagerly.
+- The production build at ae1deee24d4caa0ced886c737c618b1eb8db2112 reports the main entry at 248.08 kB (77.36 kB gzip), HTML Studio at 49.15 kB (15.95 kB gzip), and the isolated Three.js vendor chunk at 614.84 kB (157.83 kB gzip).
+- The Three.js vendor chunk remains above Vite's 500 kB advisory threshold. It is isolated and lazy-loaded; the warning is intentionally retained rather than hidden by increasing the threshold. Further renderer optimization remains a post-proof performance task.
