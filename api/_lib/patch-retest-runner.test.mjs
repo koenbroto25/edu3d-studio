@@ -42,7 +42,12 @@ test("patch retest rejects binary, duplicate and oversized patches", () => {
   assert.throws(() => parsePatchPaths("x".repeat(256 * 1024 + 1)), /256 KiB/);
 });
 
-test("patch retest detects ignored root environment files without blocking safe examples", () => {\n  for (const name of [".env", ".env.local", ".env.production", ".env.development.local"]) assert.equal(isSensitiveEnvFile(name), true);\n  for (const name of [".env.example", ".env.sample", "README.md"]) assert.equal(isSensitiveEnvFile(name), false);\n});\n\ntest("patch retest refuses secret-bearing environments and tracked env files", () => {
+test("patch retest detects ignored root environment files without blocking safe examples", () => {
+  for (const name of [".env", ".env.local", ".env.production", ".env.development.local"]) assert.equal(isSensitiveEnvFile(name), true);
+  for (const name of [".env.example", ".env.sample", "README.md"]) assert.equal(isSensitiveEnvFile(name), false);
+});
+
+test("patch retest refuses secret-bearing environments and tracked env files", () => {
   assert.throws(() => assertNoSensitiveRuntime({ GITHUB_TOKEN: "x" }, []), /Sensitive runtime/);
   assert.throws(() => assertNoSensitiveRuntime({}, [".env.production"]), /environment files/);
   assert.doesNotThrow(() => assertNoSensitiveRuntime({ CI: "true", NODE_ENV: "test" }, [".env.example"]));
