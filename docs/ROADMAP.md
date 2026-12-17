@@ -3058,3 +3058,9 @@ The fixture is a common deterministic input for the next integration gates:
 - Browser E2E on run #50074582288: validation PASS; browser E2E FAIL (7 passed, 3 failed). The failures are the translate, scale, and rotate gizmo drag/persistence scenarios; the learner HTML acceptance scenario passed.
 - The scene canvas had a custom pointer-orbit handler running alongside Three.js TransformControls. Added a guard so orbit tracking and click-selection do not start while a TransformControls axis is active.
 - This is a candidate interaction fix, not yet proven. The new head must pass all three real pointer-drag scenarios and reload persistence before the 3D editor gate is marked complete.
+
+
+### P2 voiceover reliability
+- Extracted storyboard-to-SRT conversion into a pure domain function with bounded cue count, bounded text size, non-empty narration checks and deterministic sequential timestamps.
+- Added unit tests for timing output and invalid/oversized inputs; the editor now uses this shared tested function before calling the authenticated voiceover API.
+- Final status still depends on CI and a live isolated provider test; no provider call has been made from this session.
