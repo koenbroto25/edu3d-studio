@@ -415,7 +415,9 @@ export function decidePatchProposal(
 }
 
 
+export type PatchAutoApprovalFailureCategory = "test" | "typecheck" | "dependency" | "security" | "timeout" | "provider-quota" | "provider" | "unknown";
 export interface PatchAutoApprovalContext {
+  failureCategory: PatchAutoApprovalFailureCategory;
   ciPassed: boolean;
   securityScanPassed: boolean;
   dependencyAuditPassed: boolean;
@@ -441,6 +443,9 @@ export function evaluatePatchAutoApproval(
   const manual = (reason: string): PatchAutoApprovalResult => ({ status: "manual-review", reason, record: structuredClone(record) });
   if (record.status !== "pending" || record.decision) return { status: "rejected", reason: "Proposal is not pending.", record: structuredClone(record) };
   if (!Number.isFinite(Date.parse(now)) || Date.parse(now) > Date.parse(record.expiresAt)) return { status: "rejected", reason: "Proposal has expired.", record: structuredClone(record) };
+  if (context.failureCategory !== "test" && context.failureCategory !== "typecheck") {
+    return manual("Only trusted test or typecheck failures are eligible for automatic approval.");
+  }
   if (!context.ciPassed || !context.securityScanPassed || !context.dependencyAuditPassed || !context.exactHeadVerified) {
     return manual("All exact-head CI, security, dependency and commit-identity checks must pass.");
   }
