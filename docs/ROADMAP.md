@@ -3692,3 +3692,29 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - The manifest release gates `sourceReview`, `academicReview`, `mediaQA`, and `teacherApproval` remain explicitly pending. Three video plans total 17 target minutes, but these are plans, not rendered audio/video assets.
 - This was a read-only source audit, not a browser usability study, manifest API/Blob round-trip, teacher/learner acceptance, or media QA. The package remains an internal candidate. Keep the one-versus-three HTML packaging decision open for owner/academic resolution before release.
 - CI evidence for the prior code head `c8654f21cfeecb1cdfdbeeb4f8624b42bc81d1b0`: push run `50009829348` and PR run `50009840783` both passed all three jobs. The present roadmap-only commit requires its own exact-head CI before claiming a current-head pass.
+
+
+## 14.08 — Full-scope completion boundary and next acceptance sprint (17 December 2026)
+
+### Current exact repository state
+- PR #12 remains Draft/Open/Unmerged at `5ddd0898e0dd881605bbde8e7086f55c64247e12`, targeting `feat/verified-approval-evidence`, not `main`. This is a nested feature branch; passing its checks is not permission to merge it or evidence that its target is release-ready.
+- Exact-head push run `50010959674` and PR run `50010965858` each completed with all three jobs successful: `validate`, `patch-approval-policy`, and `browser-e2e`. These are repository CI results only.
+- No Vercel Preview deployment for this exact SHA was found. No deployment was triggered. The branch-specific Preview environment lookup returned no overrides; shared/default Preview variables were not established by that query.
+- No authenticated Admin browser acceptance, live trusted GitHub evidence integration, live approval decision, patch application in an isolated sandbox, or end-to-end worker recovery has been demonstrated.
+
+### Workstream disposition — do not mark complete from CI alone
+1. **Automatic patch approval:** policy/evidence unit and route tests pass. Keep live approval disabled until a dedicated least-privilege read-only GitHub credential, Preview-only enablement, exact repository/branch binding, authenticated Admin test, positive/negative provider tests, and independent apply/retest sandbox are proven. Approval decision and patch execution remain separate capabilities.
+2. **Production job orchestration:** current claim/state API persists transitions but is not yet a demonstrated autonomous worker. Still required: server-side dispatcher, bounded lease/heartbeat, stale-lease recovery, idempotent attempt handling, competing-claim race test, and storage-adapter integration across restart.
+3. **Gemini gateway:** current key rotation/cooldown is process-local best effort. It is not a globally coordinated quota allocator. Stubbed fetch tests do not prove live provider credentials, generated media, or deployed runtime behavior. Do not make quota multiplication claims or run paid provider calls without explicit authorization.
+4. **CADAS Numeria:** internal candidate only. The five checked-in learner routes/pages and manifest source consistency have been inspected; release gates for source review, academic review, media QA, and teacher approval remain pending. Resolve the one-core-HTML versus three-session-HTML packaging decision with the owner/academic reviewer; complete independent review, learner usability, API/Blob manifest round-trip, and actual audio/video/caption/scene asset generation and inspection.
+5. **Release/deployment:** exact-head Preview and authenticated role-based acceptance are still absent. Do not merge to `main`, activate production approval, change deployment triggers, write production data, publish externally, or spend paid Gemini quota as a substitute for acceptance evidence.
+
+### Completion criteria for this release sprint
+- Each code workstream has implementation plus focused unit, race, integration, and failure/recovery tests; CI is green on the final exact head.
+- A Preview built from that exact head is available without bypassing SSO; authorized Admin/teacher/learner sessions complete role-separated browser acceptance.
+- The worker lifecycle proves create → claim → execute → checkpoint → restart/recover → complete, with duplicate execution prevented.
+- Provider smoke tests are owner-authorized, use controlled test inputs, and log aliases/status/latency only (never key values).
+- Numeria release gates are signed off with source provenance, academic review, teacher approval, learner usability evidence, and inspected real media deliverables.
+- Only after these criteria are met should release readiness and merge/deployment approval be requested.
+
+**Status:** this roadmap checkpoint records the verified state and remaining acceptance gates. It does not claim that every workstream is complete. No merge, deployment, live approval, production mutation, paid Gemini call, or external publication occurred in this sprint.
