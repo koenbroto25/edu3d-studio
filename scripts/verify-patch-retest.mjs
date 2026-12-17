@@ -155,6 +155,7 @@ async function main(argv) {
     evidenceFile: args.get("--evidence-file")
   });
   process.stdout.write(JSON.stringify({ status: result.evidence.status, output: result.output, files: result.evidence.files, failure: result.evidence.failure }, null, 2) + "\n");
+  if (result.evidence.status !== "passed") process.exitCode = 1;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
