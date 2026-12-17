@@ -3599,3 +3599,13 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Source audit confirms `auto-approve` is fail-closed: the route requires an authenticated admin, a configured trusted evidence provider, exact candidate-head evidence, a fresh re-read, and store revision CAS. The production provider requires `GITHUB_ACTIONS_READ_TOKEN` and `EDU3D_PATCH_APPROVAL_BRANCH`; without those values it returns unavailable and leaves proposals pending. Do not activate the feature or claim live auto-approval until a least-privilege read-only token and branch binding are configured and positive/negative live GitHub evidence tests pass.
 - Existing Preview is still deployment `dpl_82g6UvfAeZu9QvYSJQVe4RNJzTsE` on code head `7c04d05`, not the later docs/configuration commits. No deployment was initiated because Git-triggered Vercel deployment is disabled in repository configuration.
 - No merge, production deployment, live provider call, approval write, or production data mutation was performed.
+
+
+## 14.01 — Latest exact-head CI and deployment-quota protection (17 December 2026)
+
+- Latest branch head: `4ad973451cbc76b533cab0dec5b6969cf799a35d`. Push workflow run #1223 (`49994215394`) completed SUCCESS; all three jobs passed: `patch-approval-policy`, `browser-e2e` and `validate`.
+- PR #12 remains Draft/Open/Unmerged, targeting `feat/verified-approval-evidence`; GitHub currently reports it mergeable. No merge or approval action was taken.
+- Queried Vercel deployments for the exact head SHA `4ad973451cbc76b533cab0dec5b6969cf799a35d`: zero deployments returned. No deployment was triggered. Existing READY Preview remains on older product code head `7c04d05c79d7f284b90738faf05e85c5f5930666` and is not evidence that the latest branch head is deployed.
+- Repository-level `vercel.json` keeps Git-triggered deployments disabled. Vercel Hobby does not permit the project-level deployment-source policy API (previous response: `403 pro_plan_required`); do not represent that Pro-only control as configured. Preserve manual-only release behavior and do not spend the daily deployment quota on documentation/approval-only commits.
+- The approval setup runbook remains fail-closed. No live provider credentials or enable flag were present in the last branch-scoped Preview environment query; runtime routes remain disabled. The next integration gate is an owner-provisioned, repository-scoped read-only GitHub credential and Preview-only controlled verification, not a production enablement.
+- No production merge, deployment, alias change, live auto-approval, approval write, Blob mutation or Gemini call occurred.
