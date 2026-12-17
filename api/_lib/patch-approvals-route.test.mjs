@@ -106,3 +106,34 @@ test("patch approval API hides records from a different workspace", async () => 
   assert.equal(decide.statusCode, 404);
   assert.equal((await store.read("approval-api-workspace")).status, "pending");
 });
+
+test("patch approval revalidates evidence and rejects a queue record changed during verification", async () => {
+  const store = memoryStore();
+  const handler = createPatchApprovalHandler({
+    enabled: true, resolvePrincipal: async () => admin, createStore: () => store,
+    getVerifiedEvidence: async () => {
+      const current = store.records.get("approval-race-001");
+      if (!current) return null;
+      if (current.revision === 1) {
+        store.records.set("approval-race-001", { ...current, revision: 2, candidateHead: "b".repeat(40) });
+      }
+      return { failureCategory: "test", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
+    }
+  });
+  const submit = response();
+  await handler({ method: "POST", headers: {}, body: { action: "submit", proposal: proposal("approval-race-001") } }, submit);
+  assert.equal(submit.statusCode, 201);
+  const attempt = response();
+  await handler({ method: "POST", headers: {}, body: { action: "auto-approve", proposalId: "approval-race-001" } }, attempt);
+  assert.equal(attempt.statusCode, 409);
+  assert.equal((await store.read("approval-race-001")).status, "pending");
+  assert.equal((await store.read("approval-race-001")).candidateHead, "b".repeat(40));
+});
+
+test("patch approval submission validates an optional originating workflow run ID", async () => {
+  const store = memoryStore();
+  const handler = createPatchApprovalHandler({ enabled: true, resolvePrincipal: async () => admin, createStore: () => store });
+  const invalid = response();
+  await handler({ method: "POST", headers: {}, body: { action: "submit", proposal: { ...proposal("approval-origin-invalid"), originRunId: -1 } } }, invalid);
+  assert.equal(invalid.statusCode, 400);
+});
