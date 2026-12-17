@@ -3053,3 +3053,8 @@ The fixture is a common deterministic input for the next integration gates:
 - Narrated shots are converted into sequential SRT cues using each shot duration; the backend synthesizes the cues, composes a timed WAV, and stores it as a private workspace asset.
 - The editor reopens the private WAV through the authenticated asset API and provides an audio preview. Invalid/overlong cue timing fails visibly rather than silently trimming speech.
 - MP4 rendering remains unimplemented; this is a verified audio-production integration only after the current branch CI passes.
+
+### P2 browser QA — Three.js transform gesture regression
+- Browser E2E on run #50074582288: validation PASS; browser E2E FAIL (7 passed, 3 failed). The failures are the translate, scale, and rotate gizmo drag/persistence scenarios; the learner HTML acceptance scenario passed.
+- The scene canvas had a custom pointer-orbit handler running alongside Three.js TransformControls. Added a guard so orbit tracking and click-selection do not start while a TransformControls axis is active.
+- This is a candidate interaction fix, not yet proven. The new head must pass all three real pointer-drag scenarios and reload persistence before the 3D editor gate is marked complete.
