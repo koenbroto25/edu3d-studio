@@ -3490,3 +3490,12 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - The runbook explicitly distinguishes approval decision from patch application/retest execution; no UI or API response may imply that a patch was applied merely because it was approved.
 - Current feature gate remains disabled. No live token was added and no production environment was changed.
 - This closes the operator documentation gap, not the live integration gap. A positive live-token provider run, automated isolated worker, operator-visible queue and owner sign-off remain open.
+
+## 13.90 — Disposable patch retest runner implementation (17 December 2026)
+
+- Added `scripts/verify-patch-retest.mjs`: strict full-SHA validation, direct-parent requirement, documentation/test-only allowlist, binary/rename/traversal/duplicate/oversize rejection, exact candidate path-set and tree comparison, and SHA-256 patch fingerprint.
+- Patch application now occurs in a detached temporary Git worktree. The original checkout is never patched; the runner removes/prunes the worktree on completion and writes a machine-readable result even when a test command fails.
+- Child processes receive an explicit minimal environment only; no GitHub write token, production credentials or application service secrets are forwarded.
+- Added runner policy tests and included them in the dedicated patch-approval CI job. Exact runner-policy job passed on PR #12 run #1143 (SHA 2c02c2d263df3d6521d982155f05adf83219027f); full push/PR CI for that code SHA is still running.
+- The earlier Vercel sandbox session stopped (HTTP 410) before the runner could be exercised end-to-end. Therefore the runner implementation and policy tests are present, but a real disposable candidate invocation with persisted evidence remains an explicit release blocker.
+- Runbook docs/PATCH_APPROVAL_SETUP.md now documents invocation and warns to use a fresh ephemeral, secret-free runner. Do not enable auto-approval or deploy production.
