@@ -11,6 +11,12 @@ async function readBlobJson(storage, path) {
   return JSON.parse(await new Response(response.stream).text());
 }
 
+async function readBlobText(storage, path) {
+  const response = await storage.get(path, { access: "private", useCache: false });
+  if (!response || response.statusCode !== 200) throw new Error("AI_PROJECT_BLOB_READBACK_MISSING");
+  return await new Response(response.stream).text();
+}
+
 function digest(text) {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
@@ -119,6 +125,8 @@ export async function publishAiProjectManifest({ manifest: input, jobId, workspa
     access: "private", addRandomSuffix: false, contentType: "application/json", cacheControlMaxAge: 60
   });
   await updateCurrent(storage, currentKey, body, currentEtag);
+  const readbackBody = await readBlobText(storage, currentKey);
+  if (digest(readbackBody) !== sha256) throw new Error("AI_PROJECT_BLOB_READBACK_CHECKSUM_MISMATCH");
 
   return {
     projectId, revision: next.revision, currentPath: currentKey,
