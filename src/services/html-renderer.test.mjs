@@ -209,8 +209,11 @@ test('exports learner practice without embedding teacher answer keys', () => {
   assert.match(html, /Selesai mengerjakan/)
   assert.match(html, /addEventListener\("submit"/)
   assert.match(html, /diskusikan jawabanmu dengan guru/)
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
+  // Teacher-only explanations must be omitted, not escaped into learner content.
+  assert.doesNotMatch(html, /Teacher-only explanation token/)
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/)
+  assert.doesNotMatch(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
+  assert.doesNotMatch(html, /correctAnswer|data-answer|data-explanation/)
   assert.doesNotMatch(html, /fetch\(|\/api\//)
 })
 
