@@ -8,7 +8,7 @@ This ledger separates source implementation, automated verification, browser acc
 
 - Repository: https://github.com/koenbroto25/edu3d-studio
 - Working branch: feat/approval-hardening
-- Verified product-code commit: e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7 (later commits in this ledger are documentation-only).
+- Current integrated release-candidate commit: 6bd5a632dc8aa233d582a058cb0ab409f9318e54. It includes the trusted approval hardening and the lazy-loaded CADAS/3D/HTML product shell.
 - Approval-hardening PR: https://github.com/koenbroto25/edu3d-studio/pull/12
 - Learning-product proof PR: https://github.com/koenbroto25/edu3d-studio/pull/10
 - Evidence run links are recorded below and must always be checked against the exact candidate SHA.
@@ -17,7 +17,7 @@ This ledger separates source implementation, automated verification, browser acc
 
 Sandbox: `edu3d-proof-98222656`, Vercel Sandbox, Singapore region, 2 vCPU / 4 GB RAM, non-persistent, 30-minute maximum lifetime, custom outbound allowlist. No production credentials, database secrets, Blob tokens, Gemini keys, or GitHub write token were injected.
 
-At candidate commit `e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7`:
+Clean-room sandbox verification at code commit `e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7`:
 
 | Check | Result |
 |---|---:|
@@ -33,8 +33,8 @@ The read-only pilot covers six lanes: manifest (3), academic governance (5), UX 
 
 ## Browser acceptance
 
-- The CI browser suite has previously passed on exact commit `98222656206d67d73dfea99a5bbbacda5b27ae6c` in PR run #1028.
-- The current candidate's exact-head PR run #1056 (`49952230330`) and push run #1055 (`49952225766`) must complete successfully before this ledger marks the candidate browser-verified.
+- The integrated candidate exact-head push run #1112 (`49954892531`) and PR run #1113 (`49954900022`) both completed SUCCESS. Validate (145 tests, repository pilot, typecheck, build and security/dependency gates), patch-approval-policy and browser-e2e all passed.
+- The product base branch exact-head push run #1108 (`49954747831`) and PR run #1109 (`49954755960`) both completed SUCCESS, including browser E2E after lazy loading.
 - The disposable sandbox downloaded Chromium but could not launch it because the universal image lacked required system shared libraries. This is an environment limitation, not an application defect or an E2E pass. The authoritative browser acceptance is the successful GitHub-hosted CI run above.
 - The preview deployment for the roadmap-only commit was intentionally skipped by the project's Vercel Ignored Build Step. Automatic deployments remain disabled; no production deployment was performed.
 
@@ -62,7 +62,7 @@ A real positive live-token integration has not yet been performed. The provider 
 | HTML page/section generation and portable website export | Automated tests PASS |
 | Learning artifact and learner-safe export (answer keys excluded) | Automated tests and repository pilot PASS |
 | Three.js scene manifest validation and GLB integrity contracts | Automated tests PASS |
-| Editor browser interaction, transforms, GLB import, offline export | GitHub browser E2E; exact candidate run must pass |
+| Editor browser interaction, transforms, GLB import, offline export | Exact integrated PR run #1113 browser E2E PASS |
 | Gemini generation with a real configured key | Not live-verified |
 | Neon Auth OTP delivery and real account bootstrap | Not live-verified |
 | Production Blob writes and recovery | Not live-verified |
@@ -70,14 +70,13 @@ A real positive live-token integration has not yet been performed. The provider 
 | End-user/teacher acceptance and academic approval | Pending |
 | Production deployment | Not performed |
 
-The CADAS G04-M01 Numeria learning package is a separate Draft product proof. It contains a landing page, three session pages, a separate game-practice page, teacher materials, and QA evidence. Its student content is local-only and answer keys are excluded. Academic/source confirmation, teacher review, learner usability testing, media generation/inspection, and owner release approval remain open.
+The CADAS G04-M01 Numeria learning package is a separate Draft product proof. It contains a landing page, three session pages, a separate game-practice page, teacher materials, and QA evidence. Its student content is local-only and answer keys are excluded. The product branch passed 132/132 tests, repository pilot 16/16, typecheck, build, zero-vulnerability audit, and exact-head browser E2E (#1108/#1109). Its lazy-loaded main entry is 248.08 kB (77.36 kB gzip); the Three.js vendor remains 614.84 kB (157.83 kB gzip) and its warning is retained. Academic/source confirmation, teacher review, learner usability testing, media generation/inspection, and owner release approval remain open.
 
 ## Release gates still open
 
-- Complete exact-head browser E2E and retain its CI evidence.
 - Configure and verify the read-only GitHub evidence provider in a non-production environment; do not copy a token into client-visible variables.
 - Demonstrate a positive single-failure origin run and the ambiguous/multiple-failure negative case using real GitHub metadata.
-- Implement the disposable patch apply/retest operation. The current sandbox proves clean checkout and validation, not automatic patch application.
+- Integrate the repeatable disposable patch apply/retest worker into the approval lifecycle. One real test-only patch was applied and retested in the sandbox, but the worker orchestration and immutable result recording are not yet productized.
 - Add the operator-facing approval queue/status UI and demonstrate proposal-to-result workflow.
 - Complete live Neon Auth, Gemini, Blob, GLB runtime, and product-specific acceptance only where those features are included in the chosen release scope.
 - Complete security review, rollback rehearsal, release notes, owner sign-off, and explicit deployment approval.
@@ -90,3 +89,14 @@ Until all gates for the selected release scope pass: do not enable automatic app
 - Extracted the single-file test-only diff, ran git apply --check, applied it with git apply --index, and verified both the staged tree and working tree exactly matched the candidate commit for the changed file.
 - Re-ran clean npm ci, the full suite (145/145 PASS), typecheck, and production build; npm ci reported 0 vulnerabilities.
 - This is an actual patch-application proof, but not an auto-approval proof: the originating run had two failed jobs and therefore remains unknown/manual-review. No GitHub write, PR mutation, merge or deployment occurred.
+
+
+## Integrated exact-head evidence — 17 December 2026
+
+| Stack | Exact head | Push / PR CI | Result |
+|---|---|---|---|
+| PR #10 CADAS product | a9644c64936221e3fee323020c3aea607aa666c5 | #1108 / #1109 | PASS |
+| PR #11 evidence foundation | 3e0973b9d9968f13ea6a838c109fe0804b66bda2 | #1110 / #1111 | PASS |
+| PR #12 approval hardening | 6bd5a632dc8aa233d582a058cb0ab409f9318e54 | #1112 / #1113 | PASS |
+
+The three PRs are Draft and remain unmerged. GitHub reports the stack mergeable. This proves the internal code/CI/browser path, not live service readiness or owner approval to deploy.
