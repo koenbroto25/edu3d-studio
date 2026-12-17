@@ -72,6 +72,6 @@ test("Numeria QA explicitly discloses local-only data and non-release media stat
   const qa = read("qa/PRODUCTION-PROOF.md");
   assert.match(qa, /not transmitted to a teacher or server/i);
   assert.match(qa, /not a scored game engine/i);
-  assert.match(qa, /not been produced or inspected/i);
+  assert.match(qa, /no voice, audio, captions, scene renders or MP4 files have been produced or inspected/i);
   assert.match(qa, /owner confirmation remains pending/i);
 });
