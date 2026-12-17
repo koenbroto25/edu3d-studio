@@ -49,3 +49,7 @@ A release candidate must prove every applicable gate on one exact commit SHA:
 - Numeria production package is in open Draft PR #10 and is not approved for release.
 - The complete renderer-level browser acceptance and real-device GLB/GPU checks have not been demonstrated from the main-branch evidence inspected here.
 - Production-ready disposition remains blocked pending exact-head green CI, integration of open feature work under LLM 1's release control, and required live/service/owner reviews.
+
+## CI revalidation note — 17 December 2026
+
+The earlier PR validation run #50025968564 failed because its merge candidate still contained stale learner-export assertions and an E2E expectation for the removed client-side grading button. The learner-safe contract is now corrected and passes exact-head CI on the PR #14 base branch (run #50030026477). This QA contract does not change learner grading behavior. Re-run PR CI against the current base/head before treating this document as integrated. The earlier failure is retained as evidence and is not represented as a current pass.
