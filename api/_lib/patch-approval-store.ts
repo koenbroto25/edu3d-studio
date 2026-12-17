@@ -29,7 +29,8 @@ function isApprovalRecord(value: unknown, proposalId: string): value is PatchApp
 }
 /** Private Blob persistence. ETag-conditional writes prevent concurrent decisions overwriting one another. */
 export class BlobPatchApprovalStore implements PatchApprovalStore {
-  constructor(private readonly blob: PrivateApprovalBlobPort) {}
+  private readonly blob: PrivateApprovalBlobPort;
+  constructor(blob: PrivateApprovalBlobPort) { this.blob = blob; }
   async create(record: PatchApprovalRecord): Promise<void> {
     const path = approvalPath(record.proposal.proposalId);
     if (await this.blob.head(path)) throw new Error("Patch approval record already exists.");
