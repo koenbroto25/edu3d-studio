@@ -162,3 +162,15 @@ Product source/scope/math/privacy/media/hint checks are now automated. Read-only
 - The existing Preview is older than this branch head. Its availability must not be presented as acceptance of current code.
 - Remaining CADAS Numeria release gates: owner/academic resolution of the one-Core-Learning-HTML versus three-session-HTML discrepancy; independent academic and teacher review; learner usability/load test; manifest runtime/API/Blob round-trip; and production plus inspection of voice/audio, captions, scene renders and MP4 media.
 - Automatic patch approval remains non-operational in live Vercel: the runbook requires a least-privilege repository read-only GitHub credential and Preview-only feature flag, followed by positive and negative live evidence tests. The feature stays disabled until then.
+
+
+## Exact-head marathon verification — 17 December 2026
+
+- Current `feat/approval-hardening` HEAD: `1fcb758cc6c5e90fdab9d07e762c5fb542fa6b5`.
+- Push workflow #1232 (run `49997524343`) and PR workflow #1233 (run `49997532844`) both completed SUCCESS on this exact SHA. Each run passed `validate`, `browser-e2e`, and `patch-approval-policy`. The validate job passed security scan, dependency gate, API tests, read-only repository pilot, typecheck and build; browser smoke tests passed after Chromium installation.
+- PR #12 remains Draft/Open/Unmerged and targets `feat/verified-approval-evidence`. PR #11 and PR #10 remain Draft/Open/Unmerged. Green CI and mergeability are not owner approval.
+- Vercel branch-scoped Preview environment metadata (decryption disabled) returned no environment variables; hidden production environment count was zero. No live GitHub read token or approval enable flag is configured for this branch.
+- Vercel returned zero deployments for exact SHA `1fcb758cc6c5e90fdab9d07e762c5fb542fa6b5`. Git-triggered deployments remain disabled by `vercel.json`; existing Preview is older code and is not current-head acceptance.
+- Live auto-approval remains disabled. The next gate is owner-provisioned least-privilege GitHub read-only credentials plus explicit Preview-only authorization, followed by positive and negative live evidence tests and an end-to-end disposable apply/retest worker run. Do not place credentials in chat, source files, PR comments or logs.
+- CADAS Numeria still requires owner/academic resolution of the HTML packaging discrepancy, independent academic/teacher review, learner usability, manifest API/Blob round-trip, and generated/inspected audio, captions, scene renders and MP4 media.
+- No merge, production deployment, approval write, production Blob mutation, paid Gemini call or external publication occurred.
