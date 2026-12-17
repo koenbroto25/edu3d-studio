@@ -57,6 +57,7 @@ Keep API keys, session secrets, administrator passwords, OAuth tokens, and stora
 
 - [Product & delivery roadmap](docs/ROADMAP.md)
 - [CADAS Numeria release proof](docs/CADAS_G04_M01_RELEASE_PROOF.md)
+- [Internal release proof ledger](docs/RELEASE_PROOF.md)
 - [Target architecture](docs/ARCHITECTURE.md)
 - [AI gateway and integration operations](docs/AI_GATEWAY.md)
 

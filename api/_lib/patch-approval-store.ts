@@ -48,6 +48,11 @@ export class BlobPatchApprovalStore implements PatchApprovalStore {
   }
   async save(record: PatchApprovalRecord): Promise<void> {
     const path = approvalPath(record.proposal.proposalId);
+    const currentRecord = await this.read(record.proposal.proposalId);
+    if (!currentRecord) throw new Error("Patch approval record does not exist.");
+    if ((currentRecord.revision ?? 1) + 1 !== (record.revision ?? 2)) {
+      throw new Error("Patch approval revision conflict; record changed after it was read.");
+    }
     const current = await this.blob.head(path);
     if (!current?.etag) throw new Error("Patch approval record does not exist.");
     await this.blob.put(path, JSON.stringify(record), {
