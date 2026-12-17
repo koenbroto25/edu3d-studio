@@ -39,8 +39,8 @@ export function createPatchApprovalHandler(deps: PatchApprovalRouteDependencies)
     const body = readBody(req);
     try {
       if (body?.action === "submit") {
-        const input = body.proposal as { proposalId?: unknown; patch?: unknown; allowedPaths?: unknown } | undefined;
-        if (!input || typeof input.proposalId !== "string" || typeof input.patch !== "string" || !Array.isArray(input.allowedPaths)) {
+        const input = body.proposal as { proposalId?: unknown; patch?: unknown; allowedPaths?: unknown; candidateHead?: unknown } | undefined;
+        if (!input || typeof input.proposalId !== "string" || typeof input.patch !== "string" || !Array.isArray(input.allowedPaths) || typeof input.candidateHead !== "string" || !/^[a-f0-9]{40}$/i.test(input.candidateHead)) {
           return jsonError(res, 400, "Proposal patch tidak lengkap.");
         }
         if (!input.allowedPaths.every(path => typeof path === "string")) return jsonError(res, 400, "Allowlist path tidak valid.");
@@ -49,6 +49,7 @@ export function createPatchApprovalHandler(deps: PatchApprovalRouteDependencies)
         record.ownerId = principal.id;
         record.workspaceId = principal.workspaceId;
         record.patchContent = input.patch;
+        record.candidateHead = input.candidateHead.toLowerCase();
         await store.create(record);
         res.setHeader("Cache-Control", "no-store");
         return res.status(201).json({ record });
