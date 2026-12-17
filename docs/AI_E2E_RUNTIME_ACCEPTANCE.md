@@ -94,3 +94,8 @@ Implementation sequence required:
 5. Run the complete disposable Neon/Auth + Gemini + Blob + worker + media acceptance before release.
 
 No code change to project persistence or media dispatch is claimed in this branch yet. Do not solve this by uploading from the browser or making generated objects public.
+
+
+## CI failure triage — 17 December 2026
+
+The first dedicated acceptance run (#50052826868) correctly exposed a workflow harness gap: the full unit suite includes real Chromium GLTF rendering tests, but the new validate job had not installed the Playwright browser binary. The application tests reached 303 tests (298 pass, 3 fail, remaining skipped/todo) and the failing GLTF cases reported the missing `chromium_headless_shell` executable. This is a CI setup failure, not a product assertion failure. The workflow now installs Chromium and system dependencies before `npm test`; the next exact-head run must verify the correction. Dependency audit passed on the first run. The disposable PostgreSQL worker lifecycle job was still running at the time of this note.
