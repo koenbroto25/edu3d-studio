@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "passed",
+  "purpose": "Disposable patch apply/retest worker acceptance; documentation-only patch in an ephemeral local candidate commit.",
+  "sourceSha": "d458c272e1f7e68f5380d210d4562cb27ef60230",
+  "candidateSha": "8043e87ea5a797743aaccdbd410f0a99017de61c",
+  "patchSha256": "f09539fe4f65cd0744f24adf41944c3dcb5feebe89d3ffc48fa9494a23c6e6f1",
+  "sourceEvidenceSha256": "756fd17b2a9a4da165718d2218554b973d71ddd5de236f9991d5a39bac388a5a",
+  "files": [
+    "docs/RELEASE_PROOF.md"
+  ],
+  "commands": [
+    {
+      "name": "create detached disposable worktree",
+      "exitCode": 0
+    },
+    {
+      "name": "git apply --check",
+      "exitCode": 0
+    },
+    {
+      "name": "git apply --index",
+      "exitCode": 0
+    },
+    {
+      "name": "candidate tree comparison (index)",
+      "exitCode": 0
+    },
+    {
+      "name": "candidate tree comparison (worktree)",
+      "exitCode": 0
+    },
+    {
+      "name": "clean dependency install",
+      "exitCode": 0
+    },
+    {
+      "name": "full tests",
+      "exitCode": 0
+    },
+    {
+      "name": "read-only repository pilot",
+      "exitCode": 0
+    },
+    {
+      "name": "typecheck",
+      "exitCode": 0
+    },
+    {
+      "name": "production build (NODE_ENV=production)",
+      "exitCode": 0
+    },
+    {
+      "name": "full dependency audit",
+      "exitCode": 0
+    },
+    {
+      "name": "production dependency audit",
+      "exitCode": 0
+    }
+  ],
+  "tests": {
+    "total": 151,
+    "passed": 151,
+    "failed": 0
+  },
+  "repositoryPilot": {
+    "status": "passed",
+    "passed": 16,
+    "total": 16
+  },
+  "build": {
+    "mainEntry": {
+      "kb": 248.08,
+      "gzipKb": 77.36
+    },
+    "htmlStudio": {
+      "kb": 49.15,
+      "gzipKb": 15.95
+    },
+    "threeVendor": {
+      "kb": 614.84,
+      "gzipKb": 157.83
+    },
+    "chunkWarningRetained": true
+  },
+  "audits": {
+    "full": {
+      "status": "passed",
+      "vulnerabilities": 0
+    },
+    "production": {
+      "status": "passed",
+      "vulnerabilities": 0
+    }
+  },
+  "generatedAt": "2026-12-17T05:00:53.755Z",
+  "isolation": {
+    "detachedWorktree": true,
+    "originalCheckoutCleanAfter": true,
+    "childEnvironmentAllowlisted": true,
+    "githubWrites": false,
+    "productionCalls": false,
+    "deployments": false
+  },
+  "note": "The candidate commit was created locally inside a disposable sandbox and was not pushed. This proves the apply/retest runner mechanics, not trusted GitHub origin-run classification or live auto-approval."
+}
