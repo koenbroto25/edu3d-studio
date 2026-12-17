@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,6 +37,28 @@ export function parsePatchPaths(patch) {
   return paths.sort();
 }
 
+export function createSanitizedRuntimeEnv(sourceEnv = process.env, isolatedRoot) {
+  if (typeof isolatedRoot !== "string" || !isolatedRoot) throw new Error("An isolated runtime directory is required.");
+  const home = resolve(isolatedRoot, "home");
+  const temp = resolve(isolatedRoot, "tmp");
+  mkdirSync(home, { recursive: true, mode: 0o700 });
+  mkdirSync(temp, { recursive: true, mode: 0o700 });
+  const userNpmrc = resolve(isolatedRoot, "user.npmrc");
+  const globalNpmrc = resolve(isolatedRoot, "global.npmrc");
+  writeFileSync(userNpmrc, "", { mode: 0o600 });
+  writeFileSync(globalNpmrc, "", { mode: 0o600 });
+  const env = Object.fromEntries(
+    ["PATH", "SystemRoot", "WINDIR"].filter(key => sourceEnv[key]).map(key => [key, sourceEnv[key]])
+  );
+  Object.assign(env, {
+    HOME: home, USERPROFILE: home, TMPDIR: temp, TEMP: temp, TMP: temp,
+    CI: "true", NODE_ENV: "test",
+    NPM_CONFIG_USERCONFIG: userNpmrc,
+    NPM_CONFIG_GLOBALCONFIG: globalNpmrc
+  });
+  return env;
+}
+
 export function assertNoSensitiveRuntime(env = process.env, trackedFiles = []) {
   const sensitive = Object.entries(env)
     .filter(([key, value]) => typeof value === "string" && value.length > 0
@@ -70,11 +92,8 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   if (git(["rev-parse", normalizedCandidate + "^1"], root) !== normalizedSource) throw new Error("Candidate must be a direct child of the exact source commit.");
   const tracked = git(["ls-files", "--cached", "--others", "--exclude-standard"], root).split("\n").filter(Boolean);
   const rootEnvFiles = readdirSync(root).filter(isSensitiveEnvFile);
-  const safeRuntimeEnv = Object.fromEntries(
-    ["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "WINDIR"].filter(key => process.env[key]).map(key => [key, process.env[key]])
-  );
-  safeRuntimeEnv.CI = "true";
-  safeRuntimeEnv.NODE_ENV = "test";
+  const isolatedRoot = mkdtempSync(resolve(tmpdir(), "edu3d-patch-retest-env-"));
+  const safeRuntimeEnv = createSanitizedRuntimeEnv(process.env, isolatedRoot);
   assertNoSensitiveRuntime(safeRuntimeEnv, [...tracked, ...rootEnvFiles]);
   const resolvedPatchFile = resolve(patchFile);
   const patch = readFileSync(resolvedPatchFile, "utf8");
@@ -87,8 +106,6 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   const worktree = resolve(tmpdir(), "edu3d-patch-retest-" + normalizedCandidate + "-" + process.pid);
   const evidencePath = evidenceFile ? resolve(evidenceFile) : resolve(tmpdir(), "edu3d-patch-retest-" + normalizedCandidate + ".json");
   const safeEnv = safeRuntimeEnv;
-  safeEnv.NPM_CONFIG_USERCONFIG = resolve(tmpdir(), "edu3d-empty-npmrc");
-  safeEnv.NPM_CONFIG_GLOBALCONFIG = process.platform === "win32" ? "NUL" : "/dev/null";
   const run = (name, cmd, args, cwd, envOverrides = {}) => {
     const result = spawnSync(cmd, args, {
       cwd, env: { ...safeEnv, ...envOverrides }, encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
@@ -126,6 +143,7 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
     try {
       spawnSync("git", ["worktree", "prune"], { cwd: root, encoding: "utf8", env: safeEnv, timeout: 30000 });
     } catch {}
+    try { rmSync(isolatedRoot, { recursive: true, force: true }); } catch {}
   }
   const evidence = {
     schemaVersion: 1,
