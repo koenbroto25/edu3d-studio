@@ -3269,3 +3269,12 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 
 ### Verification
 - New store and API tests are included in the existing `npm test` glob. Record final CI results against the exact PR head after the latest code and tests complete.
+## 13.84 — CADAS learning product branch: CI regression repair and clean-room proof (17 December 2026)
+
+- Inspected PR #10 exact-head CI run #1003. Browser E2E passed; API helper tests exposed two genuine policy/fixture gaps.
+- Fixed the automatic-approval policy to accept only trusted test/typecheck failure categories; security and all other categories now remain manual-review.
+- Fixed patch approval API test fixtures to include the required exact candidate SHA. The API's required candidate-head behavior was correct; the tests were stale.
+- Re-ran the PR #10 branch in the disposable Singapore sandbox at commit 3b277745e0a05594785ceacf017494616da2a00b: clean npm ci succeeded, 132/132 tests passed, repository pilot 16/16 passed, TypeScript typecheck passed, production build passed, and npm audit reported 0 vulnerabilities.
+- The previous PR #10 exact-head CI run #1003 is no longer a valid final result because it predates these fixes. A fresh exact-head push/PR run is required before this branch can leave Draft.
+- The CADAS G04-M01 Numeria package remains a product candidate, not a released learning asset. Source/academic validation, teacher review, learner usability acceptance, media inspection and owner release sign-off remain separate gates.
+- No Vercel deployment, production database write, paid Gemini call, external publication or PR merge was performed.
