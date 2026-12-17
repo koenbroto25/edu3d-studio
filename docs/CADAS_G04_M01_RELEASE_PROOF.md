@@ -34,8 +34,7 @@ The read-only pilot verified:
 
 ## Browser acceptance
 
-- The earlier PR #10 CI run #1003 had a successful browser E2E job.
-- The current branch commit ab1c2ae691f8d13c277c691543737d59d5177821 has fresh push run #1069 and PR run #1070 in progress. Mark browser acceptance complete only after both exact-head runs finish successfully.
+- Exact branch head 17a20f900939ca4e4f53be3e629d4be5a2b815dc: push run #1074 (49953190037) and PR run #1075 (49953196429) both completed SUCCESS. Validate and browser-e2e jobs passed on both runs.
 - No learner-facing production deployment has been performed.
 
 ## Required human/product gates
