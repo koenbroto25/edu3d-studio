@@ -3178,3 +3178,36 @@ PR #3 and PR #10 overlap in nine high-impact files: `.github/workflows/ci.yml`, 
 8. Manual Vercel Preview only after a coherent release candidate and explicit owner authorization. Git integration stays disconnected.
 
 **Checkpoint:** all PRs and exact-head CI evidence were rechecked. PR #14 has green CI but still awaits required review. PR #13 has a known stale-test failure. PR #3/#10 integration conflicts remain unresolved. No merge, production migration, worker activation, automatic approval, paid Gemini request, external publishing or Vercel deployment was performed.
+
+
+---
+
+## Renderer validation hardening — 17 December 2026 (latest)
+
+### New implementation on PR #14
+- Added `validateProjectScene(value)` to validate scene identity, registered assets, camera, node IDs, parent relationships/cycles, transforms, colors, numeric ranges and GLB asset references.
+- `SceneCanvas` now validates the scene before creating `THREE.Scene` or `THREE.WebGLRenderer`. Invalid data exits with an explicit learner-facing Indonesian status message and allocates no renderer/GPU resources.
+- Added `src/domain/project-scene-validation.test.mjs` with five tests covering valid demo scene, invalid camera/duplicate IDs, unregistered GLB assets, missing/cyclic parents, non-finite transforms and invalid dimensions.
+- Exact head: `eb350f538316b9a2ec25fe4eadf01d172d0b85e7`.
+- Exact-head CI run #50033867122: **SUCCESS**; `validate` and `browser-e2e` both passed. Validation reported 95 tests passed / 0 failed and dependency audit 0 vulnerabilities.
+- Build succeeds but reports a 941.66 kB main JavaScript chunk. Bundle splitting and signed-out initial payload size remain optimization work for the PR #3/#10 integration candidate.
+
+### Stacked QA contract
+- PR #13 head `5116999b875977640b5ad0930314bbdedb4347d1`, based on PR #14 branch.
+- Exact-head CI run #50032678808: **SUCCESS**; both `validate` and `browser-e2e` passed.
+- PR #13 remains Draft and documents acceptance gates; it is not proof of physical-device restoration or production acceptance.
+
+### Integration decisions recorded
+PR #3 and PR #10 now have an explicit subsystem reconciliation contract in their PR discussions:
+- PR #3 project-aware Gemini key pool is the canonical routing implementation; do not layer a second router over it.
+- Combine PR #10 learner-safe projection with PR #3 CSP for every HTML artifact and portable viewer.
+- Prefer PR #3 lazy signed-in workspace boundary; avoid duplicate lazy boundaries.
+- Use one Three.js chunk strategy; union scripts/dependencies and CI gates without duplicate workflow semantics.
+- Preserve worker/PostgreSQL lifecycle acceptance and repository-pilot/security triage in the integrated workflow.
+
+### Still not release-complete
+- PR #14 awaits required last-push review; no bypass or merge.
+- PR #3/#10 integration must be implemented on a dedicated candidate branch and pass exact-SHA CI before merge.
+- PR #15 remaining GLB HTTP/network/parse failures, component lifecycle, true WebGL restoration, resize, selection and real-device/touch acceptance remain open.
+- No Neon Auth UAT, private Blob round-trip, production migration, worker activation, paid Gemini request, automatic approval activation, Vercel deployment or external publishing was performed.
+- Main remains unchanged at `99bd0e592ba43422db8a94ffd3b1a45b811cae82`.
