@@ -12,7 +12,7 @@
 
 ## Automated product verification
 
-Clean-room proof at branch commit 3b277745e0a05594785ceacf017494616da2a00b in a disposable Singapore sandbox:
+Clean-room proof at branch tip d17e146aa451c3904e2e102eb61f11938f0a3002 in a disposable Singapore sandbox (code changes are at ae1deee24d4caa0ced886c737c618b1eb8db2112):
 
 | Check | Result |
 |---|---:|
@@ -34,8 +34,7 @@ The read-only pilot verified:
 
 ## Browser acceptance
 
-- Exact branch head 17a20f900939ca4e4f53be3e629d4be5a2b815dc: push run #1074 (49953190037) and PR run #1075 (49953196429) both completed SUCCESS. Validate and browser-e2e jobs passed on both runs.
-- The later lazy-loading/performance changes at commit ae1deee24d4caa0ced886c737c618b1eb8db2112 require a new exact-head CI browser run; do not reuse the earlier E2E result for that commit.
+- Exact branch head d17e146aa451c3904e2e102eb61f11938f0a3002 is currently awaiting fresh push/PR CI and browser E2E. The earlier #1074/#1075 success belongs to pre-lazy-load commit 17a20f900939ca4e4f53be3e629d4be5a2b815dc and is not substituted for the new exact-head run.
 - No learner-facing production deployment has been performed.
 
 ## Required human/product gates
