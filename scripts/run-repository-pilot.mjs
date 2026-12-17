@@ -56,7 +56,7 @@ const qa = await read(project + "qa/PRODUCTION-PROOF.md").catch(() => "");
 check("B-academic", "academic-discrepancy-recorded", /source discrepancy/i.test(qa) && /confirmation remains pending|confirmation.*pending/i.test(qa),
   "Packaging discrepancy is documented as awaiting owner/academic confirmation.");
 check("G-product-proof", "source-audit-and-limitations", /Academic and source audit/i.test(qa)
-  && /local only/i.test(qa) && /not a scored game engine/i.test(qa),
+  && /browser-local storage only/i.test(qa) && /not a scored game engine/i.test(qa),
   "Official curriculum audit, local-only student data and non-scored game limitation are explicit.");
 const game = html.find(item => item.file.endsWith("game-practice.html"))?.source ?? "";
 check("G-product-proof", "place-value-hint-clarity", /kolom puluhan/i.test(game),
