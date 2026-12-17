@@ -107,6 +107,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [regeneratingSectionId, setRegeneratingSectionId] = useState("")
   const [voiceoverBusy, setVoiceoverBusy] = useState(false)
   const [voiceoverError, setVoiceoverError] = useState("")
+  const [storyboardExportError, setStoryboardExportError] = useState("")
   const [voiceoverUrl, setVoiceoverUrl] = useState("")
   const [sectionPrompts, setSectionPrompts] = useState<Record<string, string>>({})
   const undoStack = useRef<ProjectPage[][]>([])
@@ -464,6 +465,20 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     }])
   }
 
+  function downloadStoryboardSrt() {
+    setStoryboardExportError("")
+    try {
+      const srtText = storyboardShotsToSrt(shots)
+      const url = URL.createObjectURL(new Blob([srtText], { type: "application/x-subrip;charset=utf-8" }))
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = "edu3d-storyboard.srt"
+      anchor.click()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      setStoryboardExportError(error instanceof Error ? error.message : "Ekspor SRT gagal.")
+    }
+  }
   async function generateStoryboardVoiceover() {
     const narrated = shots.filter(shot => shot.narration?.trim())
     if (!narrated.length) return
@@ -705,8 +720,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       <section className="storyboard-editor">
         <div className="panel-heading"><span>VIDEO STUDIO / STORYBOARD TIMELINE</span><span className="tag">{shots.length} shot · {(shots.reduce((sum, shot) => sum + shot.durationMs, 0) / 1000).toFixed(1)} detik</span></div>
         <p className="muted">Susun urutan shot, durasi, scene, dan narasi. Voiceover dapat dibuat dari cue SRT dan disimpan privat; rendering MP4 masih memerlukan worker video terpisah.</p>
-        <div className="storyboard-toolbar"><button className="secondary" type="button" onClick={generateStoryboardVoiceover} disabled={voiceoverBusy || !shots.some(shot => shot.narration?.trim())}>{voiceoverBusy ? 'Membuat voiceover…' : 'Generate voiceover dari storyboard'}</button>{voiceoverUrl && <audio controls preload="metadata" src={voiceoverUrl}>Browser tidak mendukung pemutar audio.</audio>}</div>
-        {voiceoverError && <p className="auth-error" role="alert">{voiceoverError}</p>}
+        <div className="storyboard-toolbar"><button className="secondary" type="button" onClick={downloadStoryboardSrt} disabled={!shots.some(shot => shot.narration?.trim())}>Ekspor subtitle SRT</button><button className="secondary" type="button" onClick={generateStoryboardVoiceover} disabled={voiceoverBusy || !shots.some(shot => shot.narration?.trim())}>{voiceoverBusy ? 'Membuat voiceover…' : 'Generate voiceover dari storyboard'}</button>{voiceoverUrl && <audio controls preload="metadata" src={voiceoverUrl}>Browser tidak mendukung pemutar audio.</audio>}</div>
+        {storyboardExportError && <p className="auth-error" role="alert">{storyboardExportError}</p>}{voiceoverError && <p className="auth-error" role="alert">{voiceoverError}</p>}
         <div className="storyboard-toolbar">
           <button className="secondary" type="button" onClick={addShot}>+ Tambah shot</button>
           <button className="text-button" type="button" onClick={() => {
