@@ -152,3 +152,13 @@ Official 2025 Phase B guidance and the 2022 Grade IV textbook support the packag
 ## Product proof regression gates — exact-head pass
 
 Product source/scope/math/privacy/media/hint checks are now automated. Read-only repository pilot passed 19/19, full API/unit suite passed 158/158, and exact-head push #1212 plus PR #1213 both passed validate, patch-approval-policy and browser-e2e on `bd94ef0a73d6953d094bee11fd6f2e880ff930b5`. Human academic/teacher/learner/media and runtime integration gates remain pending.
+
+
+## Exact-head CI and current release boundary — 17 December 2026
+
+- Roadmap commit `8b544209de59f036910d9b358f64fefd38b9b243` passed exact-head push CI #1225 (`49996573831`) and PR CI #1226 (`49996580693`). Both runs passed `validate`, `browser-e2e` and `patch-approval-policy`.
+- PR #12 remains Draft and unmerged. The latest checked head is mergeable, but mergeability and green CI do not constitute owner approval or release acceptance.
+- Vercel returned no deployment for the exact latest head. Git-triggered deployments remain disabled in checked-in `vercel.json`; do not spend the daily deployment quota on documentation-only changes.
+- The existing Preview is older than this branch head. Its availability must not be presented as acceptance of current code.
+- Remaining CADAS Numeria release gates: owner/academic resolution of the one-Core-Learning-HTML versus three-session-HTML discrepancy; independent academic and teacher review; learner usability/load test; manifest runtime/API/Blob round-trip; and production plus inspection of voice/audio, captions, scene renders and MP4 media.
+- Automatic patch approval remains non-operational in live Vercel: the runbook requires a least-privilege repository read-only GitHub credential and Preview-only feature flag, followed by positive and negative live evidence tests. The feature stays disabled until then.
