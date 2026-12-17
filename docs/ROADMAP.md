@@ -3278,3 +3278,9 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - The previous PR #10 exact-head CI run #1003 is no longer a valid final result because it predates these fixes. A fresh exact-head push/PR run is required before this branch can leave Draft.
 - The CADAS G04-M01 Numeria package remains a product candidate, not a released learning asset. Source/academic validation, teacher review, learner usability acceptance, media inspection and owner release sign-off remain separate gates.
 - No Vercel deployment, production database write, paid Gemini call, external publication or PR merge was performed.
+## 13.85 — CADAS Numeria release proof artifact and learner acceptance gates (17 December 2026)
+
+- Added docs/CADAS_G04_M01_RELEASE_PROOF.md and linked it from README. It separates automated structure/learner-safety verification from academic, teacher, learner, media and owner acceptance.
+- The product candidate is five offline learner routes (landing, three sessions, one game/practice page); teacher answer keys remain excluded from learner HTML.
+- Automated proof at 3b277745e0a05594785ceacf017494616da2a00b: 132/132 tests, repository pilot 16/16, typecheck, production build and dependency audit all passed in a disposable sandbox.
+- The latest README and proof-ledger commits are documentation-only; their exact-head CI must complete. PR #10 remains Draft pending human instructional acceptance and final browser CI.
