@@ -100,3 +100,7 @@ Until all gates for the selected release scope pass: do not enable automatic app
 | PR #12 approval hardening | 6bd5a632dc8aa233d582a058cb0ab409f9318e54 | #1112 / #1113 | PASS |
 
 The three PRs are Draft and remain unmerged. GitHub reports the stack mergeable. This proves the internal code/CI/browser path, not live service readiness or owner approval to deploy.
+
+## Operator runbook
+
+The non-production setup, minimum GitHub read-only permissions, negative/positive test sequence, feature-gate controls and rollback steps are documented in [PATCH_APPROVAL_SETUP.md](PATCH_APPROVAL_SETUP.md). The feature gate remains disabled; this documentation does not constitute live integration or release approval.
