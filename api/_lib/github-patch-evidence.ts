@@ -49,6 +49,9 @@ const shaPattern = /^[a-f0-9]{40}$/i;
 
 function deriveTrustedFailureCategory(jobs: JsonObject[], runId: number): PatchAutoApprovalContext["failureCategory"] {
   const failed: Array<PatchAutoApprovalContext["failureCategory"]> = [];
+  const expectedJobs = Object.keys(requiredSteps);
+  if (jobs.length !== expectedJobs.length
+    || expectedJobs.some(name => jobs.filter(job => job.run_id === runId && job.name === name).length !== 1)) return "unknown";
   for (const job of jobs) {
     if (job.run_id !== runId || job.status !== "completed") return "unknown";
     if (job.conclusion === "success" || job.conclusion === "skipped") continue;
@@ -176,6 +179,19 @@ export async function getGitHubVerifiedPatchEvidence(
   // commit; this prevents attaching an unrelated historical failure to a
   // candidate merely because both belong to the same branch.
   if (String(parents[0]?.sha ?? "") !== origin.head_sha) {
+    return { failureCategory: "unknown", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
+  }
+  // The originating run and passing candidate must have executed the same
+  // workflow definition. This blocks a candidate from inheriting trust from
+  // a parent commit that changed the CI workflow itself.
+  const [originWorkflowFile, candidateWorkflowFile] = await Promise.all([
+    getJson(base + "/contents/" + workflowPath + "?ref=" + origin.head_sha),
+    getJson(base + "/contents/" + workflowPath + "?ref=" + sha)
+  ]);
+  if (!originWorkflowFile || !candidateWorkflowFile
+    || originWorkflowFile.path !== workflowPath || candidateWorkflowFile.path !== workflowPath
+    || typeof originWorkflowFile.sha !== "string" || !originWorkflowFile.sha
+    || originWorkflowFile.sha !== candidateWorkflowFile.sha) {
     return { failureCategory: "unknown", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
   }
   const compare = await getJson(base + "/compare/" + origin.head_sha + "..." + sha);
