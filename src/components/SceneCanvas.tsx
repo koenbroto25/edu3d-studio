@@ -5,6 +5,7 @@ import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { applySceneNodeTransform, validateProjectScene, type ProjectScene, type ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
 import { disposeObjectResources } from "../domain/threejs-resource-lifecycle"
+import { createWebGLContextRestoreController } from "../domain/webgl-context-restore"
 
 function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
   if (node.type === "group" || node.type === "gltf-model") return new THREE.Group()
@@ -75,16 +76,28 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     status.className = "scene-runtime-status"
     status.hidden = true
     el.appendChild(status)
-    const onContextLost = (event: Event) => {
-      event.preventDefault()
-      status.textContent = "Konteks WebGL terputus. Menunggu pemulihan browser…"
-      status.hidden = false
-    }
-    const onContextRestored = () => {
-      status.textContent = "WebGL pulih."
-      status.hidden = false
-      window.setTimeout(() => { status.hidden = true }, 1600)
-    }
+    let active = true
+    let renderLoop: (() => void) | null = null
+    let resizeViewport: () => void = () => {}
+    const restoreController = createWebGLContextRestoreController({
+      renderer,
+      scene,
+      suspendLoop: () => renderer.setAnimationLoop(null),
+      resumeLoop: () => { if (renderLoop) renderer.setAnimationLoop(renderLoop) },
+      resize: () => resizeViewport(),
+      onStatus: message => {
+        status.textContent = message
+        status.hidden = false
+      },
+      onRestoreCycle: restoreCount => {
+        el.dataset.webglRestoreCount = String(restoreCount)
+        el.dispatchEvent(new CustomEvent("edu3d:webgl-restored", { detail: { restoreCount } }))
+        window.setTimeout(() => { if (active) status.hidden = true }, 1600)
+      }
+    })
+    const onContextLost = (event: Event) => restoreController.handleContextLost(event)
+    const onContextRestored = () => restoreController.handleContextRestored()
+    el.dataset.webglRestoreCount = "0"
     renderer.domElement.addEventListener("webglcontextlost", onContextLost)
     renderer.domElement.addEventListener("webglcontextrestored", onContextRestored)
 
@@ -93,7 +106,6 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     const objects = new Map<string, THREE.Object3D>()
     for (const node of sceneSpec.nodes) objects.set(node.id, createSceneObject(node))
     objectsRef.current = objects
-    let active = true
     const transformControls = new TransformControls(camera, renderer.domElement)
     transformControls.setMode(transformMode)
     controlsRef.current = transformControls
@@ -217,13 +229,14 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       camera.updateProjectionMatrix()
       renderer.setSize(width, height)
     }
+    resizeViewport = resize
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(el)
 
     const clock = new THREE.Clock()
     const animatedNodes = sceneSpec.nodes.filter(node => node.rotationSpeed)
-    renderer.setAnimationLoop(() => {
+    renderLoop = () => {
       const delta = Math.min(clock.getDelta(), 0.05)
       for (const node of animatedNodes) {
         const object = objects.get(node.id)
@@ -234,7 +247,8 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
         object.rotation.z += speed[2] * delta
       }
       renderer.render(scene, camera)
-    })
+    }
+    renderer.setAnimationLoop(renderLoop)
 
     return () => {
       active = false
