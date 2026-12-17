@@ -3618,3 +3618,13 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Vercel returned zero deployments for this exact head. The repository `vercel.json` still contains `git.deploymentEnabled: false`; no manual deployment was requested or initiated.
 - CADAS Numeria release-proof review confirms its remaining gates are human/operational: academic confirmation of the HTML packaging discrepancy, independent academic and teacher review, learner usability, manifest API/Blob round-trip, and actual media generation/inspection. Existing browser CI is not a substitute for those gates.
 - Approval runbook still requires a repository-scoped read-only GitHub token and Preview-only enable flag for live evidence-provider testing. Do not enable it or claim operational automatic approval before the controlled positive/negative integration tests pass.
+
+
+## 14.02 — Exact-head parallel CI verification (17 December 2026)
+
+- Latest PR #12 head re-read from GitHub: `52311530b81c4c77205d618722d77bf844df5db0` (branch `feat/approval-hardening`, base `feat/verified-approval-evidence`).
+- Exact-head push CI #1225 (run `49996573831`) completed SUCCESS; all three jobs passed: `validate`, `browser-e2e`, and `patch-approval-policy`.
+- Exact-head PR CI #1226 (run `49996580693`) completed SUCCESS; all three jobs passed: `validate`, `browser-e2e`, and `patch-approval-policy`.
+- PR #12 remains Draft/Open/Unmerged. PR #11 remains Draft/Open/Unmerged targeting the Numeria production-proof branch; PR #10 remains Draft/Open/Unmerged targeting `main`. These are dependent review stages, not release approval.
+- Passing CI validates repository checks only. It does not configure the missing Preview GitHub read-only credential/enable flag, bypass Vercel SSO, prove authenticated runtime acceptance, or authorize production activation. Keep approval automation and production release gates disabled until owner-controlled credentials and positive/negative live evidence tests are completed.
+- No PR merge, production deployment, live auto-approval, approval write, or production data mutation was performed.
