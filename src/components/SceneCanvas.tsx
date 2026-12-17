@@ -188,31 +188,37 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       onSelectionChange?.(selectedNodeId)
     }
     const onDown = (event: PointerEvent) => {
-      // TransformControls owns a gesture when its raycaster has selected a gizmo axis.
-      if (transformDragging || transformControls.axis !== null) return
-      dragging = true
       pointerMoved = false
       downX = event.clientX
       downY = event.clientY
       lastX = event.clientX
 
-      // Screen-space fallback keeps selected-object transforms usable when a
-      // browser/WebGL implementation cannot hit-test the small 3D gizmo handles.
+      // Prefer a deterministic screen-space fallback for gestures near the
+      // selected object. Clear a speculative native hit if its drag plane was
+      // not usable in this browser; the fallback then owns the whole gesture.
       const selectedId = selectedIdRef.current
       const selectedObject = objects.get(selectedId)
-      if (!selectedObject) return
-      const projected = selectedObject.getWorldPosition(new THREE.Vector3()).project(camera)
-      const bounds = renderer.domElement.getBoundingClientRect()
-      const centerX = bounds.left + (projected.x + 1) * bounds.width / 2
-      const centerY = bounds.top + (1 - projected.y) * bounds.height / 2
-      if (Math.hypot(event.clientX - centerX, event.clientY - centerY) <= 88) {
-        fallbackDrag = {
-          id: selectedId, startX: event.clientX, startY: event.clientY,
-          position: selectedObject.position.clone(), rotation: selectedObject.rotation.clone(),
-          scale: selectedObject.scale.clone(), moved: false
+      if (selectedObject) {
+        const projected = selectedObject.getWorldPosition(new THREE.Vector3()).project(camera)
+        const bounds = renderer.domElement.getBoundingClientRect()
+        const centerX = bounds.left + (projected.x + 1) * bounds.width / 2
+        const centerY = bounds.top + (1 - projected.y) * bounds.height / 2
+        if (Math.hypot(event.clientX - centerX, event.clientY - centerY) <= 88) {
+          if (transformControls.dragging) transformControls.dragging = false
+          transformControls.axis = null
+          transformDragging = false
+          fallbackDrag = {
+            id: selectedId, startX: event.clientX, startY: event.clientY,
+            position: selectedObject.position.clone(), rotation: selectedObject.rotation.clone(),
+            scale: selectedObject.scale.clone(), moved: false
+          }
+          dragging = false
+          return
         }
-        dragging = false
       }
+
+      if (transformDragging || transformControls.axis !== null) return
+      dragging = true
     }
     const onUp = (event: PointerEvent) => {
       if (fallbackDrag) {
