@@ -108,3 +108,7 @@ The non-production setup, minimum GitHub read-only permissions, negative/positiv
 ## Repeatable apply/retest runner
 
 Added `scripts/verify-patch-retest.mjs` with regression tests for the docs/test-only path allowlist, path traversal, renames, binary/duplicate/oversized patches, and secret/environment-file rejection. It verifies the exact source/candidate parent relationship and candidate tree, then runs clean install, tests, repository pilot, typecheck, build and dependency audits. It writes pass/fail evidence but does not provision a sandbox or call GitHub write APIs. Exact-head CI is required to verify this runner; live sandbox orchestration remains open.
+
+## Disposable retest worker implementation
+
+The code now contains a detached-worktree runner with docs/test-only path restrictions, exact candidate tree comparison, minimal child-process environment and machine-readable SHA-256 evidence. Its policy tests passed in PR #12 run #1143. The earlier Vercel sandbox stopped before a real end-to-end runner invocation, so operational worker proof remains open.
