@@ -5042,3 +5042,10 @@ The owner has directed the next workstream to focus on actual end-to-end AI oper
 - The first real-provider trial must use disposable Neon/Auth/Blob resources, one explicitly approved non-production Gemini key, paid fallback disabled, and a strict request/time budget.
 - No production migration/write, production worker activation, Vercel deployment, public publishing, or automatic patch approval is authorized by this workstream.
 - Do not claim E2E complete until one correlated job has authenticated principal, all stage checkpoints, provider evidence, private artifact checksum/readback, cross-user denial, and verified cleanup.
+
+
+### Critical product-flow gap — project persistence and media dispatch — 17 December 2026
+
+A deeper source audit of `AiGenerationJobRepository.finish()` shows the final result is stored only as JSONB in `ai_generation_jobs.result`. The AI worker does not write the generated manifest to the private project Blob path `edu3d/projects/<projectId>/current.json`, while `api/ai/jobs.ts` uses that private object for project ownership authorization. Therefore a completed job is not yet a saved/reopenable project. In addition, the AI worker does not dispatch its generated lesson/scene to the MP4 worker; current Blender/MP4 acceptance remains a synthetic independent fixture.
+
+This is now a top-priority product blocker. Next implementation must add private revisioned ProjectManifest persistence with checksum, lease-fenced/idempotent publication and owner-scoped reopen; then add an idempotent media outbox/dispatch from validated learning/scene output to MP4/SRT production. Add cross-owner denial, stale-worker publication, partial-upload cleanup and artifact readback tests. No implementation of these two product paths is claimed yet. Keep production writes, public publishing and worker activation disabled until isolated acceptance passes.
