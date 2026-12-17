@@ -46,6 +46,9 @@ const originJobs = [
     { name: "Typecheck", status: "completed", conclusion: "skipped" },
     { name: "Build", status: "completed", conclusion: "skipped" }
   ] },
+  { run_id: originRunId, name: "patch-approval-policy", status: "completed", conclusion: "success", steps: [
+    { name: "Patch approval policy and evidence tests", status: "completed", conclusion: "success" }
+  ] },
   { run_id: originRunId, name: "browser-e2e", status: "completed", conclusion: "success", steps: [
     { name: "Browser smoke tests", status: "completed", conclusion: "success" }
   ] }
@@ -55,7 +58,8 @@ function fixtureFetcher({
   runs = [candidateRun], candidate = candidateRun, origin = originRun,
   candidateJobSet = candidateJobs, originJobSet = originJobs,
   files = [{ filename: "docs/guide.md", status: "modified", patch: "@@ -1 +1 @@\n-old\n+new" }],
-  compareStatus = "ahead", workflowInfo = workflow, failAt = ""
+  compareStatus = "ahead", workflowInfo = workflow, failAt = "",
+  originWorkflowSha = "workflow-blob-sha", candidateWorkflowSha = "workflow-blob-sha"
 } = {}) {
   const calls = [];
   const fetcher = async url => {
@@ -66,6 +70,10 @@ function fixtureFetcher({
     if (url.endsWith("/commits/" + sha)) return response({ files, parents: [{ sha: originSha }] }, failAt === "commit" ? false : true);
     if (url.endsWith("/actions/runs/101/jobs?per_page=100")) return response({ jobs: candidateJobSet }, failAt === "candidate-jobs" ? false : true);
     if (url.endsWith("/actions/runs/" + originRunId)) return response(origin, failAt === "origin" ? false : true);
+    if (url.includes("/contents/" + workflowPath + "?ref=")) {
+      const ref = url.split("?ref=")[1];
+      return response({ path: workflowPath, sha: ref === originSha ? originWorkflowSha : candidateWorkflowSha });
+    }
     if (url.includes("/compare/")) return response({ status: compareStatus }, failAt === "compare" ? false : true);
     if (url.endsWith("/actions/runs/" + originRunId + "/jobs?per_page=100")) return response({ jobs: originJobSet }, failAt === "origin-jobs" ? false : true);
     throw new Error("Unexpected GitHub API URL: " + url);
@@ -77,9 +85,9 @@ test("GitHub evidence derives test category from an exact trusted failed push ru
   const f = fixtureFetcher();
   const evidence = await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: f.fetcher });
   assert.deepEqual(evidence, { failureCategory: "test", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true });
-  assert.equal(f.calls.length, 8);
+  assert.equal(f.calls.length, 10);
   assert.match(f.calls[1], new RegExp(sha));
-  assert.match(f.calls[6], new RegExp(originSha + "\\.\\.\\." + sha));
+  assert.match(f.calls[8], new RegExp(originSha + "\\.\\.\\." + sha));
 });
 
 test("GitHub evidence derives typecheck only from the exact trusted Typecheck step", async () => {
@@ -160,5 +168,17 @@ test("GitHub evidence refuses an unrelated historical failure run", async () => 
     return result;
   };
   const evidence = await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher });
+  assert.equal(evidence.failureCategory, "unknown");
+});
+
+test("GitHub evidence returns unknown when the origin workflow changed before the candidate", async () => {
+  const changedWorkflow = fixtureFetcher({ candidateWorkflowSha: "candidate-workflow-blob-sha" });
+  const evidence = await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: changedWorkflow.fetcher });
+  assert.equal(evidence.failureCategory, "unknown");
+});
+
+test("GitHub evidence returns unknown when the originating run omits a required job", async () => {
+  const incompleteJobs = fixtureFetcher({ originJobSet: originJobs.filter(job => job.name !== "patch-approval-policy") });
+  const evidence = await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: incompleteJobs.fetcher });
   assert.equal(evidence.failureCategory, "unknown");
 });
