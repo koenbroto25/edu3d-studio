@@ -5090,3 +5090,12 @@ This is now a top-priority product blocker. Next implementation must add private
 - Validation: dependency audit PASS; 307 unit/contract tests (305 PASS, 2 skipped, 0 failed); typecheck PASS; production build PASS.
 - Durable worker lifecycle: PASS, including disposable PostgreSQL worker restart, private manifest adapter readback/checksum, transactional MP4 dispatch, and least-privilege worker/API assertions.
 - Evidence uses deterministic provider and test-only in-memory Blob adapter. Live Gemini, live Vercel Blob, two-user Neon Auth/project reopen UAT, actual MP4 rendering from the new queue, TTS voiceover, and external publication remain open release gates.
+
+
+## AI-to-MP4 real worker acceptance green — 17 December 2026
+
+- Exact candidate commit `119f9199b9d995b06a5ddb01af9a425bd4858208`, AI End-to-End Candidate Acceptance #50061227115: SUCCESS.
+- 307 unit/contract tests: 305 PASS, 2 skipped, 0 failed; dependency audit, typecheck, and production build PASS.
+- Disposable PostgreSQL lifecycle test starts the AI worker, persists the manifest to a shared file-backed private test store, atomically queues MP4 work, then starts the separate MP4 worker process. Real FFmpeg renders the lesson storyboard; MP4 and SRT are read back and verified.
+- Test found and fixed JSONB key-order comparison; dedicated AI E2E workflow now installs FFmpeg and DejaVu fonts.
+- Still open: live Gemini generation, real private Vercel Blob acceptance, real two-user Neon Auth/project-library reopen UAT, TTS voiceover (current render is text + silent audio), and external YouTube release. No production activation or deployment.
