@@ -144,3 +144,7 @@ The provider now pins the workflow blob SHA across the origin and candidate comm
 - Existing restricted preview remains READY at `https://edu3d-studio-git-feat-approval-hardening-apphubsite.vercel.app` for earlier product UI commit `26597c5690c4e223d103522a51ee0474da9a1ba4`.
 - New preview redeployment for latest head was blocked by Vercel 402 daily deployment quota (>100 deployments; retry after 24h). CLI fallback was attempted but logged out. No alternate or production deployment was created.
 - Vercel has no GitHub read-only token or approval feature flag; live auto-approval remains disabled. PR #12 remains Draft and unmerged.
+
+## CADAS Numeria academic/source audit
+
+Official 2025 Phase B guidance and the 2022 Grade IV textbook support the package's number-to-10,000, place-value, compare/order and composition/decomposition objectives. Arithmetic examples were spot-checked. The QA file records exact source references, scope boundaries, local-only learner data, non-scored Game Practice, and unresolved owner/teacher/learner/media gates. The 7f286089 product/QA head still requires its exact push and PR CI completion.
