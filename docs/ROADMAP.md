@@ -3627,3 +3627,15 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - PR #12 remains Draft/Open/Unmerged, targeting `feat/verified-approval-evidence`. PR #11 remains Draft/Open/Unmerged targeting the Numeria production-proof branch; PR #10 remains Draft/Open/Unmerged targeting `main`. These dependent PR stages are not release approval.
 - Passing CI validates repository checks only. It does not configure the missing Preview GitHub read-only credential/enable flag, bypass Vercel SSO, prove authenticated runtime acceptance, or authorize production activation. Keep approval automation and production release gates disabled until owner-controlled credentials and positive/negative live evidence tests are completed.
 - No PR merge, production deployment, live auto-approval, approval write, or production data mutation was performed.
+
+
+## 14.03 — Authenticated Vercel Preview API smoke (17 December 2026)
+
+- Used the Vercel account-authorized deployment fetch path to exercise the existing Preview deployment `dpl_82g6UvfAeZu9QvYSJQVe4RNJzTsE` (branch `feat/approval-hardening`, code head `7c04d05c79d7f284b90738faf05e85c5f5930666`). This is the older READY deployment, not the latest PR #12 commit.
+- `GET /`: HTTP 200; HTML shell served with Indonesian document language and mobile viewport metadata.
+- `GET /api/health`: HTTP 200; service reports `edu3d-studio-api` status `ok`, AI gateway `protected`.
+- `GET /api/auth/session`: HTTP 200; `authenticated:false`, no role, identity not verified, membership inactive.
+- `GET /api/projects`: HTTP 401 Unauthorized, confirming anonymous access is denied.
+- `GET /api/patch-approvals`: HTTP 404 `Patch approval queue is not enabled.`; `GET /api/orchestration`: HTTP 404 `Orchestrator is not enabled.`. Both sensitive features remain disabled in this Preview.
+- These are authenticated-fetch/anonymous-application API smoke checks, not a logged-in browser acceptance test. No credentials were supplied, no POST/PATCH/DELETE requests were sent, no approval state was changed, and no data was written.
+- Deployment Git-triggered builds remain disabled; no new deployment was triggered. Do not infer that the current PR #12 head is deployed from this older Preview.
