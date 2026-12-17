@@ -369,6 +369,9 @@ export interface PatchApprovalRecord {
   createdAt: string;
   expiresAt: string;
   decision?: { reviewerId: string; status: "approved" | "rejected"; decidedAt: string; note?: string };
+  ownerId?: string;
+  workspaceId?: string;
+  patchContent?: string;
 }
 /** Creates a review record only; approval never applies or executes a patch. */
 export function createPatchApprovalRecord(
