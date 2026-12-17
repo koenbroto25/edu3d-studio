@@ -396,6 +396,8 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       assert.match(mediaJobId, /^[0-9a-f-]{36}$/i, "generated lesson should enqueue an MP4 render job");
       assert.equal(scalar("SELECT status || ':' || manifest_revision FROM mp4_render_jobs WHERE id='" + mediaJobId + "'"), "queued:1",
         "MP4 dispatch must commit atomically with AI job success");
+      assert.equal(scalar("SELECT workspace_id FROM mp4_render_jobs WHERE id='" + mediaJobId + "'"), workspace,
+        "MP4 dispatch must inherit the workspace from the lease-verified AI queue row");
       assert.equal(psqlAs(workerLoginRole, workerLoginPassword,
         "SELECT count(*) FROM mp4_render_jobs WHERE id='" + mediaJobId + "'"), "1",
         "the dedicated AI worker role must be able to read its dispatched queue record");
