@@ -3662,3 +3662,14 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - The restricted Preview smoke results in §14.03 remain tied to older deployed code head `7c04d05c79d7f284b90738faf05e85c5f5930666`. No deployment of `20b5c3296bf616e81bba76bc66f3fc7918df4e58` was established by this CI run. Git-triggered deployments remain disabled; do not infer current-head Preview coverage.
 - Remaining gates: provision an owner-controlled repository-scoped read-only GitHub credential and explicit Preview-only feature gate; perform authorized SSO browser acceptance as Admin; test positive and negative live evidence-provider cases; execute the complete disposable apply/retest worker lifecycle; then obtain owner review. Keep auto-approval and Production disabled until all gates pass.
 - No merge, deployment, approval write, production data mutation, paid Gemini call, or external publication was performed.
+
+
+## 14.05 — Roadmap evidence commit exact-head push and PR CI (17 December 2026)
+
+- The roadmap evidence commit `556b95bb8dd17b25549d9a47260b462f05860315` is the current PR #12 head on `feat/approval-hardening`; PR #12 remains Draft/Open/Unmerged and targets `feat/verified-approval-evidence`.
+- Exact-head push workflow #1241 (run `50005536817`) and PR workflow #1242 (run `50005544328`) both completed SUCCESS. Both runs passed all three jobs: `validate`, `patch-approval-policy`, and `browser-e2e`.
+- The Vercel deployment lookup for exact SHA `556b95bb8dd17b25549d9a47260b462f05860315` returned no deployment. No new deployment was triggered; the existing READY Preview remains older code and must not be used as current-head product acceptance.
+- PR review and inline review endpoints returned no submitted reviews or review comments. The PR remains Draft; CI success and GitHub mergeability are not owner approval.
+- The last PR discussion includes a Vercel deployment-quota failure (>100 deployments/day). Preserve manual-only deployment behavior and avoid spending quota on documentation-only commits.
+- Outstanding gates remain unchanged: owner-provisioned least-privilege repository read-only GitHub credential, Preview-only feature authorization, authenticated Admin browser acceptance through SSO, positive/negative live evidence-provider tests, end-to-end disposable apply/retest worker lifecycle, and owner review. Keep live auto-approval and Production disabled.
+- No merge, deployment, approval write, production data mutation, paid Gemini call, or external publication occurred.
