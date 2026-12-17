@@ -3554,3 +3554,13 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - The Vercel ignored-build rule remains restricted to `feat/approval-hardening`; main and all other refs are skipped. Production remains disabled.
 - No `GITHUB_ACTIONS_READ_TOKEN`, `EDU3D_GITHUB_*` or `EDU3D_PATCH_APPROVALS_ENABLED` variable exists in the Vercel project. The approval API remains disabled; live auto-approval has not been activated.
 - PR #12 remains Draft/Open/Unmerged and GitHub reports it mergeable. No production merge, feature-flag activation, production Blob write, live Gemini call or external publication occurred.
+
+## 13.97 — CADAS Numeria source and learning-product audit (17 December 2026)
+
+- Reviewed the official 2025 Mathematics Phase A–F guide and official 2022 Grade IV Mathematics textbook against the G04-M01 dossier and all three session plans.
+- Phase B guide confirms number sense through 10,000, reading/writing/comparing/ordering, place value, composition/decomposition, and estimation as part of number sense. The 2022 book's Chapter 1 sections A–D align with the selected submodule. Arithmetic operations and factors/multiples are intentionally outside this G04-M01 dossier scope; the package does not claim to cover the full textbook chapter.
+- Spot-checked all instructional examples: 7.003, 6.080, 8.006, digit 8 in 2.083 = 80, 5.040 = 5.000 + 40, 4.582 > 4.528, 3.480 nearest hundred = 3.500 (20 away vs 80 away). All are correct.
+- Clarified the Game Practice hint to name the tens column explicitly.
+- Product limitations are now stated in the QA proof: learner responses are browser-local only, not teacher/server synced; Game Practice is guided written practice, not a scored game engine; the 17-minute video plan is not rendered media.
+- Remaining human gates: resolve one-HTML-vs-three-session-HTML source discrepancy with CADAS owner, independent academic review, teacher approval, learner usability/load test, media production/inspection, manifest runtime/API/Blob round-trip and owner release sign-off.
+- Exact product/QA branch head `7f286089dd2f5b098f823c20fe0ca1a31400316e` push run #1200 and PR run #1201 were queued when recorded; do not mark this product revision CI-verified until both complete.
