@@ -28,7 +28,7 @@ test("patch retest rejects traversal, absolute, backslash and rename paths", () 
 
 test("patch retest rejects empty path segments and file mode changes", () => {
   assert.throws(() => parsePatchPaths(diff("docs//release.md")), /allowlist/);
-  const modeChange = "diff --git a/docs/release.md b/docs/release.md\nold mode 100644\\nnew mode 120000\\n";
+  const modeChange = "diff --git a/docs/release.md b/docs/release.md\nold mode 100644\nnew mode 120000\n";
   assert.throws(() => parsePatchPaths(modeChange), /mode changes/);
 });
 
