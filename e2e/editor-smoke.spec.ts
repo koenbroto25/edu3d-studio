@@ -233,7 +233,7 @@ test("renders the bundled Three.js scene with Chromium software WebGL", async ({
     await rm(root, { recursive: true, force: true })
   }
 })
-test("exports learning practice and grades answered versus skipped questions locally", async ({ page }) => {
+test("exports a learner-safe offline practice package without grading keys", async ({ page }) => {
   await mockWorkspaceApi(page)
   await page.goto("/")
   await page.getByLabel("Nama proyek").fill("Learning Practice Browser Test")
@@ -253,6 +253,8 @@ test("exports learning practice and grades answered versus skipped questions loc
   expect(html).toContain("LATIHAN MANDIRI")
   expect(html).toContain("Which is matter?")
   expect(html).not.toContain("/api/")
+  expect(html).not.toMatch(/correctAnswer|data-answer|data-explanation/)
+  expect(html).not.toContain("Teacher-only explanation")
 
   const root = await mkdtemp(join(tmpdir(), "edu3d-learning-"))
   let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
@@ -266,14 +268,13 @@ test("exports learning practice and grades answered versus skipped questions loc
     await page.goto(`${server.origin}/index.html`)
     const questions = page.locator(".practice-question")
     await expect(questions).toHaveCount(3)
-    // Leave the multiple-choice item unanswered; answer short-answer and true/false items.
     await page.locator('input[name="q-1"]').fill("Matter")
     await page.getByRole("radio", { name: "Benar" }).check()
-    await page.getByRole("button", { name: "Periksa jawaban" }).click()
-    await expect(questions.nth(0).locator(".practice-feedback")).toContainText("Belum tepat.")
-    await expect(questions.nth(1).locator(".practice-feedback")).toContainText("Benar.")
-    await expect(questions.nth(2).locator(".practice-feedback")).toContainText("Benar.")
-    await expect(page.getByRole("status")).toContainText("2 dari 3")
+    await page.getByRole("button", { name: "Selesai mengerjakan" }).click()
+    await expect(page.getByRole("status")).toContainText("Latihan selesai")
+    for (let index = 0; index < 3; index += 1) {
+      await expect(questions.nth(index).locator(".practice-feedback")).toBeEmpty()
+    }
     await page.setViewportSize({ width: 375, height: 812 })
     await expect(questions.first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -283,7 +284,6 @@ test("exports learning practice and grades answered versus skipped questions loc
     await rm(root, { recursive: true, force: true })
   }
 })
-
 test("exports a portable website and opens its bundled Three.js viewer without internet", async ({ page }) => {
   await mockWorkspaceApi(page)
   await mockThreeRuntime(page)
