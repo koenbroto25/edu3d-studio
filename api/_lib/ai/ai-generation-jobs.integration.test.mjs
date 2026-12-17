@@ -478,7 +478,7 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
         assert.ok(Number(outputBytes) > 1024, "real FFmpeg output must be non-empty");
         const mp4Bytes = await readFile(join(blobDir, ...mp4Path.split("/")));
         assert.equal(mp4Bytes.toString("ascii", 4, 8), "ftyp", "rendered artifact must be an MP4 container");
-        const srtPath = mp4Path.replace(/\\.mp4$/, ".srt");
+        const srtPath = mp4Path.replace(/\.mp4$/, ".srt");
         const srtText = await readFile(join(blobDir, ...srtPath.split("/")), "utf8");
         assert.match(srtText, /Materi/, "subtitle must be derived from the generated lesson storyboard");
       } finally {
