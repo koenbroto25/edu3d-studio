@@ -3286,3 +3286,27 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - GitHub token environment variable expected by the API: `GITHUB_ACTIONS_READ_TOKEN` (read-only Actions/checks and contents metadata permissions). Expected branch is `EDU3D_PATCH_APPROVAL_BRANCH`; repository defaults to `koenbroto25/edu3d-studio`.
 - No production token or Blob write was used. Do not enable `EDU3D_PATCH_APPROVALS_ENABLED` until the secret and expected branch are configured and reviewed.
 - This evidence verifier checks commit path identity and successful CI gates; a later sandbox apply stage must still revalidate patch content against the candidate diff before applying anything.
+
+
+
+## 13.78 — Patch approval hardening checkpoint (17 December 2026)
+
+### Implemented on follow-up branch `feat/approval-hardening`
+- Restored an explicit fail-closed failure-category gate in `evaluatePatchAutoApproval`. Only trusted `test` or `typecheck` classifications are eligible; `security`, `dependency`, `timeout`, `provider`, `provider-quota`, and `unknown` remain manual-review.
+- Added regression tests for unsafe/unknown failure categories.
+- Strengthened GitHub evidence verification to require the stored proposal's unified-diff hunks to match the per-file patch returned for the exact candidate commit. Missing patch content, missing GitHub patch hunks, renamed/created/deleted paths, path mismatch or hunk mismatch fail closed.
+- Until trusted CI failure-triage artifact ingestion is implemented, the evidence provider returns `failureCategory: unknown`; therefore a green CI run alone cannot auto-approve a proposal. This is intentional fail-closed behavior, not a completed auto-approval trigger.
+- Added a dedicated CI job for the patch-approval policy and evidence regression tests.
+
+### Not yet verified / blocked
+- The new hardening branch has not yet completed its own CI run; run a fresh exact-head validation before treating the changes as tested.
+- Vercel Sandbox provisioning was attempted against this project's existing Vercel team/project, first with a Git source and then a public GitHub tarball source. Both source acquisition attempts failed at the Vercel Sandbox service. No sandbox was created. Do not substitute an unrestricted or credential-bearing environment.
+- The Vercel environment inspection did not identify `GITHUB_ACTIONS_READ_TOKEN` or `EDU3D_PATCH_APPROVAL_BRANCH` among the returned entries; the response was truncated, so absence is not established. No environment variable was created or changed.
+- No `workflow_run` approval callback is configured. The current CI workflow validates commits only; a future callback needs a separately authenticated endpoint and a trusted failure-category artifact, with no fork-controlled scripts or artifacts executing in a privileged workflow.
+
+### Required next steps
+1. Run CI on the exact `feat/approval-hardening` head and fix any real test/type/build issues.
+2. Implement CI-triage artifact ingestion that validates schema, artifact/run identity, candidate SHA, and permitted category before returning anything other than `unknown`.
+3. Provision a disposable sandbox through an approved source path; install dependencies without exposing credentials, restrict egress, validate full patch application, run targeted test and complete CI, and export evidence only.
+4. Implement an authenticated post-CI trigger after the API and evidence contract are deployed in a non-production environment.
+5. Keep feature flag disabled; do not merge PR #10/#11, deploy, write production Blob, activate live Gemini, commit/push generated patches, or publish media as part of this checkpoint.
