@@ -10,6 +10,25 @@ export interface GitHubEvidenceConfig {
 type JsonObject = Record<string, unknown>;
 const object = (value: unknown): JsonObject => value && typeof value === "object" ? value as JsonObject : {};
 const successful = (value: unknown) => value === "success";
+const hunkSections = (patch: string): string[] => {
+  const lines = patch.replace(/\\r\\n/g, "\\n").split("\\n");
+  const hunks: string[] = [];
+  let current: string[] | null = null;
+  for (const line of lines) {
+    if (line.startsWith("@@ ")) {
+      if (current) hunks.push(current.join("\\n"));
+      current = [line];
+      continue;
+    }
+    if (current && (/^[ +\\-\\\\]/.test(line) || line === "")) current.push(line);
+    else if (current) {
+      hunks.push(current.join("\\n"));
+      current = null;
+    }
+  }
+  if (current) hunks.push(current.join("\\n"));
+  return hunks;
+};
 const requiredSteps: Record<string, string[]> = {
   validate: ["Security scan gate", "Dependency security gate", "API helper tests", "Typecheck", "Build"],
   "browser-e2e": ["Browser smoke tests"]
@@ -54,6 +73,31 @@ export async function getGitHubVerifiedPatchEvidence(
     || expectedFiles.some((path, index) => path !== actualFiles[index])
     || changedFiles.some(file => file.status !== "modified")) return null;
 
+  // A path-only match is insufficient: require every stored proposal hunk to
+  // be identical to GitHub's hunk data for this exact commit and file.
+  if (typeof record.patchContent !== "string" || !record.patchContent) return null;
+  const proposalSections = new Map<string, string[]>();
+  const proposalBlocks = record.patchContent.split(/(?=^diff --git )/m);
+  for (const block of proposalBlocks) {
+    const header = block.match(/^diff --git a\\/(.+) b\\/([^\\n]+)$/m);
+    const oldPath = block.match(/^--- a\\/(.+)$/m)?.[1];
+    const newPath = block.match(/^\\+\\+\\+ b\\/(.+)$/m)?.[1];
+    if (!header || !oldPath || !newPath || oldPath !== newPath || header[1] !== newPath) return null;
+    const hunks = hunkSections(block);
+    if (!hunks.length || proposalSections.has(newPath)) return null;
+    proposalSections.set(newPath, hunks);
+  }
+  if (proposalSections.size !== changedFiles.length) return null;
+  for (const file of changedFiles) {
+    const path = String(file.filename ?? "");
+    const githubPatch = typeof file.patch === "string" ? file.patch : "";
+    const proposedHunks = proposalSections.get(path);
+    const githubHunks = hunkSections(githubPatch);
+    if (!proposedHunks || !githubHunks.length
+      || proposedHunks.length !== githubHunks.length
+      || proposedHunks.some((hunk, index) => hunk !== githubHunks[index])) return null;
+  }
+
   const jobsResponse = await request(base + "/actions/runs/" + runId + "/jobs?per_page=100", { headers });
   if (!jobsResponse.ok) return null;
   const jobsPayload = object(await jobsResponse.json());
@@ -67,7 +111,9 @@ export async function getGitHubVerifiedPatchEvidence(
       if (!step || step.status !== "completed" || !successful(step.conclusion)) return null;
     }
   }
-  return { ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
+  // CI success cannot identify the reason a proposal exists. Until a trusted
+  // failure-triage artifact is wired in, classify as unknown and fail closed.
+  return { failureCategory: "unknown", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true };
 }
 
 export const productionGitHubEvidenceProvider = (record: PatchApprovalRecord) =>
