@@ -474,7 +474,7 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
       try {
         await waitForMp4Status(mediaJobId, "succeeded", 60000, mp4Worker);
         const render = psql("SELECT output_path || E'\\t' || output_bytes FROM mp4_render_jobs WHERE id='" + mediaJobId + "'");
-        const [mp4Path, outputBytes] = render.split("\\t");
+        const [mp4Path, outputBytes] = render.split("\t");
         assert.ok(Number(outputBytes) > 1024, "real FFmpeg output must be non-empty");
         const mp4Bytes = await readFile(join(blobDir, ...mp4Path.split("/")));
         assert.equal(mp4Bytes.toString("ascii", 4, 8), "ftyp", "rendered artifact must be an MP4 container");
