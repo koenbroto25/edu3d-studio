@@ -3002,3 +3002,35 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 8. Integrate the student runtime, accessibility tests and fail-closed academic/teacher release workflow.
 
 **Checkpoint:** manifest-level persistence round-trip and legacy compatibility tests are now committed. API-level Blob persistence tests and all later production workstreams remain open; CI #448 is pending.
+
+
+## 13.67 — P0–P3 learning-material production execution (17 December 2026)
+
+### P0 — Material production baseline
+- Added an original Indonesian IPAS Grade 4 / Phase B learning package: 3 lessons, 5 assessment questions, activities, teacher rubric, remediation/enrichment, misconception notes, source/provenance dossier, thematic concept, 3 video plans and a 5-shot storyboard.
+- Added a canonical ProjectManifest fixture targeting HTML, learning, Three.js and video.
+- The fixture is explicitly `DEMO_FIXTURE_NOT_LIVE_AI`; it is not a live Gemini generation and is not certified against a particular school's CP/ATP. Human academic review remains mandatory.
+
+### P1 — Reuse the same package for acceptance
+- Added tests for canonical manifest validation, learning blueprint normalization, teacher/learner projection, and deterministic JSON/checksum behavior.
+- CI exposed a false-positive assertion: the word `explanation` is also a valid learning activity type. Updated the new test to inspect property names rather than matching arbitrary text.
+- CI also exposed stale renderer tests that treated visible multiple-choice option text as answer-key leakage and expected teacher-only explanation HTML to be escaped instead of omitted. Updated those assertions to check that answer-key fields/metadata and teacher-only explanation content are absent while learner-visible options remain available.
+- Re-run the complete CI suite after these test corrections; do not infer a pass from the earlier failed run.
+
+### P2 — Production workflow acceptance still required
+The fixture is a common deterministic input for the next integration gates:
+1. Generate a live learning artifact through the authenticated AI authoring flow (with an isolated test provider key and explicit cost cap).
+2. Convert the same artifact into learner HTML and validate the rendered browser experience.
+3. Render the supplied particle-state scene with the real Three.js renderer and retain a no-WebGL fallback.
+4. Generate storyboard media, SRT and TTS audio; probe the resulting MP4 and verify audio stream presence rather than assuming narration text is audio.
+5. Save the complete manifest and media to isolated private storage, then reopen and verify revision/checksum.
+6. Verify teacher/learner separation and two-workspace authorization using disposable identities.
+
+### P3 — Release gates
+- CI, browser E2E, dependency audit, production build and isolated integration acceptance must pass on the final candidate SHA.
+- Academic/content review, accessibility/media QA, teacher approval and authenticated project-reopen UAT are mandatory.
+- No production deployment, paid Gemini request, production Blob mutation or release approval is claimed by this roadmap entry.
+
+### PR tracking
+- PR #18 is the scoped P0–P1 fixture/test candidate based directly on `main`.
+- PR #17 is a broad historical branch and must not be merged as the vehicle for this scoped work.
