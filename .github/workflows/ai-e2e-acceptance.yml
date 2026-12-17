@@ -71,7 +71,7 @@ jobs:
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-client ffmpeg fonts-dejavu-core
       - name: Actual AI worker process lifecycle
         env:
           AI_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/edu3d_test
