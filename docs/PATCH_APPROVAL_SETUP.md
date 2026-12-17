@@ -43,3 +43,19 @@ The GitHub token must be restricted to this repository and read-only access to A
 ## Current status
 
 The code and exact-head CI/browser proof are in Draft PR #12. A real disposable patch apply/retest was demonstrated for one test-only patch, but the automated worker lifecycle and positive live-token integration are not yet complete. Therefore this runbook is preparatory only; do not enable the feature gate yet.
+## Disposable patch apply/retest runner
+
+A fail-closed CLI runner is available at `scripts/verify-patch-retest.mjs`. It is not a production API and does not provision a sandbox. Invoke it only after creating a disposable Vercel Sandbox with restricted egress and no secrets:
+
+```bash
+node scripts/verify-patch-retest.mjs \
+  --source-sha <full-source-commit-sha> \
+  --candidate-sha <full-candidate-commit-sha> \
+  --patch-file /tmp/proposal.patch \
+  --evidence-file /tmp/patch-retest-evidence.json
+```
+
+The runner requires a clean checkout at the exact source SHA and a candidate whose first parent is that source SHA. It accepts only Markdown documentation and test files, rejects binary/renamed/traversal/duplicate/oversized patches, rejects secret-bearing runtime variables and tracked/root environment files, checks that patch paths exactly match the candidate commit, applies with `git apply --check` and `git apply --index`, and compares both index and working tree to the exact candidate tree. It then runs clean install, full tests, repository pilot, typecheck, production build, and full/production dependency audits. It writes a mode-0600 JSON evidence file for both pass and test-command failure.
+
+This runner does not call GitHub write APIs, merge branches, deploy, write Blob data, or invoke Gemini. It cannot prove sandbox isolation itself; the operator must provision the disposable environment and verify its network policy before invoking it. Do not invoke it in a production runtime or credential-bearing shell.
+
