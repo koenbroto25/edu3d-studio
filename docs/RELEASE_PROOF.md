@@ -112,3 +112,10 @@ Added `scripts/verify-patch-retest.mjs` with regression tests for the docs/test-
 ## Disposable retest worker implementation
 
 The code now contains a detached-worktree runner with docs/test-only path restrictions, exact candidate tree comparison, minimal child-process environment and machine-readable SHA-256 evidence. Its policy tests passed in PR #12 run #1143. The earlier Vercel sandbox stopped before a real end-to-end runner invocation, so operational worker proof remains open.
+
+## Restricted Vercel preview evidence
+
+- Deployment `dpl_Gabs3FEbxoRwKe2R7YqpaywZAPZK` reached READY for commit `26597c5690c4e223d103522a51ee0474da9a1ba4` on `feat/approval-hardening`.
+- Preview branch alias: `edu3d-studio-git-feat-approval-hardening-apphubsite.vercel.app`; SSO protection remains enabled.
+- GitHub push CI #1147 and PR CI #1148 passed validate, patch-approval-policy and browser-e2e.
+- Vercel ignore-build rule permits only this feature branch; `main` and other refs remain skipped. No production deployment or production alias was created.
