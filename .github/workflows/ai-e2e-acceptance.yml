@@ -71,12 +71,3 @@ jobs:
           AI_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/edu3d_test
         run: node --test api/_lib/ai/ai-generation-jobs.integration.test.mjs
 
-  provider-live:
-    if: ${{ github.event_name == 'workflow_dispatch' && vars.EDU3D_AI_E2E_LIVE_ENABLED == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Refuse accidental live provider execution
-        run: |
-          echo "Live provider acceptance is intentionally not wired until isolated Neon/Auth/Blob and Gemini fixtures are reviewed."
-          exit 1
