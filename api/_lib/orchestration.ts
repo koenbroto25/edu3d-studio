@@ -372,6 +372,7 @@ export interface PatchApprovalRecord {
   ownerId?: string;
   workspaceId?: string;
   patchContent?: string;
+  candidateHead?: string;
 }
 /** Creates a review record only; approval never applies or executes a patch. */
 export function createPatchApprovalRecord(
@@ -415,7 +416,6 @@ export function decidePatchProposal(
 
 
 export interface PatchAutoApprovalContext {
-  failureCategory: FailureCategory;
   ciPassed: boolean;
   securityScanPassed: boolean;
   dependencyAuditPassed: boolean;
@@ -444,7 +444,6 @@ export function evaluatePatchAutoApproval(
   if (!context.ciPassed || !context.securityScanPassed || !context.dependencyAuditPassed || !context.exactHeadVerified) {
     return manual("All exact-head CI, security, dependency and commit-identity checks must pass.");
   }
-  if (!["test", "typecheck"].includes(context.failureCategory)) return manual("Failure category is outside the automatic approval policy.");
   if (record.proposal.patchBytes > 16 * 1024 || record.proposal.files.length > 3 || record.proposal.files.length === 0) {
     return manual("Patch exceeds the automatic approval size or file-count limit.");
   }
