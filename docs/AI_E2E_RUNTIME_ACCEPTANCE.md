@@ -109,3 +109,17 @@ On candidate head `a2c9036b13327cd4d95bb5897d24c517c73b1533`:
 - The failing test used a zero-delay timer before aborting. Because the orchestrator awaits asynchronous cache lookup before invoking the provider adapter, the test could abort before provider execution. The assertion then observed zero adapter calls. This is a test synchronization defect; it did not demonstrate a retry or provider cancellation defect.
 - Corrected the test to await an explicit provider-start promise before aborting. This makes the assertion deterministic and tests cancellation while the adapter is actually in flight.
 - The correction is committed separately; both workflows must pass on the new exact head before accepting this change. No source cancellation behavior was weakened.
+
+
+## Private project manifest persistence implementation — 17 December 2026
+
+Implemented on the AI E2E candidate branch (CI pending at time of writing):
+- AI worker now requires a validated `result.manifest` before it can mark the job successful.
+- New `worker/ai-project-persistence.mjs` publishes an immutable job-addressed private revision at `edu3d/projects/<projectId>/revisions/ai-<jobId>.json`, then compare-and-swaps `current.json` using the etag observed alongside a stable read.
+- Manifest publication stamps the authenticated queue owner/workspace, validates the complete ProjectManifest, and refuses to overwrite a manifest owned by another principal/workspace.
+- SHA-256 and byte length are stored in the job result as `projectArtifact` metadata. The immutable revision is private; no public URL is created.
+- Retries after a successful Blob write are idempotent: the same job-addressed immutable artifact is read back and reconciled to current without creating a second revision.
+- Repository finalization now locks the processing job row with `SELECT ... FOR UPDATE`, verifies worker ID + lease token + no cancellation, publishes the Blob artifact, and marks the job succeeded within the same DB transaction. Lease recovery/cancellation updates block on that row lock; a stale worker cannot pass the fencing check and publish as active owner.
+- Added storage-contract tests for initial publication/readback/checksum, same-job replay, revision advancement, cross-owner rejection, and etag race rejection.
+
+Important limitation: Blob and PostgreSQL do not share a distributed transaction. A process crash after immutable revision upload but before the DB commit may leave an unreferenced private revision. The deterministic job-addressed path makes retry safe; orphan cleanup/observability remains a follow-up. This implementation does not yet dispatch generated learning output to MP4, nor does it prove live Gemini, authenticated Neon Auth, or live private Blob credentials. Exact-head CI and isolated runtime acceptance are still required.
