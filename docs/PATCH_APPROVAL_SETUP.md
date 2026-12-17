@@ -59,3 +59,21 @@ The runner requires a clean checkout at the exact source SHA and a candidate who
 
 This runner does not call GitHub write APIs, merge branches, deploy, write Blob data, or invoke Gemini. It cannot prove sandbox isolation itself; the operator must provision the disposable environment and verify its network policy before invoking it. Do not invoke it in a production runtime or credential-bearing shell.
 
+
+## Disposable apply/retest runner
+
+The repository includes `scripts/verify-patch-retest.mjs`. It accepts only full commit SHAs, requires the candidate to be a direct child of the exact source SHA, restricts patch paths to Markdown documentation and existing test files, checks the patch's file set against the candidate tree, and applies the patch in a detached temporary Git worktree. It then runs clean install, tests, repository pilot, typecheck, production build, and full/production dependency audits.
+
+Example (run only in an ephemeral, secret-free CI runner with full Git history):
+
+```bash
+git checkout --detach "$SOURCE_SHA"
+git diff --binary "$SOURCE_SHA" "$CANDIDATE_SHA" > /tmp/candidate.patch
+node scripts/verify-patch-retest.mjs \
+  --source-sha "$SOURCE_SHA" \
+  --candidate-sha "$CANDIDATE_SHA" \
+  --patch-file /tmp/candidate.patch \
+  --evidence-file /tmp/retest-evidence.json
+```
+
+The runner does not call GitHub write APIs, merge branches, deploy, or contact production services. It emits a machine-readable result with the patch SHA-256 and per-command exit codes. Run it only in a fresh ephemeral runner; do not run candidate code in a developer workstation that holds credentials. GitHub CI currently tests the runner's policy guards; an end-to-end invocation against a real disposable candidate is still required before treating it as an operational approval worker.
