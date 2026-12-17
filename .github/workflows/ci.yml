@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feat/blender-real-render-acceptance]
   workflow_dispatch:
     inputs:
       run_auth_uat:
