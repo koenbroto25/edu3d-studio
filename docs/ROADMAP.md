@@ -3300,3 +3300,11 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - GitHub token environment variable expected by the API: `GITHUB_ACTIONS_READ_TOKEN` (read-only Actions/checks and contents metadata permissions). Expected branch is `EDU3D_PATCH_APPROVAL_BRANCH`; repository defaults to `koenbroto25/edu3d-studio`.
 - No production token or Blob write was used. Do not enable `EDU3D_PATCH_APPROVALS_ENABLED` until the secret and expected branch are configured and reviewed.
 - This evidence verifier checks commit path identity and successful CI gates; a later sandbox apply stage must still revalidate patch content against the candidate diff before applying anything.
+## 13.86 — Evidence foundation integration and triage false-positive repair (17 December 2026)
+
+- CI run #1080/#1081 exposed two integration gaps after the PR #10 base refresh: the foundation evidence provider did not populate the newly required failureCategory, and the old triage script classified passing TAP test names mentioning quota/failure as a real provider-quota failure.
+- The PR #11 foundation provider now explicitly returns failureCategory=unknown. This is deliberate: exact-head CI evidence alone cannot classify the originating failure; PR #12 adds the trusted source-run classifier.
+- Ported the strict CI triage classifier and its regression tests from PR #12. Passing TAP names are ignored; only explicit failed TAP assertions, command errors and vulnerability findings are eligible for diagnostic classification.
+- The branch was re-run in the disposable Singapore sandbox at a5759dd4cae3cc2d90d820f4da9ab599b3b4f957: npm ci succeeded with 0 vulnerabilities, 137/137 tests passed, repository pilot 16/16 passed, typecheck passed, production build passed and npm audit reported 0 vulnerabilities.
+- The build emits a 939.54 kB minified main-chunk warning (258.44 kB gzip). It is not a correctness failure, but it is a product performance improvement target before a public release; do not hide it by only raising the warning threshold.
+- The real origin run with multiple failed jobs must remain unknown/manual. PR #11 remains Draft pending exact-head CI and the subsequent PR #12 integration.
