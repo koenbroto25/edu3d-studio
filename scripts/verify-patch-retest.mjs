@@ -62,40 +62,66 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   const root = git(["rev-parse", "--show-toplevel"], process.cwd());
   const normalizedSource = sourceSha.toLowerCase();
   const normalizedCandidate = candidateSha.toLowerCase();
-  const head = git(["rev-parse", "HEAD"], root);
-  if (head !== normalizedSource) throw new Error("Checkout HEAD must equal the exact source commit.");
-  if (git(["status", "--porcelain"], root)) throw new Error("Checkout must be clean before applying the patch.");
+  if (git(["rev-parse", "HEAD"], root) !== normalizedSource) throw new Error("Checkout HEAD must equal the exact source commit.");
+  if (git(["status", "--porcelain"], root)) throw new Error("Checkout must be clean before starting a disposable worktree.");
   if (git(["rev-parse", normalizedCandidate + "^1"], root) !== normalizedSource) throw new Error("Candidate must be a direct child of the exact source commit.");
-  const tracked = git(["ls-files", "--cached", "--others", "--exclude-standard"], root).split("\n").filter(Boolean);
-  const rootEnvFiles = readdirSync(root).filter(name => /^\.env(?:\.|$)/.test(name) && !/^\.env\.(?:example|sample)$/.test(name));
+  const tracked = git(["ls-files", "--cached", "--others", "--exclude-standard"], root).split("\\n").filter(Boolean);
+  const rootEnvFiles = readdirSync(root).filter(name => /^\\.env(?:\\.|$)/.test(name) && !/^\\.env\\.(?:example|sample)$/.test(name));
   assertNoSensitiveRuntime(process.env, [...tracked, ...rootEnvFiles]);
   const resolvedPatchFile = resolve(patchFile);
   const patch = readFileSync(resolvedPatchFile, "utf8");
   const files = parsePatchPaths(patch);
-  const candidateFiles = git(["diff", "--no-renames", "--name-only", normalizedSource, normalizedCandidate], root).split("\n").filter(Boolean).sort();
+  const candidateFiles = git(["diff", "--no-renames", "--name-only", normalizedSource, normalizedCandidate], root).split("\\n").filter(Boolean).sort();
   if (JSON.stringify(files) !== JSON.stringify(candidateFiles)) throw new Error("Patch paths do not exactly match the candidate commit file set.");
   const patchSha256 = createHash("sha256").update(patch).digest("hex");
   const commands = [];
   let failure = null;
-  const run = (name, cmd, args) => {
-    const result = command(name, cmd, args, root);
-    commands.push({ name: result.name, exitCode: result.exitCode, outputTail: result.outputTail.slice(-4000) });
-    if (result.exitCode !== 0) { failure = name + " failed with exit code " + result.exitCode; throw new Error(failure); }
+  const worktree = resolve(tmpdir(), "edu3d-patch-retest-" + normalizedCandidate + "-" + process.pid);
+  const evidencePath = evidenceFile ? resolve(evidenceFile) : resolve(tmpdir(), "edu3d-patch-retest-" + normalizedCandidate + ".json");
+  const safeEnv = Object.fromEntries(
+    ["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "WINDIR"].filter(key => process.env[key]).map(key => [key, process.env[key]])
+  );
+  safeEnv.CI = "true";
+  safeEnv.NODE_ENV = "test";
+  safeEnv.NPM_CONFIG_USERCONFIG = resolve(tmpdir(), "edu3d-empty-npmrc");
+  safeEnv.NPM_CONFIG_GLOBALCONFIG = process.platform === "win32" ? "NUL" : "/dev/null";
+  const run = (name, cmd, args, cwd) => {
+    const result = spawnSync(cmd, args, {
+      cwd, env: safeEnv, encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
+      timeout: 15 * 60 * 1000, shell: false
+    });
+    const exitCode = Number.isInteger(result.status) ? result.status : 1;
+    commands.push({ name, exitCode, outputTail: (String(result.stdout ?? "") + String(result.stderr ?? "")).slice(-4000) });
+    if (exitCode !== 0) throw new Error(name + " failed with exit code " + exitCode);
   };
   try {
-    run("git apply --check", "git", ["apply", "--check", resolvedPatchFile]);
-    run("git apply --index", "git", ["apply", "--index", resolvedPatchFile]);
-    run("candidate tree comparison (index)", "git", ["diff", "--cached", "--exit-code", normalizedCandidate, "--"]);
-    run("candidate tree comparison (worktree)", "git", ["diff", "--exit-code", normalizedCandidate, "--"]);
-    run("clean dependency install", "npm", ["ci"]);
-    run("full tests", "npm", ["test"]);
-    run("read-only repository pilot", "npm", ["run", "test:repo-pilot"]);
-    run("typecheck", "npm", ["run", "typecheck"]);
-    run("production build", "npm", ["run", "build"]);
-    run("full dependency audit", "npm", ["audit", "--audit-level=high"]);
-    run("production dependency audit", "npm", ["audit", "--omit=dev", "--audit-level=high"]);
+    run("create detached disposable worktree", "git", ["worktree", "add", "--detach", worktree, normalizedSource], root);
+    run("git apply --check", "git", ["apply", "--check", resolvedPatchFile], worktree);
+    run("git apply --index", "git", ["apply", "--index", resolvedPatchFile], worktree);
+    run("candidate tree comparison (index)", "git", ["diff", "--cached", "--exit-code", normalizedCandidate, "--"], worktree);
+    run("candidate tree comparison (worktree)", "git", ["diff", "--exit-code", normalizedCandidate, "--"], worktree);
+    run("clean dependency install", "npm", ["ci"], worktree);
+    run("full tests", "npm", ["test"], worktree);
+    run("read-only repository pilot", "npm", ["run", "test:repo-pilot"], worktree);
+    run("typecheck", "npm", ["run", "typecheck"], worktree);
+    run("production build", "npm", ["run", "build"], worktree);
+    run("full dependency audit", "npm", ["audit", "--audit-level=high"], worktree);
+    run("production dependency audit", "npm", ["audit", "--omit=dev", "--audit-level=high"], worktree);
   } catch (error) {
-    failure = failure ?? String(error?.message ?? error);
+    failure = String(error?.message ?? error);
+  } finally {
+    try {
+      const result = spawnSync("git", ["worktree", "remove", "--force", worktree], { cwd: root, encoding: "utf8", env: safeEnv, timeout: 30000 });
+      if (result.status !== 0) {
+        commands.push({ name: "remove disposable worktree", exitCode: 1, outputTail: String(result.stderr ?? "").slice(-1000) });
+        failure = failure ?? "Could not remove disposable worktree cleanly.";
+      }
+    } catch {
+      failure = failure ?? "Could not remove disposable worktree cleanly.";
+    }
+    try {
+      spawnSync("git", ["worktree", "prune"], { cwd: root, encoding: "utf8", env: safeEnv, timeout: 30000 });
+    } catch {}
   }
   const evidence = {
     schemaVersion: 1,
@@ -107,11 +133,10 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
     files,
     commands: commands.map(({ name, exitCode }) => ({ name, exitCode })),
     generatedAt: new Date().toISOString(),
-    note: "No GitHub writes, merge, deployment or production service calls are performed by this runner."
+    note: "Patch application and all retests ran in a detached disposable Git worktree. No GitHub writes, merge, deployment or production service calls are performed."
   };
-  const output = evidenceFile ? resolve(evidenceFile) : resolve(tmpdir(), "edu3d-patch-retest-" + candidateSha + ".json");
-  writeFileSync(output, JSON.stringify(evidence, null, 2) + "\n", { mode: 0o600 });
-  return { evidence, output };
+  writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + "\\n", { mode: 0o600 });
+  return { evidence, output: evidencePath };
 }
 
 async function main(argv) {
