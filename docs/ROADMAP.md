@@ -3284,3 +3284,10 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - The product candidate is five offline learner routes (landing, three sessions, one game/practice page); teacher answer keys remain excluded from learner HTML.
 - Automated proof at 3b277745e0a05594785ceacf017494616da2a00b: 132/132 tests, repository pilot 16/16, typecheck, production build and dependency audit all passed in a disposable sandbox.
 - Exact branch head 17a20f900939ca4e4f53be3e629d4be5a2b815dc passed push run #1074 and PR run #1075; validate and browser-e2e both passed. PR #10 remains Draft pending human instructional acceptance.
+## 13.87 — Product startup performance and lazy editor loading (17 December 2026)
+
+- Replaced eager imports of SceneCanvas, SceneStudioPanel and HtmlStudioPanel with React lazy imports and explicit Suspense fallbacks. This separates the sign-in shell from the heavier 3D/HTML editor modules.
+- Added a dedicated Three.js vendor chunk so the scene runtime remains independently cacheable and is only requested with the lazy 3D editor.
+- Disposable sandbox build at ae1deee24d4caa0ced886c737c618b1eb8db2112 passed. Output: main entry 248.08 kB / 77.36 kB gzip; HTML Studio 49.15 kB / 15.95 kB gzip; Three.js vendor 614.84 kB / 157.83 kB gzip.
+- Vite's >500 kB advisory remains visible for the Three.js vendor chunk; do not suppress it by raising the warning threshold. The chunk is lazy and isolated, but deeper renderer optimization remains a performance follow-up.
+- The latest exact-head browser E2E must pass after these changes; earlier #1074/#1075 results do not apply to commit ae1deee24d4caa0ced886c737c618b1eb8db2112.
