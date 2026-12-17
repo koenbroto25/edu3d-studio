@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { get, head, put } from "@vercel/blob";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Pool as NeonPool } from "@neondatabase/serverless";
@@ -19,6 +19,35 @@ if (!connectionString) throw new Error("Dedicated AI_WORKER_DATABASE_URL is requ
 const pool = new Pool({ connectionString, max: 2 });
 await assertAiQueueRuntimeRole(pool);
 const repository = new AiGenerationJobRepository(pool);
+function createTestMemoryBlobStorage() {
+  const objects = new Map();
+  return {
+    async get(path) {
+      const value = objects.get(path);
+      return value ? { statusCode: 200, stream: new Response(value.body).body } : null;
+    },
+    async head(path) {
+      const value = objects.get(path);
+      return value ? { etag: value.etag } : null;
+    },
+    async put(path, body, options) {
+      const current = objects.get(path);
+      if (options.ifMatch && current?.etag !== options.ifMatch) {
+        const error = new Error("precondition failed"); error.name = "PreconditionFailed"; throw error;
+      }
+      if (!options.allowOverwrite && current) {
+        const error = new Error("precondition failed"); error.name = "PreconditionFailed"; throw error;
+      }
+      const text = String(body);
+      objects.set(path, { body: text, etag: createHash("sha256").update(text).digest("hex") });
+      return { pathname: path };
+    }
+  };
+}
+const projectStorage = process.env.NODE_ENV === "test" && process.env.AI_WORKER_TEST_BLOB === "memory"
+  ? createTestMemoryBlobStorage()
+  : { get, head, put };
+
 const workerId = process.env.AI_WORKER_ID || "ai-" + randomUUID();
 const pollMs = Math.max(500, Number(process.env.AI_WORKER_POLL_MS || 2000));
 const leaseSeconds = Math.max(30, Math.min(300, Number(process.env.AI_WORKER_LEASE_SECONDS || 90)));
@@ -120,17 +149,17 @@ async function runJob(claim) {
       return;
     }
     if (!result.manifest) throw new Error("AI_PROJECT_MANIFEST_MISSING");
-    await repository.finishWithProjectArtifact(
+    const projectArtifact = await repository.finishWithProjectArtifact(
       job.id, workerId, leaseToken, result,
       () => publishAiProjectManifest({
         manifest: result.manifest,
         jobId: job.id,
         workspaceId: job.workspace_id,
         ownerId: job.owner_id,
-        storage: { get, head, put }
+        storage: projectStorage
       })
     );
-    console.info(JSON.stringify({ event: "ai_worker_job_succeeded", jobId: job.id, workerId }));
+    console.info(JSON.stringify({ event: "ai_worker_job_succeeded", jobId: job.id, workerId, projectArtifact }));
   } catch (error) {
     // Shutdown is not a job failure. Keep the fenced lease untouched and let the
     // normal expiry/recovery path requeue it for another worker.
