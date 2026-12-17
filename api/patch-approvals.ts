@@ -40,17 +40,19 @@ export function createPatchApprovalHandler(deps: PatchApprovalRouteDependencies)
     const body = readBody(req);
     try {
       if (body?.action === "submit") {
-        const input = body.proposal as { proposalId?: unknown; patch?: unknown; allowedPaths?: unknown; candidateHead?: unknown } | undefined;
+        const input = body.proposal as { proposalId?: unknown; patch?: unknown; allowedPaths?: unknown; candidateHead?: unknown; originRunId?: unknown } | undefined;
         if (!input || typeof input.proposalId !== "string" || typeof input.patch !== "string" || !Array.isArray(input.allowedPaths) || typeof input.candidateHead !== "string" || !/^[a-f0-9]{40}$/i.test(input.candidateHead)) {
           return jsonError(res, 400, "Proposal patch tidak lengkap.");
         }
         if (!input.allowedPaths.every(path => typeof path === "string")) return jsonError(res, 400, "Allowlist path tidak valid.");
+        if (input.originRunId !== undefined && (!Number.isSafeInteger(input.originRunId) || Number(input.originRunId) <= 0)) return jsonError(res, 400, "Originating GitHub Actions run ID tidak valid.");
         const proposal = validatePatchProposal({ proposalId: input.proposalId, patch: input.patch, allowedPaths: input.allowedPaths as string[] });
         const record = createPatchApprovalRecord(proposal, principal.id);
         record.ownerId = principal.id;
         record.workspaceId = principal.workspaceId;
         record.patchContent = input.patch;
         record.candidateHead = input.candidateHead.toLowerCase();
+        if (typeof input.originRunId === "number") record.originRunId = input.originRunId;
         await store.create(record);
         res.setHeader("Cache-Control", "no-store");
         return res.status(201).json({ record });
@@ -75,14 +77,34 @@ export function createPatchApprovalHandler(deps: PatchApprovalRouteDependencies)
         const evidence = await deps.getVerifiedEvidence(current);
         if (!evidence) return jsonError(res, 503, "Verified evidence is unavailable; proposal remains pending for review.");
         const result = evaluatePatchAutoApproval(current, evidence);
-        if (result.status === "auto-approved") await store.save(result.record);
+        if (result.status === "auto-approved") {
+          // Re-read the queue record and re-fetch GitHub evidence immediately
+          // before persistence. This rejects stale candidates and concurrent
+          // human/system decisions; the store performs a revision CAS as well.
+          const latest = await store.read(id);
+          if (!latest || latest.status !== "pending" || latest.decision
+            || (latest.revision ?? 1) !== (current.revision ?? 1)
+            || latest.candidateHead !== current.candidateHead) {
+            return jsonError(res, 409, "Patch approval candidate changed during verification; no automatic decision was recorded.");
+          }
+          const finalEvidence = await deps.getVerifiedEvidence(latest);
+          if (!finalEvidence) return jsonError(res, 503, "Final exact-head evidence could not be revalidated; proposal remains pending.");
+          const finalResult = evaluatePatchAutoApproval(latest, finalEvidence);
+          if (finalResult.status !== "auto-approved") {
+            res.setHeader("Cache-Control", "no-store");
+            return res.status(409).json({ status: finalResult.status, reason: finalResult.reason, record: finalResult.record });
+          }
+          await store.save(finalResult.record);
+          res.setHeader("Cache-Control", "no-store");
+          return res.status(200).json({ status: finalResult.status, reason: finalResult.reason, record: finalResult.record });
+        }
         res.setHeader("Cache-Control", "no-store");
-        return res.status(result.status === "auto-approved" ? 200 : 409).json({ status: result.status, reason: result.reason, record: result.record });
+        return res.status(409).json({ status: result.status, reason: result.reason, record: result.record });
       }
       return jsonError(res, 400, "Action tersedia: submit, decide, auto-approve.");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Patch approval operation failed.";
-      if (/already exists|already been decided|different authenticated reviewer|expired|allowlist|patch|proposal/i.test(message)) {
+      if (/already exists|already been decided|different authenticated reviewer|expired|allowlist|patch|proposal|revision conflict|concurrent/i.test(message)) {
         return jsonError(res, 409, message);
       }
       return jsonError(res, 502, "Patch approval operation failed safely.");

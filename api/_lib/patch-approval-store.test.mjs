@@ -25,7 +25,7 @@ function fakeBlob() {
 const record = (id = "store-case-01", status = "pending") => ({
   proposal: { proposalId: id, patchRef: "patch-proposal/" + id, files: ["docs/a.md"], patchBytes: 12 },
   proposerId: "user:proposer", status, createdAt: "2026-12-17T00:00:00.000Z",
-  expiresAt: "2026-12-18T00:00:00.000Z"
+  expiresAt: "2026-12-18T00:00:00.000Z", revision: 1
 });
 
 test("private patch approval store creates and reads identity-checked records", async () => {
@@ -41,9 +41,20 @@ test("private patch approval store uses conditional ETag writes", async () => {
   const blob = fakeBlob();
   const store = new BlobPatchApprovalStore(blob);
   await store.create(record());
-  await store.save(record("store-case-01", "approved"));
+  await store.save({ ...record("store-case-01", "approved"), revision: 2 });
   assert.equal((await store.read("store-case-01")).status, "approved");
   const path = "edu3d/orchestration/patch-approvals/store-case-01.json";
   blob.forceNextEtagConflict();
-  await assert.rejects(() => store.save(record("store-case-01", "rejected")), /etag conflict/);
+  await assert.rejects(() => store.save({ ...record("store-case-01", "rejected"), revision: 3 }), /etag conflict/);
+});
+
+test("private patch approval store rejects a stale revision even when a new ETag exists", async () => {
+  const blob = fakeBlob();
+  const store = new BlobPatchApprovalStore(blob);
+  await store.create(record("store-revision-01"));
+  const winner = { ...record("store-revision-01", "approved"), revision: 2 };
+  await store.save(winner);
+  const stale = { ...record("store-revision-01", "rejected"), revision: 2 };
+  await assert.rejects(() => store.save(stale), /revision conflict/i);
+  assert.equal((await store.read("store-revision-01")).status, "approved");
 });

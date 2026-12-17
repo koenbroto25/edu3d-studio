@@ -3269,21 +3269,6 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 
 ### Verification
 - New store and API tests are included in the existing `npm test` glob. Record final CI results against the exact PR head after the latest code and tests complete.
-## 13.84 — CADAS learning product branch: CI regression repair and clean-room proof (17 December 2026)
-
-- Inspected PR #10 exact-head CI run #1003. Browser E2E passed; API helper tests exposed two genuine policy/fixture gaps.
-- Fixed the automatic-approval policy to accept only trusted test/typecheck failure categories; security and all other categories now remain manual-review.
-- Fixed patch approval API test fixtures to include the required exact candidate SHA. The API's required candidate-head behavior was correct; the tests were stale.
-- Re-ran the PR #10 branch in the disposable Singapore sandbox at commit 3b277745e0a05594785ceacf017494616da2a00b: clean npm ci succeeded, 132/132 tests passed, repository pilot 16/16 passed, TypeScript typecheck passed, production build passed, and npm audit reported 0 vulnerabilities.
-- The previous PR #10 exact-head CI run #1003 is no longer a valid final result because it predates these fixes. A fresh exact-head push/PR run is required before this branch can leave Draft.
-- The CADAS G04-M01 Numeria package remains a product candidate, not a released learning asset. Source/academic validation, teacher review, learner usability acceptance, media inspection and owner release sign-off remain separate gates.
-- No Vercel deployment, production database write, paid Gemini call, external publication or PR merge was performed.
-## 13.85 — CADAS Numeria release proof artifact and learner acceptance gates (17 December 2026)
-
-- Added docs/CADAS_G04_M01_RELEASE_PROOF.md and linked it from README. It separates automated structure/learner-safety verification from academic, teacher, learner, media and owner acceptance.
-- The product candidate is five offline learner routes (landing, three sessions, one game/practice page); teacher answer keys remain excluded from learner HTML.
-- Automated proof at 3b277745e0a05594785ceacf017494616da2a00b: 132/132 tests, repository pilot 16/16, typecheck, production build and dependency audit all passed in a disposable sandbox.
-- The latest README and proof-ledger commits are documentation-only; their exact-head CI must complete. PR #10 remains Draft pending human instructional acceptance and final browser CI.
 
 ## 13.77 — Exact-commit GitHub evidence verification (17 December 2026)
 
@@ -3300,6 +3285,184 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 - GitHub token environment variable expected by the API: `GITHUB_ACTIONS_READ_TOKEN` (read-only Actions/checks and contents metadata permissions). Expected branch is `EDU3D_PATCH_APPROVAL_BRANCH`; repository defaults to `koenbroto25/edu3d-studio`.
 - No production token or Blob write was used. Do not enable `EDU3D_PATCH_APPROVALS_ENABLED` until the secret and expected branch are configured and reviewed.
 - This evidence verifier checks commit path identity and successful CI gates; a later sandbox apply stage must still revalidate patch content against the candidate diff before applying anything.
+
+## 13.78 — Patch approval hardening checkpoint (17 December 2026)
+
+### Implemented on follow-up branch `feat/approval-hardening`
+- Restored an explicit fail-closed failure-category gate in `evaluatePatchAutoApproval`. Only trusted `test` or `typecheck` classifications are eligible; `security`, `dependency`, `timeout`, `provider`, `provider-quota`, and `unknown` remain manual-review.
+- Added regression tests for unsafe/unknown failure categories.
+- Strengthened GitHub evidence verification to require the stored proposal's unified-diff hunks to match the per-file patch returned for the exact candidate commit. Missing patch content, missing GitHub patch hunks, renamed/created/deleted paths, path mismatch or hunk mismatch fail closed.
+- Until trusted CI failure-triage artifact ingestion is implemented, the evidence provider returns `failureCategory: unknown`; therefore a green CI run alone cannot auto-approve a proposal. This is intentional fail-closed behavior, not a completed auto-approval trigger.
+- Added a dedicated CI job for the patch-approval policy and evidence regression tests.
+
+### Not yet verified / blocked
+- The new hardening branch has not yet completed its own CI run; run a fresh exact-head validation before treating the changes as tested.
+- Vercel Sandbox provisioning was attempted against this project's existing Vercel team/project, first with a Git source and then a public GitHub tarball source. Both source acquisition attempts failed at the Vercel Sandbox service. No sandbox was created. Do not substitute an unrestricted or credential-bearing environment.
+- The Vercel environment inspection did not identify `GITHUB_ACTIONS_READ_TOKEN` or `EDU3D_PATCH_APPROVAL_BRANCH` among the returned entries; the response was truncated, so absence is not established. No environment variable was created or changed.
+- No `workflow_run` approval callback is configured. The current CI workflow validates commits only; a future callback needs a separately authenticated endpoint and a trusted failure-category artifact, with no fork-controlled scripts or artifacts executing in a privileged workflow.
+
+### Required next steps
+1. Run CI on the exact `feat/approval-hardening` head and fix any real test/type/build issues.
+2. Implement CI-triage artifact ingestion that validates schema, artifact/run identity, candidate SHA, and permitted category before returning anything other than `unknown`.
+3. Provision a disposable sandbox through an approved source path; install dependencies without exposing credentials, restrict egress, validate full patch application, run targeted test and complete CI, and export evidence only.
+4. Implement an authenticated post-CI trigger after the API and evidence contract are deployed in a non-production environment.
+5. Keep feature flag disabled; do not merge PR #10/#11, deploy, write production Blob, activate live Gemini, commit/push generated patches, or publish media as part of this checkpoint.
+
+
+## 13.79 — CI failure analysis and triage correction (17 December 2026)
+
+### Verified findings
+- PR #12 run `49946297832` executed against head `7ed3b1eff345ebec5cd60e26e32d79915dd81abf` and failed in `validate` API tests and `patch-approval-policy`; browser E2E passed.
+- Both failures point to the same evidence-verifier test: it returned `null` where the fixture expected evidence. The new hunk comparator treated a trailing empty line from the stored unified diff as part of the hunk. The parser was corrected to ignore the terminal split artifact while preserving actual context/add/remove lines.
+- The failure summary also produced a false positive: passing TAP test names mentioning quota/failure were classified as a provider-quota failure. The triage parser now considers explicit failed TAP assertions, command errors and vulnerability findings rather than generic occurrences of words such as `failure`, `failed`, or `429`.
+- CI push filtering was expanded to include `feat/approval-hardening` so the follow-up branch can be validated directly.
+
+### Current verification status
+- The fixes are committed on `feat/approval-hardening`; latest observed PR #12 head at this update is `8ddc487fb5cd1e96b863ddfbb345812dc012bb3a`.
+- A new completed workflow run for the latest head has not yet been observed. Do not mark the parser correction or PR as passing until a fresh exact-head run finishes.
+- Trusted triage ingestion is still not wired into the GitHub evidence provider. It continues to return `failureCategory: unknown`, so auto-approval remains disabled by policy.
+- Vercel Sandbox source acquisition remains blocked; no sandbox was created.
+
+### Next gates
+1. Confirm fresh CI on the exact latest PR head; inspect every failed job log and correct only evidenced failures.
+2. Add focused unit tests for triage false-positive suppression and explicit failure extraction.
+3. Implement trusted triage ingestion using GitHub run/job/step identity and artifact SHA binding; reject untrusted or fork-controlled artifact claims.
+4. Re-test diff application and the resulting tree in a disposable sandbox with no production credentials or unrestricted network.
+5. Keep all production activation, merge, deployment, Blob writes and external publishing disabled.
+
+## 13.80 — Exact-head CI recovery and triage regression coverage (17 December 2026)
+
+### Corrections implemented
+- Fixed unified-diff hunk parsing to recognize context, added, removed and no-newline marker lines explicitly. This corrected the earlier mismatch where altered proposal hunks were not rejected.
+- Corrected the CI failure summarizer's regular-expression escaping and newline joining. It now detects explicit failed TAP assertions, command errors and vulnerability findings while ignoring passing TAP test names that merely mention quota or failure.
+- Added `api/_lib/summarize-ci-failures.test.mjs` regression tests for both false-positive suppression and explicit failed-assertion extraction.
+
+### Exact-head verification
+- Commit `122be3f870fe1915cba53232e05b92ab2ad00f91`: push run #1023 (`49947963054`) and PR run #1024 (`49947968749`) both completed SUCCESS. The dedicated patch-approval policy job, API helper tests, repository pilot, security scan, production dependency audit, typecheck, build and browser E2E all passed.
+- Commit `9dc1b1bc8debdcd1dceee63aee00c77f4743c558`: push run #1025 (`49948191083`) and PR run #1026 (`49948195950`) both completed SUCCESS. The added triage regression tests passed within API helper tests; all three jobs (validate, patch-approval-policy, browser-e2e) passed.
+- Sanitized triage artifacts were uploaded by the CI jobs. They are diagnostic artifacts only; the production evidence provider does not yet ingest or trust them.
+
+### Remaining hard blockers — do not bypass
+- The evidence provider still returns `failureCategory: unknown`. A green workflow alone does not establish why a patch was proposed, so automatic approval remains fail-closed/manual-review.
+- Trusted triage ingestion still requires a verifier that binds artifact metadata/digest to the exact GitHub workflow run, repository ID, workflow identity, event, branch and head SHA, and rejects PR-controlled or otherwise untrusted artifact claims. The current artifact is not yet an approval credential.
+- Disposable isolated apply/retest is not operational. Earlier Vercel Sandbox Git-source and tarball source acquisition attempts failed; no sandbox was created. Do not use a credential-bearing or unrestricted environment as a substitute.
+- No authenticated post-CI approval callback, production feature-flag activation, production Blob write, patch application, merge, deployment, live Gemini call or publication was performed.
+- PR #12 remains Draft/Open/Unmerged and targets PR #11's feature branch. PR #10 and #11 also remain Draft/Open/Unmerged.
+
+### Next safe sequence
+1. Implement trusted triage verification from authoritative GitHub run/job metadata and a digest-bound artifact; keep unknown classifications manual.
+2. Establish an approved disposable execution environment with no production secrets, read-only source access and restricted egress; apply and retest only bounded allowlisted patches.
+3. Add an authenticated callback that re-fetches all evidence server-side and rechecks the exact candidate head immediately before recording a low-risk auto-approval.
+4. Complete security review and end-to-end tests before any feature-flag activation. Human release approval remains separate from low-risk patch approval.
+## 13.81 — Proven-product release program: evidence, integration, and customer-ready proof (17 December 2026)
+
+### Product outcome (not merely infrastructure completion)
+The objective is a releasable Edu3D Studio product demonstrated through a reproducible, end-to-end proof package. A green CI pipeline is necessary but is not a product release. Work is organized as parallel tracks with one integration owner and a single release evidence index.
+
+### Release workstreams
+1. Approval trust chain: ingest GitHub Actions evidence only after verifying repository ID, workflow identity/path, event, protected branch, run conclusion, exact head SHA, job IDs/conclusions, artifact name/size/digest, schema, and expiry. Derive test or typecheck only from server-allowlisted job/step identifiers. Everything else remains unknown and manual-review.
+2. Isolated apply/retest: provide a disposable worker with ephemeral credentials, read-only source checkout, no production secrets, restricted egress, bounded CPU/time/disk, and no GitHub write scope. Apply only validated allowlisted diffs; verify resulting tree and rerun targeted tests plus full CI.
+3. Authenticated approval lifecycle: implement idempotent callback processing with signature/authentication, replay protection, exact-candidate re-fetch, separation of duties, immutable audit evidence, and a final head-SHA compare immediately before decision persistence. No PR-controlled code may run in a privileged callback.
+4. Product workflow proof: demonstrate proposal → validation → CI evidence → isolated apply/retest → risk decision → approval queue/audit → user-visible result. Include low-risk eligible and unsafe/manual-review scenarios.
+5. User experience and operability: expose clear statuses, reasons, next actions, progress and evidence links; never present approved where only CI passed or awaiting trusted evidence is true. Add recovery, retry, timeout and stale-candidate states.
+6. Release QA and operations: run exact-head unit/API/security/dependency/type/build/browser E2E, clean-environment install, secret scan, accessibility/responsive checks, smoke test, rollback rehearsal, operator guide and release notes.
+7. Release candidate and proof bundle: publish a versioned internal RC artifact with commit SHA, workflow run URLs, test matrix, security findings, known limitations, demo script, screenshots/video only after generated and inspected, and explicit sign-off gates.
+
+### Parallel execution model
+- Track A: trusted GitHub evidence contract and verifier.
+- Track B: disposable apply/retest environment and patch execution boundary.
+- Track C: authenticated approval lifecycle and audit persistence.
+- Track D: product UX/status surfaces and operator experience.
+- Track E: release proof harness, end-to-end tests, threat-model and QA.
+- Integrator: reconcile interfaces, update this roadmap, run exact-head CI, and maintain the release evidence index.
+- Parallel changes must use isolated branches/PRs; integration is serialized by exact commit SHA and contract tests. Do not let independent workers modify the same file concurrently.
+
+### Release acceptance gates
+- No automatic approval from a green workflow alone or from PR-authored artifact claims.
+- No patch application outside the disposable isolated worker.
+- No production credentials, production Blob writes, production feature-flag activation, merge, deployment, live paid Gemini generation, or external publication during internal proof.
+- Automatic approval can be enabled only for strictly allowlisted documentation/test-only low-risk proposals after all trust-chain checks and full apply/retest pass; application, auth, security, dependency, database, infrastructure, unknown or stale candidates remain manual.
+- Release candidate is not proven until a clean end-to-end demonstration produces immutable, independently verifiable evidence and the exact release commit passes all required checks.
+
+### Current starting point and immediate execution order
+- Exact head before this roadmap update: 98222656206d67d73dfea99a5bbbacda5b27ae6c.
+- Push run #1027: 49948452285; PR run #1028: 49948456346. At planning time, push run #1027's three jobs were successful; PR run #1028's validate and patch-approval-policy jobs were successful while browser E2E was still running.
+- Next: (1) finish and record exact-head run #1028; (2) inspect existing workflow artifacts and current verifier contract; (3) implement trust-chain verifier tests without trusting artifact self-claims; (4) establish an isolated apply/retest path or document a hard blocker with evidence; (5) add product-level E2E proof and operator-facing release evidence; (6) keep PRs Draft until integration and release criteria pass.
+## 13.82 — Trusted origin-run classification, approval race hardening, and product proof (17 December 2026)
+
+### Implemented on feat/approval-hardening
+- Added originRunId to the approval record. The provider derives test/typecheck only from GitHub Actions run/job/step metadata for the same repository, workflow ID, canonical workflow path, branch and direct parent SHA. Ambiguous or multiple failed jobs/steps remain unknown.
+- The candidate run must pass validate, dedicated patch-approval-policy and browser-e2e jobs, including security scan, production dependency audit, API tests, read-only repository pilot, typecheck and build. Stored proposal paths and every hunk must match GitHub's exact candidate commit patch.
+- CI artifacts were downloaded and inspected for run #1028. Both ZIPs contained only sanitized failure-summary.json with no-failure-markers. Their SHA-256 metadata is useful diagnostic provenance; artifacts are not treated as approval credentials or trusted category inputs.
+- The auto-approval route now re-reads the queue record and re-fetches evidence immediately before persistence. Approval records have monotonic revisions and the private Blob store rejects stale revision writes.
+- Added regression tests for direct-parent binding, exact workflow identity, unique failure-step classification, unknown/multiple failures, missing/stale source runs, required candidate gates, approval races and revision conflicts.
+
+### Disposable product proof
+- Created non-persistent Vercel Sandbox edu3d-proof-98222656 in Singapore with a custom outbound allowlist and no production secrets or write credentials.
+- On code commit e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7: clean npm ci succeeded; npm test passed 145/145; npm run test:repo-pilot passed 16/16 read-only checks; npm run typecheck passed; npm run build passed; npm audit and npm audit --omit=dev each reported 0 vulnerabilities.
+- The read-only product pilot verified manifest and route integrity, lesson/academic alignment, learner answer-key isolation, mobile/language metadata, security/privacy boundaries, orchestrator contracts and CI evidence aggregation.
+- Exact code-head GitHub push run #1055 (49952225766) and PR run #1056 (49952230330) both completed SUCCESS; validate, patch-approval-policy and browser-e2e all passed, including Chromium browser smoke tests.
+- Local sandbox browser launch could not be completed because the universal sandbox image lacked Chromium system shared libraries. This does not replace or override the successful GitHub-hosted browser E2E result.
+
+### Real-world fail-closed evidence
+- GitHub source run #1050 (49952110912) is a real failed push on the expected branch/workflow and direct parent of a later candidate, but it contains two failing jobs: API helper tests and patch approval policy tests. The verifier must and does classify this as unknown, not test. This is an observed negative proof of the ambiguity guard.
+- A positive live-token provider call has not yet been run. The production provider still requires a configured read-only GITHUB_ACTIONS_READ_TOKEN and EDU3D_PATCH_APPROVAL_BRANCH; no production token was copied into the sandbox.
+
+### Product/release status
+- The HTML/learning/3D core has a clean-environment automated proof and exact-head browser E2E proof for the code commit above. The Numeria package remains a separate Draft product proof with academic, teacher, learner and media acceptance gates pending.
+- No disposable patch apply operation has yet been executed; the sandbox so far proves clean checkout and verification only. The apply/retest worker and operator-facing approval queue UI remain release blockers.
+- Vercel automatic deployment remains intentionally blocked by the project's Ignored Build Step. The roadmap-only preview attempt was canceled by that guard. No preview or production deployment, production Blob write, feature-flag activation, paid Gemini call, merge or external publication occurred.
+- PR #10, #11 and #12 remain Draft/Open/Unmerged. The code commit e4c02b59848ecf75ed62cf18a2d0cd8e67ec6fe7 is fully CI-verified; later proof-ledger and README commits require their own exact-head CI completion.
+
+### Next parallel release work
+1. Complete exact-head CI for the current documentation-updated branch tip.
+2. Configure and verify the read-only GitHub provider only in a non-production environment; test both a positive single-failure case and the real ambiguous negative case.
+3. Implement isolated patch apply/retest with bounded diff, no secrets, restricted egress and complete result evidence.
+4. Build the Admin approval queue/status UX and demonstrate proposal → evidence → decision → apply/retest result end to end.
+5. Complete live acceptance for the selected product scope and create a signed-off internal RC proof bundle before any deployment approval.
+## 13.83 — Real patch application and exact-tree retest proven in disposable worker (17 December 2026)
+
+- In disposable sandbox edu3d-proof-98222656, fetched real source commit a0b3c8db0edd46af77dada0d4e7211253adba23c and candidate commit d68e8885d80f020f50c03ee4428ec450c1b7d842.
+- Extracted the single-file test-only diff from the actual Git commit range, checked it with git apply --check, applied it using git apply --index, and compared the staged and working trees to the exact candidate commit. Both comparisons were clean.
+- After applying the patch, clean npm ci succeeded (0 vulnerabilities), npm test passed 145/145, typecheck passed, and production build passed.
+- The origin run is deliberately not eligible for automatic approval: run #1050 had two failed job lanes (API helper tests and patch-approval policy tests), so trusted classification remains unknown/manual. This validates that patch application can succeed while the policy still correctly refuses ambiguous approval.
+- The sandbox had no production secrets or write credentials. No PR/branch writes, merge, deployment, Blob write, Gemini request or external publication occurred.
+- Remaining work is now a product integration task: wire the trusted evidence and isolated apply/retest contracts into an operator-visible proposal → review/auto-decision → retest result lifecycle, configure read-only GitHub access in non-production, and complete selected live product acceptance.
+
+## 13.84 — CADAS learning product branch: CI regression repair and clean-room proof (17 December 2026)
+
+- Inspected PR #10 exact-head CI run #1003. Browser E2E passed; API helper tests exposed two genuine policy/fixture gaps.
+- Fixed the automatic-approval policy to accept only trusted test/typecheck failure categories; security and all other categories now remain manual-review.
+- Fixed patch approval API test fixtures to include the required exact candidate SHA. The API's required candidate-head behavior was correct; the tests were stale.
+- Re-ran the PR #10 branch in the disposable Singapore sandbox at commit 3b277745e0a05594785ceacf017494616da2a00b: clean npm ci succeeded, 132/132 tests passed, repository pilot 16/16 passed, TypeScript typecheck passed, production build passed, and npm audit reported 0 vulnerabilities.
+- The previous PR #10 exact-head CI run #1003 is no longer a valid final result because it predates these fixes. A fresh exact-head push/PR run is required before this branch can leave Draft.
+- The CADAS G04-M01 Numeria package remains a product candidate, not a released learning asset. Source/academic validation, teacher review, learner usability acceptance, media inspection and owner release sign-off remain separate gates.
+- No Vercel deployment, production database write, paid Gemini call, external publication or PR merge was performed.
+
+## 13.85 — CADAS Numeria release proof artifact and learner acceptance gates (17 December 2026)
+
+- Added docs/CADAS_G04_M01_RELEASE_PROOF.md and linked it from README. It separates automated structure/learner-safety verification from academic, teacher, learner, media and owner acceptance.
+- The product candidate is five offline learner routes (landing, three sessions, one game/practice page); teacher answer keys remain excluded from learner HTML.
+- Automated proof at 3b277745e0a05594785ceacf017494616da2a00b: 132/132 tests, repository pilot 16/16, typecheck, production build and dependency audit all passed in a disposable sandbox.
+- The latest README and proof-ledger commits are documentation-only; their exact-head CI must complete. PR #10 remains Draft pending human instructional acceptance and final browser CI.
+
+## 13.84 — CADAS learning product branch: CI regression repair and clean-room proof (17 December 2026)
+
+- Inspected PR #10 exact-head CI run #1003. Browser E2E passed; API helper tests exposed two genuine policy/fixture gaps.
+- Fixed the automatic-approval policy to accept only trusted test/typecheck failure categories; security and all other categories now remain manual-review.
+- Fixed patch approval API test fixtures to include the required exact candidate SHA. The API's required candidate-head behavior was correct; the tests were stale.
+- Re-ran the PR #10 branch in the disposable Singapore sandbox at commit 3b277745e0a05594785ceacf017494616da2a00b: clean npm ci succeeded, 132/132 tests passed, repository pilot 16/16 passed, TypeScript typecheck passed, production build passed, and npm audit reported 0 vulnerabilities.
+- The previous PR #10 exact-head CI run #1003 is no longer a valid final result because it predates these fixes. A fresh exact-head push/PR run is required before this branch can leave Draft.
+- The CADAS G04-M01 Numeria package remains a product candidate, not a released learning asset. Source/academic validation, teacher review, learner usability acceptance, media inspection and owner release sign-off remain separate gates.
+- No Vercel deployment, production database write, paid Gemini call, external publication or PR merge was performed.
+
+## 13.85 — CADAS Numeria release proof artifact and learner acceptance gates (17 December 2026)
+
+- Added docs/CADAS_G04_M01_RELEASE_PROOF.md and linked it from README. It separates automated structure/learner-safety verification from academic, teacher, learner, media and owner acceptance.
+- The product candidate is five offline learner routes (landing, three sessions, one game/practice page); teacher answer keys remain excluded from learner HTML.
+- Automated proof at 3b277745e0a05594785ceacf017494616da2a00b: 132/132 tests, repository pilot 16/16, typecheck, production build and dependency audit all passed in a disposable sandbox.
+- The latest README and proof-ledger commits are documentation-only; their exact-head CI must complete. PR #10 remains Draft pending human instructional acceptance and final browser CI.
+
 ## 13.86 — Evidence foundation integration and triage false-positive repair (17 December 2026)
 
 - CI run #1080/#1081 exposed two integration gaps after the PR #10 base refresh: the foundation evidence provider did not populate the newly required failureCategory, and the old triage script classified passing TAP test names mentioning quota/failure as a real provider-quota failure.
