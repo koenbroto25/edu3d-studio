@@ -3652,3 +3652,13 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Remaining operational gates: owner-provisioned least-privilege read-only GitHub credential in Vercel Preview, explicit Preview-only authorization/feature gate, authorized SSO browser path, positive and negative live evidence tests, and end-to-end disposable apply/retest worker invocation. Production remains disabled.
 - CADAS Numeria remains a draft learning package pending owner/academic resolution of the one-versus-three HTML packaging discrepancy, independent academic and teacher review, learner usability testing, manifest API/Blob round-trip, and actual media production/inspection.
 - No PR merge, production deployment, approval decision/write, production Blob mutation, Gemini paid call, or external publication occurred.
+
+
+## 14.04 — Exact-head PR CI #1240 and browser E2E completion (17 December 2026)
+
+- Re-read the live branch ref: `feat/approval-hardening` points to exact HEAD `20b5c3296bf616e81bba76bc66f3fc7918df4e58`; PR #12 head matches this SHA.
+- PR workflow #1240 (run `50004888378`) completed SUCCESS on this exact head. All three required jobs completed successfully: `validate` (job `154139812870`), `patch-approval-policy` (job `154139812163`), and `browser-e2e` (job `154139812644`). Browser E2E installed Chromium, built the application, and completed browser smoke tests successfully.
+- PR #12 remains Draft/Open/Unmerged and targets `feat/verified-approval-evidence`. A green exact-head PR workflow is repository CI evidence only; it is not owner approval, authenticated Admin acceptance, live GitHub token integration, or release authorization.
+- The restricted Preview smoke results in §14.03 remain tied to older deployed code head `7c04d05c79d7f284b90738faf05e85c5f5930666`. No deployment of `20b5c3296bf616e81bba76bc66f3fc7918df4e58` was established by this CI run. Git-triggered deployments remain disabled; do not infer current-head Preview coverage.
+- Remaining gates: provision an owner-controlled repository-scoped read-only GitHub credential and explicit Preview-only feature gate; perform authorized SSO browser acceptance as Admin; test positive and negative live evidence-provider cases; execute the complete disposable apply/retest worker lifecycle; then obtain owner review. Keep auto-approval and Production disabled until all gates pass.
+- No merge, deployment, approval write, production data mutation, paid Gemini call, or external publication was performed.
