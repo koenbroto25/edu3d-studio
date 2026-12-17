@@ -184,7 +184,9 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       onSelectionChange?.(selectedNodeId)
     }
     const onDown = (event: PointerEvent) => {
-      if (transformDragging) return
+      // TransformControls owns pointer gestures whenever its gizmo axis is active.
+      // Never start scene-orbit tracking for the same gesture.
+      if (transformDragging || transformControls.axis !== null) return
       dragging = true
       pointerMoved = false
       downX = event.clientX
@@ -192,11 +194,11 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       lastX = event.clientX
     }
     const onUp = (event: PointerEvent) => {
-      if (dragging && !pointerMoved && !transformDragging) selectObject(event)
+      if (dragging && !pointerMoved && !transformDragging && transformControls.axis === null) selectObject(event)
       dragging = false
     }
     const onMove = (event: PointerEvent) => {
-      if (!dragging || transformDragging) return
+      if (!dragging || transformDragging || transformControls.axis !== null) return
       if (Math.abs(event.clientX - downX) + Math.abs(event.clientY - downY) > 4) pointerMoved = true
       world.rotation.y += (event.clientX - lastX) * 0.008
       lastX = event.clientX
