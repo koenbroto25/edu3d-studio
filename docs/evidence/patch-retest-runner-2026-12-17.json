@@ -103,5 +103,16 @@
     "productionCalls": false,
     "deployments": false
   },
-  "note": "The candidate commit was created locally inside a disposable sandbox and was not pushed. This proves the apply/retest runner mechanics, not trusted GitHub origin-run classification or live auto-approval."
+  "note": "The candidate commit was created locally inside a disposable sandbox and was not pushed. This proves the apply/retest runner mechanics, not trusted GitHub origin-run classification or live auto-approval.",
+  "negativeControls": [
+    {
+      "name": "application-code patch rejected",
+      "sourceSha": "d458c272e1f7e68f5380d210d4562cb27ef60230",
+      "candidateSha": "a522ddda9a84939f174adc9c613721e4bf52c165",
+      "patchSha256": "538758e61b85dfae747872877a98f1d890a7b3f67f494a6aa103e5d6f67129bb",
+      "exitCode": 1,
+      "expectedError": "Path is outside the docs/test-only allowlist: src/App.tsx",
+      "checkoutCleanAfter": true
+    }
+  ]
 }
