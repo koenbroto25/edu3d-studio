@@ -5048,7 +5048,7 @@ The owner has directed the next workstream to focus on actual end-to-end AI oper
 
 A deeper source audit of `AiGenerationJobRepository.finish()` shows the final result is stored only as JSONB in `ai_generation_jobs.result`. The AI worker does not write the generated manifest to the private project Blob path `edu3d/projects/<projectId>/current.json`, while `api/ai/jobs.ts` uses that private object for project ownership authorization. Therefore a completed job is not yet a saved/reopenable project. In addition, the AI worker does not dispatch its generated lesson/scene to the MP4 worker; current Blender/MP4 acceptance remains a synthetic independent fixture.
 
-This is now a top-priority product blocker. Next implementation must add private revisioned ProjectManifest persistence with checksum, lease-fenced/idempotent publication and owner-scoped reopen; then add an idempotent media outbox/dispatch from validated learning/scene output to MP4/SRT production. Add cross-owner denial, stale-worker publication, partial-upload cleanup and artifact readback tests. No implementation of these two product paths is claimed yet. Keep production writes, public publishing and worker activation disabled until isolated acceptance passes.
+This is now a top-priority product blocker. Next implementation must add private revisioned ProjectManifest persistence with checksum, lease-fenced/idempotent publication and owner-scoped reopen; then add an idempotent media outbox/dispatch from validated learning/scene output to MP4/SRT production. Add cross-workspace denial, stale-worker publication, partial-upload cleanup and artifact readback tests. No implementation of these two product paths is claimed yet. Keep production writes, public publishing and worker activation disabled until isolated acceptance passes.
 
 
 ## AI E2E cancellation-test correction — 17 December 2026
@@ -5061,8 +5061,8 @@ This is now a top-priority product blocker. Next implementation must add private
 ## AI project persistence implementation — 17 December 2026
 
 - Added private immutable, job-addressed ProjectManifest revisions and etag-guarded `current.json` publication from the AI worker.
-- Project manifests are validated and stamped with the queue job's owner/workspace; cross-owner overwrite is denied. SHA-256 and byte length are recorded in the job result.
+- Project manifests are validated and stamped with the queue job's owner/workspace; cross-workspace overwrite is denied. SHA-256 and byte length are recorded in the job result.
 - Job success and artifact publication are fenced by a database row lock plus exact worker lease token. A same-job retry reconciles the immutable artifact without creating duplicate revisions.
-- Added focused storage-contract tests for initial write/readback, checksum, replay, revision advance, cross-owner denial, and concurrent etag change.
+- Added focused storage-contract tests for initial write/readback, checksum, replay, revision advance, cross-workspace denial, and concurrent etag change.
 - CI is required before this work is accepted. Blob and PostgreSQL do not share a distributed transaction, so an interrupted DB commit can leave a private orphan revision; deterministic naming makes replay safe, while orphan cleanup remains a follow-up.
 - Still open: generated lesson/scene -> MP4 outbox dispatch; real Gemini call; authenticated Neon Auth UAT; private Blob integration readback in isolated credentials; project reopen as the owning principal and denial for another principal. No production deployment or database changes are included.
