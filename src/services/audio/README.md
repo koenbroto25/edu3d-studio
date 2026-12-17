@@ -1,7 +1,7 @@
 # Audio service
 
-The first server-side Gemini TTS adapter is available at `POST /api/ai/tts`. It is adapted from the uploaded CADAS Voice Studio source and protected by the Edu3D machine token.
+Edu3D exposes two authenticated server-side Gemini audio paths: POST /api/ai/tts generates WAV narration and persists it as a private workspace-owned asset; POST /api/ai/voiceover accepts timed SRT cues, synthesizes narration, composes a WAV timeline, and persists the result privately.
 
-See [AI Gateway documentation](../../../docs/AI_GATEWAY.md).
+The Admin workspace connects AI learning-material generation to the canonical Project Manifest and private storage. The first generated lesson can become a narration draft; Gemini TTS then creates a WAV asset, which the authenticated asset API reopens for browser playback. The browser never receives EDU3D_API_TOKEN or GEMINI_API_KEY. Explicitly starting Gemini generation or TTS consumes provider quota.
 
-The browser must not receive `EDU3D_API_TOKEN` or `GEMINI_API_KEY`. Persistent audio storage, asset registration, SRT voiceover timeline composition, and UI integration remain future work.
+Academic review remains required before classroom release. Video/MP4 rendering, YouTube publishing, and complete teacher/student UAT remain separate release gates; these audio endpoints do not implement those capabilities.
