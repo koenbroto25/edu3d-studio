@@ -436,7 +436,7 @@ test("AI generation queue schema supports durable idempotency, checkpoints, leas
     }
     psql("UPDATE ai_generation_jobs SET heartbeat_at=now()-interval '10 minutes' WHERE id='"
       + shutdownRecoveryId + "' AND status='processing'");
-    const shutdownReplacement = startAiWorker(0, true);
+    const shutdownReplacement = startAiWorker(0, true, blobDir);
     try {
       const resumedAfterShutdown = await waitForWorkerEvent(shutdownReplacement, "ai_worker_job_resumed");
       assert.equal(resumedAfterShutdown.jobId, shutdownRecoveryId);
