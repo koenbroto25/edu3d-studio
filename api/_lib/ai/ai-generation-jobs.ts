@@ -189,6 +189,53 @@ export class AiGenerationJobRepository {
     return Boolean(result.rows[0].cancel_requested_at);
   }
 
+  /**
+   * Publish the private project artifact while holding the job row lock, then
+   * mark the job successful in the same DB transaction. Lease recovery and
+   * cancellation updates cannot pass this lock during the Blob CAS operation.
+   */
+  async finishWithProjectArtifact(
+    jobId: string, workerId: string, leaseToken: string, resultValue: unknown,
+    publishArtifact: () => Promise<unknown>
+  ): Promise<void> {
+    const pool = this.db as Queryable & { connect?: () => Promise<any> };
+    if (typeof pool.connect !== "function") throw new Error("AI_ARTIFACT_FINALIZATION_REQUIRES_TRANSACTION_POOL");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const owned = await client.query(
+        `SELECT id FROM ai_generation_jobs
+         WHERE id=$1 AND status='processing' AND locked_by=$2
+           AND lease_token=$3::uuid AND cancel_requested_at IS NULL
+         FOR UPDATE`,
+        [jobId, workerId, leaseToken]
+      );
+      if (!owned.rows.length) throw new LeaseLostError();
+
+      const projectArtifact = await publishArtifact();
+      const resultJson = JSON.stringify({
+        ...(resultValue && typeof resultValue === "object" ? resultValue as Record<string, unknown> : { value: resultValue }),
+        projectArtifact
+      });
+      const updated = await client.query(
+        `UPDATE ai_generation_jobs SET status='succeeded',progress=100,result=$4::jsonb,
+           locked_by=NULL,lease_token=NULL,locked_at=NULL,heartbeat_at=NULL,
+           finished_at=now(),updated_at=now()
+         WHERE id=$1 AND status='processing' AND locked_by=$2
+           AND lease_token=$3::uuid AND cancel_requested_at IS NULL
+         RETURNING id`,
+        [jobId, workerId, leaseToken, resultJson]
+      );
+      if (!updated.rows.length) throw new LeaseLostError();
+      await client.query("COMMIT");
+    } catch (error) {
+      try { await client.query("ROLLBACK"); } catch {}
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   async finish(jobId: string, workerId: string, leaseToken: string, resultValue: unknown): Promise<void> {
     const result = await this.db.query(
       `UPDATE ai_generation_jobs SET status='succeeded',progress=100,result=$4::jsonb,
