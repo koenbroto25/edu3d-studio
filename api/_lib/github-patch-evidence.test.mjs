@@ -68,3 +68,12 @@ test("GitHub evidence verifier fails closed for missing configuration, missing S
   const f = fixtureFetcher({ runs: [passingRun], runOk: false });
   assert.equal(await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: f.fetcher }), null);
 });
+
+test("GitHub evidence verifier rejects missing or modified proposal hunks", async () => {
+  const noPatch = { ...record, patchContent: "" };
+  const f = fixtureFetcher({ runs: [passingRun], jobs: passingJobs });
+  assert.equal(await getGitHubVerifiedPatchEvidence(noPatch, { ...config, fetcher: f.fetcher }), null);
+  const tampered = { ...record, patchContent: patchContent.replace("+new", "+attacker-change") };
+  const f2 = fixtureFetcher({ runs: [passingRun], jobs: passingJobs });
+  assert.equal(await getGitHubVerifiedPatchEvidence(tampered, { ...config, fetcher: f2.fetcher }), null);
+});
