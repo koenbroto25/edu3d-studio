@@ -5,6 +5,7 @@ import { getGitHubVerifiedPatchEvidence } from "./github-patch-evidence.ts";
 const sha = "a".repeat(40);
 const originSha = "b".repeat(40);
 const workflowId = 452024902;
+const workflowPath = ".github/workflows/ci.yml";
 const repositoryId = 1494583390;
 const originRunId = 77;
 const patchContent = "diff --git a/docs/guide.md b/docs/guide.md\n--- a/docs/guide.md\n+++ b/docs/guide.md\n@@ -1 +1 @@\n-old\n+new\n";
