@@ -373,6 +373,10 @@ export interface PatchApprovalRecord {
   workspaceId?: string;
   patchContent?: string;
   candidateHead?: string;
+  /** Failed originating push run; server verifies its workflow/job identity. */
+  originRunId?: number;
+  /** Monotonic CAS revision for durable approval decisions. */
+  revision?: number;
 }
 /** Creates a review record only; approval never applies or executes a patch. */
 export function createPatchApprovalRecord(
@@ -387,7 +391,7 @@ export function createPatchApprovalRecord(
   }
   return {
     proposal: structuredClone(proposal), proposerId, status: "pending",
-    createdAt: now, expiresAt: new Date(Date.parse(now) + ttlMs).toISOString()
+    createdAt: now, expiresAt: new Date(Date.parse(now) + ttlMs).toISOString(), revision: 1
   };
 }
 /** Enforces separation of duties and a single immutable human decision. */
@@ -409,7 +413,7 @@ export function decidePatchProposal(
   }
   if (note && note.length > 500) throw new Error("Review note exceeds 500 characters.");
   return {
-    ...structuredClone(record), status: decision,
+    ...structuredClone(record), status: decision, revision: (record.revision ?? 1) + 1,
     decision: { reviewerId, status: decision, decidedAt: now, ...(note ? { note } : {}) }
   };
 }
