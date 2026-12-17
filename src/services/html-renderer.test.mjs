@@ -209,7 +209,9 @@ test('exports learner practice without embedding teacher answer keys', () => {
   assert.match(html, /Selesai mengerjakan/)
   assert.match(html, /addEventListener\("submit"/)
   assert.match(html, /diskusikan jawabanmu dengan guru/)
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
+  // Teacher-only explanations are omitted from learner HTML, not rendered as escaped markup.
+  assert.doesNotMatch(html, /img src=x onerror=alert\(1\)/i)
+  assert.doesNotMatch(html, /correctAnswer|data-answer|data-explanation/)
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/)
   assert.doesNotMatch(html, /fetch\(|\/api\//)
 })
@@ -234,7 +236,8 @@ test('learner HTML completion does not expose or locally grade teacher answers',
   const html = renderProjectHtml(manifest)
   assert.match(html, /Which is matter\\?/)
   assert.match(html, /type="radio"/)
-  assert.doesNotMatch(html, /data-answer|correctAnswer|>Air</)
+  // The correct choice text is necessarily present among the visible options; the key itself must not be embedded.
+  assert.doesNotMatch(html, /data-answer|correctAnswer|data-explanation/)
   assert.match(html, /Latihan selesai/)
   assert.doesNotMatch(html, /Belum tepat|Skor latihan/)
 })
