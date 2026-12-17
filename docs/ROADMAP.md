@@ -5049,3 +5049,10 @@ The owner has directed the next workstream to focus on actual end-to-end AI oper
 A deeper source audit of `AiGenerationJobRepository.finish()` shows the final result is stored only as JSONB in `ai_generation_jobs.result`. The AI worker does not write the generated manifest to the private project Blob path `edu3d/projects/<projectId>/current.json`, while `api/ai/jobs.ts` uses that private object for project ownership authorization. Therefore a completed job is not yet a saved/reopenable project. In addition, the AI worker does not dispatch its generated lesson/scene to the MP4 worker; current Blender/MP4 acceptance remains a synthetic independent fixture.
 
 This is now a top-priority product blocker. Next implementation must add private revisioned ProjectManifest persistence with checksum, lease-fenced/idempotent publication and owner-scoped reopen; then add an idempotent media outbox/dispatch from validated learning/scene output to MP4/SRT production. Add cross-owner denial, stale-worker publication, partial-upload cleanup and artifact readback tests. No implementation of these two product paths is claimed yet. Keep production writes, public publishing and worker activation disabled until isolated acceptance passes.
+
+
+## AI E2E cancellation-test correction — 17 December 2026
+
+- Candidate head `a2c9036b13327cd4d95bb5897d24c517c73b1533` passed disposable PostgreSQL worker lifecycle and browser E2E; dependency audit passed. Both the dedicated AI acceptance validate job and standard CI validate job exposed one deterministic-test race: cancellation was triggered by a zero-delay timer before asynchronous cache lookup had reached the provider adapter.
+- The cancellation test now awaits an explicit provider-start signal before aborting, so it verifies the in-flight request path and no-retry behavior instead of relying on scheduler timing.
+- New exact-head CI is required; this is a correction, not a green status claim. Project Blob persistence, AI-to-media dispatch, live Gemini/Auth acceptance, and owner-scoped reopen remain open blockers.
