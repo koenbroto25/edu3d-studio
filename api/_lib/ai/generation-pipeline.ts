@@ -103,7 +103,7 @@ function buildManifestRevision(brief: BriefInput, plan: unknown, revision: numbe
   const validKinds: ProjectKind[] = ["website", "landing-page", "portfolio", "catalog", "dashboard", "report", "learning", "interactive", "presentation", "custom"]
   const inferredKind = brief.forceKind ?? (validKinds.includes(classifiedKind as ProjectKind) ? classifiedKind as ProjectKind : "custom")
   const scene = generatedScene === undefined ? null : normalizeGeneratedScene(generatedScene)
-  const outputs: ProjectManifest["outputs"] = inferredKind === "learning" ? ["html", "learning"] : ["html"]
+  const outputs: ProjectManifest["outputs"] = inferredKind === "learning" ? ["html", "learning", "video"] : ["html"]
   if (scene) outputs.push("threejs")
   const manifest = createProjectManifest({
     title: brief.title,
@@ -117,12 +117,33 @@ function buildManifestRevision(brief: BriefInput, plan: unknown, revision: numbe
   manifest.project.id = projectId
   manifest.revision = revision
   manifest.project.updatedAt = new Date().toISOString()
-  if (inferredKind === "learning") manifest.learning = normalizeGeneratedLearning(plan)
+  if (inferredKind === "learning") {
+    manifest.learning = normalizeGeneratedLearning(plan)
+    manifest.storyboard.shots = buildLearningStoryboard(manifest.learning)
+  }
   else manifest.content.pages = normalizeGeneratedPages(plan)
   if (scene) { manifest.threejs.enabled = true; manifest.threejs.scenes = [scene] }
   const errors = validateProjectManifest(manifest)
   if (errors.length) throw new Error("Generated Project Manifest failed validation: " + errors.join(" "))
   return manifest
+}
+
+function buildLearningStoryboard(learning: ProjectManifest["learning"]): ProjectManifest["storyboard"]["shots"] {
+  if (!learning) return []
+  return learning.lessons.slice(0, 20).map((lesson, index) => {
+    const activitySummary = lesson.activities.slice(0, 2)
+      .map(activity => activity.title + ": " + activity.content)
+      .join("\\n\\n")
+    const narration = (lesson.content + (activitySummary ? "\\n\\n" + activitySummary : "")).slice(0, 500)
+    const words = narration.trim().split(/\\s+/).filter(Boolean).length
+    const durationMs = Math.max(12000, Math.min(45000, Math.ceil(words / 2.2 * 1000)))
+    return {
+      id: "lesson-shot-" + String(index + 1).padStart(2, "0"),
+      title: lesson.title.slice(0, 160),
+      narration,
+      durationMs
+    }
+  })
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
