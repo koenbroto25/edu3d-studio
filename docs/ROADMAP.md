@@ -5082,3 +5082,11 @@ This is now a top-priority product blocker. Next implementation must add private
 - Manual isolated Neon Auth UAT now includes a private Blob project fixture and invokes the actual project-library GET handler with two real tokens: the owning workspace must reopen the manifest (200), while a separate workspace must receive 404.
 - Requires explicit confirmation for both disposable Neon Auth and a dedicated non-production Blob token; cleanup runs in a finally block. This workflow was not triggered because the isolated credentials/resources are not configured in this execution.
 - AI-to-MP4 PostgreSQL acceptance now asserts the render queue workspace is inherited from the lease-locked AI job row. This prevents unscoped generated manifest fields from determining tenant routing.
+
+
+## AI E2E candidate CI green — 17 December 2026
+
+- Exact candidate commit `fca7c8891dd362cfd11312383f6aca4735358e08`, AI End-to-End Candidate Acceptance #50058024182: SUCCESS.
+- Validation: dependency audit PASS; 307 unit/contract tests (305 PASS, 2 skipped, 0 failed); typecheck PASS; production build PASS.
+- Durable worker lifecycle: PASS, including disposable PostgreSQL worker restart, private manifest adapter readback/checksum, transactional MP4 dispatch, and least-privilege worker/API assertions.
+- Evidence uses deterministic provider and test-only in-memory Blob adapter. Live Gemini, live Vercel Blob, two-user Neon Auth/project reopen UAT, actual MP4 rendering from the new queue, TTS voiceover, and external publication remain open release gates.
