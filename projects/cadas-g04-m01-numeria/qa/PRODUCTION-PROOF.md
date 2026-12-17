@@ -51,3 +51,23 @@ Do not mark any release gate approved until evidence is attached to the exact so
 - Exact-head run #904 completed with both `validate` and `browser-e2e` = SUCCESS. This includes the dependency security gate, API helper tests, TypeScript, production build, Chromium setup, existing browser smoke tests, and five-page Numeria desktop/mobile checks.
 - Earlier #901/#902 failures are historical and corrected; the added browser coverage is no longer pending.
 - Remaining release blockers are unchanged: academic/owner confirmation of the HTML packaging discrepancy, independent academic review, teacher approval, student usability testing, project-manifest API/Blob round-trip, and media generation/inspection. Green CI does not approve those gates.
+## Academic and source audit — 17 December 2026
+
+### Official curriculum alignment
+- The official 2025 Mathematics Phase A–F guide describes Phase B (Grades III–IV) number content as number sense through 10,000, reading/writing/comparing/ordering, place value, composition and decomposition. It also describes estimation and reasonable approximation as part of number sense.
+- The package's objectives for reading/writing, place value, comparison/order and composition/decomposition align with that Phase B scope. The nearest-hundred task is labelled contextual estimation, not formal rounding mastery.
+- The 2022 official Grade IV Mathematics textbook Chapter 1 explicitly includes reading/writing numbers to 10,000, place value, comparison/order and composition/decomposition. The chapter also includes arithmetic operations and factors/multiples; these are intentionally outside this G04-M01 submodule scope based on the pinned CADAS dossier, not claimed as the full Chapter 1.
+- Arithmetic spot-checks: 7.003 reads “tujuh ribu tiga”; 6.080 reads “enam ribu delapan puluh”; 8.006 reads “delapan ribu enam”; digit 8 in 2.083 is 80; 5.040 = 5.000 + 40; 4.582 > 4.528; 3.480 is 20 from 3.500 and 80 from 3.400. All checked examples are mathematically consistent.
+- O2's teacher guidance accepts the equivalent decomposition 4.000 + 40 + 12 for 4.052 when the learner explains the total value; this is mathematically valid and should remain a teacher discussion prompt, not a single mandated canonical form.
+
+### Product limitations made explicit
+- Student answers/progress remain in browser-local storage only. They are not transmitted to a teacher or server. This package is suitable for a supervised local pilot, not remote teacher analytics or parent monitoring.
+- The Game Practice page is guided written practice with local progress, not a scored game engine. It does not reveal/store an answer key in student HTML.
+- Three video scripts total 17 target minutes, but no voice, audio, captions, scene renders or MP4 files have been produced or inspected.
+- The source dossier discrepancy about one Core Learning HTML versus three session HTML packages remains unresolved and requires CADAS owner/academic confirmation before academic lock.
+
+### Authoritative references
+- Hobri dkk. (2022), *Matematika untuk SD/MI Kelas IV*, Chapter 1, especially the objectives and sections A–D: https://repositori.kemendikdasmen.go.id/35863/1/Matematika-BS-KLS-IV.pdf
+- Pusat Kurikulum dan Pembelajaran (2025), *Panduan Mata Pelajaran Matematika Fase A–F*, Phase B / number element: https://repositori.kemendikdasmen.go.id/33608/1/5.%20Final%20Panduan%20Mata%20Pelajaran%20Matematika_12_09_2025_Revisi%203.pdf
+
+This is a source/consistency audit, not an independent academic review or teacher approval. Academic lock, owner confirmation, teacher review and learner usability testing remain pending.
