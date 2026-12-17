@@ -17,7 +17,7 @@ function memoryStore() {
   };
 }
 const admin = { id: "user:admin-1", role: "admin", workspaceId: "workspace-1" };
-const proposal = (id) => ({ proposalId: id, allowedPaths: ["docs"], patch: "--- a/docs/guide.md\n+++ b/docs/guide.md\n-old\n+new\n" });
+const proposal = (id) => ({ proposalId: id, candidateHead: "a".repeat(40), allowedPaths: ["docs"], patch: "--- a/docs/guide.md\n+++ b/docs/guide.md\n-old\n+new\n" });
 
 test("patch approval API persists submissions and enforces separation of duties", async () => {
   const store = memoryStore();
