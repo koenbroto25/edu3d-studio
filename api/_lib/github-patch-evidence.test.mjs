@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { getGitHubVerifiedPatchEvidence } from "./github-patch-evidence.ts";
 
 const sha = "a".repeat(40);
-const record = { candidateHead: sha, proposal: { files: ["docs/guide.md"] } };
+const patchContent = "diff --git a/docs/guide.md b/docs/guide.md\\n--- a/docs/guide.md\\n+++ b/docs/guide.md\\n@@ -1 +1 @@\\n-old\\n+new\\n";
+const record = { candidateHead: sha, patchContent, proposal: { files: ["docs/guide.md"] } };
 const config = { token: "test-token", repository: "owner/repo", expectedBranch: "feature/approval", fetcher: undefined };
 
 function response(payload, ok = true) {
   return { ok, async json() { return payload; } };
 }
-function fixtureFetcher({ runs = [], jobs = [], files = [{ filename: "docs/guide.md", status: "modified" }], runOk = true, commitOk = true, jobsOk = true } = {}) {
+function fixtureFetcher({ runs = [], jobs = [], files = [{ filename: "docs/guide.md", status: "modified", patch: "@@ -1 +1 @@\\n-old\\n+new" }], runOk = true, commitOk = true, jobsOk = true } = {}) {
   const calls = [];
   const fetcher = async (url, init) => {
     calls.push({ url, init });
@@ -35,7 +36,7 @@ const passingJobs = [
 test("GitHub evidence verifier accepts only completed exact-head CI and required gates", async () => {
   const f = fixtureFetcher({ runs: [passingRun], jobs: passingJobs });
   const evidence = await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: f.fetcher });
-  assert.deepEqual(evidence, { ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true });
+  assert.deepEqual(evidence, { failureCategory: "unknown", ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true });
   assert.equal(f.calls.length, 3);
   assert.match(f.calls[0].url, new RegExp(sha));
   assert.equal(f.calls[0].init.headers.Authorization, "Bearer test-token");
@@ -51,8 +52,10 @@ test("GitHub evidence verifier rejects stale SHA, wrong branch, wrong workflow, 
     const f = fixtureFetcher({ runs: [altered], jobs: passingJobs });
     assert.equal(await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: f.fetcher }), null);
   }
-  const mismatch = fixtureFetcher({ runs: [passingRun], jobs: passingJobs, files: [{ filename: "docs/other.md", status: "modified" }] });
+  const mismatch = fixtureFetcher({ runs: [passingRun], jobs: passingJobs, files: [{ filename: "docs/other.md", status: "modified", patch: "@@ -1 +1 @@\\n-old\\n+new" }] });
   assert.equal(await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: mismatch.fetcher }), null);
+  const hunkMismatch = fixtureFetcher({ runs: [passingRun], jobs: passingJobs, files: [{ filename: "docs/guide.md", status: "modified", patch: "@@ -1 +1 @@\\n-old\\n+changed" }] });
+  assert.equal(await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: hunkMismatch.fetcher }), null);
   const failedJobs = structuredClone(passingJobs);
   failedJobs[0].steps[0].conclusion = "failure";
   const f = fixtureFetcher({ runs: [passingRun], jobs: failedJobs });
