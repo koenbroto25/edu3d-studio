@@ -3097,3 +3097,30 @@ A release candidate is not ready until all of the following are true on one inte
 - Fifth: complete isolated auth/Blob acceptance and human academic/teacher gates; then produce one integrated release candidate.
 
 **Release disposition: BLOCKED / NOT PRODUCTION-READY.** No production deploy, production database mutation, live approval activation, paid provider call, or public publishing has been performed.
+
+---
+
+## Renderer lifecycle implementation and integration conflict update — 17 December 2026
+
+### Exact-head code verification
+- Code head `a800fb1d409a476adaaa97ca3aa9460c428e50d2` passed GitHub Actions run #50029672196.
+- `validate`: dependency audit, API helper tests, TypeScript typecheck and production build PASS.
+- `browser-e2e`: PASS. The context-loss test is explicitly skipped after confirming Chromium software WebGL delivers the loss event but not a restoration event within the test window. This skip is a recorded environment limitation, not a renderer recovery PASS.
+- Added `src/domain/threejs-resource-lifecycle.ts` and tests. SceneCanvas now uses one de-duplicating disposal helper for nested GLTF geometry, materials and textures, including a GLTF parse that completes after component unmount.
+- Existing offline export E2E covers bundled runtime checksums, GLB byte identity, asset manifest SHA-256 and reopening the extracted viewer without external network requests.
+
+### Blender artifact inspection
+- CI Blender artifact was downloaded and inspected: `acceptance.blend` (852,280 bytes) and `acceptance.mp4` (43,700 bytes).
+- MP4 probe: H.264, 640×360, 24 fps, 2.0 seconds; full decode PASS.
+- No audio stream is present. This is a synthetic render acceptance fixture, not an actual Numeria lesson or release media.
+
+### Integration branch conflict result
+- PR #10 was temporarily retargeted to PR #3's `feat/blender-real-render-acceptance` branch to test the intended dependency order.
+- GitHub reported `mergeable_state=dirty`; PR #10 was restored to `main`. No merge or source loss occurred.
+- Ten overlapping paths require deliberate reconciliation: `.github/workflows/ci.yml`, `api/_lib/http.ts`, `docs/ROADMAP.md`, `e2e/editor-smoke.spec.ts`, `package.json`, `src/App.tsx`, `src/services/html-renderer-security.test.mjs`, `src/services/html-renderer.test.mjs`, `src/services/html-renderer.ts`, and `vite.config.ts`.
+- PR #10 → #11 → #12 dependency chain remains intact. PR #13 is stacked on PR #14's learner-safe branch.
+
+### Current release gate
+- PR #14 is Ready for Review, Open/Unmerged. Its last-push approval rule must be satisfied; do not bypass repository protection.
+- `main` remains unchanged at the previously audited baseline until the protected PR sequence is approved and merged.
+- Real WebGL restoration on a physical device, authenticated Neon Auth UAT, isolated private Blob round-trip, actual audio/narration/captioned Numeria video, independent academic review, teacher approval and learner usability remain open.
