@@ -86,9 +86,9 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   const safeEnv = safeRuntimeEnv;
   safeEnv.NPM_CONFIG_USERCONFIG = resolve(tmpdir(), "edu3d-empty-npmrc");
   safeEnv.NPM_CONFIG_GLOBALCONFIG = process.platform === "win32" ? "NUL" : "/dev/null";
-  const run = (name, cmd, args, cwd) => {
+  const run = (name, cmd, args, cwd, envOverrides = {}) => {
     const result = spawnSync(cmd, args, {
-      cwd, env: safeEnv, encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
+      cwd, env: { ...safeEnv, ...envOverrides }, encoding: "utf8", maxBuffer: 16 * 1024 * 1024,
       timeout: 15 * 60 * 1000, shell: false
     });
     const exitCode = Number.isInteger(result.status) ? result.status : 1;
@@ -105,7 +105,7 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
     run("full tests", "npm", ["test"], worktree);
     run("read-only repository pilot", "npm", ["run", "test:repo-pilot"], worktree);
     run("typecheck", "npm", ["run", "typecheck"], worktree);
-    run("production build", "npm", ["run", "build"], worktree);
+    run("production build", "npm", ["run", "build"], worktree, { NODE_ENV: "production" });
     run("full dependency audit", "npm", ["audit", "--audit-level=high"], worktree);
     run("production dependency audit", "npm", ["audit", "--omit=dev", "--audit-level=high"], worktree);
   } catch (error) {
