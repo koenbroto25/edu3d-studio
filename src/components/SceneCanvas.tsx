@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react"
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
-import { applySceneNodeTransform, type ProjectScene, type ProjectSceneNode } from "../domain/project-manifest"
+import { applySceneNodeTransform, validateProjectScene, type ProjectScene, type ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
 import { disposeObjectResources } from "../domain/threejs-resource-lifecycle"
 
@@ -48,6 +48,12 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
   useEffect(() => {
     const el = host.current
     if (!el) return
+
+    const validationErrors = validateProjectScene(sceneSpec)
+    if (validationErrors.length > 0) {
+      el.textContent = `Scene tidak valid: ${validationErrors.join(" ")}`
+      return () => { el.textContent = "" }
+    }
 
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(sceneSpec.background)
