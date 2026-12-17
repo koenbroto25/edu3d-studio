@@ -13,12 +13,12 @@ export type AiRunResult = {
   error?: { code: string; message: string }; cached: boolean; latencyMs: number; retryCount: number; finishReason: string | null
 }
 
-export type GeminiAdapter = (input: { endpoint: string; init: RequestInit; timeoutMs: number }) => Promise<{ ok: boolean; status: number; body: unknown; finishReason: string | null }>
+export type GeminiAdapter = (input: { endpoint: string; init: RequestInit; timeoutMs: number; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; body: unknown; finishReason: string | null }>
 
 export type RunAiTaskOptions = {
   taskId: string; input: Record<string, unknown>; projectId: string;
   idempotencyKey?: string; explicitPaidOptIn?: boolean; requestedModel?: string;
-  variationSeed?: number; geminiAdapter?: GeminiAdapter
+  variationSeed?: number; geminiAdapter?: GeminiAdapter; signal?: AbortSignal
 }
 
 const FALLBACK_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -55,6 +55,7 @@ export class AiOrchestrator {
     const modelResolution = resolveModel(taskId, { requestedModel, explicitPaidOptIn })
     if (!modelResolution.ok || !modelResolution.model) return this.failure(traceId, taskId, requestedModel ?? task.defaultModel, start, 0, "model-unavailable", modelResolution.reason ?? "Model resolution failed", false)
     const model = modelResolution.model
+    if (options.signal?.aborted) return this.failure(traceId, taskId, model.id, start, 0, "cancelled", "AI task was cancelled before provider execution.", false)
 
     if (idempotencyKey) {
       const cached = this.ledger.idempotencyGet(idempotencyKey)
@@ -85,12 +86,14 @@ export class AiOrchestrator {
     let finishReason: string | null = null
 
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      if (options.signal?.aborted) return this.failure(traceId, taskId, model.id, start, retryCount, "cancelled", "AI task was cancelled.", false)
       if (attempt > 0) retryCount = attempt
       const endpoint = `${FALLBACK_ENDPOINT}/${encodeURIComponent(model.id)}:generateContent`
       const body = { systemInstruction: { parts: [{ text: systemInstruction }] }, contents: [{ role: "user", parts: [{ text: userPrompt }] }], generationConfig: { temperature: 0.35, maxOutputTokens: task.maxOutputTokens, responseMimeType: "application/json" } }
       let providerResponse
-      try { providerResponse = await adapter({ endpoint, init: { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, timeoutMs: task.timeoutMs }) }
-      catch (error) { providerStatus = "transient"; lastError = { code: "provider-error", message: error instanceof Error ? error.message : String(error) }; continue }
+      try { providerResponse = await adapter({ endpoint, init: { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, timeoutMs: task.timeoutMs, signal: options.signal }) }
+      catch (error) { if (options.signal?.aborted) return this.failure(traceId, taskId, model.id, start, retryCount, "cancelled", "AI provider request was aborted.", false); providerStatus = "transient"; lastError = { code: "provider-error", message: error instanceof Error ? error.message : String(error) }; continue }
+      if (options.signal?.aborted) return this.failure(traceId, taskId, model.id, start, retryCount, "cancelled", "AI provider request was cancelled.", false)
       if (!providerResponse.ok) {
         if (providerResponse.status === 429) providerStatus = "quota"
         else if (providerResponse.status === 401 || providerResponse.status === 403) providerStatus = "auth"
@@ -144,9 +147,11 @@ function extractText(body: unknown): string {
 
 function estimateTokens(text: string): number { return Math.ceil(text.length / 4) }
 
-const defaultGeminiAdapter: GeminiAdapter = async ({ endpoint, init, timeoutMs }) => {
+const defaultGeminiAdapter: GeminiAdapter = async ({ endpoint, init, timeoutMs, signal }) => {
   const { fetchGemini } = await import("../http.js")
-  const response = await fetchGemini(endpoint, { ...init, signal: AbortSignal.timeout(timeoutMs) })
+  const timeoutSignal = AbortSignal.timeout(timeoutMs)
+  const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
+  const response = await fetchGemini(endpoint, { ...init, signal: requestSignal })
   const body = await response.json().catch(() => ({}))
   const finishReason = (body as { candidates?: Array<{ finishReason?: string }> })?.candidates?.[0]?.finishReason ?? null
   return { ok: response.ok, status: response.status, body, finishReason }
