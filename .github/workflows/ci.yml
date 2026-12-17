@@ -54,6 +54,22 @@ jobs:
           path: ${{ runner.temp }}/edu3d-orchestrator-ci/failure-summary.json
           if-no-files-found: ignore
 
+
+
+  patch-approval-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Patch approval policy and evidence tests
+        run: node --experimental-strip-types --experimental-loader ./api/_lib/ts-source-loader.mjs --test api/_lib/orchestration.test.mjs api/_lib/github-patch-evidence.test.mjs
+
   browser-e2e:
     runs-on: ubuntu-latest
     steps:
