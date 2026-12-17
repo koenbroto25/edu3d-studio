@@ -3534,3 +3534,13 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - Push CI #1175 passed on source `971a45dcb1da50ded8bc76f53851f8a383fc9bfc`. Latest evidence-ledger commit is `d0def7db311d1bc43d3f09c2fd2521d014279637`; its push run #1177 and PR run #1178 were in progress at the time of this roadmap update. Do not mark the latest head CI complete until both finish.
 - The synthetic application-code patch negative control remains rejected before worktree creation; the checkout remains clean. Evidence JSON contains both positive and negative controls.
 - PR #12 remains Draft/Open/Unmerged. Preview is READY for product commit `26597c5690c4e223d103522a51ee0474da9a1ba4`; this later runner hardening changes no application UI.
+
+## 13.95 — Trusted GitHub origin-run workflow integrity (17 December 2026)
+
+- Strengthened `getGitHubVerifiedPatchEvidence` so the failed origin run and passing candidate must use the exact same `.github/workflows/ci.yml` Git blob SHA. Workflow changes between source and candidate force `unknown`.
+- Origin run job set must contain exactly one `validate`, `patch-approval-policy` and `browser-e2e` job. Missing/duplicate jobs or ambiguous failed steps force `unknown`.
+- Candidate and origin repository IDs, workflow ID/path, branch, event, exact SHA and direct-parent relationship remain independently verified. The candidate must also pass every required job and required step.
+- Added tests for workflow-revision mismatch and missing origin jobs. Targeted evidence/orchestration/runner tests passed 42/42 on disposable sandbox commit `070f972c26f5687369e149a41726683e38dd5f14`.
+- Full disposable validation at that commit passed 154/154 tests, repository pilot 16/16, typecheck, production build, full audit and production audit (0 vulnerabilities). Main entry 248.08 kB (77.36 kB gzip); HTML Studio 49.15 kB (15.95 kB gzip); Three.js vendor 614.84 kB (157.83 kB gzip).
+- The Vercel project environment contains no `GITHUB_ACTIONS_READ_TOKEN`, `EDU3D_GITHUB_*` or `EDU3D_PATCH_APPROVALS_ENABLED` variables. The absent feature flag means the route remains disabled; no live token was added and no live auto-approval was attempted.
+- Push/PR CI #1186/#1187 for code commit `070f972c26f5687369e149a41726683e38dd5f14` was in progress at verification time. The runbook now records the exact token and environment prerequisites.
