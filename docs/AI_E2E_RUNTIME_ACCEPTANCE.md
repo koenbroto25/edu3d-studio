@@ -99,3 +99,13 @@ No code change to project persistence or media dispatch is claimed in this branc
 ## CI failure triage — 17 December 2026
 
 The first dedicated acceptance run (#50052826868) correctly exposed a workflow harness gap: the full unit suite includes real Chromium GLTF rendering tests, but the new validate job had not installed the Playwright browser binary. The application tests reached 303 tests (298 pass, 3 fail, remaining skipped/todo) and the failing GLTF cases reported the missing `chromium_headless_shell` executable. This is a CI setup failure, not a product assertion failure. The workflow now installs Chromium and system dependencies before `npm test`; the next exact-head run must verify the correction. Dependency audit passed on the first run. The disposable PostgreSQL worker lifecycle job was still running at the time of this note.
+
+
+## Exact-head CI failure diagnosis and correction — 17 December 2026
+
+On candidate head `a2c9036b13327cd4d95bb5897d24c517c73b1533`:
+- Dedicated AI End-to-End Candidate Acceptance run #50053148335: disposable PostgreSQL worker lifecycle PASS; validate FAIL at one cancellation regression test.
+- Standard Edu3D CI run #50053148204: worker lifecycle integration PASS; browser E2E PASS; dependency security gate PASS; validate failed on the same cancellation regression test.
+- The failing test used a zero-delay timer before aborting. Because the orchestrator awaits asynchronous cache lookup before invoking the provider adapter, the test could abort before provider execution. The assertion then observed zero adapter calls. This is a test synchronization defect; it did not demonstrate a retry or provider cancellation defect.
+- Corrected the test to await an explicit provider-start promise before aborting. This makes the assertion deterministic and tests cancellation while the adapter is actually in flight.
+- The correction is committed separately; both workflows must pass on the new exact head before accepting this change. No source cancellation behavior was weakened.
