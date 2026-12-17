@@ -119,3 +119,7 @@ The code now contains a detached-worktree runner with docs/test-only path restri
 - Preview branch alias: `edu3d-studio-git-feat-approval-hardening-apphubsite.vercel.app`; SSO protection remains enabled.
 - GitHub push CI #1147 and PR CI #1148 passed validate, patch-approval-policy and browser-e2e.
 - Vercel ignore-build rule permits only this feature branch; `main` and other refs remain skipped. No production deployment or production alias was created.
+
+## Real disposable patch retest proof
+
+A documentation-only candidate was successfully applied and retested in a fresh Vercel sandbox using a detached worktree. Exact evidence summary is [patch-retest-runner-2026-12-17.json](evidence/patch-retest-runner-2026-12-17.json). It records 151/151 tests, repository pilot 16/16, typecheck/build and both dependency audits passing, with 0 vulnerabilities. The original detailed evidence file SHA-256 is `756fd17b2a9a4da165718d2218554b973d71ddd5de236f9991d5a39bac388a5a`. This validates the isolated worker mechanics only; it is not proof of live trusted CI classification or automatic approval.
