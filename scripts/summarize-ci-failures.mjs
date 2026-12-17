@@ -33,7 +33,7 @@ for (const file of files) {
       && !/found 0 vulnerabilities/i.test(line))
   );
   if (!failureLines.length) continue;
-  const failureText = failureLines.join("\\n");
+  const failureText = failureLines.join("\n");
   const category = categories.find(([, pattern]) => pattern.test(failureText))?.[0] ?? "unknown";
   failures.push({
     source: file,
