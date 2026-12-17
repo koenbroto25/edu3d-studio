@@ -132,3 +132,7 @@ A synthetic `src/App.tsx` patch was rejected before worktree creation with the d
 ## Final runner acceptance update
 
 The final runner policy suite passed 7/7. A real documentation-only candidate passed all 12 isolated retest steps: 152/152 tests, repository pilot 16/16, typecheck, production build, full audit and production audit (0 vulnerabilities). The final candidate/source/patch fingerprints and the application-code rejection control are stored in [patch-retest-runner-2026-12-17.json](evidence/patch-retest-runner-2026-12-17.json). Exact-head push/PR CI for the latest evidence-only head d0def7db311d1bc43d3f09c2fd2521d014279637 is still running; do not treat it as passed until both workflows complete.
+
+## Trusted GitHub origin-run integrity update
+
+The provider now pins the workflow blob SHA across the origin and candidate commits and requires a complete, unique three-job origin run. The targeted suite passed 42/42; full disposable validation passed 154/154 tests, repository pilot 16/16, typecheck/build and both audits (0 vulnerabilities). No read-only GitHub token or patch-approval feature flag is configured in Vercel, so the live provider remains disabled. Exact-head CI #1186/#1187 was still running at the time of this update.
