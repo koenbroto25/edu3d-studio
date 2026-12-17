@@ -26,5 +26,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Verify private MP4 and SRT round-trip and delete fixtures
-        run: node worker/blob-provider-acceptance.mjs
+      - name: Verify private MP4, SRT, and AI ProjectManifest round-trip and delete fixtures
+        run: node --experimental-strip-types --experimental-loader ./api/_lib/ts-source-loader.mjs worker/blob-provider-acceptance.mjs
