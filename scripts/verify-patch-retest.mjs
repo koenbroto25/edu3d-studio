@@ -92,10 +92,6 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   if (git(["rev-parse", normalizedCandidate + "^1"], root) !== normalizedSource) throw new Error("Candidate must be a direct child of the exact source commit.");
   const tracked = git(["ls-files", "--cached", "--others", "--exclude-standard"], root).split("\n").filter(Boolean);
   const rootEnvFiles = readdirSync(root).filter(isSensitiveEnvFile);
-  const isolatedRoot = mkdtempSync(resolve(tmpdir(), "edu3d-patch-retest-env-"));
-  const safeRuntimeEnv = createSanitizedRuntimeEnv(process.env, isolatedRoot);
-  try { assertNoSensitiveRuntime(safeRuntimeEnv, [...tracked, ...rootEnvFiles]); }
-  catch (error) { rmSync(isolatedRoot, { recursive: true, force: true }); throw error; }
   const resolvedPatchFile = resolve(patchFile);
   const patch = readFileSync(resolvedPatchFile, "utf8");
   const files = parsePatchPaths(patch);
@@ -106,6 +102,15 @@ export async function runPatchRetest({ sourceSha, candidateSha, patchFile, evide
   let failure = null;
   const worktree = resolve(tmpdir(), "edu3d-patch-retest-" + normalizedCandidate + "-" + process.pid);
   const evidencePath = evidenceFile ? resolve(evidenceFile) : resolve(tmpdir(), "edu3d-patch-retest-" + normalizedCandidate + ".json");
+  const isolatedRoot = mkdtempSync(resolve(tmpdir(), "edu3d-patch-retest-env-"));
+  let safeRuntimeEnv;
+  try {
+    safeRuntimeEnv = createSanitizedRuntimeEnv(process.env, isolatedRoot);
+    assertNoSensitiveRuntime(safeRuntimeEnv, [...tracked, ...rootEnvFiles]);
+  } catch (error) {
+    rmSync(isolatedRoot, { recursive: true, force: true });
+    throw error;
+  }
   const safeEnv = safeRuntimeEnv;
   const run = (name, cmd, args, cwd, envOverrides = {}) => {
     const result = spawnSync(cmd, args, {
