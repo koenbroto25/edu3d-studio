@@ -31,10 +31,10 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci
+      - name: Security scan gate
+        run: set -o pipefail; npm audit --audit-level=high 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/security-scan.log"
       - name: Dependency security gate
-        run: |
-          set -o pipefail
-          { npm audit --audit-level=high; npm audit --omit=dev --audit-level=high; } 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/dependency-audit.log"
+        run: set -o pipefail; npm audit --omit=dev --audit-level=high 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/dependency-audit.log"
       - name: API helper tests
         run: set -o pipefail; npm test 2>&1 | tee "$ORCHESTRATOR_LOG_DIR/api-tests.log"
       - name: Real repository orchestrator pilot
