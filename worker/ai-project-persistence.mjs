@@ -15,11 +15,10 @@ function digest(text) {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-function assertScope(manifest, projectId, workspaceId, ownerId) {
+function assertScope(manifest, projectId, workspaceId) {
   const errors = validateProjectManifest(manifest);
   if (errors.length || manifest.project?.id !== projectId
-    || manifest.project?.workspaceId !== workspaceId
-    || manifest.project?.ownerId !== ownerId) {
+    || manifest.project?.workspaceId !== workspaceId) {
     throw new Error("AI_PROJECT_MANIFEST_OWNERSHIP_CONFLICT");
   }
 }
@@ -72,11 +71,14 @@ export async function publishAiProjectManifest({ manifest: input, jobId, workspa
   ]);
 
   if (priorArtifact) {
-    assertScope(priorArtifact, projectId, workspaceId, ownerId);
+    assertScope(priorArtifact, projectId, workspaceId);
     const artifactBody = JSON.stringify(priorArtifact);
     const artifactHash = digest(artifactBody);
     if (current) {
-      assertScope(current, projectId, workspaceId, ownerId);
+      assertScope(current, projectId, workspaceId);
+      if (current.project?.ownerId && priorArtifact.project?.ownerId !== current.project.ownerId) {
+        throw new Error("AI_PROJECT_CURRENT_REVISION_CONFLICT");
+      }
       if (Number(current.revision) === Number(priorArtifact.revision)
         && digest(JSON.stringify(current)) !== artifactHash) {
         throw new Error("AI_PROJECT_CURRENT_REVISION_CONFLICT");
@@ -105,7 +107,7 @@ export async function publishAiProjectManifest({ manifest: input, jobId, workspa
   } else if (Number(next.revision) !== 1) {
     throw new Error("AI_PROJECT_INITIAL_REVISION_INVALID");
   }
-  next.project.ownerId = ownerId;
+  next.project.ownerId = current?.project?.ownerId || ownerId;
   next.project.workspaceId = workspaceId;
 
   const errors = validateProjectManifest(next);
