@@ -36,7 +36,7 @@ export class GenerationPipeline {
       if (options.signal?.aborted) return cancel(result)
       const sub = await this.runStage("brief.classify", "classify", baseInput, traceId, options)
       result.stages.push(sub)
-      if (!sub.ok) { result.ok = false; return result }
+      if (!sub.ok) { if (options.signal?.aborted || sub.error?.code === "cancelled") return cancel(result); result.ok = false; return result }
       await options.onStageComplete?.({ stage: "classify", taskId: "brief.classify", input: baseInput, value: sub.value, model: sub.model, traceId: sub.traceId, cached: sub.cached })
       result.classify = sub.value
     }
@@ -48,7 +48,7 @@ export class GenerationPipeline {
       const planInput = kind === "learning" ? { subject: brief.subject ?? brief.title, grade: brief.grade ?? "General", language: brief.language, sourceText: [brief.brief, brief.sourceText, brief.curriculum ? `Kurikulum: ${brief.curriculum}` : ""].filter(Boolean).join("\n\n") } : baseInput
       const sub = await this.runStage(taskId, "plan", planInput, traceId, options)
       result.stages.push(sub)
-      if (!sub.ok) { result.ok = false; return result }
+      if (!sub.ok) { if (options.signal?.aborted || sub.error?.code === "cancelled") return cancel(result); result.ok = false; return result }
       await options.onStageComplete?.({ stage: "plan", taskId, input: planInput, value: sub.value, model: sub.model, traceId: sub.traceId, cached: sub.cached })
       result.plan = sub.value
     }
@@ -57,7 +57,7 @@ export class GenerationPipeline {
       if (options.signal?.aborted) return cancel(result)
       const sub = await this.runStage("scene.generate", "scene", baseInput, traceId, options)
       result.stages.push(sub)
-      if (!sub.ok) { result.ok = false; return result }
+      if (!sub.ok) { if (options.signal?.aborted || sub.error?.code === "cancelled") return cancel(result); result.ok = false; return result }
       await options.onStageComplete?.({ stage: "scene", taskId: "scene.generate", input: baseInput, value: sub.value, model: sub.model, traceId: sub.traceId, cached: sub.cached })
       result.scene = sub.value
     }
@@ -67,7 +67,7 @@ export class GenerationPipeline {
       const reviewInput = { content: JSON.stringify({ plan: result.plan ?? null, scene: result.scene ?? null }), context: `Project: ${brief.title}; language: ${brief.language}` }
       const sub = await this.runStage("content.review", "review", reviewInput, traceId, options)
       result.stages.push(sub)
-      if (!sub.ok) { result.ok = false; return result }
+      if (!sub.ok) { if (options.signal?.aborted || sub.error?.code === "cancelled") return cancel(result); result.ok = false; return result }
       await options.onStageComplete?.({ stage: "review", taskId: "content.review", input: reviewInput, value: sub.value, model: sub.model, traceId: sub.traceId, cached: sub.cached })
       result.review = sub.value
       const verdict = (result.review as Record<string, unknown> | undefined)?.verdict
@@ -90,7 +90,7 @@ export class GenerationPipeline {
   }
 
   private async runStage(taskId: string, stage: PipelineStage, input: Record<string, unknown>, traceId: string, options: PipelineOptions): Promise<{ stage: PipelineStage; ok: boolean; traceId: string; model: string; cached: boolean; value?: unknown; error?: { code: string; message: string } }> {
-    const subResult: AiRunResult = await this.orchestrator.runTask({ taskId, input, projectId: options.projectId, idempotencyKey: `${traceId}:${stage}`, requestedModel: options.requestedModel, explicitPaidOptIn: options.explicitPaidOptIn })
+    const subResult: AiRunResult = await this.orchestrator.runTask({ taskId, input, projectId: options.projectId, idempotencyKey: `${traceId}:${stage}`, requestedModel: options.requestedModel, explicitPaidOptIn: options.explicitPaidOptIn, signal: options.signal })
     return { stage, ok: subResult.ok, traceId: subResult.traceId, model: subResult.model, cached: subResult.cached, ...(subResult.ok ? { value: subResult.value } : {}), ...(subResult.error ? { error: subResult.error } : {}) }
   }
 }
