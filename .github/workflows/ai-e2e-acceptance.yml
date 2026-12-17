@@ -1,0 +1,82 @@
+name: AI End-to-End Candidate Acceptance
+
+on:
+  push:
+    branches:
+      - feat/ai-e2e-runtime-acceptance
+  pull_request:
+    branches:
+      - feat/blender-real-render-acceptance
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-e2e-acceptance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Dependency audit
+        run: |
+          npm audit --audit-level=high
+          npm audit --omit=dev --audit-level=high
+      - name: Full unit and contract suite
+        run: npm test
+      - name: Typecheck and production build
+        run: |
+          npm run typecheck
+          npm run build
+
+  durable-worker-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: edu3d_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d edu3d_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Install disposable PostgreSQL driver
+        run: npm install --no-save --package-lock=false pg@8.16.3
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Actual AI worker process lifecycle
+        env:
+          AI_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/edu3d_test
+        run: node --test api/_lib/ai/ai-generation-jobs.integration.test.mjs
+
+  provider-live:
+    if: ${{ github.event_name == 'workflow_dispatch' && vars.EDU3D_AI_E2E_LIVE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Refuse accidental live provider execution
+        run: |
+          echo "Live provider acceptance is intentionally not wired until isolated Neon/Auth/Blob and Gemini fixtures are reviewed."
+          exit 1
