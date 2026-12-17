@@ -3468,3 +3468,19 @@ The objective is a releasable Edu3D Studio product demonstrated through a reprod
 - At branch tip d17e146aa451c3904e2e102eb61f11938f0a3002, the disposable sandbox completed npm ci (0 vulnerabilities), 132/132 tests, repository pilot 16/16, typecheck, production build and npm audit (0 vulnerabilities).
 - Lazy-loading is verified in the production bundle: initial entry 248.08 kB / 77.36 kB gzip, HTML Studio 49.15 kB / 15.95 kB gzip, Three.js vendor 614.84 kB / 157.83 kB gzip. The vendor warning remains visible; it is not suppressed.
 - Fresh exact-head push/PR CI and browser E2E for d17e146aa451c3904e2e102eb61f11938f0a3002 are required; prior #1074/#1075 do not prove this new head.
+## 13.88 — Integrated product/evidence/hardening stack exact-head proof (17 December 2026)
+
+- PR #10 CADAS product branch exact head a9644c64936221e3fee323020c3aea607aa666c5: push #1108 and PR #1109 PASS. Browser E2E passed after lazy-loading SceneCanvas, SceneStudioPanel and HtmlStudioPanel; clean-room branch proof was 132/132 tests, repository pilot 16/16, typecheck/build PASS, audit 0 vulnerabilities.
+- PR #11 evidence foundation exact head 3e0973b9d9968f13ea6a838c109fe0804b66bda2: push #1110 and PR #1111 PASS. The provider remains deliberately unknown until the hardening layer supplies trusted origin-run classification.
+- PR #12 hardening exact head 6bd5a632dc8aa233d582a058cb0ab409f9318e54: push #1112 and PR #1113 PASS. All three jobs passed: validate (145 tests, repository pilot, typecheck, build and security/dependency gates), patch-approval-policy and browser-e2e.
+- PR #12 mergeability check reports mergeable=true. PRs #10, #11 and #12 remain Draft/Open/Unmerged; no branch was merged to main.
+- The disposable sandbox proved one real test-only patch apply/retest from a failed source commit to a passing candidate tree. This does not yet constitute a repeatable automated worker or positive auto-approval case; the ambiguous origin run correctly remains unknown.
+- The integrated product branch has lazy-loaded 3D/HTML modules. Main entry is 248.08 kB / 77.36 kB gzip; Three.js vendor is 614.84 kB / 157.83 kB gzip. Keep the >500 kB advisory visible and continue renderer optimization.
+- Vercel automatic deployment remains disabled by the Ignored Build Step; no preview/production deployment, production Blob write, live Gemini call, feature-flag activation, external publication or production merge occurred.
+
+### Remaining release blockers
+- Configure and test read-only GitHub Actions access in a non-production environment, including a positive single-failure origin and the ambiguous multiple-failure negative case.
+- Productize the isolated apply/retest worker and persist its immutable run/result evidence.
+- Complete operator-facing approval status/review experience and an end-to-end proposal-to-result demonstration.
+- Complete live Neon Auth, Gemini, Blob and any selected output-channel acceptance, plus CADAS academic/teacher/learner sign-off.
+- Complete rollback rehearsal, security review, owner sign-off and explicit deployment approval.
