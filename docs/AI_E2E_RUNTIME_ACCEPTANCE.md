@@ -68,3 +68,8 @@ Use a disposable non-production environment only. Do not point this run at produ
 - [ ] Independent security review and owner release approval.
 
 **Disposition:** NOT PRODUCTION-READY. No production DB change, Vercel deployment, live provider request, worker activation, paid call, image publication, or external publishing was performed by this work.
+
+
+## CI trigger wiring — 17 December 2026
+
+The base candidate branch workflow filter was updated to include pull requests targeting `feat/blender-real-render-acceptance`, so this stacked acceptance PR can receive the same validate, browser E2E, and disposable PostgreSQL worker-lifecycle jobs. This workflow-only change is on the base candidate branch; it does not activate live credentials or production services. A new head update is required to cause GitHub to evaluate the updated PR event configuration. Exact-head workflow results must be fetched before this change is accepted.
