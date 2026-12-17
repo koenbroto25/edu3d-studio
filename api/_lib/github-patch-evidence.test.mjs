@@ -9,13 +9,13 @@ const config = { token: "test-token", repository: "owner/repo", expectedBranch: 
 function response(payload, ok = true) {
   return { ok, async json() { return payload; } };
 }
-function fixtureFetcher({ runs = [], jobs = [], runOk = true, jobsOk = true } = {}) {
+function fixtureFetcher({ runs = [], jobs = [], files = [{ filename: "docs/guide.md", status: "modified" }], runOk = true, commitOk = true, jobsOk = true } = {}) {
   const calls = [];
   const fetcher = async (url, init) => {
     calls.push({ url, init });
-    return calls.length === 1
-      ? response({ workflow_runs: runs }, runOk)
-      : response({ jobs }, jobsOk);
+    if (calls.length === 1) return response({ workflow_runs: runs }, runOk);
+    if (calls.length === 2) return response({ files }, commitOk);
+    return response({ jobs }, jobsOk);
   };
   return { fetcher, calls };
 }
@@ -36,7 +36,7 @@ test("GitHub evidence verifier accepts only completed exact-head CI and required
   const f = fixtureFetcher({ runs: [passingRun], jobs: passingJobs });
   const evidence = await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: f.fetcher });
   assert.deepEqual(evidence, { ciPassed: true, securityScanPassed: true, dependencyAuditPassed: true, exactHeadVerified: true });
-  assert.equal(f.calls.length, 2);
+  assert.equal(f.calls.length, 3);
   assert.match(f.calls[0].url, new RegExp(sha));
   assert.equal(f.calls[0].init.headers.Authorization, "Bearer test-token");
 });
@@ -51,6 +51,8 @@ test("GitHub evidence verifier rejects stale SHA, wrong branch, wrong workflow, 
     const f = fixtureFetcher({ runs: [altered], jobs: passingJobs });
     assert.equal(await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: f.fetcher }), null);
   }
+  const mismatch = fixtureFetcher({ runs: [passingRun], jobs: passingJobs, files: [{ filename: "docs/other.md", status: "modified" }] });
+  assert.equal(await getGitHubVerifiedPatchEvidence(record, { ...config, fetcher: mismatch.fetcher }), null);
   const failedJobs = structuredClone(passingJobs);
   failedJobs[0].steps[0].conclusion = "failure";
   const f = fixtureFetcher({ runs: [passingRun], jobs: failedJobs });
