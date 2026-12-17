@@ -3332,3 +3332,29 @@ Edu3D Studio workstreams should run through a durable AI orchestration control p
 3. Implement trusted triage ingestion using GitHub run/job/step identity and artifact SHA binding; reject untrusted or fork-controlled artifact claims.
 4. Re-test diff application and the resulting tree in a disposable sandbox with no production credentials or unrestricted network.
 5. Keep all production activation, merge, deployment, Blob writes and external publishing disabled.
+
+## 13.80 — Exact-head CI recovery and triage regression coverage (17 December 2026)
+
+### Corrections implemented
+- Fixed unified-diff hunk parsing to recognize context, added, removed and no-newline marker lines explicitly. This corrected the earlier mismatch where altered proposal hunks were not rejected.
+- Corrected the CI failure summarizer's regular-expression escaping and newline joining. It now detects explicit failed TAP assertions, command errors and vulnerability findings while ignoring passing TAP test names that merely mention quota or failure.
+- Added `api/_lib/summarize-ci-failures.test.mjs` regression tests for both false-positive suppression and explicit failed-assertion extraction.
+
+### Exact-head verification
+- Commit `122be3f870fe1915cba53232e05b92ab2ad00f91`: push run #1023 (`49947963054`) and PR run #1024 (`49947968749`) both completed SUCCESS. The dedicated patch-approval policy job, API helper tests, repository pilot, security scan, production dependency audit, typecheck, build and browser E2E all passed.
+- Commit `9dc1b1bc8debdcd1dceee63aee00c77f4743c558`: push run #1025 (`49948191083`) and PR run #1026 (`49948195950`) both completed SUCCESS. The added triage regression tests passed within API helper tests; all three jobs (validate, patch-approval-policy, browser-e2e) passed.
+- Sanitized triage artifacts were uploaded by the CI jobs. They are diagnostic artifacts only; the production evidence provider does not yet ingest or trust them.
+
+### Remaining hard blockers — do not bypass
+- The evidence provider still returns `failureCategory: unknown`. A green workflow alone does not establish why a patch was proposed, so automatic approval remains fail-closed/manual-review.
+- Trusted triage ingestion still requires a verifier that binds artifact metadata/digest to the exact GitHub workflow run, repository ID, workflow identity, event, branch and head SHA, and rejects PR-controlled or otherwise untrusted artifact claims. The current artifact is not yet an approval credential.
+- Disposable isolated apply/retest is not operational. Earlier Vercel Sandbox Git-source and tarball source acquisition attempts failed; no sandbox was created. Do not use a credential-bearing or unrestricted environment as a substitute.
+- No authenticated post-CI approval callback, production feature-flag activation, production Blob write, patch application, merge, deployment, live Gemini call or publication was performed.
+- PR #12 remains Draft/Open/Unmerged and targets PR #11's feature branch. PR #10 and #11 also remain Draft/Open/Unmerged.
+
+### Next safe sequence
+1. Implement trusted triage verification from authoritative GitHub run/job metadata and a digest-bound artifact; keep unknown classifications manual.
+2. Establish an approved disposable execution environment with no production secrets, read-only source access and restricted egress; apply and retest only bounded allowlisted patches.
+3. Add an authenticated callback that re-fetches all evidence server-side and rechecks the exact candidate head immediately before recording a low-risk auto-approval.
+4. Complete security review and end-to-end tests before any feature-flag activation. Human release approval remains separate from low-risk patch approval.
+
