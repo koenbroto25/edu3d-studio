@@ -12,7 +12,7 @@ Live companion to `docs/ROADMAP.md` (the historical single source of truth) and 
 
 | Area | Status | Evidence |
 | --- | --- | --- |
-| Repo + CI (validate: tests, typecheck, build; browser-e2e; worker jobs) | `CI-VERIFIED` (local evidence) | batch 2026-12-18 @ `PENDING-HEAD-SHA` (stack head, PR #22): local unit tests 87/87, typecheck PASS, build PASS, Playwright e2e 10/10. The prior 3 failures were the roadmap 13.10 assertion bug recurring (student option values treated as leaked answer keys); assertions corrected in this batch. main @ `99bd0e5` remains the last integrated SHA. |
+| Repo + CI (validate: tests, typecheck, build; browser-e2e; worker jobs) | `CI-VERIFIED` (local evidence) | batch 2026-12-18 @ `f2716d9e282daf4c5f4b2b66a66f554385ea20b0` (batch commit, PR #22): local unit tests 87/87, typecheck PASS, build PASS, Playwright e2e 10/10. The prior 3 failures were the roadmap 13.10 assertion bug recurring (student option values treated as leaked answer keys); assertions corrected in this batch. main @ `99bd0e5` remains the last integrated SHA. |
 | Roadmap as single source of truth | `IN_PROGRESS` | `docs/ROADMAP.md` maintained via #4/#8/#14; live dashboard: this file (PR #22). ROADMAP (306,629 bytes) exceeds the single-commit size limit of the available GitHub tooling: the prepared append is committed as `docs/roadmap-pending-append-2026-12-18.md` and must be folded verbatim (append-only) into ROADMAP at the next integration pass or by the owner. |
 | Integration to main | `BLOCKED_EXTERNAL` | #19 — ruleset requires approval from someone other than the last pusher; squash-merge attempt on #14 re-blocked with the same 405 on 2026-12-18. Owner action required (second-account approve / admin bypass / reviewer bot). No approval was faked or bypassed. |
 
@@ -21,7 +21,7 @@ Live companion to `docs/ROADMAP.md` (the historical single source of truth) and 
 | Area | Status | Evidence |
 | --- | --- | --- |
 | Server-side structured learning generator (lessons, activities, assessment) | `IMPLEMENTED` on main | learner-safe export keeps choices, strips teacher keys |
-| Learner-safe HTML export + answer-key isolation tests | `CI-VERIFIED` (local evidence) | stack head `PENDING-HEAD-SHA`: unit 87/87 + e2e 10/10 local. Stale e2e “exports learning practice and grades … locally” rewritten to the learner-safe submit-for-review contract (no browser-side grading, no embedded answer keys) — it had been written against the pre-13.63 renderer. |
+| Learner-safe HTML export + answer-key isolation tests | `CI-VERIFIED` (local evidence) | batch commit `f2716d9e282daf4c5f4b2b66a66f554385ea20b0`: unit 87/87 + e2e 10/10 local. Stale e2e “exports learning practice and grades … locally” rewritten to the learner-safe submit-for-review contract (no browser-side grading, no embedded answer keys) — it had been written against the pre-13.63 renderer. |
 | Indonesian learning material production fixture | `IN_PROGRESS` | #17 (draft) |
 | CADAS G04-M01 Numeria learning package | `IN_PROGRESS` | #10 (draft) |
 | P0–P3 learning production acceptance | `IN_PROGRESS` | #18 (draft) |
