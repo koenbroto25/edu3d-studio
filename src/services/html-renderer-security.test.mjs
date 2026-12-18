@@ -45,7 +45,10 @@ test("student HTML practice exports never contain teacher answer keys or explana
   assert.match(html, /Tuliskan nilai digit 3/)
   assert.doesNotMatch(html, /data-answer/)
   assert.doesNotMatch(html, /data-explanation/)
-  assert.doesNotMatch(html, /4000/)
+  // "4000" is a student-visible multiple-choice option (roadmap 13.10: a valid
+  // learner option value is not a leaked answer key); it must stay rendered
+  // while the teacher answer markers stay absent.
+  assert.match(html, /<span>4000<\/span>/)
   assert.doesNotMatch(html, /3000/)
   assert.doesNotMatch(html, /Digit 4 berada pada posisi ribuan/)
   assert.match(html, /Kunci jawaban dan pembahasan guru tidak disertakan/)

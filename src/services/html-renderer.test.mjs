@@ -209,8 +209,12 @@ test('exports learner practice without embedding teacher answer keys', () => {
   assert.match(html, /Selesai mengerjakan/)
   assert.match(html, /addEventListener\("submit"/)
   assert.match(html, /diskusikan jawabanmu dengan guru/)
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
-  assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/)
+  assert.match(html, /<span>Air<\/span>/)
+  assert.match(html, /name="q-0" value="Air"/)
+  // Teacher explanations are stripped entirely from learner output (roadmap
+  // 13.11): they must appear neither raw nor HTML-escaped.
+  assert.doesNotMatch(html, /img src=x/)
+  assert.doesNotMatch(html, /onerror/)
   assert.doesNotMatch(html, /fetch\(|\/api\//)
 })
 
@@ -234,7 +238,11 @@ test('learner HTML completion does not expose or locally grade teacher answers',
   const html = renderProjectHtml(manifest)
   assert.match(html, /Which is matter\\?/)
   assert.match(html, /type="radio"/)
-  assert.doesNotMatch(html, /data-answer|correctAnswer|>Air</)
+  // Roadmap 13.10 precedent: learner option values are not leaked answer
+  // keys, so only forbidden property names must be absent while the option
+  // itself stays visible to the student.
+  assert.doesNotMatch(html, /data-answer|correctAnswer/)
+  assert.match(html, /<span>Air<\/span>/)
   assert.match(html, /Latihan selesai/)
   assert.doesNotMatch(html, /Belum tepat|Skor latihan/)
 })
@@ -382,4 +390,3 @@ test('creates a root landing page when the first configured route is nested', ()
   assert.match(files['index.html'], /scene\/viewer\.html/)
   assert.match(files['README.txt'], /localhost:8000/)
 })
-
