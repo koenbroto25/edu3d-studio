@@ -1,0 +1,55 @@
+# LLM 3 — Three.js Production Acceptance Contract
+
+**Status:** implementation-ready QA contract; not a claim of live/device acceptance.
+**Owner:** Senior Product Engineer & QA Automation (LLM 3).
+**Base:** `99bd0e592ba43422db8a94ffd3b1a45b811cae82` (`main`, audited 17 December 2026).
+**Scope:** client-side Three.js scene renderer and portable scene package. No API/backend, DB, secrets, deployments, or provider calls.
+
+## Evidence-based baseline
+
+Inspected on `main`:
+- `src/components/SceneCanvas.tsx` creates a Three.js scene, camera, WebGL renderer, TransformControls, raycaster selection, resize observer, animation loop, GLTFLoader fetch/parse, context-loss listeners and cleanup.
+- `src/components/SceneStudioPanel.tsx` edits manifest nodes, uploads GLB through the existing asset API, and exports scene JSON.
+- `src/domain/project-manifest.ts` validates scene IDs, node IDs, parent references/cycles, vector/color/material fields, and GLB asset registry references.
+- `src/data/demo-three-scene.ts` is a deterministic solar-system scene fixture.
+
+The renderer currently shows a WebGL-unavailable fallback, resizes from its host, caps pixel ratio, handles GLB fetch/parse failure, and disposes geometry/materials/textures on unmount. Existing automated tests cover the manifest scene graph and transform immutability. These source facts do not prove runtime/device acceptance.
+
+## Production acceptance gates
+
+A release candidate must prove every applicable gate on one exact commit SHA:
+
+1. **Scene contract:** invalid schema, duplicate node IDs, missing parent, cyclic hierarchy, unregistered GLB asset, non-finite transform/material values and unsupported node type are rejected before renderer construction. Reuse the canonical manifest validator; do not fork validation rules.
+2. **Renderer lifecycle:** mount/unmount/remount, animation-loop shutdown, event-listener removal, ResizeObserver disconnect, TransformControls disposal, geometry/material/texture cleanup, and late GLB completion after unmount.
+3. **Asset handling:** successful GLB load, HTTP denial/not-found, invalid GLB parse, network failure, and fetch completion racing with unmount. Errors remain visible and actionable; never report a missing asset as loaded.
+4. **WebGL recovery:** unavailable context fallback; context-lost event prevents default and pauses rendering; restoration resumes a valid render loop without allocating duplicate listeners or controls. A synthetic event test is not physical GPU acceptance.
+5. **Responsive/touch:** host sizes at 360×800, 768×1024 and 1440×900; canvas fits without horizontal page overflow; camera aspect and renderer dimensions track ResizeObserver. Verify touch selection/gizmo interactions with a real browser.
+6. **Performance:** stable scene over repeated renders; capped pixel ratio; bounded animation delta; no unbounded listeners, geometries, materials or textures after repeated mount/unmount. Capture frame/renderer metrics where supported; do not invent thresholds without agreed device baseline.
+7. **Portable export:** package contains manifest, viewer/runtime and all referenced local assets; reopening from extracted package works offline, with no authenticated API dependency or hidden external asset URLs. GLB binaries must retain byte identity and package checksums must validate.
+8. **Browser acceptance:** Chromium desktop and mobile emulation, plus at least one real WebGL-capable device/browser check before release. Mock renderer/context tests are labelled synthetic.
+
+## Suggested test inventory
+
+- Pure tests: scene-contract cases and asset-reference closure.
+- Component tests with a controllable WebGL/ResizeObserver/GLTFLoader test double: lifecycle, fallback, resize, asset success/error/race, context loss/restore.
+- Playwright: load demo scene, select node, change transform, save/reopen project, resize desktop/mobile, export package and reopen it in a fresh browser context.
+- Real-device checklist: WebGL availability, representative GLB texture/material complexity, touch controls, context recovery, memory stability.
+
+## Boundaries and reporting
+
+- Keep API/backend work with LLM 2; coordinate the accepted asset URL/manifest contract through LLM 1.
+- Do not alter academic or teacher approval states.
+- Do not use paid providers, production storage, live secrets, or deployment.
+- Mark mock tests as synthetic and authenticated runtime/device verification separately.
+- This contract itself is not implementation or product proof. Record each test command, exact SHA, artifact/checksum, browser/device, and result before changing a gate to PASS.
+
+## Current known gaps
+
+- The canonical `main` CI run for `99bd0e592ba43422db8a94ffd3b1a45b811cae82` failed: three learner HTML assertions still expected answer-key/client-grading behavior and conflict with the learner-safe export contract; browser E2E also looked for the removed “Periksa jawaban” control. Fix belongs to the learner HTML test owner, not Three.js.
+- Numeria production package is in open Draft PR #10 and is not approved for release.
+- The complete renderer-level browser acceptance and real-device GLB/GPU checks have not been demonstrated from the main-branch evidence inspected here.
+- Production-ready disposition remains blocked pending exact-head green CI, integration of open feature work under LLM 1's release control, and required live/service/owner reviews.
+
+## CI revalidation note — 17 December 2026
+
+The earlier PR validation run #50025968564 failed because its merge candidate still contained stale learner-export assertions and an E2E expectation for the removed client-side grading button. The learner-safe contract is now corrected and passes exact-head CI on the PR #14 base branch (run #50030026477). This QA contract does not change learner grading behavior. The base branch now explicitly enables pull-request CI for this stacked acceptance branch. A documentation-only head refresh follows this workflow change to trigger a new exact-head validation. Treat the contract as unintegrated until that run completes. The earlier failure is retained as evidence and is not represented as a current pass.
