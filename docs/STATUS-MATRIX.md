@@ -1,6 +1,6 @@
 # Edu3D Studio — P0–P4 Status Matrix (2026-12-17)
 
-Live companion to `docs/ROADMAP.md` (the historical single source of truth) and to the tracking issue "STATUS: P0–P4 delivery matrix". This file is the current execution dashboard: statuses, exact-head evidence, and unblock actions.
+Live companion to `docs/ROADMAP.md` (the historical single source of truth) and to tracking issue #21. This file is the current execution dashboard: statuses, exact-head evidence, and unblock actions.
 
 ## How to read statuses
 
@@ -11,7 +11,7 @@ Live companion to `docs/ROADMAP.md` (the historical single source of truth) and 
 | Area | Status | Evidence |
 | --- | --- | --- |
 | Repo + CI (validate: tests, typecheck, build; browser-e2e; worker jobs) | `CI-VERIFIED` | main @ `99bd0e5`: local typecheck PASS, build PASS, unit tests 84/87 — the 3 failures are learner-export assertion misalignment, fixed CI-green in #14 |
-| Roadmap as single source of truth | `IN_PROGRESS` | `docs/ROADMAP.md` maintained via #4/#8/#14; this matrix file is the live dashboard |
+| Roadmap as single source of truth | `IN_PROGRESS` | `docs/ROADMAP.md` maintained via #4/#8/#14; live dashboard: this file (PR #22, chained onto #14) |
 | Integration to main | `BLOCKED_EXTERNAL` | #19 — ruleset requires approval from someone other than the last pusher; owner action required (second-account approve / admin bypass / reviewer bot) |
 
 ## P1 — Learning material production
@@ -42,7 +42,7 @@ Live companion to `docs/ROADMAP.md` (the historical single source of truth) and 
 | Manifest-driven Three.js scene studio + GLB assets | `IMPLEMENTED` on main | `SceneCanvas.tsx`, `SceneStudioPanel.tsx` |
 | Scene validation before renderer construction | `CI-VERIFIED` | #14 (`fail closed before creating renderer for invalid scene`) |
 | Resource lifecycle disposal (geometry/material/texture, GLTF after unmount) | `CI-VERIFIED` | #14 `src/domain/threejs-resource-lifecycle.ts` + tests |
-| Actual WebGL context restoration | `CI-VERIFIED` | #20 head `798bc6e`, run 50093092044 success; 7 Node lifecycle tests; restore probes skip honestly on SwiftShader |
+| Actual WebGL context restoration | `CI-VERIFIED` | #20 head `798bc6e`, run 50093092044 success; issue #15 now `In review` |
 | Real GPU/device restoration gate | `NOT_STARTED` | release gate — physical device evidence required; mocks never count |
 | Mobile viewport 3D acceptance | `NOT_STARTED` | next wave item |
 | Blender-backed MP4 render | `IN_PROGRESS` | #3 carries `blender-render` CI job (green); end-to-end worker MP4 acceptance pending per #4 |
@@ -60,7 +60,7 @@ Live companion to `docs/ROADMAP.md` (the historical single source of truth) and 
 
 ## Ready-to-merge queue (all CI-green on exact heads)
 
-1. **#14** → 2. **#20** (retarget to main after #14) → 3. **#9** → 4. **#3** → 5. **#8**, **#4** → 6. **#2**
+1. **#14** → 2. **#20** → 3. **#22** (docs, chained onto #14) → 4. **#9** → 5. **#3** → 6. **#8**, **#4** → 7. **#2**
 
 Then redirect drafts: #17, #18, #13, #16, #7, #10, #12/#11, #6. Closed as superseded in this pass: #1 (107-file scope mismatch), #5 (covered by #14).
 
