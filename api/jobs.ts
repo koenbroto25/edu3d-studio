@@ -2,6 +2,7 @@ import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
 import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
+import { createWorkflow, claimNextTask, completeTask, failTask, cancelWorkflow, resumeWorkflow, saveTaskCheckpoint, type WorkflowState, type TaskDefinition } from "./_lib/job-orchestrator.js";
 
 const PREFIX = "edu3d/jobs/";
 const STAGES = ["draft","storyboard","scene","audio","html","video","quality-check","youtube","released"] as const;
@@ -18,6 +19,7 @@ type Job = {
   metadata: Record<string, unknown>;
   ownerId?: string;
   workspaceId?: string;
+  workflow?: WorkflowState;
 };
 
 async function readJob(id: string): Promise<Job | null> {
@@ -38,11 +40,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (title.length > 160) return jsonError(res, 400, "Judul job maksimal 160 karakter.");
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
+    let workflow: WorkflowState | undefined;
+    if (body?.tasks !== undefined) {
+      if (!Array.isArray(body.tasks)) return jsonError(res, 400, "tasks harus berupa array.");
+      try {
+        workflow = createWorkflow(body.tasks as TaskDefinition[], 1, now);
+      } catch (error) {
+        return jsonError(res, 400, error instanceof Error ? error.message : "Definisi workflow tidak valid.");
+      }
+    }
     const job: Job = stampOwnership({
       id, title, stage: "draft", progress: 0, notes: ["Job dibuat."],
       createdAt: now, updatedAt: now, revision: 1,
       metadata: body && typeof body.metadata === "object" && body.metadata !== null && !Array.isArray(body.metadata)
-        ? body.metadata as Record<string, unknown> : {}
+        ? body.metadata as Record<string, unknown> : {},
+      ...(workflow ? { workflow } : {})
     }, principal);
     try {
       await put(PREFIX + id + ".json", JSON.stringify(job), {
@@ -95,6 +107,63 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       if (!current || !belongsToWorkspace(current, principal)) return jsonError(res, 404, "Job tidak ditemukan.");
       const currentHead = await head(PREFIX + id + ".json");
       if (!currentHead) return jsonError(res, 404, "Job tidak ditemukan.");
+
+      if (typeof body.action === "string") {
+        if (!current.workflow) return jsonError(res, 409, "Job ini belum memiliki workflow.");
+        if (!Number.isInteger(body.expectedRevision) || body.expectedRevision !== current.revision) {
+          return jsonError(res, 409, "Revision job tidak cocok. Baca ulang sebelum melanjutkan.");
+        }
+        let workflow = current.workflow;
+        let claimedTask: unknown = null;
+        try {
+          switch (body.action) {
+            case "claim": {
+              const result = claimNextTask(workflow);
+              workflow = result.workflow;
+              claimedTask = result.task;
+              break;
+            }
+            case "checkpoint":
+              if (typeof body.taskId !== "string") return jsonError(res, 400, "taskId wajib diisi.");
+              workflow = saveTaskCheckpoint(workflow, body.taskId, body.checkpoint);
+              break;
+            case "complete":
+              if (typeof body.taskId !== "string") return jsonError(res, 400, "taskId wajib diisi.");
+              workflow = completeTask(workflow, body.taskId, body.output);
+              break;
+            case "fail":
+              if (typeof body.taskId !== "string" || typeof body.error !== "string") return jsonError(res, 400, "taskId dan error wajib diisi.");
+              workflow = failTask(workflow, body.taskId, body.error, body.retryable !== false);
+              break;
+            case "cancel":
+              workflow = cancelWorkflow(workflow);
+              break;
+            case "resume":
+              workflow = resumeWorkflow(workflow);
+              break;
+            default:
+              return jsonError(res, 400, "Action workflow tidak dikenal.");
+          }
+        } catch (error) {
+          return jsonError(res, 409, error instanceof Error ? error.message : "Transisi workflow tidak valid.");
+        }
+        const completed = workflow.tasks.filter((task) => task.status === "completed").length;
+        const next: Job = {
+          ...current,
+          workflow,
+          progress: Math.round(completed / workflow.tasks.length * 100),
+          updatedAt: new Date().toISOString(),
+          revision: current.revision + 1,
+          notes: [...current.notes, "Workflow action: " + body.action].slice(-50)
+        };
+        await put(PREFIX + id + ".json", JSON.stringify(next), {
+          access: "private", addRandomSuffix: false, allowOverwrite: true,
+          ifMatch: currentHead.etag, contentType: "application/json", cacheControlMaxAge: 60
+        });
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(200).json({ job: next, claimedTask });
+      }
+
       const nextStage = typeof body.stage === "string" ? body.stage : current.stage;
       if (!STAGES.includes(nextStage as Stage)) return jsonError(res, 400, "Tahap job tidak valid.");
       const nextProgress = typeof body.progress === "number" && Number.isFinite(body.progress)
