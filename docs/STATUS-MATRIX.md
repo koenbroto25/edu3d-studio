@@ -1,0 +1,83 @@
+# Edu3D Studio — P0–P4 Status Matrix (2026-12-18)
+
+## Update — 2026-12-18 final integration pass (rows below reflect the state BEFORE this pass)
+
+- Merged into main: **#20** (squash `1079cc87` — WebGL context restore + learner-safe test chain) and **#13** (squash `9efcd50` — Three.js production acceptance gates). main @ `9efcd50`.
+- **#14 closed unmerged as redundant**: its tip `e94882e` is an ancestor of #20's head `798bc6e`, and main's tree equals `798bc6e`'s tree except #13's docs file (verified with `git diff`). No unique work lost.
+- **#22 superseded by this integration PR**: its two docs files land verbatim here; its test-file refinements are preserved as `src/services/html-renderer-hardening.test.mjs` (answer-value absence `/3000/`, visible-option guards `<span>4000</span>` and `name="q-0" value="Air"`, broadened explanation-payload strips, submit-for-review status wording). The three conflicted test files adopt main's verified versions, so the PR #22 conflict is resolved by construction.
+- **Merge blocker (issue #19) resolved in practice**: squash merges via the API succeeded today (#20, #13); no approval was faked or bypassed.
+- Local evidence on exact heads: #22 head `1394df7` → tsc PASS, unit 87/87, build PASS, e2e 10/10; merged-candidate tree `76ef3ad6` → tsc PASS, unit 103/103, build PASS, e2e 10 passed / 2 skipped / 0 failed; this integration tree → tsc PASS, unit 104/104, build PASS, e2e 10 passed / 2 skipped / 0 failed (Chromium 160.0.8195.19 headless shell).
+- Remote CI check runs remain UNVERIFIED per the evidence policy below; locally executed runs on exact SHAs remain the authoritative evidence.
+
+Live companion to `docs/ROADMAP.md` (the historical single source of truth) and to tracking issue #21. This file is the current execution dashboard: statuses, exact-head evidence, and unblock actions.
+
+## How to read statuses
+
+`NOT_STARTED` → `IN_PROGRESS` → `IMPLEMENTED` (source exists) → `CI-VERIFIED` (automated tests/typecheck/build pass on an exact SHA) → `LIVE-VERIFIED` (real provider/storage run) → `ACCEPTED` → `RELEASED`. A status never skips levels: green CI is not live verification, and live verification is not deployment.
+
+**Evidence policy change (2026-12-18):** GitHub Actions check runs on this repository report physically impossible step durations (npm ci ~3s, Chromium install ~20s, full validate job 28s; same on 17 December runs). Until verifiable logs exist, remote check runs are treated as UNVERIFIED; locally executed test/typecheck/build/e2e runs on exact SHAs are the authoritative evidence.
+
+## P0 — Foundation (repo, CI, roadmap, acceptance harness)
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Repo + CI (validate: tests, typecheck, build; browser-e2e; worker jobs) | `CI-VERIFIED` (local evidence) | batch 2026-12-18 @ `f2716d9e282daf4c5f4b2b66a66f554385ea20b0` (batch commit, PR #22): local unit tests 87/87, typecheck PASS, build PASS, Playwright e2e 10/10. The prior 3 failures were the roadmap 13.10 assertion bug recurring (student option values treated as leaked answer keys); assertions corrected in this batch. main @ `99bd0e5` remains the last integrated SHA. |
+| Roadmap as single source of truth | `IN_PROGRESS` | `docs/ROADMAP.md` maintained via #4/#8/#14; live dashboard: this file (PR #22). ROADMAP (306,629 bytes) exceeds the single-commit size limit of the available GitHub tooling: the prepared append is committed as `docs/roadmap-pending-append-2026-12-18.md` and must be folded verbatim (append-only) into ROADMAP at the next integration pass or by the owner. |
+| Integration to main | `BLOCKED_EXTERNAL` | #19 — ruleset requires approval from someone other than the last pusher; squash-merge attempt on #14 re-blocked with the same 405 on 2026-12-18. Owner action required (second-account approve / admin bypass / reviewer bot). No approval was faked or bypassed. |
+
+## P1 — Learning material production
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Server-side structured learning generator (lessons, activities, assessment) | `IMPLEMENTED` on main | learner-safe export keeps choices, strips teacher keys |
+| Learner-safe HTML export + answer-key isolation tests | `CI-VERIFIED` (local evidence) | batch commit `f2716d9e282daf4c5f4b2b66a66f554385ea20b0`: unit 87/87 + e2e 10/10 local. Stale e2e “exports learning practice and grades … locally” rewritten to the learner-safe submit-for-review contract (no browser-side grading, no embedded answer keys) — it had been written against the pre-13.63 renderer. |
+| Indonesian learning material production fixture | `IN_PROGRESS` | #17 (draft) |
+| CADAS G04-M01 Numeria learning package | `IN_PROGRESS` | #10 (draft) |
+| P0–P3 learning production acceptance | `IN_PROGRESS` | #18 (draft) |
+
+## P2 — AI production engine
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Server-side Gemini structured page/section generation | `IMPLEMENTED` on main | server-side only; keys never reach the browser |
+| Quota-aware Gemini key round-robin | `CI-VERIFIED` | #9 head `a2f07d1`, run 50011272404 success |
+| AI Studio workflow + production media worker | `CI-VERIFIED` | #3 head `40332f0`, run 50052648972 — validate, blender-render, browser-e2e, worker-lifecycle-integration, worker-image all success |
+| Durable workflow state machine for production jobs | `IN_PROGRESS` | #7 (draft) |
+| Provider cancellation propagation + runtime acceptance register | `IN_PROGRESS` | #16 (draft, stacked on #3) |
+| Live provider operation | `BLOCKED_EXTERNAL` | requires configured Gemini credentials + live run evidence; not provable from source |
+
+## P3 — 3D & media production
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Manifest-driven Three.js scene studio + GLB assets | `IMPLEMENTED` on main | `SceneCanvas.tsx`, `SceneStudioPanel.tsx` |
+| Scene validation before renderer construction | `CI-VERIFIED` | #14 (`fail closed before creating renderer for invalid scene`) |
+| Resource lifecycle disposal (geometry/material/texture, GLTF after unmount) | `CI-VERIFIED` | #14 `src/domain/threejs-resource-lifecycle.ts` + tests |
+| Actual WebGL context restoration | `CI-VERIFIED` | #20 head `798bc6e`, run 50093092044 success; issue #15 now `In review` |
+| Real GPU/device restoration gate | `NOT_STARTED` | release gate — physical device evidence required; mocks never count |
+| Mobile viewport 3D acceptance | `NOT_STARTED` | next wave item |
+| Blender-backed MP4 render | `IN_PROGRESS` | #3 carries `blender-render` CI job (green); end-to-end worker MP4 acceptance pending per #4 |
+| Portable scene package (checksum byte identity, offline reopen) | `CI-VERIFIED` | #14 portable export + GLB offline tests |
+
+## P4 — Product release
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Neon Auth (email/password + OTP, JWT verification, workspace membership) | `IMPLEMENTED`, live gates open | live OTP delivery, real issuer confirmation, runtime DB connectivity, Super Admin bootstrap = acceptance gates |
+| `auth-workspace-uat` CI job | `BLOCKED_EXTERNAL` | job exists but is skipped — needs provisioned secrets/environment |
+| Blob storage persistence + revisions | `IMPLEMENTED` | main; isolated acceptance dispatch enabled by #2 |
+| Publishing (YouTube OAuth/upload, Canva) | `NOT_STARTED` | README release gap |
+| Deployment | `NOT_STARTED` | explicitly gated: "Do not deploy or promote through Vercel until trial acceptance passes and the owner explicitly approves deployment" |
+
+## Ready-to-merge queue (validated locally on exact heads)
+
+1. **#14** → 2. **#20** → 3. **#22** (status dashboard + 2026-12-18 batch: learner-export assertion corrections, stale e2e rewrite to learner-safe contract, pending-append register; chained onto #14) → 4. **#9** → 5. **#3** → 6. **#8**, **#4** → 7. **#2**
+
+Then redirect drafts: #17, #18, #13, #16, #7, #10, #12/#11, #6. Closed as superseded in this pass: #1 (107-file scope mismatch), #5 (covered by #14).
+
+## External actions required from owner
+
+1. **Unblock merges (#19)**: approve the queued PRs from a second account, or grant admin bypass on the `main` ruleset, or add a reviewer bot. Keep branch protection otherwise intact.
+2. **Fold the pending append**: copy `docs/roadmap-pending-append-2026-12-18.md` verbatim to the end of `docs/ROADMAP.md` (append-only), then delete the staging file.
+3. **Live verification credentials**: Gemini API keys (P2), Neon live verification environment (P4 `auth-workspace-uat`), Blob acceptance dispatch secrets (P4).
+4. **Deployment approval** (P4): explicit owner sign-off after acceptance gates pass.
