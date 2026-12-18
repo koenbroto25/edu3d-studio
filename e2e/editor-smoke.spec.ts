@@ -35,7 +35,7 @@ async function serveDirectory(root: string) {
   const server = createServer(async (request, response) => {
     try {
       const pathname = decodeURIComponent(new URL(request.url || "/", "http://localhost").pathname)
-      const relative = normalize(pathname).replace(/^([/\\\\]|\\.\\.(?:[/\\\\]|$))+/g, "")
+      const relative = normalize(pathname).replace(/^([/\\\\\\\\]|\\\\.\\\\.(?:[/\\\\\\\\]|$))+/g, "")
       const path = join(root, relative || "index.html")
       const body = await readFile(path)
       const extension = path.split(".").pop()?.toLowerCase()
@@ -81,7 +81,7 @@ export const MathUtils={clamp:(value,min,max)=>Math.max(min,Math.min(max,value))
     : "/* BufferGeometryUtils */ export function toCreasedNormals() {}"
   const license = useRealRuntime
     ? await readFile(new URL("../node_modules/three/LICENSE", import.meta.url), "utf8")
-    : "MIT License\\\\nCopyright OpenJS Foundation and contributors."
+    : "MIT License\\\\\\\\nCopyright OpenJS Foundation and contributors."
   await page.route("https://cdn.jsdelivr.net/npm/three@0.182.0/**", async route => {
     const url = route.request().url()
     await route.fulfill({
