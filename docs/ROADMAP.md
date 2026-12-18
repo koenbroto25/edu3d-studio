@@ -1,11 +1,128 @@
 # Edu3D Studio — Product Strategy & Execution Roadmap
 
 **Document status:** Product direction and delivery plan  
-**Last revised:** 14 December 2026  
+**Last revised:** 16 December 2026  
 **Canonical branch:** `main`  
 **Product version baseline:** repository currently reports `0.3.0`; this is not a declaration that the roadmap capabilities are implemented.
 
 > This roadmap defines the intended product and the evidence required to call each capability complete. A roadmap item is not an implementation claim.
+
+## Current execution update — worker acceptance and learner-export CI (16 December 2026)
+
+This section is the latest evidence checkpoint for the active renderer and learner-export work. It supersedes earlier pending/failure labels for the exact commits and runs listed below; historical sections are retained for audit traceability.
+
+### Exact-head verification
+
+| Workstream | Exact commit / run | Result | What the evidence establishes |
+|---|---|---|---|
+| PR #3 — Blender/MP4 renderer integration | `d7cae9911dfd16331712631c55b4e2866fc2cf9b`; Edu3D CI run `49719649406` | **PASS** | General CI completed successfully on the corrected renderer-import commit. |
+| Blender Real Render Acceptance | Same PR #3 head; run `49719649403` | **PASS** | Isolated Blender real-render acceptance completed successfully. This remains distinct from live provider storage/auth acceptance. |
+| MP4 Worker Image Acceptance | Same PR #3 head; run `49719649422` | **PASS** | Worker image acceptance completed successfully, including the real Three.js and Blender frame captures, multi-shot MP4 pipeline, standby checks and image scan. This closes the literal escaped-newline import failure recorded in the previous addendum. |
+| PR #5 — learner HTML export acceptance tests | `53ebd92f6d320e6128a4e08d04439758b0280e88`; Edu3D CI run `49720161848` (#724) | **PASS** | Both `validate` and `browser-e2e` jobs completed successfully. The focused changes align tests with the learner-safe export contract. |
+
+### Learner HTML export contract and test correction
+
+- The static learner export intentionally displays question prompts and answer options; these are learner-facing content, not teacher answer-key leakage.
+- The static export must not embed teacher `correctAnswer` metadata, teacher explanations, answer-bearing data attributes, or local grading logic. Completion is acknowledged without claiming a trusted score; teacher review remains the grading path for this static package.
+- PR #5 corrects stale assertions that incorrectly treated visible option strings (including `4000` and `Air`) as proof of answer-key exposure, and updates browser E2E to test the current submit-for-teacher-review interaction.
+- The untrusted HTML fixture is checked for absence of executable injection content and teacher-only explanation content. Do not weaken the actual learner projection or answer-key isolation implementation merely to satisfy a test.
+
+### Review and release state
+
+- PR #3 remains **OPEN / NOT MERGED**; its corrected implementation has green exact-head CI and worker acceptance, but is not yet part of canonical `main`.
+- PR #5 remains **OPEN / NOT MERGED**; its test-only changes have green exact-head Edu3D CI.
+- PR #4 remains **OPEN / NOT MERGED** and contains the roadmap updates. Its own branch/checks must be refreshed and pass before merge; green CI on PR #5 does not validate PR #4's documentation branch.
+- No production database changes, live private Blob round-trip, two-principal Neon Auth/workspace UAT, Vercel deployment, or YouTube publishing is established by these runs.
+- Do not merge any PR or enable deployment solely because these CI gates are green. Keep merge and deployment as separate explicit release decisions.
+
+### Updated next execution queue
+
+1. Refresh PR #4 checks against its latest documentation commit; resolve any base/head conflict and require its own validation to pass.
+2. Review PR #3 renderer diff and PR #5 test-only diff together for scope and acceptance completeness; keep them separate until each is independently reviewed.
+3. Run the saved-project storyboard acceptance with a representative multi-shot fixture through the normal job lifecycle; confirm final MP4 metadata, SRT timeline, cancellation/retry and cleanup beyond the synthetic worker-image gate.
+4. Complete private Blob MP4/SRT upload, authorized readback and cleanup in a dedicated non-production store.
+5. Complete two-principal/two-workspace Neon Auth UAT against disposable resources; verify cross-workspace project/job/asset denial and revocation behavior.
+6. Update operational runbook and release evidence, then request explicit owner approval for any merge. Deployment remains a separate approval.
+
+**Checkpoint:** exact-head renderer/worker acceptance on PR #3 and application/browser CI on PR #5 are now green. The changes remain on unmerged PR branches. Live storage/auth UAT, full saved-project storyboard lifecycle acceptance, and release approval remain open.
+
+---
+
+## Current execution update — Blender-backed MP4 worker acceptance (16 December 2026)
+
+**Canonical roadmap branch:** `main`  
+**Implementation under review:** PR [#3 — Add real Blender render-to-MP4 acceptance](https://github.com/koenbroto25/edu3d-studio/pull/3), base `main`, head `f59af7585ddb6dda37385506e859df05c5218c67`. PR remains **OPEN / NOT MERGED**. Its implementation branch is not yet the canonical product baseline.
+
+### Verified status at this update
+
+| Area | Evidence-based status | Evidence and limits | Next acceptance |
+|---|---|---|---|
+| Blender runtime/container acceptance | **PASS (isolated CI)** | Blender Real Render Acceptance run `49719018446` succeeded on PR head `f59af75`. Earlier standalone acceptance produced a real H.264 MP4 and a `.blend` file. This proves the isolated Blender runtime can render the synthetic acceptance scene; it is not a user storyboard export. | Preserve this as a renderer capability gate; validate Blender scenes through the actual MP4 worker pipeline. |
+| Blender scene renderer integration | **IMPLEMENTED ON PR BRANCH; NOT YET ACCEPTED END-TO-END** | PR #3 adds optional per-scene `renderer: "threejs" | "blender"`, Blender frame capture, and dispatch from the MP4 worker. Three.js remains the default. Blender support is limited to primitive scene nodes; GLB/gltf-model is explicitly rejected by the Blender renderer. | Pass exact-head Edu3D CI and worker-image acceptance; render a multi-shot Blender storyboard through `renderMp4`; verify H.264/AAC, frame count, duration, SRT sidecar and failure cleanup. |
+| Three.js frame capture | **PASS (prior worker image run)** | Worker image run `49718988947` logged: two valid Three.js PNG frames rendered in headless Chromium. The run later failed during Blender-frame filename verification; that failure was an acceptance matcher defect, not evidence of a Three.js renderer failure. | Keep Three.js as default and rerun full worker image acceptance on the latest head. |
+| Worker-image acceptance | **IN PROGRESS** | Latest run for PR head `f59af75`: `49719018524`. The prior run `49717712615` failed because the acceptance test did not detect Blender frame files; the matcher has since been corrected on the current head. | Require full successful workflow, including real Three.js and Blender frame capture, multi-shot MP4 pipeline, worker standby and vulnerability scan. |
+| General Edu3D CI | **IN PROGRESS** | Latest run for PR head `f59af75`: `49719018566`. Previous run `49717712641` failed at API helper tests because a literal escaped newline caused a JavaScript syntax error in `worker/mp4-worker.test.mjs`. The assertion lines were corrected on the current head; the exact-head rerun is pending. | Require API helper tests, typecheck, build, browser E2E and worker lifecycle integration to pass on the exact PR head. |
+| Worker lifecycle integration | **PASS (previous run)** | `worker-lifecycle-integration` passed on the earlier CI run `49717712641`. | Reconfirm on latest exact-head Edu3D CI. |
+| Browser E2E | **PASS (previous run)** | `browser-e2e` passed on the earlier CI run `49717712641`. | Reconfirm on latest exact-head Edu3D CI. |
+| Private Blob artifact round-trip | **NOT LIVE VERIFIED** | Code-level acceptance tests exist, but no dedicated isolated Blob upload/download acceptance run is recorded as passing. | Run the manual-dispatch workflow only after a dedicated non-production Blob token is configured and an operator confirms the isolated store. Verify private MP4 and SRT readback and fixture deletion. |
+| Neon Auth multi-user/workspace UAT | **NOT RUN / NOT ACCEPTED** | The auth workspace UAT workflow is manual-dispatch only and was skipped in the PR validation. No live two-identity cross-workspace denial is established by these runs. | Execute only against a disposable Neon Auth/database environment with two disposable principals and explicit isolation confirmation. Never use production data for this test. |
+| Production / deployment | **NOT IN SCOPE FOR PR #3** | No merge or deployment is part of the Blender acceptance work. The PR body states that synthetic CI uses no Neon/Blob production credentials or deployment actions. | Keep automatic/production deployment out of this acceptance sequence. Merge and deployment remain separate owner-approved release gates. |
+
+### Current decisions and technical boundaries
+
+1. **Do not call the video pipeline complete yet.** A standalone Blender render proves the binary/runtime can render a synthetic scene; the product acceptance must also prove that the worker consumes a saved project storyboard and returns a playable MP4 through its normal job lifecycle.
+2. **Three.js remains the default renderer.** Blender is an explicit per-scene option; existing projects without a renderer field continue to select Three.js.
+3. **Blender scope is deliberately bounded.** Current support covers primitive scene nodes and lights. GLB/gltf-model rendering with Blender is not implemented; do not silently route GLB scenes to Blender.
+4. **No live storage or auth claim from mocks.** Unit tests, code contracts, successful container builds and configured secret names are not proof of private Blob round-trip or real Neon Auth tenant isolation.
+5. **PR #3 stays unmerged until all exact-head acceptance gates pass and the owner explicitly approves merge.** No production database mutation or Vercel deployment is authorized by this roadmap update.
+
+### Ordered next execution plan
+
+| Priority | Work | Exit criteria |
+|---|---|---|
+| **V0 — Close exact-head CI** | Finish runs `49719018524` (MP4 Worker Image Acceptance) and `49719018566` (Edu3D CI). Inspect any failed job logs, fix the root cause on the same PR branch, and rerun. | Both workflows pass on one identical PR head SHA; no test is counted from a superseded commit. |
+| **V1 — Real worker storyboard render** | Use a deterministic multi-shot fixture with at least one Blender scene and one Three.js scene through the existing MP4 render pipeline. Probe the final output with ffprobe and decode it fully. | MP4 codec/container, dimensions, frame rate, duration, audio stream and SRT timeline match the request; job transitions and cancellation/retry behavior remain correct. |
+| **V2 — Artifact lifecycle** | Exercise private MP4 and SRT upload, authorized readback and cleanup in a dedicated non-production Blob store. | Successful round-trip, unauthorized read denial, deterministic fixture cleanup and no public URLs. |
+| **V3 — Workspace authorization UAT** | Run two-principal/two-workspace UAT against disposable Neon Auth and database resources. | Valid same-workspace access succeeds; cross-workspace project/job/asset access is denied; membership revocation and unauthenticated requests fail closed. |
+| **V4 — Renderer capability expansion** | Decide whether Blender needs GLB support; if yes, design a separate secure asset-import path with workspace-scoped asset verification, size limits and checksums. Add representative scene coverage. | Supported-node matrix and explicit rejection behavior are documented and tested; no unsupported scene silently produces an incomplete video. |
+| **V5 — Operational readiness** | Add job observability, bounded resource/time limits, cleanup/recovery evidence and documented worker deployment configuration. | Restart/retry/cancel/recovery tests pass; operational metrics and runbook exist. |
+| **V6 — Release decision** | Review PR diff, CI evidence, security scan and roadmap status; obtain explicit owner approval. | Only then consider merge. Deployment is a distinct decision and remains disabled unless separately approved. |
+
+### Evidence and status rules for this workstream
+
+- **PASS** applies only to the named workflow/job and exact commit SHA.
+- **IN PROGRESS** means a current run exists and has not yet concluded.
+- **IMPLEMENTED ON PR BRANCH** does not mean present on canonical `main`.
+- **LIVE VERIFIED** requires a real isolated provider round-trip, not a mock or unit test.
+- Do not promote any row to PASS/LIVE VERIFIED/DEPLOYED without the corresponding evidence and exact run/commit reference.
+
+---
+
+## Recheck addendum — exact-head CI findings (16 December 2026)
+
+This addendum supersedes any earlier **IN PROGRESS** labels above where a run has now concluded.
+
+- PR #3 implementation head `f59af7585ddb6dda37385506e859df05c5218c67`:
+  - Blender Real Render Acceptance `49719018446`: **SUCCESS**.
+  - Edu3D CI `49719018566`: **SUCCESS**.
+  - MP4 Worker Image Acceptance `49719018524`: **FAILURE** at the multi-shot MP4 pipeline stage. Both renderer frame captures passed (two valid Three.js PNG frames and two valid Blender PNG frames), and a separate H.264/AAC probe passed. The pipeline then failed to parse `worker/mp4-worker.mjs` because its two renderer imports were separated by a literal escaped newline. This is an integration-module syntax defect, not a Blender render failure.
+- Follow-up fix committed to PR #3 as `d7cae9911dfd16331712631c55b4e2866fc2cf9b`: corrected the import into two real source lines. This commit still requires a fresh worker-image acceptance run; do not call the worker pipeline PASS until it completes.
+- Documentation PR #4 validation run `49719355972` on `ed6a8044886fac453d35820c804c81af8d241e8e`: `validate` failed in API helper tests (84 passed, 3 failed); browser E2E was still running at the last check. The three failures are stale/incorrect HTML-renderer expectations:
+  1. A security test rejects the string `4000`, although it is a visible multiple-choice option and not an answer key.
+  2. A renderer test expects an escaped HTML injection string to remain in the learner projection, but the current output omits that prompt content.
+  3. A renderer test treats visible option text `Air` as an exposed answer key; option labels are necessarily visible, while answer-key metadata is absent.
+- These three failures are in the existing application test suite, not caused by the documentation text. They still need a focused correction: assert absence of teacher-only answer metadata and explanation content, while allowing learner-visible prompts/options; test escaping with a dedicated untrusted text fixture that is actually projected.
+- PR #4 remains documentation-only and open. Its CI status is not green; do not merge until the repository's required checks pass or an owner-approved policy explicitly permits otherwise.
+
+### Updated immediate queue
+
+1. Verify worker-image acceptance for PR #3 commit `d7cae99`; fix any remaining pipeline failure and rerun on the new exact head.
+2. Repair the three HTML-renderer test expectations in a separate focused code change; do not weaken the learner answer-key isolation behavior.
+3. Re-run Edu3D CI and browser E2E on the resulting exact head.
+4. Re-run PR #4 checks after its base/head validation is refreshed.
+5. Only after both PRs have clean required checks, consider merging the documentation PR first, then review PR #3 separately. No deployment is implied.
+
+---
 
 ## Latest execution status — P0 authorization acceptance (14 December 2026, latest recheck)
 
