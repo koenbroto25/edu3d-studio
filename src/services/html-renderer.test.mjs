@@ -390,3 +390,4 @@ test('creates a root landing page when the first configured route is nested', ()
   assert.match(files['index.html'], /scene\/viewer\.html/)
   assert.match(files['README.txt'], /localhost:8000/)
 })
+
