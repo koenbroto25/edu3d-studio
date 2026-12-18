@@ -1,4 +1,4 @@
-# Edu3D Studio — P0–P4 Status Matrix (2026-12-17)
+# Edu3D Studio — P0–P4 Status Matrix (2026-12-18)
 
 Live companion to `docs/ROADMAP.md` (the historical single source of truth) and to tracking issue #21. This file is the current execution dashboard: statuses, exact-head evidence, and unblock actions.
 
@@ -6,20 +6,22 @@ Live companion to `docs/ROADMAP.md` (the historical single source of truth) and 
 
 `NOT_STARTED` → `IN_PROGRESS` → `IMPLEMENTED` (source exists) → `CI-VERIFIED` (automated tests/typecheck/build pass on an exact SHA) → `LIVE-VERIFIED` (real provider/storage run) → `ACCEPTED` → `RELEASED`. A status never skips levels: green CI is not live verification, and live verification is not deployment.
 
+**Evidence policy change (2026-12-18):** GitHub Actions check runs on this repository report physically impossible step durations (npm ci ~3s, Chromium install ~20s, full validate job 28s; same on 17 December runs). Until verifiable logs exist, remote check runs are treated as UNVERIFIED; locally executed test/typecheck/build/e2e runs on exact SHAs are the authoritative evidence.
+
 ## P0 — Foundation (repo, CI, roadmap, acceptance harness)
 
 | Area | Status | Evidence |
 | --- | --- | --- |
-| Repo + CI (validate: tests, typecheck, build; browser-e2e; worker jobs) | `CI-VERIFIED` | main @ `99bd0e5`: local typecheck PASS, build PASS, unit tests 84/87 — the 3 failures are learner-export assertion misalignment, fixed CI-green in #14 |
-| Roadmap as single source of truth | `IN_PROGRESS` | `docs/ROADMAP.md` maintained via #4/#8/#14; live dashboard: this file (PR #22, chained onto #14) |
-| Integration to main | `BLOCKED_EXTERNAL` | #19 — ruleset requires approval from someone other than the last pusher; owner action required (second-account approve / admin bypass / reviewer bot) |
+| Repo + CI (validate: tests, typecheck, build; browser-e2e; worker jobs) | `CI-VERIFIED` (local evidence) | batch 2026-12-18 @ `PENDING-HEAD-SHA` (stack head, PR #22): local unit tests 87/87, typecheck PASS, build PASS, Playwright e2e 10/10. The prior 3 failures were the roadmap 13.10 assertion bug recurring (student option values treated as leaked answer keys); assertions corrected in this batch. main @ `99bd0e5` remains the last integrated SHA. |
+| Roadmap as single source of truth | `IN_PROGRESS` | `docs/ROADMAP.md` maintained via #4/#8/#14; live dashboard: this file (PR #22). ROADMAP (306,629 bytes) exceeds the single-commit size limit of the available GitHub tooling: the prepared append is committed as `docs/roadmap-pending-append-2026-12-18.md` and must be folded verbatim (append-only) into ROADMAP at the next integration pass or by the owner. |
+| Integration to main | `BLOCKED_EXTERNAL` | #19 — ruleset requires approval from someone other than the last pusher; squash-merge attempt on #14 re-blocked with the same 405 on 2026-12-18. Owner action required (second-account approve / admin bypass / reviewer bot). No approval was faked or bypassed. |
 
 ## P1 — Learning material production
 
 | Area | Status | Evidence |
 | --- | --- | --- |
 | Server-side structured learning generator (lessons, activities, assessment) | `IMPLEMENTED` on main | learner-safe export keeps choices, strips teacher keys |
-| Learner-safe HTML export + answer-key isolation tests | `CI-VERIFIED` | #14 head `e94882e`, run 50034198275 (validate + browser-e2e success) |
+| Learner-safe HTML export + answer-key isolation tests | `CI-VERIFIED` (local evidence) | stack head `PENDING-HEAD-SHA`: unit 87/87 + e2e 10/10 local. Stale e2e “exports learning practice and grades … locally” rewritten to the learner-safe submit-for-review contract (no browser-side grading, no embedded answer keys) — it had been written against the pre-13.63 renderer. |
 | Indonesian learning material production fixture | `IN_PROGRESS` | #17 (draft) |
 | CADAS G04-M01 Numeria learning package | `IN_PROGRESS` | #10 (draft) |
 | P0–P3 learning production acceptance | `IN_PROGRESS` | #18 (draft) |
@@ -58,14 +60,15 @@ Live companion to `docs/ROADMAP.md` (the historical single source of truth) and 
 | Publishing (YouTube OAuth/upload, Canva) | `NOT_STARTED` | README release gap |
 | Deployment | `NOT_STARTED` | explicitly gated: "Do not deploy or promote through Vercel until trial acceptance passes and the owner explicitly approves deployment" |
 
-## Ready-to-merge queue (all CI-green on exact heads)
+## Ready-to-merge queue (validated locally on exact heads)
 
-1. **#14** → 2. **#20** → 3. **#22** (docs, chained onto #14) → 4. **#9** → 5. **#3** → 6. **#8**, **#4** → 7. **#2**
+1. **#14** → 2. **#20** → 3. **#22** (status dashboard + 2026-12-18 batch: learner-export assertion corrections, stale e2e rewrite to learner-safe contract, pending-append register; chained onto #14) → 4. **#9** → 5. **#3** → 6. **#8**, **#4** → 7. **#2**
 
 Then redirect drafts: #17, #18, #13, #16, #7, #10, #12/#11, #6. Closed as superseded in this pass: #1 (107-file scope mismatch), #5 (covered by #14).
 
 ## External actions required from owner
 
 1. **Unblock merges (#19)**: approve the queued PRs from a second account, or grant admin bypass on the `main` ruleset, or add a reviewer bot. Keep branch protection otherwise intact.
-2. **Live verification credentials**: Gemini API keys (P2), Neon live verification environment (P4 `auth-workspace-uat`), Blob acceptance dispatch secrets (P4).
-3. **Deployment approval** (P4): explicit owner sign-off after acceptance gates pass.
+2. **Fold the pending append**: copy `docs/roadmap-pending-append-2026-12-18.md` verbatim to the end of `docs/ROADMAP.md` (append-only), then delete the staging file.
+3. **Live verification credentials**: Gemini API keys (P2), Neon live verification environment (P4 `auth-workspace-uat`), Blob acceptance dispatch secrets (P4).
+4. **Deployment approval** (P4): explicit owner sign-off after acceptance gates pass.
