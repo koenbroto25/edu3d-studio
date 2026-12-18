@@ -209,9 +209,41 @@ test('exports learner practice without embedding teacher answer keys', () => {
   assert.match(html, /Selesai mengerjakan/)
   assert.match(html, /addEventListener\("submit"/)
   assert.match(html, /diskusikan jawabanmu dengan guru/)
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
+  // Teacher-only explanations must be omitted, not escaped into learner content.
+  assert.doesNotMatch(html, /Teacher-only explanation token/)
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/)
+  assert.doesNotMatch(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
+  assert.doesNotMatch(html, /correctAnswer|data-answer|data-explanation/)
   assert.doesNotMatch(html, /fetch\(|\/api\//)
+})
+
+test('omits teacher-only explanations and grading metadata from learner exports', () => {
+  const manifest = createProjectManifest({ title: 'Teacher-safe projection', brief: 'Learner export boundary.' })
+  manifest.learning = {
+    subject: 'Science', grade: 'Grade 7', curriculum: '', language: 'en',
+    objectives: ['Understand matter.'],
+    lessons: [{
+      id: 'lesson-1', title: 'Matter', objectives: [], content: 'Matter.',
+      activities: [{
+        id: 'activity-1', type: 'quiz', title: 'Quick quiz', content: '',
+        questions: [{
+          id: 'question-1', type: 'multiple-choice', prompt: 'Which is matter?',
+          options: ['Air', 'An idea'], correctAnswer: 'Air',
+          explanation: 'PRIVATE_TEACHER_EXPLANATION_7f2c'
+        }]
+      }]
+    }],
+    assessment: [{
+      id: 'question-2', type: 'true-false', prompt: 'Matter occupies space.',
+      correctAnswer: 'Benar', explanation: 'PRIVATE_ASSESSMENT_EXPLANATION_9a41'
+    }]
+  }
+  const html = renderProjectHtml(manifest)
+  assert.ok(html.includes("Which is matter?"))
+  assert.ok(html.includes("<span>Air</span>"))
+  assert.doesNotMatch(html, /PRIVATE_TEACHER_EXPLANATION_7f2c/)
+  assert.doesNotMatch(html, /PRIVATE_ASSESSMENT_EXPLANATION_9a41/)
+  assert.doesNotMatch(html, /correctAnswer|data-answer|data-explanation/)
 })
 
 test('learner HTML completion does not expose or locally grade teacher answers', () => {
@@ -234,7 +266,8 @@ test('learner HTML completion does not expose or locally grade teacher answers',
   const html = renderProjectHtml(manifest)
   assert.match(html, /Which is matter\\?/)
   assert.match(html, /type="radio"/)
-  assert.doesNotMatch(html, /data-answer|correctAnswer|>Air</)
+  assert.ok(html.includes("<span>Air</span>"))
+  assert.doesNotMatch(html, /data-answer|correctAnswer|data-explanation/)
   assert.match(html, /Latihan selesai/)
   assert.doesNotMatch(html, /Belum tepat|Skor latihan/)
 })

@@ -261,6 +261,66 @@ function validLearningQuestion(value: unknown): value is LearningQuestion {
   return value.options === undefined || stringArray(value.options)
 }
 
+
+/** Validate a scene at the renderer boundary before allocating GPU resources. */
+export function validateProjectScene(value: unknown): string[] {
+  if (!record(value)) return ["Scene harus berupa object."]
+  const errors: string[] = []
+  if (!nonEmpty(value.id) || !nonEmpty(value.title) || !nonEmpty(value.sceneType)) errors.push("Identitas scene tidak valid.")
+  if (!Array.isArray(value.assetIds) || !value.assetIds.every(nonEmpty)) errors.push("scene.assetIds harus berupa array ID aset.")
+  const assetIds = Array.isArray(value.assetIds) ? value.assetIds : []
+  if (new Set(assetIds).size !== assetIds.length) errors.push("scene.assetIds tidak boleh duplikat.")
+  if (!hexColor(value.background)) errors.push("Warna latar scene tidak valid.")
+  if (!record(value.camera) || !vector3(value.camera.position) || typeof value.camera.fov !== "number"
+    || !Number.isFinite(value.camera.fov) || value.camera.fov < 10 || value.camera.fov > 120) {
+    errors.push("Kamera scene tidak valid.")
+  }
+  if (!Array.isArray(value.nodes)) {
+    errors.push("scene.nodes harus berupa array.")
+    return errors
+  }
+  const nodeIds = new Set<string>()
+  const parentById = new Map<string, string>()
+  for (const [index, node] of value.nodes.entries()) {
+    if (!record(node) || !nonEmpty(node.id) || !nonEmpty(node.name) || !sceneNodeTypes.has(node.type as SceneNodeType)) {
+      errors.push(`scene.nodes[${index}] tidak valid.`)
+      continue
+    }
+    if (nodeIds.has(node.id)) errors.push(`ID node duplikat: ${node.id}.`)
+    nodeIds.add(node.id)
+    if (node.parentId !== undefined) {
+      if (!nonEmpty(node.parentId) || node.parentId === node.id) errors.push(`Parent node tidak valid: ${node.id}.`)
+      else parentById.set(node.id, node.parentId)
+    }
+    for (const field of ["position", "rotation", "scale", "rotationSpeed"]) {
+      if (node[field] !== undefined && !vector3(node[field])) errors.push(`Node ${node.id}: ${field} harus berupa Vector3.`)
+    }
+    for (const field of ["color", "emissive"]) {
+      if (node[field] !== undefined && !hexColor(node[field])) errors.push(`Node ${node.id}: ${field} tidak valid.`)
+    }
+    if (node.type === "gltf-model" && (!nonEmpty(node.assetId) || !assetIds.includes(node.assetId))) errors.push(`Node GLB ${node.id}: assetId tidak terdaftar.`)
+    if (node.type !== "gltf-model" && node.assetId !== undefined) errors.push(`Node ${node.id}: assetId hanya berlaku untuk GLB.`)
+    for (const field of ["intensity", "emissiveIntensity", "roughness", "metalness", "radius", "width", "height", "depth", "majorRadius", "minorRadius"]) {
+      if (node[field] !== undefined && (typeof node[field] !== "number" || !Number.isFinite(node[field]))) errors.push(`Node ${node.id}: ${field} harus berupa angka finite.`)
+    }
+    for (const field of ["roughness", "metalness"]) if (typeof node[field] === "number" && (node[field] < 0 || node[field] > 1)) errors.push(`Node ${node.id}: ${field} di luar rentang.`)
+    if (typeof node.intensity === "number" && node.intensity < 0) errors.push(`Node ${node.id}: intensity tidak boleh negatif.`)
+    if (typeof node.emissiveIntensity === "number" && (node.emissiveIntensity < 0 || node.emissiveIntensity > 100)) errors.push(`Node ${node.id}: emissiveIntensity di luar rentang.`)
+    for (const field of ["radius", "width", "height", "depth", "majorRadius", "minorRadius"]) if (typeof node[field] === "number" && node[field] <= 0) errors.push(`Node ${node.id}: ${field} harus positif.`)
+  }
+  for (const [nodeId, parentId] of parentById) {
+    if (!nodeIds.has(parentId)) errors.push(`Parent ${parentId} untuk node ${nodeId} tidak ditemukan.`)
+    const seen = new Set([nodeId])
+    let cursor: string | undefined = parentId
+    while (cursor) {
+      if (seen.has(cursor)) { errors.push(`Parent cycle pada node ${nodeId}.`); break }
+      seen.add(cursor)
+      cursor = parentById.get(cursor)
+    }
+  }
+  return errors
+}
+
 export function validateProjectManifest(value: unknown): string[] {
   if (!record(value)) return ["Project Manifest harus berupa object."]
   const errors: string[] = []

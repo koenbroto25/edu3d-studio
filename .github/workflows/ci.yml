@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, fix/main-learner-safe-ci-and-scene-acceptance]
 
 permissions:
   contents: read

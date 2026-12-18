@@ -3002,3 +3002,212 @@ This sprint follows the existing W3 (Learning Design) and W8 (QA, governance and
 8. Integrate the student runtime, accessibility tests and fail-closed academic/teacher release workflow.
 
 **Checkpoint:** manifest-level persistence round-trip and legacy compatibility tests are now committed. API-level Blob persistence tests and all later production workstreams remain open; CI #448 is pending.
+
+---
+
+## CI revalidation — 17 December 2026
+
+- Main baseline `99bd0e592ba43422db8a94ffd3b1a45b811cae82` failed in CI run #49294847078.
+- Root cause: learner export tests expected learner-visible choices to be absent and an obsolete local grading action; the export contract deliberately keeps choices visible but strips answer keys, grading metadata and teacher-only explanations.
+- Corrective test-only PR: #14, head `95b11160d6386a80f1d552db72e21290867d584c`.
+- Exact-head CI run #1280 (50026906997) completed SUCCESS: `validate` and `browser-e2e`.
+- `validate`: dependency security gate, API helper tests, typecheck and production build all passed.
+- `browser-e2e`: Chromium browser smoke tests passed, including offline learner HTML completion with no client-side grading/answer key.
+- PR #14 remains Draft/Open/Unmerged. This restores the tested branch baseline but does not mean `main` itself has changed.
+- No runtime source, database, provider secret, production data, or deployment was changed.
+
+---
+
+## Renderer follow-up audit — 17 December 2026
+
+**Audited source:** `src/components/SceneCanvas.tsx` at main baseline `99bd0e592ba43422db8a94ffd3b1a45b811cae82`.
+
+Confirmed implementation:
+- Manifest-provided scene objects and parent hierarchy are materialized into Three.js objects.
+- GLB is fetched through the authenticated same-origin asset API and parsed using GLTFLoader.
+- Network/HTTP and GLB parse failures are surfaced to the editor.
+- Late GLB completion after unmount disposes loaded mesh geometry/materials.
+- ResizeObserver updates camera aspect and renderer dimensions.
+- Animation loop, TransformControls, listeners, observer, geometries, materials and textures are disposed during unmount.
+
+Remaining renderer gaps:
+1. `webglcontextrestored` currently changes only the status text. It does not explicitly rebuild renderer/scene-owned GPU resources. Do not mark recovery PASS.
+2. There is no focused component-level suite that instruments renderer construction/disposal, context loss/restore, ResizeObserver, and GLTFLoader success/failure/unmount races.
+3. Asset lifecycle tests must cover failed authorization/404, malformed GLB, fetch failure, parse failure, and late completion after unmount.
+4. `SceneStudioPanel` exports only scene JSON itself; the production portable-package path must be validated separately using `buildSceneAssetPackage` and the offline viewer. A scene JSON download is not proof of a standalone project package.
+5. Real GPU/browser/touch acceptance remains distinct from mocked Chromium software WebGL.
+
+No renderer runtime changes are included in the learner-safe CI repair. A renderer refactor must include deterministic component tests and browser acceptance on its own exact SHA before it is considered accepted.
+
+## Updated immediate execution boundary — 17 December 2026
+
+- Learner-safe CI recovery is implemented on PR #14, exact head `95b11160d6386a80f1d552db72e21290867d584c`, CI run #1280 SUCCESS for both validation and browser E2E.
+- PR #14 remains Draft/Open/Unmerged; `main` remains unchanged until an authorized merge.
+- The next engineering priority is renderer context recovery and lifecycle acceptance, followed by standalone Three.js package reopen and Numeria acceptance.
+- CADAS Numeria academic review and teacher approval remain human gates. No generated/mock evidence may be marked as actual media or approved content.
+
+---
+
+## Pre-release integration control — 17 December 2026 (current audit)
+
+### Verified repository baseline
+- Default branch `main` remains `99bd0e592ba43422db8a94ffd3b1a45b811cae82`.
+- The learner-safe regression fix is on PR #14, branch `fix/main-learner-safe-ci-and-scene-acceptance`, head `ffec4e9c2ca1b1ea987ecc3b53a73a5199974026`.
+- Exact-head Edu3D CI run #1282 (`50027329474`) passed both `validate` and `browser-e2e`. The validation job passed dependency audit, API helper tests, typecheck and production build. The browser job passed Chromium smoke tests.
+- PR #14 remains open; this fix has not changed `main`.
+- Active main ruleset forbids deletion and non-fast-forward updates, requires pull requests, and requires approval of the last push. No bypass actor is configured. Branch-protection endpoint is not readable through the current GitHub App integration; the repository ruleset itself is readable.
+
+### Parallel workstream evidence and disposition
+| Workstream | Exact branch/PR | Verified evidence | Remaining pre-release gate |
+|---|---|---|---|
+| Learner-safe HTML | PR #14 | Exact-head CI #1282 PASS; learner choices retained; answer/grading metadata excluded | Independent last-push review, merge through protected PR |
+| Three.js QA contract | PR #13 | Eight acceptance gates documented; PR retargeted to PR #14 branch to inherit learner-safe CI repair | Implement renderer lifecycle/context recovery tests and portable export acceptance; PR is documentation only |
+| AI/media worker | PR #3, `feat/blender-real-render-acceptance`, SHA `5b5530bcdf40654cd9088b6e53e12df137cad9a9` | Edu3D CI #49808663845 PASS including `worker-lifecycle-integration`; Blender real-render #49808663859 PASS with uploaded MP4 acceptance artifact; MP4 worker image #49808663843 PASS | Live Neon Auth UAT skipped; isolated Blob round-trip not run; review 541-commit/137-file delta; production migration and worker deployment not authorized |
+| AW1 orchestration | PR #7 | Unit/CI PASS | Current implementation is workflow-state persistence, not a production dispatcher/lease-recovery service; compare with the durable AI queue in PR #3 before adopting a second queue |
+| Gemini key pool | Included in PR #3 | Project-aware round-robin/cooldown/quarantine implementation and unit tests present | Live provider smoke, owner-authorized credentials, spend/quota validation and cross-instance coordination remain unverified; no paid calls made |
+| Numeria package | PR #10 | Exact-head CI #49954755960 PASS; manifest and five student pages exist | Owner confirmation of one-vs-three HTML packaging, independent academic review, teacher approval, learner usability, manifest API/Blob round-trip, actual audio/video/captions and media QA |
+| Trusted patch evidence | PR #11 → PR #12 chain | PR #12 exact-head CI #50023447023 PASS; exact-SHA evidence checks and bounded test-only retest runner present | OS/container sandbox and restricted egress not proven; live trusted GitHub token/evidence not tested; keep automatic approval disabled |
+| Blender/MP4 production | PR #3 | Real Blender MP4 render and worker image acceptance workflows passed | Inspect/reopen actual artifact, prove private Blob round-trip and authenticated user download; distinguish synthetic CI output from customer content |
+
+### Integration topology — do not merge branches blindly
+- PR #3 targets `main` and contains 541 commits / 137 changed files. It is the current candidate for the AI generation queue, Gemini key-pool and media worker implementation.
+- PR #10 targets `main`; PR #11 targets PR #10; PR #12 targets PR #11. Preserve this dependency chain unless an explicit integration rebase is reviewed.
+- PR #7 is a separate orchestration implementation and must not be adopted as a second queue until its dispatcher/lease/recovery responsibilities are reconciled with PR #3.
+- PR #13 now targets PR #14's learner-safe branch; merge order must respect this dependency.
+- All open PRs remain unmerged. Passing CI on a feature branch is not equivalent to integration on `main`.
+
+### Release candidate definition of done
+A release candidate is not ready until all of the following are true on one integrated exact SHA:
+1. Protected-main PR sequence is reviewed and merged without bypass; CI, dependency audit, typecheck, build and browser E2E pass on the resulting main SHA.
+2. One durable queue is selected. Atomic claim, lease fencing, heartbeat, stage checkpoints, process crash/SIGTERM recovery, idempotency and concurrent worker behavior pass against disposable PostgreSQL.
+3. Authenticated disposable Neon Auth UAT proves identity, workspace isolation and denial cases. Live production auth must not be inferred from mocks.
+4. Private Blob upload/download/delete round-trip is proven in a dedicated isolated store, with no production token.
+5. Three.js tests prove invalid-scene rejection, GLB success/failure/race cleanup, context loss/restoration, renderer lifecycle, resize and mobile layout. Offline package includes viewer/runtime/manifest/assets and reopens without API access.
+6. Numeria has a confirmed packaging decision, independent academic review, teacher approval, learner usability evidence, and complete source traceability.
+7. At least one real learning package contains actual inspected narration/audio, captions and rendered video, plus interactive learner HTML and Three.js content. Plans or mocks do not count as generated media.
+8. Authenticated Admin/teacher/learner browser acceptance proves save/reopen/export and role/workspace boundaries.
+9. Patch approval remains disabled until a real OS/container sandbox with restricted egress, credential isolation, exact-SHA evidence and rollback is independently verified.
+10. Vercel Preview is created manually only after the release candidate is coherent and owner-authorized. Git integration remains disconnected; no automatic deployment.
+
+### Immediate execution order
+- First: land the tested learner-safe CI correction through the protected PR process; keep PR #13 stacked on that correction.
+- Second: review PR #3's large worker/media delta and its PostgreSQL integration evidence; do not apply its migrations to production.
+- Third: integrate the Numeria/patch-approval chain only after overlap/conflict review against PR #3.
+- Fourth: implement the remaining Three.js acceptance tests and offline package proof.
+- Fifth: complete isolated auth/Blob acceptance and human academic/teacher gates; then produce one integrated release candidate.
+
+**Release disposition: BLOCKED / NOT PRODUCTION-READY.** No production deploy, production database mutation, live approval activation, paid provider call, or public publishing has been performed.
+
+---
+
+## Renderer lifecycle implementation and integration conflict update — 17 December 2026
+
+### Exact-head code verification
+- Code head `a800fb1d409a476adaaa97ca3aa9460c428e50d2` passed GitHub Actions run #50029672196.
+- `validate`: dependency audit, API helper tests, TypeScript typecheck and production build PASS.
+- `browser-e2e`: PASS. The context-loss test is explicitly skipped after confirming Chromium software WebGL delivers the loss event but not a restoration event within the test window. This skip is a recorded environment limitation, not a renderer recovery PASS.
+- Added `src/domain/threejs-resource-lifecycle.ts` and tests. SceneCanvas now uses one de-duplicating disposal helper for nested GLTF geometry, materials and textures, including a GLTF parse that completes after component unmount.
+- Existing offline export E2E covers bundled runtime checksums, GLB byte identity, asset manifest SHA-256 and reopening the extracted viewer without external network requests.
+
+### Blender artifact inspection
+- CI Blender artifact was downloaded and inspected: `acceptance.blend` (852,280 bytes) and `acceptance.mp4` (43,700 bytes).
+- MP4 probe: H.264, 640×360, 24 fps, 2.0 seconds; full decode PASS.
+- No audio stream is present. This is a synthetic render acceptance fixture, not an actual Numeria lesson or release media.
+
+### Integration branch conflict result
+- PR #10 was temporarily retargeted to PR #3's `feat/blender-real-render-acceptance` branch to test the intended dependency order.
+- GitHub reported `mergeable_state=dirty`; PR #10 was restored to `main`. No merge or source loss occurred.
+- Ten overlapping paths require deliberate reconciliation: `.github/workflows/ci.yml`, `api/_lib/http.ts`, `docs/ROADMAP.md`, `e2e/editor-smoke.spec.ts`, `package.json`, `src/App.tsx`, `src/services/html-renderer-security.test.mjs`, `src/services/html-renderer.test.mjs`, `src/services/html-renderer.ts`, and `vite.config.ts`.
+- PR #10 → #11 → #12 dependency chain remains intact. PR #13 is stacked on PR #14's learner-safe branch.
+
+### Current release gate
+- PR #14 is Ready for Review, Open/Unmerged. Its last-push approval rule must be satisfied; do not bypass repository protection.
+- `main` remains unchanged at the previously audited baseline until the protected PR sequence is approved and merged.
+- Real WebGL restoration on a physical device, authenticated Neon Auth UAT, isolated private Blob round-trip, actual audio/narration/captioned Numeria video, independent academic review, teacher approval and learner usability remain open.
+
+
+---
+
+## Marathon execution checkpoint — 17 December 2026 (18:30 WIB)
+
+**Audit target:** Edu3D Studio repository, all active PR workstreams.  
+**Release status:** BLOCKED — no integrated release candidate has been accepted. This checkpoint records verified evidence and the actual blockers; it does not mark pending gates complete.
+
+### Repository and protected-main state
+- Default branch `main` remains at `99bd0e592ba43422db8a94ffd3b1a45b811cae82`.
+- No PR was merged in this audit. The PR #14 branch is the learner-safe CI repair and Three.js lifecycle implementation candidate.
+- PR #14 head `5894831e5cf32335149a9b3478a2e0b9f9a943e4`; exact-head Edu3D CI run #50030026477 completed SUCCESS. Both `validate` and `browser-e2e` passed.
+- Main ruleset requires last-push approval; do not bypass it. PR #14 is open, Ready for Review, and unmerged.
+- Vercel Git integration remains disconnected by owner choice. No deployment was triggered.
+
+### Current PR and exact-head CI matrix
+| PR | Branch | Latest inspected head | CI evidence | Disposition |
+|---|---|---|---|---|
+| #3 | `feat/blender-real-render-acceptance` | `5b5530bcdf40654cd9088b6e53e12df137cad9a9` | Edu3D CI #49808663845 PASS; Blender acceptance #49808663859 PASS; MP4 worker image #49808663843 PASS | Large 541-commit / 137-file delta. Requires deliberate review and integration with #10 before merge. |
+| #7 | `feat/aw1-durable-job-orchestrator` | `38078879db708a07eeaf4d6250404b05f8d3673e` | Edu3D CI #50011221449 PASS | Keep Draft: workflow state store is not a complete dispatcher/worker lease-recovery system. PR #3 queue is the candidate durable job owner. |
+| #9 | `feat/gemini-key-pool-rotation` | `a2f07d1ca58720c3c6d5a3d615653fb8e88c8d52` | Edu3D CI #50011272404 PASS | Reconcile with the more complete key-pool implementation in #3; do not merge duplicate routers. |
+| #10 | `feat/cadas-g04-m01-production-proof` | `a9644c64936221e3fee323020c3aea607aa666c5` | Edu3D CI #49954755960 PASS | Numeria package exists; packaging, academic, teacher, learner, media and Blob acceptance gates remain open. |
+| #11 | `feat/verified-approval-evidence` | `3e0973b9d9968f13ea6a838c109fe0804b66bda2` | Edu3D CI #49954844013 PASS | Depends on #10; keep approval disabled pending integrated security proof. |
+| #12 | `feat/approval-hardening` | `96c55918812e97de70248c67f80910f9dc1b9c63` | Edu3D CI #50023447023 PASS | Depends on #11; environment-variable isolation is not an OS/container/network sandbox. |
+| #13 | `feat/llm3-scene-production-acceptance` | `1df3a391dbeda8e4622bf53017b65acbae6d0659` | Edu3D CI #50025968564 FAILURE | Documentation-only QA contract currently inherits stale learner test expectations. Failure is not a Three.js code failure. Re-run against current #14 head after resolving the base relationship. |
+| #14 | `fix/main-learner-safe-ci-and-scene-acceptance` | `5894831e5cf32335149a9b3478a2e0b9f9a943e4` | Edu3D CI #50030026477 SUCCESS | Ready for Review; last-push approval required before merge. |
+
+### Root cause of PR #13 failed CI
+- `validate` failed three learner-export assertions in `src/services/html-renderer-security.test.mjs` and `src/services/html-renderer.test.mjs`. They expected learner-visible distractor text to be absent and expected escaped markup from an earlier renderer contract.
+- `browser-e2e` failed because it waited for the removed local-grading button “Periksa jawaban”. The current security contract intentionally avoids client-side answer-key grading.
+- PR #14 contains the corrected learner-safe assertions and E2E contract, and its exact-head run #50030026477 passes both jobs. Do not weaken learner-facing content or restore client-side answer keys to satisfy stale tests.
+
+### Integration conflicts — explicit reconciliation required
+PR #3 and PR #10 overlap in nine high-impact files: `.github/workflows/ci.yml`, `api/_lib/http.ts`, `e2e/editor-smoke.spec.ts`, `package.json`, `src/App.tsx`, `src/services/html-renderer-security.test.mjs`, `src/services/html-renderer.test.mjs`, `src/services/html-renderer.ts`, and `vite.config.ts`. Their implementations differ in Gemini routing, CSP/learner projection, code splitting, CI jobs and browser fixtures. A clean mergeable flag on either PR alone is not evidence that the combined integration is correct. Build a reviewed integration candidate and run all checks on its exact SHA before merge.
+
+### Verified Three.js progress and remaining gates
+- PR #14 adds centralized, de-duplicating disposal for nested GLTF geometry, materials and textures, including late GLTF parse completion after component unmount.
+- Unit tests cover nested resources and shared-resource disposal.
+- Browser test records context-loss behavior. Chromium software WebGL does not reliably restore context; restoration remains explicitly skipped and is NOT accepted as passed.
+- Still required: GLB HTTP 401/403/404, malformed GLB and parse/network failure; delayed load/unmount race with texture cleanup; component-level renderer lifecycle and resize tests; real GPU/device context restoration and touch acceptance.
+- Offline package evidence must remain separate from scene JSON export; prove a complete extracted viewer with all referenced assets opens offline.
+
+### Product release gates still open
+1. Review and integrate PR #3 with PR #10/#11/#12 without duplicating queue, auth, Gemini or renderer behavior.
+2. Run disposable Neon Auth two-principal UAT and isolated private Blob upload/read/revision/delete round-trip. No production database changes.
+3. Keep automatic patch approval disabled until OS/container isolation, restricted egress, credential isolation, exact-SHA evidence, bounded apply/retest and rollback are proven.
+4. Numeria requires owner confirmation of one-Core-HTML versus three-session-HTML packaging, independent academic review, teacher approval, learner usability, and full source traceability.
+5. Numeria video plans are not rendered media. Produce and inspect actual narration/audio, captions and video before media QA can pass.
+6. Run authenticated Admin/teacher/learner browser acceptance only with authorized test accounts.
+7. A release candidate must pass integrated CI, dependency audit, typecheck, build, browser E2E, security, accessibility and product acceptance on one immutable SHA.
+8. Manual Vercel Preview only after a coherent release candidate and explicit owner authorization. Git integration stays disconnected.
+
+**Checkpoint:** all PRs and exact-head CI evidence were rechecked. PR #14 has green CI but still awaits required review. PR #13 has a known stale-test failure. PR #3/#10 integration conflicts remain unresolved. No merge, production migration, worker activation, automatic approval, paid Gemini request, external publishing or Vercel deployment was performed.
+
+
+---
+
+## Renderer validation hardening — 17 December 2026 (latest)
+
+### New implementation on PR #14
+- Added `validateProjectScene(value)` to validate scene identity, registered assets, camera, node IDs, parent relationships/cycles, transforms, colors, numeric ranges and GLB asset references.
+- `SceneCanvas` now validates the scene before creating `THREE.Scene` or `THREE.WebGLRenderer`. Invalid data exits with an explicit learner-facing Indonesian status message and allocates no renderer/GPU resources.
+- Added `src/domain/project-scene-validation.test.mjs` with five tests covering valid demo scene, invalid camera/duplicate IDs, unregistered GLB assets, missing/cyclic parents, non-finite transforms and invalid dimensions.
+- Exact head: `eb350f538316b9a2ec25fe4eadf01d172d0b85e7`.
+- Exact-head CI run #50033867122: **SUCCESS**; `validate` and `browser-e2e` both passed. Validation reported 95 tests passed / 0 failed and dependency audit 0 vulnerabilities.
+- Build succeeds but reports a 941.66 kB main JavaScript chunk. Bundle splitting and signed-out initial payload size remain optimization work for the PR #3/#10 integration candidate.
+
+### Stacked QA contract
+- PR #13 head `5116999b875977640b5ad0930314bbdedb4347d1`, based on PR #14 branch.
+- Exact-head CI run #50032678808: **SUCCESS**; both `validate` and `browser-e2e` passed.
+- PR #13 remains Draft and documents acceptance gates; it is not proof of physical-device restoration or production acceptance.
+
+### Integration decisions recorded
+PR #3 and PR #10 now have an explicit subsystem reconciliation contract in their PR discussions:
+- PR #3 project-aware Gemini key pool is the canonical routing implementation; do not layer a second router over it.
+- Combine PR #10 learner-safe projection with PR #3 CSP for every HTML artifact and portable viewer.
+- Prefer PR #3 lazy signed-in workspace boundary; avoid duplicate lazy boundaries.
+- Use one Three.js chunk strategy; union scripts/dependencies and CI gates without duplicate workflow semantics.
+- Preserve worker/PostgreSQL lifecycle acceptance and repository-pilot/security triage in the integrated workflow.
+
+### Still not release-complete
+- PR #14 awaits required last-push review; no bypass or merge.
+- PR #3/#10 integration must be implemented on a dedicated candidate branch and pass exact-SHA CI before merge.
+- PR #15 remaining GLB HTTP/network/parse failures, component lifecycle, true WebGL restoration, resize, selection and real-device/touch acceptance remain open.
+- No Neon Auth UAT, private Blob round-trip, production migration, worker activation, paid Gemini request, automatic approval activation, Vercel deployment or external publishing was performed.
+- Main remains unchanged at `99bd0e592ba43422db8a94ffd3b1a45b811cae82`.
