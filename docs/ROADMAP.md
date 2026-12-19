@@ -268,3 +268,10 @@ Implemented in this slice:
 **Known scope boundary:** this is deterministic local/pre-generated WAV integration. The live asset-registry resolver and authenticated production asset read path remain for a separately reviewed integration step; Gemini TTS remains behind the existing authenticated server adapter and is not called here. RV-05 worker dispatch remains blocked by AW-01.
 
 **Next gate:** exact-head CI must pass root validation/security/tests/typecheck/build, renderer tests/typecheck/build, real RV-03 and RV-04 renders, ffprobe and decoded cue-offset assertions, and browser E2E. Review the produced RV-04 MP4/WAV/ffprobe artifact before promoting RV-04 beyond CI-VERIFIED.
+
+
+### RV-04 fail-closed refinement — 19 December 2026
+
+The audio cue planner now distinguishes an absent optional `audioAssetId` from a present-but-blank identifier, rejects malformed identifiers, and rejects audio clips shorter than one video frame rather than assigning an ambiguous zero-frame range. Cue duration is derived from the rounded start/end frame boundaries, so the reported frame interval is internally consistent. Added regression coverage for blank IDs and sub-frame clips.
+
+Implementation/test SHA: `17065e87c7609c582210b7f95b56403b6f5cfa6e`. This refinement is part of RV-04 implementation; exact-head CI remains the gate for CI-VERIFIED status.
