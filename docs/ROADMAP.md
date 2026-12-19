@@ -275,3 +275,6 @@ Implemented in this slice:
 The audio cue planner now distinguishes an absent optional `audioAssetId` from a present-but-blank identifier, rejects malformed identifiers, and rejects audio clips shorter than one video frame rather than assigning an ambiguous zero-frame range. Cue duration is derived from the rounded start/end frame boundaries, so the reported frame interval is internally consistent. Added regression coverage for blank IDs and sub-frame clips.
 
 Implementation/test SHA: `17065e87c7609c582210b7f95b56403b6f5cfa6e`. This refinement is part of RV-04 implementation; exact-head CI remains the gate for CI-VERIFIED status.
+
+
+RV-04 test-fixture correction: exact-head CI #1557 exposed that a 17ms clip at 30fps correctly quantizes to one frame, so it is not a sub-frame input. The regression fixture now uses 10ms, which quantizes to zero frames and must be rejected. This corrects the test expectation; production validation logic is unchanged. Updated test SHA: `0f1970b11a2bec07f828fcb1e63a9564e316e457`. The failing run is retained as evidence and must not be described as passing; rerun exact-head CI on the corrected fixture.
