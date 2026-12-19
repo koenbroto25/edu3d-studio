@@ -115,3 +115,12 @@ The first Edu3D-native CADAS subsystem foundation is now present:
 - Root test script now includes the new subsystem tests.
 
 This is a **foundation, not a completed voice generator**. Actual CADAS source parity, local WAV writing, provider synthesis, clip regeneration, UI and Remotion hand-off remain open. The original ZIP and its license must be inspected before a faithful port is claimed.
+
+
+## CADAS credential readiness checkpoint — 19 December 2026
+
+- Owner-provided GitHub repository-settings screenshot shows a repository secret named `GEMINI_API_KEY` listed as recently updated. This verifies the **secret name is configured in repository settings**, but does not reveal or validate its value, prove workflow access, prove provider quota/model access, or establish successful TTS generation.
+- The secret value was not read, requested, printed, copied, or added to source control. It must be injected only into a dedicated, manually dispatched live-test job after the provider adapter and local artifact path are implemented and reviewed.
+- The normal `ci.yml` workflow must remain free of this secret. No live TTS request is triggered by push, pull request, or routine regression CI. The live acceptance remains limited to the one owner-authorized short test; additional paid requests require separate approval.
+- Current main observed during this checkpoint: `b1b379e7291df016485622ad6a604bb59aa2bdf1`. The original CADAS ZIP is present in the repository, but this GitHub file-access path returned it as base64 text and did not provide a verified extraction of its internal source/license. Therefore CADAS-00 is still blocked on direct archive inspection; no source-parity port or live provider workflow is claimed in this checkpoint.
+- No workflow was dispatched, no Gemini request was made, no production storage/database write occurred, and no Vercel deployment was performed.
