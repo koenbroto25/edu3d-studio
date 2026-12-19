@@ -409,3 +409,10 @@ CI run #1433 (`50453709596`) completed **SUCCESS** on code/test commit `ac7274b4
 - Existing workflow v1 records and `api/jobs.ts` are unchanged. No lease endpoint, storage adapter, scheduler, worker, production write or deployment was activated.
 - AW-01 remains **IN_PROGRESS / NOT LIVE-VERIFIED**. Required next gates: exact-head CI; ETag-CAS adapter with bounded retries; service-side worker authentication; v1 record compatibility policy; competing-writer and crash/restart integration tests in disposable private storage; approved worker runtime.
 - Main-only constraint observed. No branch was created, switched, merged or deleted.
+
+
+## AW-01 exact-head CI correction — 19 December 2026
+
+- CI #1453 / run `50456542725` on `1e2b0a5d92298375569cc09f5bba6969681d1f2f`: **FAIL**. Dependency security gate PASS; API helper tests 121 PASS / 3 FAIL; browser E2E PASS; typecheck/build skipped after test failure.
+- Audit isolated the three failures to test fixture timestamps that expired a 10-second lease at +5 seconds. Corrected boundary times in `api/_lib/job-lease.test.mjs`, commit `6f491658e053eef806a9b0c26e01649e910787b3`. Assertions remain intact.
+- Evidence status: **IMPLEMENTED; exact-head revalidation pending**. AW-01 remains IN_PROGRESS / NOT LIVE-VERIFIED. No runtime/storage/API integration was activated.
