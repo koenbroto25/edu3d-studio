@@ -312,3 +312,24 @@ Changed `src/server/ai/models.ts`:
 2. Add safe client-driven continuation-token support (bounded token length and provider URL parameterization) if the UI needs the full catalog.
 3. Continue AW-00 closeout for all AI handlers and project revision failure paths.
 4. Then implement AW-01 durable dispatch/worker lifecycle on the existing job/DAG persistence model; do not create a parallel queue.
+
+
+## AW-02 implementation increment — caller-driven model pagination and handler tests — 19 December 2026
+
+**Code commits on `main`:**
+- `f114b9669946599fd299160474fdaac0e35f1a53` — model handler accepts a caller-supplied `pageToken` (bounded to 4,096 characters), continues provider pagination, preserves the five-page request cap, de-duplicates model names, terminates repeated tokens, and redacts provider error bodies.
+- `ea5327c184f8e6230fa53a5c490e9a77a83b4453` — added handler tests under `api/_lib/models.test.mjs`, which is included by the repository's existing `npm test` script.
+- `0831f40e4dd63f7394ed9db4e999a455eeb078ad` — removed the initially misplaced test file after moving it into the CI-discovered test directory.
+
+**Test cases added:** continuation token round-trip; multi-page aggregation and duplicate removal; repeated-token termination; oversized-token rejection before provider access; provider error-body redaction; unauthenticated request rejection.
+
+**Verification:** GitHub Actions Edu3D CI run #1423 (run ID `50452394780`) was **PENDING** when this document was updated. No local test/typecheck was run because the working container could not resolve GitHub for a fresh clone. No live Gemini request, paid provider call, deployment, or production mutation was made. Do not mark this increment TESTED until run #1423 completes successfully on exact SHA `0831f40e4dd63f7394ed9db4e999a455eeb078ad`.
+
+**Roadmap mapping:** AW-02 model capability discovery and gateway contract; AW-08 safe error handling.
+
+### Next
+1. Inspect exact-head CI #1423 and fix any failure before further implementation.
+2. Audit all remaining AI handlers and their route/client contracts (AW-00 closeout), including provider error-body handling, input limits, output schema validation, timeout and authorization.
+3. Inspect project revision/history failure paths and add fault-injection tests.
+4. Prioritize AW-01 durable dispatch/worker lifecycle on existing job/DAG records; no parallel queue or job store.
+5. Keep production release **NOT ACCEPTED** pending the roadmap's full live, integration, device and owner acceptance gates.
