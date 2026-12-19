@@ -1,5 +1,5 @@
 import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js";
-import { fetchGemini, jsonError, methodNotAllowed } from "../../../api/_lib/http.js";
+import { fetchGemini, jsonError, methodNotAllowed, queryParam } from "../../../api/_lib/http.js";
 import { resolvePrincipal } from "../../../api/_lib/authorization.js";
 
 type GeminiModel = {
@@ -19,6 +19,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const principal = await resolvePrincipal(req);
   if (!principal) return jsonError(res, 401, "Unauthorized.");
 
+  const requestedPageToken = queryParam(req, "pageToken");
+  if (requestedPageToken.length > 4096) return jsonError(res, 400, "Token paginasi tidak valid.");
+
   try {
     const models = new Map<string, {
       name: string;
@@ -29,7 +32,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       outputTokenLimit: number | null;
     }>();
     const seenTokens = new Set<string>();
-    let pageToken: string | undefined;
+    let pageToken: string | undefined = requestedPageToken || undefined;
     let nextPageToken: string | null = null;
 
     for (let page = 0; page < MAX_MODEL_PAGES; page += 1) {
@@ -62,8 +65,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       }
       const token = typeof payload.nextPageToken === "string" ? payload.nextPageToken : "";
       nextPageToken = token || null;
-      if (!token || seenTokens.has(token)) {
-        nextPageToken = token || null;
+      if (!token) {
+        nextPageToken = null;
+        break;
+      }
+      if (seenTokens.has(token) || token === requestedPageToken) {
+        nextPageToken = null;
         break;
       }
       seenTokens.add(token);
