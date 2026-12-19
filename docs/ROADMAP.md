@@ -3531,3 +3531,18 @@ No deployment, NeonDB migration, production data mutation, or public publishing 
 **Next tasks:** owner unblocks the merge queue (issue #19); fold this append
 into `docs/ROADMAP.md`; then continue the queue #14 → #20 → #22 → #9 → #3 →
 #8/#4 → #2 and the draft redirections.
+
+
+## Mandatory execution governance — 19 December 2026
+
+**Every agent, LLM, and contributor MUST read the current `main` versions of the canonical documents before every new planning or work activity, and again after a context switch or material repository update.** The required reading order is:
+
+1. `AGENTS.md` (mandatory working rules and read-before-plan/read-before-work gate).
+2. This document, `docs/ROADMAP.md` (product scope, priorities, sequence, exit criteria).
+3. `docs/STATUS-MATRIX.md` (current implementation/evidence status and blockers).
+4. `docs/RELEASE-REPORT-2026-12-18.md` (integration history, release decisions, external gates).
+5. `docs/ARCHITECTURE.md` and relevant subsystem contracts, including `docs/AI_GATEWAY.md` for AI/provider work and applicable QA acceptance documents.
+
+Before changing code, tests, configuration, infrastructure, or release state, record the current `main` SHA, documents/sections read, roadmap workstream, exact acceptance criterion, evidence level, dependencies, risks, and non-goals. Do not plan from memory, stale chat context, or an old local copy. Resolve conflicts with the owner before changing scope. `main` is the only permitted branch; do not create or use another branch unless the owner explicitly changes this rule in writing. Do not deploy, publish, mutate production data, or incur paid provider usage without explicit authorization. Update the status matrix and release report whenever evidence, blockers, decisions, or release readiness change.
+
+This requirement is a mandatory repository gate, not optional guidance, and applies to all subsequent sessions and agents.
