@@ -890,3 +890,18 @@ RV-04 test-fixture correction: exact-head CI #1557 exposed that a 17ms clip at 3
 **Current exact implementation commits:** `22d6e26092fbaaae5ad4e6085f400db22498739a` (planner), `7e1b9373b6dcbbdc5b2a1bad53cdb788f5f08548` (tests), `efe2cad229889e3d1ea7575036ed7292e432d341` (dry-run CLI), `087dc45b0309e6a05bacb10d1966d8adb0ce9c19` (test discovery).
 
 **Next action:** inspect the actual CADAS ZIP source and license, then port its proven TTS request/response and WAV/SRT behavior into the local workspace without importing secrets or the original Next.js runtime. Run exact-head CI before advancing any status.
+
+
+## CADAS native generator — implementation checkpoint (19 December 2026)
+
+| Area | Status | Evidence |
+|---|---|---|
+| Owner-uploaded CADAS archive inspection | COMPLETE — license absent | `docs/CADAS-SOURCE-AUDIT.md`; 38 entries inspected, no explicit license found; no verbatim source copied |
+| Native local SRT → Gemini TTS → WAV generator | IMPLEMENTED — CI PENDING | `src/server/audio/cadas-generate-local.mjs`; local-only output, no production persistence |
+| SRT fixture | ADDED | `fixtures/cadas/gemini-smoke.srt` |
+| Secret isolation / manual paid test | IMPLEMENTED — NOT DISPATCHED | `.github/workflows/cadas-gemini-smoke.yml`; explicit manual confirmation, secret only on synthesis step |
+| Local generator guard tests | ADDED — CI PENDING | `src/server/audio/cadas-generate-local.test.mjs`; no-key fail-closed and path containment |
+| Real spoken WAV / human playback | NOT VERIFIED | No workflow dispatch or Gemini request in this session |
+| Remotion real narration handoff | NOT VERIFIED | Requires real generated WAV and RV-04E playback/offset acceptance |
+
+**Important:** the secret name is configured in repository settings, but the value and provider access are not readable through this session. The available GitHub integration has no workflow-dispatch operation, so the manual one-shot workflow could not be started here. Do not describe the generated artifact as spoken narration until the workflow artifact exists and is reviewed.
