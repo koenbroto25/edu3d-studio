@@ -60,7 +60,7 @@ The existing Three.js **interactive** runtime (`SceneCanvas.tsx`) is unaffected 
 |---|---|---|---|
 | RV-01 | Render adapter boundary | A typed `VideoRenderAdapter` interface in `src/domain/` with one concrete `RemotionRenderAdapter` implementation. No direct Remotion imports anywhere outside this adapter. | Unit test proves the adapter can be swapped (a fake/mock adapter) without touching call sites. |
 | RV-02 | Manifest → render props mapping | A pure function `manifestToRenderScenes(manifest: ProjectManifest): VideoSceneProps[]` that maps the canonical manifest's typed `videoProduction` 2D scenes/timeline, `LearningArtifact` checkpoint text, and linked storyboard narration into Remotion component props. Keep one ProjectManifest; do not reinterpret the Three.js `ProjectScene` graph as 2D pedagogical visuals. | Round-trip unit test: a hand-built sample manifest produces scene props whose text/number fields are byte-identical to the manifest's literal source fields, with teacher answer keys/explanations absent. |
-| RV-03 | Reusable scene component library | A small set of reusable Remotion React components for recurring pedagogical patterns (place-value table, make-ten/split-and-bridge, array/grouping, number line, bar chart) — reusable across chapters, parameterized by props, not re-authored per video. | Each component has a Storybook-less visual snapshot test (Remotion's built-in still/frame capture) asserting exact rendered text matches input props for at least 3 representative prop sets per component. |
+| RV-03 | Reusable scene component library | Two explicit acceptance slices: **RV-03A** proves one reusable place-value scene through a real deterministic MP4 render; **RV-03B** completes the five-pattern library (place-value, make-ten/split-and-bridge, array/grouping, number line, bar chart), parameterized by props. | RV-03A: exact manifest-prop assertions, real MP4 + frame snapshots, ffprobe metadata, exact-head CI and human artifact review. RV-03B: each of the five components has visual snapshot coverage for at least 3 representative prop sets, with exact rendered text checked against source props. RV-03 is fully complete only when both A and B pass. RV-03A is the prerequisite for RV-04; RV-03B is not a blocker for independent audio synchronization. |
 | RV-04 | Audio integration | Replace the ad hoc `/api/ai/tts` endpoint path for this workflow with a narration pipeline that accepts pre-generated audio (including a real CADAS Voice Studio export, ported as a framework-independent module per the existing integration README) or the Gemini TTS adapter, keyed to the same manifest narration-cue timestamps used by RV-02. | A sample video's audio track starts/stops at the same frame numbers as the manifest's declared narration cues, verified by an automated duration/offset check, not manual inspection. |
 | RV-05 | Durable render worker | Wire `RemotionRenderAdapter` into the **existing** `api/_lib/job-orchestrator.ts` / `job-lease.ts` / `job-blob-cas.ts` job lifecycle, including whatever worker-authentication and lease-fencing contract AW-01 lands with. Do not build a second queue. Job states: queued/running/retrying/cancelled/failed/completed, as already specified in `docs/ARCHITECTURE.md` §3 "Video render system". | Integration test drives one render job through success, one forced failure + retry, and one cancellation, using the existing job-lifecycle tests as the pattern to extend. |
 | RV-06 | Pre-render validation gate | Before a render job is dispatched, run `validateProjectManifest` plus a content-scope linter that checks each manifest's declared scenes against a per-chapter denylist/range file (e.g. M03 factors ≤ 100, M07 excludes the Q07 topic, M04 excludes prime factorization/LCM/GCF/square roots) sourced from the production guide the user already maintains. | A manifest violating a denylist rule is rejected before a render job is created, with a structured error naming the rule and the offending scene/field. |
@@ -71,8 +71,8 @@ The existing Three.js **interactive** runtime (`SceneCanvas.tsx`) is unaffected 
 
 1. **RV-0 — Contract audit (no code).** Re-read `src/domain/project-manifest.ts`, `docs/ARCHITECTURE.md` §3, and `api/_lib/job-orchestrator.ts` end to end. Confirm field names needed for RV-02 exist or extend the manifest schema (with a version bump, per the existing `PROJECT_MANIFEST_VERSION` convention) before writing any render code.
 2. **RV-1 — Adapter + mapping (RV-01, RV-02).** No rendering yet. Pure functions and types only, fully unit-tested.
-3. **RV-2 — First reusable component + first real render (RV-03).** Build exactly one scene component (place-value table, matching the already-detailed M01 production guide) and render one real MP4 locally from a hand-built sample manifest. This is the first point at which "does Remotion actually solve the precision problem" gets tested against a real pedagogical case, not a toy example.
-4. **RV-3 — Audio sync (RV-04).** Only after RV-2 proves the visual path; add narration.
+3. **RV-2 — RV-03A first-scene acceptance.** Build the place-value scene and render a real MP4 from the canonical manifest fixture. This proves the deterministic visual path against a pedagogical case. RV-03B then broadens the component library to all five patterns, each with at least 3 representative snapshot prop sets.
+4. **RV-3 — Audio sync (RV-04).** Start after RV-03A passes; RV-03B remains a tracked completion item and does not block independent audio/cue synchronization.
 5. **RV-4 — Worker wiring (RV-05, RV-06, RV-07).** Only after a manual local render is proven correct, and only after AW-01's worker-authentication/lease work has reached at least an integration-tested state; then automate it through the existing job system with validation gates on both sides.
 6. **RV-5 — HTML linkage (RV-08).** Close the loop so video and interactive practice are generated from, and traceable to, one manifest revision.
 
@@ -103,7 +103,8 @@ The RV-03 visual-render acceptance gate is now **CI-VERIFIED**. The owner-author
 Current workstream state:
 - **RV-01 — adapter boundary:** `CI-VERIFIED` on the exact-head run recorded in the status matrix.
 - **RV-02 — manifest schema and manifest-to-render mapping:** `CI-VERIFIED`; learner-safe projection remains mandatory.
-- **RV-03 — reusable scene / first real Remotion render:** `CI-VERIFIED`; the current acceptance fixture proves the place-value scene for 3,286, 7,003 and 10,000. The wider reusable component library (make-ten/split-and-bridge, array/grouping, number line, bar chart) is not yet complete and must not be inferred from this one-scene acceptance.
+- **RV-03A — first-scene render acceptance:** `CI-VERIFIED`; the acceptance fixture proves the place-value scene for 3,286, 7,003 and 10,000. The nine first/middle/last frame snapshots and MP4 metadata are recorded in the status matrix.
+- **RV-03B — full reusable scene library:** `NOT_STARTED / INCOMPLETE`; make-ten/split-and-bridge, array/grouping, number line and bar chart still require implementation and at least 3 representative visual snapshot prop sets per component. RV-03 overall is therefore **PARTIALLY COMPLETE**, not fully complete.
 - **RV-04 — audio integration:** `NOT_STARTED`; this is the next RV implementation stage because the visual path has passed.
 - **RV-05 — durable render worker:** `BLOCKED` on AW-01 worker identity, lease/fencing integration acceptance and an approved runtime/trigger decision. Do not wire Remotion into the job lifecycle yet.
 - **RV-06 / RV-07 — pre-render validation and post-render QA gates:** `NOT_STARTED`; deliver with worker orchestration in RV-4, before a job can be dispatched or marked verified.
@@ -112,7 +113,7 @@ Current workstream state:
 
 ### Next execution
 
-Proceed with **RV-3 — RV-04 Audio sync**. First inspect the current narration cue schema, the protected `/api/ai/tts` contract, asset-registry boundaries, and the CADAS Voice Studio README. Prefer a deterministic test fixture or pre-generated audio input for the first acceptance slice; port only the framework-independent WAV/SRT utilities needed by the manifest cue contract. Do not copy the CADAS Next.js application, import secrets, or make paid Gemini calls. Keep provider generation behind the existing server-side adapter boundary.
+Proceed with **RV-3 — RV-04 Audio sync**, now that RV-03A has passed. RV-03B remains an explicit parallel/follow-up completion item and must not be silently marked complete. First inspect the current narration cue schema, the protected `/api/ai/tts` contract, asset-registry boundaries, and the CADAS Voice Studio README. Prefer a deterministic test fixture or pre-generated audio input for the first acceptance slice; port only the framework-independent WAV/SRT utilities needed by the manifest cue contract. Do not copy the CADAS Next.js application, import secrets, or make paid Gemini calls. Keep provider generation behind the existing server-side adapter boundary.
 
 RV-04 exit evidence remains exactly the roadmap criterion: one sample video's audio starts and stops on the same frame boundaries declared by the manifest narration cues, verified by automated duration/offset checks. Also verify no answer-key leakage, no cue drift after frame quantization, and valid audio stream metadata. If the existing manifest cannot represent the required audio metadata, stop and propose a versioned additive schema change before implementation.
 
@@ -167,4 +168,36 @@ The first real Remotion render attempt was executed through CI #1509 / run `5047
 - Root suite: **141/141 passed**; renderer suite: **7/7 passed**; browser E2E: **10 passed / 2 skipped**; root and renderer typecheck/build PASS; renderer dependency audit 0 vulnerabilities.
 - A generated lockfile is available as artifact `video-render-package-lock` (ID `17307610380`), SHA-256 `c0bf9ac19dd9d34a7df9274d4e2fef9e7168e33946cd26b760906e214d00aca1`. It has not yet been committed; source-control lockfile review remains a reproducibility follow-up before release.
 - RV-04 audio, RV-05 worker, and RV-06/07/08 validation/linkage remain untouched and out of scope for this recovery. AW-01 protected blobs remain unchanged. No deployment, paid AI call, production storage write, worker activation, or publishing occurred.
-- Next permitted planning action: assess AW-01 readiness before any RV-05 worker integration. RV-04 audio may be planned separately under the original prompt's dependency rule. No further RV implementation should be inferred from RV-03's success.
+- RV-03A is closed as CI-VERIFIED; RV-03B remains open. RV-04 is the next permitted implementation stage because it depends on the first proven visual path, not on completion of every scene pattern. AW-01 remains a hard gate for RV-05 only. No worker integration, deployment, production storage mutation, paid provider usage or publishing is authorized by this acceptance.
+
+
+## RV-03 finalization and acceptance split — 19 December 2026
+
+**Disposition:** RV-03A is closed as **CI-VERIFIED**. RV-03B remains **NOT_STARTED / INCOMPLETE**. The parent workstream RV-03 is **PARTIALLY COMPLETE**, not fully accepted.
+
+### RV-03A — first-scene proof (closed)
+
+The exact-head CI #1512 / run `50481159107` on `430260095675e9e3f395448589477263ac5be30d` completed all three jobs successfully: `validate`, `browser-e2e`, and `video-render`. The acceptance fixture rendered a deterministic H.264 MP4 and nine first/middle/last frame snapshots for place values 3,286, 7,003 and 10,000. Exact manifest-to-render-props assertions and ffprobe metadata checks passed. The MP4 is 1920×1080, 30 fps, 15.000 seconds, 112,332 bytes; SHA-256 `d64e76cef555835de7f391e475db51160ddbbf17bbdce18bbb24502fbd739ad5`. Artifact ZIP SHA-256: `79ea7892f552ee16e98682ee548e865e1d0bae2f995d84e32c161704ee5bff6b`.
+
+This closes the first-scene technical gate only. It is not a production/live render, public release, or owner sign-off for the entire five-component library.
+
+### RV-03B — remaining reusable scene library (open)
+
+Complete and verify the remaining patterns:
+1. Make-ten / split-and-bridge.
+2. Array / grouping.
+3. Number line.
+4. Bar chart.
+
+The place-value component also remains subject to the same reusable-component quality standard. Each of the five patterns must be prop-driven and have at least three representative visual snapshot prop sets. Assertions must compare rendered text/number values with the exact source props; do not use OCR as the correctness oracle. RV-03B closes only when all five patterns meet the criterion and exact-head CI passes.
+
+### Dependency decision
+
+RV-04 audio synchronization may proceed after RV-03A; RV-03B is not a prerequisite for audio cue/frame synchronization. RV-05 remains blocked by AW-01 worker identity, lease/fencing, CAS-backed claim/recovery, idempotency and approved runtime/trigger. No second queue is permitted.
+
+### Finalization controls
+
+- No changes to AW-01 protected worker files as part of RV-03 documentation finalization.
+- No Vercel deployment, production storage writes, paid AI calls, external publishing or worker activation.
+- The generated `video-render/package-lock.json` still requires review/commit and the renderer install should use `npm ci` before dependency installation is called reproducible. This is a release-reproducibility follow-up, not a reason to hold RV-04.
+- Re-open this acceptance only if new evidence invalidates the recorded CI/artifact result; do not inflate RV-03A evidence into RV-03B completion.
