@@ -80,12 +80,12 @@ Therefore, the current adapter request/endpoint/auth combination is **not yet ve
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Existing server TTS/voiceover source | IMPLEMENTED | `src/server/ai/tts.ts`, `src/server/ai/voiceover.ts` |
+| Existing server TTS/voiceover source | IMPLEMENTED — NOT PROVIDER-VERIFIED | `src/server/ai/tts.ts`, `src/server/ai/voiceover.ts`; currently writes private Blob |
 | Local synthetic WAV → MP4 timeline | CI-VERIFIED | RV-04 exact-head artifact and ffprobe/RMS evidence in roadmap |
-| Official Gemini 3.8 provider contract | NOT VERIFIED | Existing endpoint/body/auth differ from current official examples |
-| Repeatable local real TTS generator | NOT IMPLEMENTED | No isolated local generator command or test |
-| Real CADAS-compatible WAV import | NOT VERIFIED | No real spoken WAV acceptance fixture |
-| Human playback acceptance | NOT STARTED | Requires generated local WAV and review |
+| CADAS source-parity / provider contract | IN PROGRESS | Original archive/license still requires direct inspection; existing Edu3D endpoint remains unverified |
+| Project/revision-bound dry-run planner | IMPLEMENTED — CI PENDING | `src/server/audio/cadas-generator.ts`; stable cue IDs and source hashes |
+| Local WAV artifact workspace | NOT IMPLEMENTED | Dry-run JSON exists; WAV writer and local resolver integration pending |
+| Human playback acceptance | NOT STARTED | Requires isolated generated spoken WAV and review |
 | RV-05 worker integration | BLOCKED BY AW-01 | Separate hard dependency |
 
 **Current decision:** RV-04 remains engineering-complete for synthetic/local audio synchronization only. Real narration acceptance remains open. Do not upgrade the status based on synthetic tones or the presence of TTS source code.
@@ -104,3 +104,14 @@ The subsystem is not accepted until all of the following are demonstrated:
 8. No runtime call to the old CADAS deployment, no second queue/storage system, no production writes during local acceptance, and no secrets committed to Git.
 
 **Architecture acceptance:** CADAS is considered successfully absorbed only when Edu3D owns the full SRT → TTS → WAV → cue mapping → Remotion handoff lifecycle. Merely retaining an adapter that calls an external CADAS app is not sufficient.
+
+
+## Implementation update — 19 December 2026
+
+The first Edu3D-native CADAS subsystem foundation is now present:
+- `src/server/audio/cadas-generator.ts`: validates an SRT input and profile, binds stable cue IDs to a project/revision, computes SHA-256 hashes, groups cues and returns a provider-free run plan.
+- `src/server/audio/cadas-dry-run.mjs`: local CLI writes a plan JSON to a caller-selected path using exclusive-create semantics; it makes no provider request and performs no production storage write.
+- `src/server/audio/cadas-generator.test.mjs`: covers project/revision binding, stable cue order/hashes, malformed SRT, profile validation and timestamp validation.
+- Root test script now includes the new subsystem tests.
+
+This is a **foundation, not a completed voice generator**. Actual CADAS source parity, local WAV writing, provider synthesis, clip regeneration, UI and Remotion hand-off remain open. The original ZIP and its license must be inspected before a faithful port is claimed.
