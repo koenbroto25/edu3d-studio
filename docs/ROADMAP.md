@@ -136,11 +136,11 @@ RV-01 has moved to **CI-VERIFIED** on implementation SHA `6cbea3f35307a3eb88fd73
 The next gate now runs the pedagogical acceptance fixture (3286, 7003, 10000) through the canonical manifest validator, production manifest-to-render-props mapper, isolated Remotion adapter and H.264 renderer. CI renders an MP4 and first/middle/last PNG frames for each of the three cue sequences, checks exact source-prop equality without OCR, validates the MP4 container with ffprobe, and retains the media artifacts. The run is hosted CI, not a claim of a desktop-local render. RV-03 must remain IN_PROGRESS until exact-head CI passes and its MP4/frames are inspected; any render failure is a hard stop before Part 4.
 
 
-## RV-03 result — hard stop reached — 19 December 2026
+## RV-03 initial result — hard stop reached (superseded by recovery below) — 19 December 2026
 
 The first real Remotion render attempt was executed through CI #1509 / run `50477954140` on `42f815c77e38a640dccdcf0a51d303c3a208023f`. Root tests, typecheck/build, browser E2E and isolated renderer tests/typecheck/build/browser setup passed. The MP4 render failed before encoding because Remotion Webpack could not resolve the `./Root.js` import in `video-render/src/index.tsx` to the existing `Root.tsx`. No MP4 or frame snapshots exist, so size/duration and zero-placeholder visual acceptance are unverified.
 
-**Hard stop:** in accordance with the execution prompt, RV-04/RV-05 and RV-06/RV-07/RV-08 have not been started. Resume only after explicit owner authorization to reopen RV-03 and repair/retest the bundler entrypoint resolution. AW-01 remains IN PROGRESS / NOT ACCEPTED; no worker integration is permitted.
+**Historical hard stop at that checkpoint:** RV-04/RV-05 and RV-06/RV-07/RV-08 were not started. The owner subsequently authorized RV-03 recovery; the entrypoint and CI metadata-tool issues were corrected, and the successful exact-head verification is recorded in the closure section below. This historical failure is not the current RV-03 status.
 
 
 ## RV-03 — recovery and exact-head acceptance closure — 19 December 2026
