@@ -301,3 +301,17 @@ There is no configured autonomous worker trigger in current main: normal CI is p
 The legacy branch `feat/aw1-durable-job-orchestrator` (`38078879db708a07eeaf4d6250404b05f8d3673e`) is 12 commits ahead and 55 behind current main, diverged from merge base `99bd0e5`. Its own implementation notes explicitly state that leases, heartbeat, scheduled dispatch and automatic recovery are absent. It is not a ready-made solution; no merge or deletion was performed.
 
 Next safe engineering slice is the pure, versioned lease/fencing state model and deterministic tests, including v1 record compatibility and stale-worker rejection. Endpoint/worker activation must wait for this model and an approved trigger/runtime choice. No production mutation, paid provider call, deployment or publishing occurred.
+
+
+---
+
+## AW-01 implementation increment — 19 December 2026
+
+**Baseline:** `b98a0f8bf9c646b42012fe85a0b1b9eeb2db9071`  
+**Changes:** additive pure lease/fencing model and deterministic tests in `api/_lib/job-lease.ts` and `api/_lib/job-lease.test.mjs`.
+
+The model covers a versioned task lease, bounded duration, server-issued opaque lease identifier contract, authorization gate, monotonic fencing generation, heartbeat, expiry/reclaim, attempt ceiling and stale-worker rejection. Existing v1 workflow records and the job API are untouched.
+
+**Evidence boundary:** the pre-change CI #1448 (run `50455693477`) passed on the baseline SHA only. New exact-head CI must run before this increment can be labelled TESTED. This code is not integrated with Blob CAS, a service-authenticated worker, a dispatcher, a scheduler or a runtime. No live storage, provider, deployment or publishing action occurred. AW-01 remains IN_PROGRESS and is not production accepted.
+
+**Next:** verify exact-head CI; then implement and test the ETag-CAS storage adapter with bounded conflict retries and server-side worker identity. Define the persisted v1 compatibility policy before connecting the model to existing job records. After that, perform competing-worker and crash/restart acceptance against disposable private storage. Runtime selection/activation remains a separate owner decision.
