@@ -1,8 +1,8 @@
 # Edu3D Studio — Product Strategy & Execution Roadmap (REVISED)
 
-**Document status:** Full replacement of the previous `docs/ROADMAP.md`
+**Document status:** Current roadmap with authoritative 20 December 2026 Creative Learning Production Engine addendum
 **Supersedes:** every prior revision of `docs/ROADMAP.md`, including the AI Work & Creative Intelligence phase, the 16 December worker-acceptance addenda, and all P0–P4 status language that lived in the roadmap file itself. `docs/STATUS-MATRIX.md` remains the live execution dashboard and is not replaced by this document; this document replaces the roadmap's *planning* content and resets the P3 video workstream direction specifically.
-**Last revised:** 19 December 2026
+**Last revised:** 20 December 2026
 **Canonical branch:** `main`
 **Product version baseline:** repository reports `0.3.0`. This is not a claim that any roadmap capability below is implemented. Every status in this document must be read against `docs/STATUS-MATRIX.md`, which is the authoritative evidence ledger.
 
