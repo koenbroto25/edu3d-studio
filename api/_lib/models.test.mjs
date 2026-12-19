@@ -46,9 +46,9 @@ test("model discovery accepts a continuation token and returns the next page tok
     const res = responseRecorder();
     await handler({ method: "GET", headers: { authorization: "Bearer " + TOKEN }, query: { pageToken: "page-two" } }, res);
     assert.equal(res.state.statusCode, 200);
-    assert.deepEqual(requested, ["page-two"]);
+    assert.deepEqual(requested, ["page-two", "page-three"]);
     assert.equal(res.state.body.models[0].name, "models/gemini-next");
-    assert.equal(res.state.body.nextPageToken, "page-three");
+    assert.equal(res.state.body.nextPageToken, null);
     assert.equal(res.state.headers["Cache-Control"], "no-store");
   });
 });
