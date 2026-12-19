@@ -82,6 +82,7 @@ export function applySceneNodeTransform(
 
 export type EducationalVisualElement =
   | { id: string; kind: "place-value-table"; columns: string[]; rows: Array<{ label: string; values: string[] }> }
+  | { id: string; kind: "make-ten"; firstAddend: number; secondAddend: number; bridge: number; remainder: number; target: number; sum: number }
   | { id: string; kind: "number-line"; start: number; end: number; step: number; markers?: Array<{ value: number; label?: string }> }
   | { id: string; kind: "array-grid"; rows: number; columns: number; label?: string }
   | { id: string; kind: "bar-chart"; bars: Array<{ label: string; value: number }>; unit?: string }
@@ -422,6 +423,17 @@ export function validateVideoProductionArtifact(value: unknown, learning?: unkno
               || (Array.isArray(element.columns) && row.values.length !== element.columns.length)) errors.push(`${elementPath}.rows[${rowIndex}] harus memiliki label dan jumlah values yang sama dengan columns.`)
             else hasOnlyKeys(row, ["label", "values"], `${elementPath}.rows[${rowIndex}]`, errors)
           })
+          break
+        case "make-ten":
+          hasOnlyKeys(element, ["id", "kind", "firstAddend", "secondAddend", "bridge", "remainder", "target", "sum"], elementPath, errors)
+          for (const field of ["firstAddend", "secondAddend", "bridge", "remainder", "target", "sum"]) {
+            if (!Number.isSafeInteger(element[field]) || Number(element[field]) < 0) errors.push(`${elementPath}.${field} harus integer non-negatif.`)
+          }
+          if (["firstAddend", "secondAddend", "bridge", "remainder", "target", "sum"].every(field => Number.isSafeInteger(element[field]) && Number(element[field]) >= 0)) {
+            if (Number(element.firstAddend) + Number(element.bridge) !== Number(element.target)) errors.push(`${elementPath}.target harus sama dengan firstAddend + bridge.`)
+            if (Number(element.bridge) + Number(element.remainder) !== Number(element.secondAddend)) errors.push(`${elementPath}.secondAddend harus sama dengan bridge + remainder.`)
+            if (Number(element.target) + Number(element.remainder) !== Number(element.sum)) errors.push(`${elementPath}.sum harus sama dengan target + remainder.`)
+          }
           break
         case "number-line":
           hasOnlyKeys(element, ["id", "kind", "start", "end", "step", "markers"], elementPath, errors)
