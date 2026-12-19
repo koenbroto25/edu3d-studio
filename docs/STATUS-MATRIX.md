@@ -551,8 +551,8 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 
 | ID | Workstream | Status | Evidence |
 |---|---|---|---|
-| RV-01 | Render adapter boundary | NOT_STARTED | — |
-| RV-02 | Manifest → render props mapping | CI-VERIFIED | RV-1a @ `5fddda883c7fc8b478b29e48bc3d9f83ebb83e02`; CI #1486 / run `50469266495` SUCCESS. `npm test`: 135/135 pass (new video-contract tests 69–74 all pass); dependency audit 0 vulnerabilities; `npm run typecheck` PASS; `npm run build` PASS; browser E2E 10 passed / 2 skipped / 0 failed. No live render/provider/storage acceptance implied. |
+| RV-01 | Render adapter boundary | IN_PROGRESS | `src/domain/video-render-adapter.ts` now defines `VideoRenderAdapter`, `RemotionRenderAdapter` and a narrow renderer port; fake-adapter swap tests added. The concrete installed Remotion package/runtime binding and actual MP4 render are not yet present. |
+| RV-02 | Manifest → render props mapping | IN_PROGRESS | RV-1a schema passed CI #1486 @ `5fddda883c7fc8b478b29e48bc3d9f83ebb83e02` (135/135 unit; typecheck/build pass; E2E 10 passed / 2 skipped). RV-1b now adds `shotId`, `manifestToRenderScenes()` and learner-safe cue/narration mapping; exact-head CI pending. |
 | RV-03 | Reusable scene component library | NOT_STARTED | — |
 | RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED | — |
 | RV-05 | Durable render worker (reuses job-orchestrator.ts; depends on AW-01 worker-auth contract) | NOT_STARTED | — |
@@ -573,3 +573,14 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - Browser E2E: **10 passed / 2 skipped / 0 failed** (Chromium 160.0.8195.19).
 - Scope was limited to versioned manifest/schema tests and this status record. No Remotion adapter, renderer, worker, audio provider, production storage, scheduler, publishing, or deployment was activated.
 - RV-02 is **CI-VERIFIED**, not live-render-verified or accepted. RV-01 and RV-03–RV-08 remain `NOT_STARTED`. AW-01 remains unchanged and `IN_PROGRESS / NOT ACCEPTED FOR PRODUCTION`.
+
+
+## RV-1b — adapter boundary and pure manifest mapping — 19 December 2026
+
+- Pre-work `main`: `589252ee90cc2745742101d9a55b909bb2b56d7c`. Re-read `AGENTS.md`, roadmap, status matrix, release report, architecture, AI gateway, and Three.js acceptance contract.
+- Roadmap mapping: RV-1 (RV-01 + RV-02), pure domain contracts only. Scope excludes Remotion package installation, actual encoding, audio provider calls, job-worker wiring, production storage, deployment, and publishing.
+- Added `src/domain/manifest-to-render-scenes.ts`: deterministic, side-effect-free mapping from the canonical ProjectManifest's typed 2D video scene/timeline, storyboard narration, and learner-safe learning checkpoints to render props. Text/numbers remain literal strings; checkpoint prompt projection strips teacher-only answer/explanation fields.
+- Added `shotId` to timeline entries and validation against the canonical storyboard shot IDs; this links narration without treating a Three.js `ProjectScene` as a 2D video scene.
+- Added `src/domain/video-render-adapter.ts`: swappable adapter interface, a Remotion-facing adapter wrapper/port, and a service factory. Remotion-specific package/runtime integration is deliberately not claimed; no renderer dependency is installed yet.
+- Added tests for byte-exact text/number mapping, narration/checkpoint linkage, manifest immutability, invalid-manifest rejection, adapter delegation, and fake adapter substitution. Exact-head CI is pending; keep RV-01/RV-02 at `IN_PROGRESS` until it completes.
+- No worker, queue, audio provider, paid API, private Blob write, scheduler, deploy, or publish was activated. AW-01 files remain protected.
