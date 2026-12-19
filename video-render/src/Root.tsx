@@ -78,6 +78,24 @@ function SceneElement({ element }: { element: VideoSceneProps["elements"][number
       return <PlaceValueTable element={element} />;
     case "text-block":
       return <div data-testid="text-block" style={{ fontSize: element.fontSize ?? 48, textAlign: element.align ?? "center", whiteSpace: "pre-wrap" }}>{element.text}</div>;
+    case "make-ten":
+      return (
+        <div data-testid="make-ten" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 26, width: "90%" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 24, fontSize: 58, fontWeight: 700 }}>
+            <span>{element.firstAddend}</span><span>+</span><span>{element.secondAddend}</span><span>=</span><span>{element.sum}</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18, fontSize: 42 }}>
+            <span>{element.firstAddend}</span><span>+</span>
+            <span data-testid="make-ten-bridge" style={{ padding: "12px 22px", borderRadius: 14, background: "#d8f3dc", border: "3px solid #2d6a4f" }}>{element.bridge}</span>
+            <span>+</span>
+            <span data-testid="make-ten-remainder" style={{ padding: "12px 22px", borderRadius: 14, background: "#fff3bf", border: "3px solid #b08900" }}>{element.remainder}</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18, fontSize: 48, fontWeight: 700 }}>
+            <span>{element.firstAddend} + {element.bridge}</span><span>=</span><span>{element.target}</span><span>;</span>
+            <span>{element.target} + {element.remainder}</span><span>=</span><span>{element.sum}</span>
+          </div>
+        </div>
+      );
     case "number-line":
       return (
         <div data-testid="number-line" style={{ width: "85%", margin: "0 auto", position: "relative", height: 180, borderBottom: "5px solid #1d3557" }}>
