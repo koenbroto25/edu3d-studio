@@ -96,7 +96,21 @@ Each stage ends with an update to `docs/STATUS-MATRIX.md` using the existing evi
 
 ## 7. Immediate next action
 
-RV-0 is complete and recorded in `docs/STATUS-MATRIX.md`. RV-1 is now in progress: finish the engine-specific Remotion runtime binding behind `VideoRenderAdapter`, keep `manifestToRenderScenes()` pure and deterministic, and validate one representative primary-school math manifest before building the first scene component. Do not begin durable worker wiring (RV-05) until AW-01's worker identity and lease/fencing contract is accepted. The status matrix remains the authoritative evidence ledger; it distinguishes CI-verified source from a real MP4 render and human acceptance.
+RV-0 is complete. RV-1a (the additive manifest schema) and the existing RV-1b adapter/mapping foundation have already been implemented on `main`; their exact-head CI evidence and limitations are recorded in `docs/STATUS-MATRIX.md`. The current repository head is `e2963009a73e937767eadc5c3a58abc365e79ace`, which is 18 commits ahead of the RV-0 baseline `46e4cb121e51ba4c09a239544b37be67fd05141c`.
+
+**Execution gate:** the owner-provided RV-1 execution prompt makes the end of its Part 1 (RV-1a schema) a hard stop. The schema work is already CI-verified (CI #1486, 135 unit tests passing, typecheck/build passing, E2E 10 passed / 2 skipped). Do not start or extend Part 2 until the owner has reviewed the schema report and explicitly approves continuation. Existing RV-1b code is preserved and its evidence is recorded; this does not waive the prompt's approval gate for additional work.
+
+Current precise status:
+- RV-02 manifest schema and validation: `CI-VERIFIED` (schema v1.1.0; legacy v1.0.0 migration path; learner-safe projection).
+- RV-02 manifest-to-render mapping: `CI-VERIFIED` on the recorded RV-1b exact-head run (141 unit tests, typecheck/build/E2E pass).
+- RV-01 adapter boundary: `IN_PROGRESS`; the adapter interface and fake-adapter substitution test exist, but no Remotion runtime/package binding or actual MP4 render is present.
+- RV-03 through RV-08: not started.
+- AW-01: unchanged and still `IN_PROGRESS / NOT ACCEPTED FOR PRODUCTION`; the four protected files must retain their RV-0 blob identities unless separately authorized.
+- No production storage write, paid AI call, Vercel deployment, publish, or worker wiring is authorized by this roadmap update.
+
+After explicit owner approval, resume with the prompt's Part 2. Before implementing the Remotion runtime, record the architecture decision on a separate Remotion CLI worker project versus a server-side dependency, grounded in `docs/ARCHITECTURE.md` §3 and the constraint that Vercel Functions are not sustained media renderers. Keep the adapter boundary swappable and keep rendering in a durable worker. Part 3 must produce and verify a real local MP4 before audio or worker integration is advanced. Part 4 must remain blocked until AW-01 has integration-tested worker identity and lease/fencing. Part 5 must preserve learner-safe answer separation and exact cue/checkpoint linkage.
+
+The status matrix remains the authoritative evidence ledger. Never promote a roadmap item from CI-verified to live-verified or accepted without the corresponding real artifact and review evidence.
 
 ---
 
