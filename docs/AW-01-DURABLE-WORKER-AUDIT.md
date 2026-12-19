@@ -167,3 +167,47 @@ While the trigger decision is pending, the next safe code slice is a pure, versi
 - Exact-head run #1453 (`50456542725`) on `1e2b0a5d92298375569cc09f5bba6969681d1f2f` failed in API helper tests: 121 passed, 3 failed; browser E2E passed. Dependency security gate passed; typecheck/build were skipped because the test step failed.
 - Root cause was in the new test fixtures, not the transition implementation: tests attempted to expire a 10-second lease at +5 seconds, and one completion fixture used a time after its lease expired. The test times were corrected to cross the expiry boundary consistently in commit `6f491658e053eef806a9b0c26e01649e910787b3`.
 - This correction does not weaken assertions; it makes the test timestamps consistent with the specified 10-second lease. Re-run exact-head CI is required. Do not mark the lease model TESTED until that run passes.
+
+
+## Exact-head revalidation and storage-boundary audit — 19 December 2026
+
+### CI evidence
+
+- Current main at audit start: `10c2bec6326295a5012c424f932dc91db6797998`.
+- CI #1457 / run `50457189369` on that exact SHA: **SUCCESS**.
+- Both jobs completed: `validate` (dependency security gate, API helper tests, typecheck, build) and `browser-e2e` (Chromium install and browser smoke tests). Every listed step in both jobs concluded SUCCESS.
+- This closes the lease test-fixture revalidation gate. The pure lease model and its deterministic tests are **TESTED on this exact SHA**. This is not worker integration or live storage acceptance.
+
+### Additional critical finding from source audit
+
+Fresh inspection of `api/jobs.ts` found a correctness gap in the existing workflow write path that must be resolved before treating ETag CAS as a proven concurrency guarantee:
+
+1. `readJob(id)` calls Blob `get()`, reads and parses the object body, but returns only the parsed job; it discards any ETag/version metadata associated with the exact bytes read.
+2. PATCH then calls `head()` separately and uses that later ETag in `put(ifMatch)` while constructing the new document from the earlier body.
+3. If another writer updates the job between GET and HEAD, the PATCH can pair stale content with the newer ETag. Its conditional PUT may succeed and overwrite the intervening update. If the other write occurs after HEAD, the precondition correctly rejects it; the GET→HEAD interval is the unsafe window.
+4. The current code therefore has conditional writes, but does **not** prove snapshot-consistent read-modify-write CAS. The earlier description “ETag CAS protects each update” was too broad and is corrected by this finding.
+
+Required correction: obtain the body and ETag/version from one atomic Blob read response, then condition the write on that same version. If the SDK does not expose a trustworthy version on GET, use a documented provider-supported conditional-read/version strategy; do not emulate it with a separate HEAD. Add a deterministic race test that inserts a concurrent write between read and update and proves the stale mutation cannot overwrite it. Confirm the exact @vercel/blob 2.3.x API contract before coding; no guessed response fields.
+
+### Lease-model boundary
+
+- `api/_lib/job-lease.ts` is still a pure transition module. It is not imported by `api/jobs.ts`, and no worker route calls it.
+- The existing workflow API still uses workflow schema v1 and caller-driven `claim/checkpoint/complete/fail/cancel/resume` actions. The lease/fencing generation is not persisted in existing job records and does not protect their mutations.
+- The boolean `authorized` parameter in the pure model is only a guard input. Future integration must derive worker identity from verified server-side service credentials, never a request-body boolean.
+- The pure model does not provide storage CAS, autonomous dispatch, heartbeat scheduling, cancellation fencing, process recovery, or downstream artifact idempotency.
+
+### Updated disposition
+
+- Pure lease transitions/tests: **TESTED** on `10c2bec6326295a5012c424f932dc91db6797998` (CI #1457).
+- Existing workflow API: **IMPLEMENTED; concurrency correctness requires remediation** because read bytes and write precondition version are not acquired as one snapshot.
+- AW-01 autonomous durable worker: **IN PROGRESS / NOT LIVE-VERIFIED / NOT ACCEPTED**.
+- Runtime trigger remains blocked pending owner decision. No code, storage, scheduler, paid provider, deployment or publishing changes were made in this audit increment.
+
+### Next engineering sequence
+
+1. Verify the installed `@vercel/blob@^2.3.1` read-result contract from authoritative package/API documentation and establish whether GET returns an ETag tied to the returned stream.
+2. Fix the read-version/write-precondition pairing; add deterministic stale-read race and concurrent-writer tests.
+3. Define a backward-compatible persisted workflow/lease envelope and ensure all worker mutations require server-verified identity + lease ID + fencing generation.
+4. Implement the storage adapter with bounded conflict handling; never retry a stale transition by replaying stale state—reread and recompute.
+5. Add competing-claim, stale-worker, cancellation, crash/restart and idempotent-artifact integration tests against a disposable private Blob store.
+6. Only after runtime comparison and explicit owner approval, add a bounded short-lived dispatcher/worker trigger.
