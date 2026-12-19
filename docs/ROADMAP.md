@@ -360,3 +360,8 @@ CADAS-01 dry-run foundation is now implemented in `src/server/audio/cadas-genera
 - CADAS-03 provider parity, CADAS-04 generation, CADAS-05 hand-off, CADAS-06 UI: **NOT IMPLEMENTED**.
 - CADAS-07 live/human acceptance: **NOT STARTED**.
 - RV-04 synthetic audio CI remains separate and does not advance CADAS live acceptance.
+
+
+### Credential readiness checkpoint — 19 December 2026
+
+The owner-provided repository-settings screenshot confirms that the repository secret name `GEMINI_API_KEY` is listed. This is configuration-presence evidence only; the secret value, provider authorization, quota, model access, and successful generation remain unverified. Keep it out of routine CI and expose it only to a dedicated manually dispatched live-test job after CADAS source/license inspection, provider-contract implementation, and local-only artifact acceptance are complete. No provider request or deployment was triggered in this checkpoint. CADAS-00 remains blocked until the committed ZIP is directly extracted and its source/license inspected; do not claim a faithful port from the archive's mere presence.
