@@ -385,3 +385,16 @@ CI run #1433 (`50453709596`) completed **SUCCESS** on code/test commit `ac7274b4
 - No code implementation, live worker, production storage write, paid provider call, deployment or publishing was performed in this increment.
 
 **Next:** verify runtime/trigger limits and choose an approved short-lived worker model; then implement versioned lease/fencing transitions, CAS storage adapter, bounded dispatcher, crash/restart integration tests and idempotent artifact adapter contract. Require exact-head evidence before promoting AW-01 status.
+
+
+## AW-01 follow-up — runtime and legacy branch audit — 19 December 2026
+
+- Current main at start of follow-up: `5ca2cd54f4a62e5ab0e591d80cba1c1148205100`.
+- Exact-head CI run `50454331850`: **SUCCESS**.
+- Inspected `.github/workflows/ci.yml`: push/PR validation only; no job dispatch.
+- Inspected `.github/workflows/blob-provider-acceptance.yml`: manual `workflow_dispatch` only, gated to an isolated private Blob acceptance round-trip; not a scheduler or production worker.
+- Recursive main tree contains no `vercel.json`, scheduled worker workflow, queue consumer or worker entrypoint. Autonomous trigger is therefore **NOT IMPLEMENTED**.
+- Read-only compare of `feat/aw1-durable-job-orchestrator` to current main: branch SHA `38078879db708a07eeaf4d6250404b05f8d3673e`, diverged, 12 ahead / 55 behind, merge base `99bd0e592ba43422db8a94ffd3b1a45b811cae82`. Its old implementation notes explicitly lack lease/heartbeat/scheduled dispatch/recovery; it does not close the current AW-01 gap. No merge/delete performed.
+- Runtime selection is now **BLOCKED / OWNER DECISION REQUIRED**. Options for evaluation: dedicated scheduled GitHub Actions short-lived worker vs provisioned external worker/queue. Neither has been enabled.
+- Safe next code slice: pure versioned lease/fencing transitions + deterministic tests, after defining v1 compatibility, lease identity, fencing generation, worker authorization and expiry semantics. No endpoint activation until tests and runtime decision.
+- No code changes, production storage mutation, paid provider calls, deployment or publishing occurred in this follow-up.
