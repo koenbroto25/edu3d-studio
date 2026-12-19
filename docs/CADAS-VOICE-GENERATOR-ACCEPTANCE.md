@@ -124,3 +124,17 @@ This is a **foundation, not a completed voice generator**. Actual CADAS source p
 - The normal `ci.yml` workflow must remain free of this secret. No live TTS request is triggered by push, pull request, or routine regression CI. The live acceptance remains limited to the one owner-authorized short test; additional paid requests require separate approval.
 - Current main observed during this checkpoint: `b1b379e7291df016485622ad6a604bb59aa2bdf1`. The original CADAS ZIP is present in the repository, but this GitHub file-access path returned it as base64 text and did not provide a verified extraction of its internal source/license. Therefore CADAS-00 is still blocked on direct archive inspection; no source-parity port or live provider workflow is claimed in this checkpoint.
 - No workflow was dispatched, no Gemini request was made, no production storage/database write occurred, and no Vercel deployment was performed.
+
+
+## Implementation update — source archive and local generator — 19 December 2026
+
+The owner-uploaded ZIP was inspected (38 entries). No explicit LICENSE/COPYING file was included, so the original implementation was not copied verbatim and its separate Next.js runtime was not imported. Edu3D now has an independent native implementation based on the observed functional behavior and documented Gemini Interactions API contract:
+- `src/server/audio/cadas-generate-local.mjs`: local SRT parsing/grouping, Gemini request, strict WAV validation, timeline composition, cue-group WAV export, manifest/checksums and QA report.
+- `fixtures/cadas/gemini-smoke.srt`: one short Indonesian smoke fixture.
+- `.github/workflows/cadas-gemini-smoke.yml`: manual-only, explicit confirmation, one fixed short run, secret passed only to the generation step, seven-day artifact retention.
+- `src/server/audio/cadas-generate-local.test.mjs`: fail-closed when no key is present and rejects output paths outside the local workspace.
+- `docs/CADAS-SOURCE-AUDIT.md`: archive/license and implementation decision.
+
+All generated files are written under `.local/cadas-runs/<run-id>`; no production Blob, Neon, queue, worker, or Vercel endpoint is used. The generator does not retry ambiguous paid requests and does not truncate speech to fit an SRT cue.
+
+**Live speech limitation:** the manual workflow has not been dispatched in this session because the connected GitHub interface does not expose a workflow-dispatch action. The repository secret value is intentionally inaccessible. Thus real WAV generation and playback review remain NOT VERIFIED; no live TTS success is claimed. The one-shot workflow is ready for manual execution on main.
