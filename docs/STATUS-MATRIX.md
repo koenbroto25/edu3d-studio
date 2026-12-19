@@ -290,3 +290,25 @@ Ranked next work:
 8. **P1/P3/P4 acceptance:** learning academic review, real device WebGL, Neon two-principal UAT, Blob isolation, and one immutable release candidate.
 
 Production release remains **NOT ACCEPTED**. Prior CI run #1406 is still only evidence for SHA `74ea0a46...`; no new CI or local tests were run on the current documentation commits.
+
+
+## AW-02 implementation increment — Gemini model discovery — 19 December 2026
+
+**Code commit:** `230743117d20d678f91f8e94b186131e7615d0b6`
+
+Changed `src/server/ai/models.ts`:
+- Model discovery now follows provider `nextPageToken` pagination, with a hard cap of five pages per request.
+- Duplicate model names are removed while preserving provider order.
+- Repeated pagination tokens terminate safely to avoid a provider pagination loop.
+- Provider response body details are no longer echoed to API clients; the endpoint returns a generic provider failure message while preserving the 429 status mapping.
+- Existing principal authorization, no-store response behavior, request timeout and Gemini key-pool adapter are retained.
+
+**Roadmap mapping:** AW-02 (model capability discovery / AI gateway contract), security support for AW-08.
+
+**Evidence boundary:** source change committed to `main`; no local typecheck/unit tests or CI run were performed in this environment. No live Gemini request was made. The five-page cap intentionally returns the continuation token when more pages remain; callers must request subsequent pages if the model catalog exceeds the cap. The API handler currently does not accept a caller-supplied page token, so the returned continuation token is informational only in this increment and full client-driven pagination remains open.
+
+### Next
+1. Add handler-level tests for page aggregation, duplicate removal, repeated-token termination, page cap, provider 429/5xx and generic error redaction.
+2. Add safe client-driven continuation-token support (bounded token length and provider URL parameterization) if the UI needs the full catalog.
+3. Continue AW-00 closeout for all AI handlers and project revision failure paths.
+4. Then implement AW-01 durable dispatch/worker lifecycle on the existing job/DAG persistence model; do not create a parallel queue.
