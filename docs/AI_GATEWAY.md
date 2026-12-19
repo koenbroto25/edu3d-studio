@@ -161,3 +161,10 @@ Inspection of the remaining Gemini handlers found that `generate.ts`, `tts.ts`, 
 The other inspected handlers (`generate-project.ts`, `generate-learning.ts`, `generate-experience.ts`, `regenerate-section.ts`) use generic provider failure messages in their HTTP non-success paths. This is a source inspection, not full contract closure. Remaining audit work includes handler-specific output validation, timeout/size consistency, client contracts, TTS asset ownership/readback behavior, and dedicated redaction tests for every route.
 
 No local test/typecheck or live provider request was performed. CI status must be checked on the latest exact main SHA before marking these changes TESTED.
+
+
+## CI #1432 failure analysis and test correction — 19 December 2026
+
+Exact-head CI #1432 on `c7dc69fe144c1f820f1cc82887bf08b473c80abb` completed with `browser-e2e` PASS and `validate` FAIL. Dependency audit passed; the API helper suite reported 115/116 passing. The single failure was the new continuation-token test: the handler correctly consumed the caller token and continued to the next provider page within its five-page aggregation cap, while the test incorrectly expected only one provider request and expected an intermediate token rather than the final response token. This was a test expectation defect, not a demonstrated handler failure.
+
+Corrected `api/_lib/models.test.mjs` in commit `ac7274b4c1c8f4a94526417ea5045a5ac527da91`: the test now expects both provider requests and a null continuation token when the second page ends the sequence. Exact-head CI #1433 (run ID `50453709596`) was queued at the time of this note. Do not mark TESTED until it completes successfully.
