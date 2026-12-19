@@ -702,14 +702,14 @@ Corrected interpretation:
 | RV-01 adapter boundary | `CI-VERIFIED` | Preserve adapter/fake substitution boundary |
 | RV-02 manifest schema and mapping | `CI-VERIFIED` | Preserve schema migration and learner-safe projection |
 | RV-03A first-scene render acceptance | `CI-VERIFIED` | Closed on CI #1512 exact code SHA; place-value scene and real MP4 evidence only |
-| RV-03B full reusable scene library | `IMPLEMENTED — CI PENDING` | Five prop-driven patterns; 15 fixture scenes, 3 representative prop sets each, 45 first/middle/last frame snapshots; exact-head CI and artifact review pending |
-| RV-04 audio integration | `NOT_STARTED` | Implement deterministic audio/cue frame synchronization and automated duration/offset checks |
+| RV-03B full reusable scene library | `CI-VERIFIED` | Five prop-driven patterns; 15 scenes, 45 non-empty frame snapshots, exact-prop/value assertions and visual artifact review passed on CI #1534 |
+| RV-04 audio integration | `NEXT` | Implement deterministic audio/cue frame synchronization and automated duration/offset checks |
 | RV-05 durable render worker | `BLOCKED — AW-01` | Integration-tested worker identity, lease/fencing, CAS, recovery, idempotency and approved runtime |
 | RV-06 pre-render validation | `NOT_STARTED` | Manifest validation + chapter scope/denylist rejection before job dispatch |
 | RV-07 post-render QA | `NOT_STARTED` | Exact source-prop/frame-boundary checks; reject mismatch automatically |
 | RV-08 learner HTML linkage | `NOT_STARTED` | Shared cue/checkpoint IDs and learner-safe HTML from one manifest revision |
 
-**RV-03 finalization decision:** RV-03A is closed as CI-VERIFIED. RV-03B implementation is now on main and awaits exact-head CI plus visual artifact review. Parent RV-03 remains IN PROGRESS until that gate passes. For this owner-directed completion pass, RV-04 is sequenced after full RV-03 acceptance. RV-05 remains blocked by AW-01.
+**RV-03 finalization decision:** RV-03A and RV-03B are CI-VERIFIED; parent RV-03 is technically COMPLETE. RV-04 is next. RV-05 remains blocked by AW-01.
 
 ### RV-04 execution boundary
 
@@ -784,3 +784,15 @@ The renderer already implemented four of the five planned visual patterns: place
 Source changes are committed, so RV-03B is **IMPLEMENTED — CI PENDING**, not CI-VERIFIED. The current exact-head workflow must complete all root and renderer jobs, including real MP4 encoding and 45 snapshots. Visual artifact inspection is still a mandatory final step. Do not advance RV-03B or parent RV-03 to CI-VERIFIED before both gates pass.
 
 The renderer package lockfile remains uncommitted; the previously generated CI lockfile artifact was reviewed for package identity and exact pinned Remotion versions, but is not yet available as a source-controlled file. The renderer CI still uses `npm install`; reproducible `npm ci` is not claimed.
+
+
+## RV-03 final acceptance — 19 December 2026
+
+- **Status:** RV-03A, RV-03B and parent RV-03 are **CI-VERIFIED / TECHNICALLY COMPLETE**.
+- **Exact main SHA:** `2d9ef885461d4c2f66d7d2c8ba4fea78add78749`.
+- **CI:** #1534 / run `50488036422`; all three jobs succeeded: `validate`, `video-render`, `browser-e2e`. All individual steps succeeded, including security gate, API helper tests, typecheck/build, renderer tests/typecheck/build, MP4 render, 45 snapshots, ffprobe metadata and browser smoke tests.
+- **Coverage:** five patterns, 15 canonical scenes (three examples each), 45 first/middle/last PNG snapshots. All PNGs are non-empty; all 15 middle-frame samples were visually inspected. Exact source-prop/value assertions passed.
+- **MP4:** `nilai-tempat-acceptance.mp4`, H.264, 1920×1080, 30 fps, 75.000 seconds, 512,421 bytes; SHA-256 `ed315206d2382dc6d6ebf289efdad47830b82cbbb07bbd7eeb4168921b741587`.
+- **Artifact:** `rv-03-remotion-acceptance`, ID `17309717275`, 2,567,818 bytes; ZIP SHA-256 `f1ae01a2ddc70da41f4bd480b30da8c8da720e1a9cef188c7a707956f22d51c7`.
+- **Scope boundary:** this is technical CI/artifact acceptance, not production deployment, publishing, or owner pedagogical sign-off. No Vercel deploy, paid AI call, production storage write, worker activation, or branch creation occurred.
+- **Next:** RV-04 audio/cue synchronization. AW-01 remains a hard prerequisite for RV-05 only. Renderer lockfile reproducibility remains a separate follow-up; CI still uses `npm install`, so do not claim `npm ci` reproducibility.
