@@ -401,3 +401,23 @@ The owner-provided repository-settings screenshot confirms that the repository s
 **Current status:** IMPLEMENTED; exact-head CI and manual Remotion workflow acceptance pending. The connected GitHub integration supports commits and run inspection but not workflow dispatch. The workflow must be manually run with source run ID `50498965582`; no live render success is claimed yet. The six-second one-scene integration slice proves the end-to-end audio/visual handoff only after its artifact and human playback/visual synchronization review pass. It does not close full multi-scene cue coverage, RV-05 worker wiring, RV-06/07 gates, RV-08 HTML linkage, or release acceptance.
 
 No new Gemini request, production storage write, Vercel deployment, worker activation, or branch creation occurred.
+
+
+## RV-04 real CADAS voice + Remotion scene — exact-run acceptance evidence (20 December 2026)
+
+**Run:** https://github.com/koenbroto25/edu3d-studio/actions/runs/50515586449  
+**Status:** workflow SUCCESS; job `render-real-voice-video` SUCCESS; all 10 operative steps SUCCESS.  
+**Source commit:** `87f6808ad9f6d3aad8fd849bc0274292026e635d`.  
+**Artifact:** `cadas-real-voice-remotion-50515586449`, ID `17320358621`, 276,757 bytes; ZIP digest `ac49437529e5cc7aef267a9743e6480b6fe13c07eafaf2246cfdc2ee4bb2d2e1`.
+
+### Verified output
+- Output `cadas-real-voice-remotion.mp4`: 102,905 bytes; SHA-256 `e12fc8418b6fd43c9b8cc70a56548a85713e82a6fbb008930422590bc238e337`.
+- FFprobe independently confirms H.264 video, 1920×1080, 16:9, 30 fps, 180 frames, 6.000 seconds; AAC-LC audio, mono, 24 kHz, 6.000 seconds; both streams start at 0.000 seconds. Duration tolerance configured: 0.033375 seconds.
+- Source WAV SHA-256 and composed timeline WAV SHA-256 are identical: `84e72189122d159baa1ba48b64d4b5401b4e3ab2c087e87c25eed376e8949d32`. One cue `rv03-cue-1`, one scene, start 0 ms, 180 frames. Exactly zero Gemini provider requests occurred during render; production Blob/Neon writes = 0.
+- Decoded audio RMS: 4820.47; extraction of a video frame at second 2 succeeded (82,373 bytes). The extracted frame was visually inspected: deterministic Remotion scene displays the title “Nilai tempat 3286”, headings Ribuan/Ratusan/Puluhan/Satuan and the literal digits 3/2/8/6. This is a real visual video frame, not a blank/image-only audio MP4.
+
+### RV-04 disposition
+- **The RV-04 single-scene real-voice audio/video integration slice is CI-VERIFIED and technically LIVE-VERIFIED** against the already owner-reviewed Gemini WAV. The owner separately confirmed the WAV itself is valid. No new paid TTS invocation was needed.
+- **Full RV-04 is not yet ACCEPTED:** the run uses one six-second cue and a one-scene canonical acceptance manifest, not a full lesson's complete multi-cue narration/scene sequence. No human sign-off of the resulting MP4 as a complete lesson is recorded in this run. Multi-cue/multi-scene cue coverage and playback/sync review remain open.
+- The previous MP4 that contained only audio was an isolated mux smoke test. This run is the genuine Remotion visual + narration integration proof and resolves that particular concern.
+- RV-05 remains blocked by AW-01 worker authentication/lease/CAS acceptance and runtime approval. RV-06/07/08 remain in their roadmap order. No worker, deployment, publishing or production persistence was activated.
