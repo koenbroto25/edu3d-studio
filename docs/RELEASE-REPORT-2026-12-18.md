@@ -191,3 +191,20 @@ The documentation confirms important product gaps: key-pool cursor/cooldown are 
 **Task result: PARTIAL / BLOCKED.** The next task is AW-00A continuation using repository tree/code search or a fresh clone of the exact current main SHA. Inspect actual API routes, key-pool helper, model gateway, manifest schema/revision persistence, job dispatch/worker lifecycle, Blob asset APIs, and tests. Produce exact path/function references and distinguish source presence, test coverage, live verification, and accepted production behavior. Do not implement a parallel queue, manifest, or asset subsystem before that inventory is complete.
 
 The detailed findings, evidence classifications, and next plan are recorded in `docs/STATUS-MATRIX.md`. Mandatory read-before-plan/read-before-work remains governed by root `AGENTS.md`; reread the current canonical documents before the next activity.
+
+
+## AW-00A source audit continuation — 19 December 2026
+
+The repository tree and known source files were successfully inspected through GitHub's repository API at main SHA `be173fcaf338f59ee004567b891cef5b2032ab2c`. This supersedes the prior statement that source paths could not be enumerated, but it does not close the audit.
+
+Confirmed from source:
+- `api/_lib/job-orchestrator.ts` implements a bounded DAG state machine with dependencies, retries, cancellation/resume, checkpoints and a concurrency cap. Its unit test file covers these transitions.
+- `api/jobs.ts` persists workflow/job JSON in private Blob and uses ETag compare-and-swap. Workflow transitions are invoked through API PATCH actions; this route does not dispatch a worker, manage leases/heartbeats, or recover abandoned work after restart. Do not describe this as an autonomous durable queue.
+- `api/_lib/authorization.ts` derives principals from service token, verified Neon owner/admin membership, or opt-in legacy admin session; ownership/workspace stamping and cross-workspace checks have dedicated tests. Live Neon acceptance is still open.
+- `api/assets.ts` and `api/_lib/assets.ts` implement authenticated private Blob upload/list/read, workspace metadata checks and SHA-256 verification. Upload remains JSON/Base64 capped at 3 MiB; no direct signed large upload or delete route was identified in the inspected asset API.
+- `api/projects.ts` and the client orchestration service use validated canonical Project Manifest records, revision snapshots and conditional current-pointer writes. Keep this as the sole project persistence system.
+- `src/server/ai/generate-project.ts` implements protected Gemini structured page-draft generation with bounded input, timeout, JSON parsing, normalization and manifest validation. This is not evidence of live Gemini operation, image/video generation, research, or visual QA.
+
+The audit did not yet inspect the complete Google key-pool implementation, all AI handlers/model discovery, all project revision edge cases, asset negative-path tests, or the full render-worker tree. Existing workflow/authorization test source was inspected but not executed. The prior CI run #1406 applies to SHA `74ea0a46...`, not this audit SHA. A fresh clone attempt failed because the container could not resolve `github.com`; GitHub API source reads did succeed.
+
+**Disposition: AW-00A PARTIAL; no code changes and no live provider/storage operations.** Next: finish AW-00 on `api/_lib/http.ts`, `src/server/ai/*`, model discovery, project revision tests, asset authorization/cleanup tests, and worker-tree inventory. Then rank one roadmap-aligned implementation sequence, prioritizing real durable dispatch/worker lifecycle before expanding AI production stages. Full evidence and file inventory are recorded in `docs/STATUS-MATRIX.md`. Production release remains NOT ACCEPTED.
