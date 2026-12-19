@@ -416,3 +416,17 @@ CI run #1433 (`50453709596`) completed **SUCCESS** on code/test commit `ac7274b4
 - CI #1453 / run `50456542725` on `1e2b0a5d92298375569cc09f5bba6969681d1f2f`: **FAIL**. Dependency security gate PASS; API helper tests 121 PASS / 3 FAIL; browser E2E PASS; typecheck/build skipped after test failure.
 - Audit isolated the three failures to test fixture timestamps that expired a 10-second lease at +5 seconds. Corrected boundary times in `api/_lib/job-lease.test.mjs`, commit `6f491658e053eef806a9b0c26e01649e910787b3`. Assertions remain intact.
 - Evidence status: **IMPLEMENTED; exact-head revalidation pending**. AW-01 remains IN_PROGRESS / NOT LIVE-VERIFIED. No runtime/storage/API integration was activated.
+
+
+## AW-01 exact-head CI and Blob concurrency correction — 19 December 2026
+
+- Main SHA audited: `10c2bec6326295a5012c424f932dc91db6797998`.
+- CI #1457 / run `50457189369`: **SUCCESS** on that exact SHA. `validate` and `browser-e2e` jobs both completed successfully; validation included dependency security gate, API helper tests, typecheck and build. Browser job included Chromium installation and browser smoke tests.
+- The corrected pure lease/fencing model is now **TESTED on this exact SHA**. It remains standalone and is not connected to `api/jobs.ts` or a worker runtime.
+- **New source-audit blocker:** `api/jobs.ts` reads job JSON with `get()`, discards the read's version metadata, then separately calls `head()` and uses that later ETag for `put(ifMatch)`. A concurrent update between GET and HEAD can cause stale JSON to be written with the newer ETag, defeating the intended lost-update protection. Conditional PUT alone is not sufficient unless the precondition is tied to the exact body read.
+- Required remediation: use one provider-supported read snapshot containing both bytes and ETag/version, or another documented atomic version strategy; add a deterministic interleaving test. Verify the exact @vercel/blob 2.3.x API before implementation; do not guess fields.
+- Existing v1 workflow API remains caller-driven and has no integrated lease/fencing, autonomous dispatcher, heartbeat/recovery loop or downstream idempotent artifact adapter. Worker authorization must be service-side, not a client-supplied boolean.
+- Status: pure lease model **TESTED**; workflow CAS correctness **BLOCKED pending read/version pairing fix**; AW-01 **IN PROGRESS / NOT LIVE-VERIFIED / NOT ACCEPTED**; production **NOT ACCEPTED**.
+- No code, production storage, paid provider, scheduler, deployment or publishing changes occurred in this audit increment.
+
+**Next:** verify Blob SDK read-result contract; repair snapshot-consistent CAS and add race tests; then integrate persisted lease/fencing, worker auth, bounded dispatcher and crash/restart acceptance against disposable private storage. Runtime activation remains a separate owner approval.
