@@ -44,7 +44,7 @@ test("fails closed for missing, too-long, overlapping, or out-of-range audio", (
 
 test("rejects blank asset IDs and clips shorter than one video frame", () => {
   assert.throws(() => planAudioCues([{ cueId: "blank", audioAssetId: "", startMs: 0, durationMs: 1000 }], {}), /ID tidak valid/);
-  assert.throws(() => planAudioCues([{ cueId: "short", audioAssetId: "short", startMs: 0, durationMs: 1000 }], { short: 17 }), /lebih pendek dari satu frame/);
+  assert.throws(() => planAudioCues([{ cueId: "short", audioAssetId: "short", startMs: 0, durationMs: 1000 }], { short: 10 }), /lebih pendek dari satu frame/);
 });
 
 test("rejects non-WAV assets and invalid sample format", () => {
