@@ -180,3 +180,14 @@ The current `docs/AI_GATEWAY.md` describes numbered Google API-key rotation with
 **NOT ACCEPTED FOR PRODUCTION.** Automated CI is green with two E2E skips and a bundle-size warning. The next engineering task is AW-00 source audit of the actual key-pool implementation, model/gateway routes, production-job persistence/dispatch, manifest revision flow, private asset APIs, and tests. Record exact source paths and verified behaviors before planning implementation. Preserve canonical manifest/job/asset systems; do not create parallel subsystems.
 
 All subsequent work must follow root `AGENTS.md` and the mandatory read-before-plan/read-before-work rule. Preserve exact tested SHA and test counts in the status matrix.
+
+
+## AW-00A audit outcome — 19 December 2026
+
+A bounded audit was performed after rereading all mandatory canonical documents. The available GitHub file interface in this session retrieves known paths but did not provide repository-tree enumeration or code search. Consequently, this pass could verify architecture/gateway documentation but could not verify source implementation details. No code changes are claimed.
+
+The documentation confirms important product gaps: key-pool cursor/cooldown are per Node.js runtime; job metadata in private JSON objects is not a durable worker queue; asset API has a small JSON/Base64 payload cap and direct object-storage upload is a target; architecture baseline does not demonstrate universal HTML compiler/export, generic manifest-driven Three.js builder, dedicated MP4 worker, YouTube/Canva OAuth, or multi-role workspace auth. These are documentation-level statements pending source/test verification.
+
+**Task result: PARTIAL / BLOCKED.** The next task is AW-00A continuation using repository tree/code search or a fresh clone of the exact current main SHA. Inspect actual API routes, key-pool helper, model gateway, manifest schema/revision persistence, job dispatch/worker lifecycle, Blob asset APIs, and tests. Produce exact path/function references and distinguish source presence, test coverage, live verification, and accepted production behavior. Do not implement a parallel queue, manifest, or asset subsystem before that inventory is complete.
+
+The detailed findings, evidence classifications, and next plan are recorded in `docs/STATUS-MATRIX.md`. Mandatory read-before-plan/read-before-work remains governed by root `AGENTS.md`; reread the current canonical documents before the next activity.
