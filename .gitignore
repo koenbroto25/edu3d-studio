@@ -8,3 +8,4 @@ dist/
 !.env.example
 test-results/
 playwright-report/
+\n# Local CADAS speech outputs (never commit generated audio or manifests)\n.local/\n
