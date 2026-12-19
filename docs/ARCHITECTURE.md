@@ -106,3 +106,12 @@ Green CI does not prove live Gemini, Canva, YouTube, or video rendering works. E
 Inspected code has a React/Vite app, hardcoded solar-system Three.js demo, sample lesson manifest with structural validation, protected Gemini adapters, voiceover/WAV utilities, private Blob asset APIs, durable JSON-backed job records, and single-administrator authentication.
 
 It does not yet demonstrate universal HTML compilation/export, a generic manifest-driven Three.js builder/editor, dedicated MP4 worker, YouTube OAuth/upload, Canva OAuth, or multi-role workspace authentication. Treat those as targets until code, tests, and live operation prove otherwise.
+
+
+## Video manifest/render boundary — 19 December 2026
+
+The canonical `ProjectManifest` now has an optional, additive `videoProduction` section (schema `1.1.0`; legacy `1.0.0` remains readable). It contains deterministic 2D educational scene props and an explicit cue timeline: sequence index, start/duration in milliseconds, stable cue ID, scene ID, optional storyboard `shotId`, audio asset ID, and learner checkpoint ID. This remains one ProjectManifest revision; it is not a separately persisted project or parallel manifest.
+
+The video-specific `EducationalScene2D` contract is intentionally distinct from `ProjectScene`, which remains the interactive Three.js scene graph. Do not cast or reinterpret 3D nodes as 2D pedagogical components. `manifestToRenderScenes()` maps the typed 2D scene/timeline, linked storyboard narration, and checkpoint text from `projectLearningForStudent()` into immutable render props. Teacher answer keys and explanations must never enter render props.
+
+`VideoRenderAdapter` isolates the render service from the engine. The current `RemotionRenderAdapter` delegates through an injected renderer port; this is an adapter boundary, not proof that the Remotion package is installed or that MP4 encoding works. The adapter must not be wired to the durable job orchestrator until AW-01's worker identity and lease/fencing contract is accepted. No Vercel Function may run sustained media rendering.
