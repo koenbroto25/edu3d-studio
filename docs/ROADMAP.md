@@ -309,3 +309,54 @@ Evidence:
 - **Artifact refresh:** `rv-03-remotion-acceptance` ID `17311700395` (3,119,932 bytes); `video-render-package-lock` ID `17310759670`. The refreshed acceptance artifact includes RV-04 audio/video evidence.
 - **Acceptance limitation:** RV-04 is not `ACCEPTED` for spoken narration. RV-04D/E remain an external-input acceptance gate requiring an owner-approved real narration WAV (or CADAS-compatible sample) and human playback review. Do not mark spoken narration, live/private asset resolution, or production integration complete based on synthetic tone fixtures.
 - **Stage transition:** RV-04 local audio integration is closed at engineering/CI level. RV-05 remains blocked by AW-01. No branch was created; no Vercel deployment, paid AI call, production storage write, worker activation, or publishing occurred.
+
+
+---
+
+## CADAS Voice Generator — first-party Edu3D subsystem (owner decision, 19 December 2026)
+
+**Product decision:** absorb the proven CADAS Voice Generator capability into Edu3D as an internal subsystem. CADAS is not a separate runtime, external deployment, or manual hand-off tool. The original CADAS implementation is the source of proven behavior; Edu3D owns project/revision context, artifacts, authorization, and Remotion hand-off.
+
+### Integration workstream
+
+| ID | Scope | Exit criteria |
+|---|---|---|
+| CADAS-00 | Source audit and selective port | Original CADAS provider, text segmentation, SRT, WAV composition, voice/style configuration, generation flow and license are inspected; only required logic is ported. No secrets or second application runtime. |
+| CADAS-01 | Internal domain contract | Stable project/revision-bound cue IDs, SRT validation, voice profile, generation plan, source/output hashes and run manifest. |
+| CADAS-02 | Local artifact workspace | Local-only output for SRT, cue WAVs, composed WAV, manifest and QA report. Explicit path containment, no production Blob/Neon/API calls. Dry-run before paid requests. |
+| CADAS-03 | Provider adapter parity | Port the exact proven CADAS provider request/response behavior behind server-only typed adapter; verify current provider endpoint/model/auth, WAV/PCM metadata and sanitized errors. Preserve current Gemini key-pool controls only where compatible. |
+| CADAS-04 | Batch generation and editing | Sequential bounded cue/group synthesis, stable voice/model/style, per-group regeneration, preserve unaffected clip IDs/hashes, surface ambiguous timeout without duplicate paid retries. |
+| CADAS-05 | Composition and Remotion bridge | Validate all WAVs, compose timed track, preserve original clips and checksums, map canonical manifest cue IDs, hand directly to RV-04 resolver without manual cross-app file transfer. |
+| CADAS-06 | Edu3D product surface | Project-scoped script/SRT editor, voice/profile controls, dry-run, generate, preview, cue-level regenerate, run history and QA status; all mutations authorized and revision-bound. |
+| CADAS-07 | Acceptance | Deterministic mock CI; CADAS source-parity tests; one separately authorized live speech run; human playback review; repeated multi-group consistency review; Remotion mux/ffprobe and cue-offset acceptance. |
+
+### Dependency and execution order
+
+1. CADAS-00 source audit (must inspect the original source archive and its license before claiming a faithful port).
+2. CADAS-01/02 repository-native plan and isolated local workspace.
+3. CADAS-03 provider parity, using the proven CADAS implementation as the reference rather than assuming the current Edu3D TTS adapter is correct.
+4. CADAS-04 batch generation and targeted regeneration.
+5. CADAS-05 direct RV-04 integration.
+6. CADAS-06 UI and project workflow.
+7. CADAS-07 live/human acceptance.
+
+CADAS-01 dry-run foundation is now implemented in `src/server/audio/cadas-generator.ts`, with a local plan command at `src/server/audio/cadas-dry-run.mjs` and unit tests in `src/server/audio/cadas-generator.test.mjs`. This foundation validates SRT, binds stable cue IDs to project/revision, hashes source text, groups cues, and produces a provider-free plan. It does not yet synthesize audio or write production assets.
+
+### Non-negotiable invariants
+
+- `main` only; no branch or PR creation. No Vercel deployment.
+- No new queue, worker, storage product, or separate CADAS app runtime.
+- Local/CI artifacts stay in an isolated caller-selected workspace; production storage is only through existing authenticated/private Edu3D asset boundaries after explicit acceptance.
+- Provider credentials remain server-side; no archive secrets, env files, tokens, or Vercel bypass credentials are imported.
+- No automatic retry after an ambiguous paid request; no silent truncation, resampling, normalization, or subtitle timing changes.
+- Every output is traceable to project, immutable manifest revision, cue IDs, voice profile, provider/model, source hash, output hash, duration and QA result.
+- A synthetic WAV or a successful dry-run is not evidence of real spoken narration.
+
+### Current status
+
+- CADAS-01: **IMPLEMENTED (dry-run plan only; CI verification pending)**.
+- CADAS-00 source audit / faithful CADAS port: **IN_PROGRESS**; the committed ZIP is present, but its internal source files and license have not yet been inspected in this execution.
+- CADAS-02 local artifact writer: **PARTIAL**; dry-run JSON command exists, actual WAV workspace writer is not implemented.
+- CADAS-03 provider parity, CADAS-04 generation, CADAS-05 hand-off, CADAS-06 UI: **NOT IMPLEMENTED**.
+- CADAS-07 live/human acceptance: **NOT STARTED**.
+- RV-04 synthetic audio CI remains separate and does not advance CADAS live acceptance.
