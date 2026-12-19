@@ -81,6 +81,26 @@ jobs:
       - name: Renderer build validation
         working-directory: video-render
         run: npm run build
+      - name: Ensure Remotion browser
+        working-directory: video-render
+        run: npx remotion browser ensure
+      - name: Render acceptance MP4 from canonical manifest
+        working-directory: video-render
+        run: npm run render:acceptance
+      - name: Render first, middle and last frame snapshots
+        working-directory: video-render
+        run: npm run test:snapshots
+      - name: Verify MP4 metadata
+        working-directory: video-render
+        run: |
+          ffprobe -v error -show_entries format=duration,size -of json artifacts/nilai-tempat-acceptance.mp4 > artifacts/ffprobe.json
+          cat artifacts/ffprobe.json
+      - name: Upload real render and frame evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: rv-03-remotion-acceptance
+          path: video-render/artifacts/**
+          if-no-files-found: error
       - name: Upload generated lockfile for source control review
         uses: actions/upload-artifact@v4
         with:

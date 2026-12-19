@@ -25,6 +25,7 @@ From this directory:
 - `npm run build`
 - `npx remotion browser ensure`
 - `npm run render:acceptance`
+- `npm run test:snapshots`
 
 The acceptance script constructs and validates a canonical manifest with the
 pedagogical values 3286, 7003, and 10000, then calls the same pure manifest mapper
@@ -33,3 +34,12 @@ production job dispatch and uses no paid provider or production storage.
 
 All Remotion packages are pinned to the same exact version. The Remotion license
 terms must be reviewed for the intended commercial deployment before release.
+
+
+## RV-03 acceptance fixture
+
+The fixture contains three five-second sequences: 3286 (four place-value columns),
+7003 (both internal zero placeholders are visible), and 10000 (five columns). The
+snapshot runner renders the first, middle and last frame of every sequence. Exact
+text equality is checked between canonical manifest element props and the props
+passed into Remotion; it intentionally does not use OCR.

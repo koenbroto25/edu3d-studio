@@ -638,3 +638,12 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - Generated subproject lockfile uploaded as Actions artifact `17305229026`, SHA-256 `572bc6138d6c4d7943c06fa3c5a1b2d3b22f30ba627eafa321b09f8848556d14`. It is currently an artifact, not committed to Git; commit a reviewed lockfile before treating dependency resolution as fully reproducible for release.
 - RV-01 **CI-VERIFIED** (adapter/runtime boundary and fake substitution). RV-02 remains **CI-VERIFIED** on RV-1b. Neither status implies MP4/live rendering.
 - AW-01 protected files were not touched. No production storage, scheduler, paid provider, deployment, or publishing activity.
+
+
+## RV-03 — first real Remotion render and frame-snapshot gate — started 19 December 2026
+
+- Pre-work main SHA: `f99fff02b984f44d990d7f11509d16922e97d57e`. RV-01 and RV-02 have exact-head CI evidence; Part 2 is closed.
+- Added a canonical acceptance fixture for 3286, 7003 and 10000; it validates the Project Manifest and derives props through the production `manifestToRenderScenes()` function.
+- Added an automated frame-snapshot runner for first/middle/last frames of each cue. It asserts byte/value-exact source element props against the props passed to Remotion and checks each generated PNG is non-empty. OCR is not used.
+- CI now ensures the Remotion browser, renders a real H.264 MP4, renders nine PNG snapshots, inspects MP4 metadata with ffprobe, and uploads artifacts. This is a hosted runner execution; it is not represented as a render performed on the owner's desktop.
+- RV-03 remains IN_PROGRESS until the exact-head workflow succeeds and the MP4/metadata/frame artifact is inspected. If rendering fails or exact prop checks fail, stop this workstream as required by the prompt.

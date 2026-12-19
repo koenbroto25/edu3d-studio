@@ -129,3 +129,8 @@ The architecture decision in RV-1c is now represented in source. A dedicated `vi
 RV-01 has moved to **CI-VERIFIED** on implementation SHA `6cbea3f35307a3eb88fd7381c69e27f49431affe` after CI #1507 / run `50477713220` passed all jobs. The isolated renderer has 7/7 unit tests, typecheck/build PASS, and dependency audit 0 vulnerabilities. The root suite has 141/141 tests, typecheck/build PASS, and browser E2E 10 passed / 2 skipped. The skipped E2E checks remain visible as skips. The generated lockfile exists as Actions artifact but is not yet committed; this is a release reproducibility follow-up.
 
 **Next:** RV-03 must prove a real MP4 render and frame-snapshot checks for 3286, 7003, and 10000. No claim of an MP4 is made at RV-1d. RV-05 remains blocked by AW-01 worker authentication and lease/fencing integration acceptance.
+
+
+## RV-03 execution — first Remotion render acceptance
+
+The next gate now runs the pedagogical acceptance fixture (3286, 7003, 10000) through the canonical manifest validator, production manifest-to-render-props mapper, isolated Remotion adapter and H.264 renderer. CI renders an MP4 and first/middle/last PNG frames for each of the three cue sequences, checks exact source-prop equality without OCR, validates the MP4 container with ffprobe, and retains the media artifacts. The run is hosted CI, not a claim of a desktop-local render. RV-03 must remain IN_PROGRESS until exact-head CI passes and its MP4/frames are inspected; any render failure is a hard stop before Part 4.
