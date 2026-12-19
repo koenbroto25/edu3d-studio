@@ -160,3 +160,12 @@ The owner confirmed that the Gemini cue WAV and composed narration WAV are valid
 Edu3D now has a dedicated Remotion integration slice that consumes the already-generated WAV artifact and pairs it with one deterministic place-value scene from the canonical ProjectManifest. It validates the manifest, binds the audio asset to a six-second cue, renders through the existing Remotion adapter, and checks that the final MP4 contains H.264 video plus AAC narration with matching duration, decodable non-silent audio, and an extractable frame.
 
 Manual workflow: `.github/workflows/cadas-real-voice-remotion.yml`, source run ID `50498965582`. It downloads the existing WAV artifact; it does not call Gemini or receive the API secret. Exact-head CI and manual workflow execution remain pending. This is a one-scene integration proof, not full multi-cue lesson acceptance or RV-05 worker/release acceptance.
+
+
+## Remotion real-voice workflow result — 20 December 2026
+
+Workflow 50515586449 completed SUCCESS on source commit `87f6808ad9f6d3aad8fd849bc0274292026e635d`. All render and verifier steps passed. Artifact ID: `17320358621`.
+
+The resulting MP4 is a real Remotion visual scene plus the previously owner-reviewed Gemini narration, not an audio-only MP4. FFprobe confirms H.264 1920×1080 at 30fps for 6.000s and AAC mono 24kHz for 6.000s; both start at zero. Source/composed narration hash: `84e72189122d159baa1ba48b64d4b5401b4e3ab2c087e87c25eed376e8949d32`. MP4 SHA-256: `e12fc8418b6fd43c9b8cc70a56548a85713e82a6fbb008930422590bc238e337`. The 2-second frame was extracted and visually inspected; the correct place-value title, column labels and digits appear. The render made no additional Gemini request and no production storage writes.
+
+This verifies one scene/one cue. Full multi-cue/multi-scene lesson acceptance and human final MP4 sign-off remain open. RV-05 is still blocked by AW-01.
