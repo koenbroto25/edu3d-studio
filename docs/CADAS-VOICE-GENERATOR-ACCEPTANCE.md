@@ -151,3 +151,12 @@ All generated files are written under `.local/cadas-runs/<run-id>`; no productio
 - Local mux smoke test: generated a six-second H.264 640x360 30fps + AAC mono 24 kHz MP4 using the exact `narration.wav`; ffprobe confirms both streams and duration 6.000 s. This is a local FFmpeg mux check, **not** a full Remotion manifest render acceptance.
 - **Acceptance remains OPEN for human playback.** The QA manifest records `reviewedByHuman: false`. No claim is made about pronunciation, naturalness, or transcript fidelity until a person listens to the audio.
 - No Vercel deployment, production Blob/Neon write, durable worker dispatch, or external publishing occurred.
+
+
+## Real CADAS WAV → Remotion visual integration — 20 December 2026
+
+The owner confirmed that the Gemini cue WAV and composed narration WAV are valid. The prior MP4 contained audio only because it was deliberately generated as an FFmpeg mux smoke test, not from a Remotion composition; it was not a production video acceptance artifact.
+
+Edu3D now has a dedicated Remotion integration slice that consumes the already-generated WAV artifact and pairs it with one deterministic place-value scene from the canonical ProjectManifest. It validates the manifest, binds the audio asset to a six-second cue, renders through the existing Remotion adapter, and checks that the final MP4 contains H.264 video plus AAC narration with matching duration, decodable non-silent audio, and an extractable frame.
+
+Manual workflow: `.github/workflows/cadas-real-voice-remotion.yml`, source run ID `50498965582`. It downloads the existing WAV artifact; it does not call Gemini or receive the API secret. Exact-head CI and manual workflow execution remain pending. This is a one-scene integration proof, not full multi-cue lesson acceptance or RV-05 worker/release acceptance.
