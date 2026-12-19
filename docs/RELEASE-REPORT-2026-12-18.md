@@ -219,3 +219,12 @@ The full Git Trees API result for the current source tree was non-truncated (108
 Asset unit tests cover metadata/path/checksum validation, not HTTP-level workspace denial or live Blob round-trips. Project revision persistence writes history and current manifest as separate Blob writes; it is not a single transaction, so failure-injection tests are needed before claiming atomic history/current consistency.
 
 **Next:** close the remaining AI handler/model contract and project revision error-path inventory, then prioritize AW-01 durable dispatch/worker lifecycle using the existing DAG/job records. Acceptance must cover competing claims, lease expiry/restart recovery, checkpoint resume, duplicate delivery/idempotency, cancellation propagation and dead-letter observability. Only after this should image generation, visual QA and MP4 stages be expanded. The detailed ranked sequence and evidence gaps are in `docs/STATUS-MATRIX.md`. No code or live resources were changed in this audit.
+
+
+## Implementation update — Gemini model discovery hardening — 19 December 2026
+
+Code commit on `main`: `230743117d20d678f91f8e94b186131e7615d0b6`.
+
+`src/server/ai/models.ts` now follows Gemini model-list continuation tokens for up to five pages, de-duplicates model names, stops safely on repeated tokens, and no longer returns raw provider error details to clients. Existing authorization and no-store behavior remain.
+
+This is a source-level implementation record only. No local tests/typecheck, CI run, or live Gemini call was performed for this commit. The handler does not yet accept a client-supplied continuation token; if more than five pages are available, it returns the next token as informational metadata. Handler-level tests and complete client-driven pagination remain open. Production release remains **NOT ACCEPTED**.
