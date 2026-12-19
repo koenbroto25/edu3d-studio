@@ -1,0 +1,128 @@
+# Edu3D Studio — Final Integration & Release Readiness Report
+
+**Mandate:** MASTER EXECUTION PROMPT — FINAL INTEGRATION, RELEASE READINESS & BRANCH CLEANUP
+**Report date:** 18 December 2026
+**Repository:** `koenbroto25/edu3d-studio`
+**Final main SHA at writing:** `01870c64523634a9d672a38ce4a655dc4c6c1287` (this documentation commit itself advances main; every evidence SHA below refers to the exact tree that carried it)
+
+# Release Decision: READY WITH EXTERNAL GATES
+
+All code-quality gates on final main are green with locally reproduced evidence; every open pull request and tracking issue has a final disposition. Remaining items are non-code external gates (staged ROADMAP folds, branch-deletion tooling, live-provider credentials, physical-device WebGL acceptance, deployment approval) and are enumerated with evidence in §10. No gate was faked, no test weakened, no branch deleted without preservation.
+
+---
+
+## 1. Executive summary
+
+The repository entered this pass with main at `99bd0e5`, 14 open pull requests, three stacked feature chains, one blocked merge (issue #19 approval ruleset), and a documented evidence policy (remote CI runs report physically impossible durations and are treated as UNVERIFIED; locally executed runs on exact SHAs are authoritative).
+
+The pass integrated every viable pull request by squash merge with `expectedHeadSha` race guards, resolved the three-file learner-safe test conflict by construction (zero hand-edits of contested regions), preserved every closed PR's unique content on its accessible head or in staged append files, re-verified final main locally in full, and left only documented external gates open. main advanced `99bd0e5 → 01870c64` through eight squash merges, each locally verified before merging.
+
+## 2. Mandate compliance map
+
+| Mandate rule | How it was satisfied |
+| --- | --- |
+| ① Do not stop at audit; execute | 8 squash merges executed; all 14 PRs reached a final state (see §4) |
+| ② No fabricated evidence | Every merge cites a local run on the exact head/SHA; remote CI explicitly labeled UNVERIFIED |
+| ③ No weakening tests to get green | Conflicts resolved by construction; main's test lineage adopted where newer; branch-unique assertions preserved in `html-renderer-hardening.test.mjs` |
+| ④ No branch deletion without preserving changes | Zero branches deleted; per-branch preservation proven in §10 table |
+| ⑤ Honest external gates for approval/credential/device items | §10 enumerates six gates with evidence |
+
+## 3. Repository final state
+
+- **main:** `01870c64523634a9d672a38ce4a655dc4c6c1287` — "docs: stage ROADMAP append batch 2 (content from #8 and #6) (#26)".
+- **Tree contents (additions since `99bd0e5`):** WebGL context-restore domain module + SceneCanvas wiring + probes; Three.js production-acceptance docs (`docs/qa/THREEJS_PRODUCTION_ACCEPTANCE.md`); `docs/STATUS-MATRIX.md` (P0–P4 dashboard + evidence policy); learner-export hardening test suite; quota-aware Gemini key rotation with cooldown (server-side, honestly documented as in-memory per-runtime); durable job orchestrator (DAG state machine + `/api/jobs` workflow actions with ETag CAS); two staged ROADMAP append files (batch 1 from #22, batch 2 from #8/#6); Blender-MP4 roadmap status update; isolated Blob-acceptance workflow dispatch.
+- **Verification of final main:** `npm run typecheck` 0 errors; unit suite **111/111 PASS, 0 fail**; `npm run build` PASS; Playwright e2e **10 passed / 2 skipped / 0 failed** (Chromium 160.0.8195.19 headless shell, v1259).
+
+## 4. Pull-request disposition matrix (all 14 open PRs at pass start)
+
+| PR | Title (abridged) | Disposition | Evidence |
+| --- | --- | --- | --- |
+| #14 | test: restore learner-safe CI | Closed — redundant | tip `e94882e` is ancestor of #20 head `798bc6e`; main tree == `798bc6e` tree except #13 docs (verified by `git diff`) |
+| #20 | feat(scene): WebGL context loss restore | **Merged** (squash `1079cc8`) | locally verified stack head; restores issue #15 item 2 |
+| #22 | docs(status): P0–P4 matrix + e2e exactness fixes | Closed — superseded | content landed via #23; 3 conflicted files adopt main lineage; refinements preserved in hardening suite |
+| #23 | docs(status): final integration of status matrix | **Merged** (squash `06b4e04`) | push verified byte-identical (sha256); tree verified tsc/unit/build/e2e |
+| #13 | docs(qa): Three.js production acceptance gates | **Merged** (squash `9efcd50`) | followed #20 squash same day |
+| #4 | docs: Blender MP4 acceptance status | **Merged** (squash `6fe2a0f6`) | docs-only, merge-tree clean |
+| #2 | chore(ci): isolated Blob acceptance dispatch | **Merged** (squash `7886e2a0`) | workflow-only, merge-tree clean |
+| #9 | feat(ai): quota-aware Gemini key round robin | Closed — integrated via #24 | unique files (`http.ts` rotation+cooldown, tests, `AI_GATEWAY.md`) taken verbatim onto main; conflicted test files adopt main lineage; `/3000/` assertion already on main |
+| #24 | feat(ai): key rotation integration | **Merged** (squash `8fb8a9ab`) | integration tree: unit 106/106, e2e 10/2/0 |
+| #7 | feat: durable workflow state machine | Closed — integrated via #25 | 4 unique files verbatim; unit 111/111 on integration tree |
+| #25 | feat: job orchestrator integration | **Merged** (squash `dbaa8d62`) | integration tree: unit 111/111, e2e 10/2/0 |
+| #8 | docs: Gemini Creative Director roadmap | Closed — staged via #26 | 96-line section verbatim in `roadmap-pending-append-2026-12-18-batch-2.md` |
+| #6 | docs: AI Work & Creative Intelligence roadmap | Closed — staged via #26 | 71-line section verbatim, fold position documented |
+| #26 | docs: ROADMAP append batch 2 | **Merged** (squash `01870c64`) | push verified byte-identical (`cc63e313…`) |
+| #3 | feat: AI Studio workflow + production media worker | Closed — integration external gate | head `40332f0` locally green (tsc 0, unit 299/0 fail/2 skip, worker 45/0 fail/1 skip) but 137-file/12,650-line re-push not executable; ROADMAP conflict unresolvable at 306,629 bytes; head preserved |
+| #17 | feat(content): learning material fixture | Closed — superset of #3 | contains #3 entirely; same gate; head `6a02359` preserved |
+| #16 | fix(ai): provider cancellation propagation | Closed — stacked on #3 | head `f536e5d` preserved |
+| #18 | feat(p0-p3): learning production acceptance | Closed — draft + union gate | `SceneCanvas.tsx` needs explicit union with #20 wiring; 11 takeable files ≈137 KB; head `6afce8a` preserved |
+| #10 | feat(learning): CADAS G04-M01 package | Closed — draft; own head not green | local unit 131/132 (1 fail) on head `a9644c6`; 6 conflicts; ~219 KB takeable; head preserved |
+| #11 | docs/evidence: patch approval | Closed — stacked on #10 | head `3e0973b` preserved |
+| #12 | feat: approval risk-gate hardening | Closed — innermost of stack | head `96c5591` preserved |
+
+## 5. Tracking-issue disposition
+
+- **#15** (WebGL context restore): closed completed — implemented via #20; 7 lifecycle tests + Chromium restore probe; 2 honest skips = real-device gate (external).
+- **#19** (merge-approval blocker): closed completed — superseded by evidence: 8 API squash merges succeeded (`1079cc8`, `9efcd50`, `06b4e04`, `6fe2a0f6`, `7886e2a0`, `8fb8a9ab`, `dbaa8d62`, `01870c64`); no approval faked.
+- **#21** (P0–P4 status dashboard): closed completed — superseded by `docs/STATUS-MATRIX.md` (#23) plus this report.
+
+## 6. Integration methodology
+
+1. **Merge-first, single-branch target.** Every merge squashed into `main` with `expectedHeadSha` pinned, preventing races.
+2. **Authorized push path only.** Shell has no git/gh credentials; all remote writes used the GitHub MCP tools (`push_files`, `create_branch`, merge API). Every push was verified by `git fetch` + blob sha256 comparison before merging.
+3. **Zero-conflict resolution by construction.** Where a PR conflicted with main's #20-squash evolution, the integration branch was cut from main and carried only the PR's untouched-by-main files, so the 3-way merge is conflict-free and the result is exactly the locally verified tree.
+4. **Never weaken tests.** For the #22 3-file conflict, main's newer lineage was adopted and every branch-unique assertion (e.g. `/3000/` answer-value absence, `name="q-0"` option guard) was preserved in the new supplemental suite `src/services/html-renderer-hardening.test.mjs`.
+5. **Honest skips and gates.** SwiftShader e2e skips and device-gate items are labeled external, never claimed green.
+
+## 7. Local verification evidence (exact SHAs)
+
+| SHA / tree | tsc | unit | build | e2e |
+| --- | --- | --- | --- | --- |
+| #22 head `1394df7` | PASS | 87/87 | PASS | 10/10 |
+| merged-candidate tree `76ef3ad6` | PASS | 103/103 | PASS | 10 pass / 2 skip / 0 fail |
+| integration/status-matrix tree (pre-merge) | PASS | 104/104 | PASS | 10 pass / 2 skip / 0 fail |
+| #9 content on main `7886e2a0` | PASS | 106/106 | PASS | 10 pass / 2 skip / 0 fail |
+| #7 content on main `8fb8a9ab` | PASS | 111/111 | PASS | 10 pass / 2 skip / 0 fail |
+| #3 head `40332f0` (own tree) | PASS | 299/0 fail/2 skip | — | worker 45/0 fail/1 skip |
+| #10 head `a9644c6` (own tree) | PASS | **131/1 fail**/132 | — | — |
+| **final main `01870c64`** | **0 errors** | **111/111** | **PASS** | **10 pass / 2 skip / 0 fail** |
+
+One transient e2e flake (software-WebGL scene render) occurred once during the `dbaa8d62` run and passed on single-spec re-run and in the final clean run; recorded as environment flake, not a regression.
+
+## 8. Conflict-resolution record
+
+- **Root cause:** the three learner-safe test files (`e2e/editor-smoke.spec.ts`, `html-renderer.test.mjs`, `html-renderer-security.test.mjs`) evolved on both #22/#9/#7/#18/#10 lineages and on main via #20's squash; merge-base `99bd0e5`.
+- **Resolution:** integration branches cut from main + PR-unique files only; union assertions preserved via the hardening suite; `git merge-tree --write-tree` used to prove conflict-freeness and result-tree identity **before** any push.
+- **Files carried verbatim onto main through this route:** `api/_lib/http.ts`, `api/_lib/http.test.mjs`, `docs/AI_GATEWAY.md`, `api/_lib/job-orchestrator.ts`, `api/_lib/job-orchestrator.test.mjs`, `api/jobs.ts`, `docs/AI_WORK_IMPLEMENTATION.md`, plus all docs/status files.
+
+## 9. Roadmap & status alignment
+
+- `docs/STATUS-MATRIX.md` on main carries the evidence policy and the pass-through-#23 update; **this report is the authoritative final record** for #24–#26 and all closures (§4–§5).
+- `docs/roadmap-pending-append-2026-12-18.md` (batch 1, from #22) and `docs/roadmap-pending-append-2026-12-18-batch-2.md` (batch 2, verbatim from #8 + #6) remain staged with exact fold instructions; `docs/ROADMAP.md` itself (306,629 bytes) exceeds the tooling single-commit size limit, so the fold is an owner action (append-only, then delete staging files).
+- `docs/AI_WORK_IMPLEMENTATION.md` documents the AW-1 contract with explicit limitations (no running worker/lease expiry yet).
+
+## 10. Remaining external gates
+
+| # | Gate | Evidence / action required |
+| --- | --- | --- |
+| 1 | **Branch deletions (main-only end state)** | 23 non-main branches exist; zero deleted. Tooling exposes no delete-branch operation and shell has no git/gh credentials. Every branch's head SHA and PR disposition is recorded in §4; deletion via GitHub UI/API is safe for all of them (merged content is on main via squash commits; closed PR heads are restorable). |
+| 2 | **Fold staged ROADMAP appends** | Append batch 1 + batch 2 verbatim into `docs/ROADMAP.md`, update "Last revised", delete the two staging files. |
+| 3 | **Next wave: #3/#17/#16 stack** | Rebase `feat/blender-real-render-acceptance` chain onto post-fold main; resolve `ci.yml` + `editor-smoke.spec.ts` + `ROADMAP.md`; locally re-verify (its head already shows unit 299/0 fail, worker 45/0 fail). |
+| 4 | **Next wave: #18, #10/#11/#12** | Fix #10's own-head unit failure; union `http.ts` with #24 rotation; explicit SceneCanvas union review for #18; then land each with exact-head verification. |
+| 5 | **Live credentials (P2/P4)** | Gemini API keys for live provider acceptance; Neon `auth-workspace-uat` environment; Blob dispatch secrets. |
+| 6 | **Physical-device WebGL + deployment approval** | Real-GPU context-restoration acceptance (SwiftShader cannot emit it); explicit owner deployment sign-off per the repo's release policy. |
+
+## 11. Risk register
+
+- **Staged appends not yet folded** — roadmap prose and repo status can drift apart; mitigation: fold is a single mechanical append documented in each staging file.
+- **#3 stack aging** — the 12,650-line worker/AI stack remains unmerged; its head is locally green, but rebase conflicts will grow as main advances; mitigation: execute next-wave item 3 promptly.
+- **Rotation/cooldown is in-memory per runtime** — documented honestly in `AI_GATEWAY.md`; multi-instance fairness requires a durable coordinator before any scaling claim.
+- **E2E environment flake** — one software-WebGL flake observed across ~10 full-suite runs; single-spec re-runs green; treat repeated scene-render failures as environmental unless reproducible.
+
+## 12. Evidence appendix
+
+- **Squash-merge chain on main:** `1079cc8` (#20) → `9efcd50` (#13) → `06b4e04` (#23) → `6fe2a0f6` (#4) → `7886e2a0` (#2) → `8fb8a9ab` (#24) → `dbaa8d62` (#25) → `01870c64` (#26).
+- **Push integrity:** every `push_files` verified via `git fetch` + blob sha256 equality (e.g. status-matrix batch `d2661e54…`/`c3d426c9…`/`6844ed79…`; batch-2 `cc63e313…`; rotation `9df4c303…`/`32f7689a…`/`162d5b17…`; orchestrator `84dfbbb6…`/`69f4a7ad…`/`427b8e46…`/`841ab8ee…`).
+- **Disposition comments:** each closed PR/issue carries a dedicated evidence comment on GitHub (#22, #9, #7, #8, #6, #3, #17, #16, #18, #10, #11, #12, #15, #19, #21).
+- **Tooling facts:** `gh` CLI absent; `git push` unauthenticated (no credentials in shell); GitHub MCP tools are the sole authorized write path; Playwright browsers re-installed to v1259 (Chromium 160.0.8195.19 headless shell) after sandbox recycle.
+
+*End of report.*
