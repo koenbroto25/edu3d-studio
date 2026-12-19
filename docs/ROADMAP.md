@@ -181,19 +181,15 @@ The exact-head CI #1512 / run `50481159107` on `430260095675e9e3f395448589477263
 
 This closes the first-scene technical gate only. It is not a production/live render, public release, or owner sign-off for the entire five-component library.
 
-### RV-03B — remaining reusable scene library (open)
+### RV-03B — reusable five-pattern scene library (CI-VERIFIED / CLOSED)
 
-Complete and verify the remaining patterns:
-1. Make-ten / split-and-bridge.
-2. Array / grouping.
-3. Number line.
-4. Bar chart.
+All five visual patterns are implemented and acceptance-verified: place-value table, make-ten/split-and-bridge, array/grouping, number line and bar chart. The canonical acceptance manifest contains 15 scenes (three representative prop sets per pattern). CI renders a deterministic 75-second H.264 MP4 and 45 non-empty PNG snapshots (first, middle and last frame for each scene). Exact source-prop/value assertions, renderer tests, typecheck/build, dependency security gate, browser E2E and ffprobe metadata checks all pass on the exact main head.
 
-The place-value component also remains subject to the same reusable-component quality standard. Each of the five patterns must be prop-driven and have at least three representative visual snapshot prop sets. Assertions must compare rendered text/number values with the exact source props; do not use OCR as the correctness oracle. RV-03B closes only when all five patterns meet the criterion and exact-head CI passes.
+Evidence: CI #1534 / run 50488036422, code SHA `2d9ef885461d4c2f66d7d2c8ba4fea78add78749`. Artifact `rv-03-remotion-acceptance`, ID `17309717275`, ZIP SHA-256 `f1ae01a2ddc70da41f4bd480b30da8c8da720e1a9cef188c7a707956f22d51c7`. MP4 `nilai-tempat-acceptance.mp4`: 512,421 bytes, H.264, 1920×1080, 30 fps, 75.000 seconds; SHA-256 `ed315206d2382dc6d6ebf289efdad47830b82cbbb07bbd7eeb4168921b741587`. All 45 PNG files are non-empty; the 15 middle-frame samples were visually inspected across all five patterns.
 
 ### Dependency decision
 
-RV-04 audio synchronization may proceed after RV-03A; RV-03B is not a prerequisite for audio cue/frame synchronization. RV-05 remains blocked by AW-01 worker identity, lease/fencing, CAS-backed claim/recovery, idempotency and approved runtime/trigger. No second queue is permitted.
+RV-03 is technically complete and CI-VERIFIED. RV-04 audio synchronization is the next RV stage. RV-05 remains blocked by AW-01 worker identity, lease/fencing, CAS-backed claim/recovery, idempotency and approved runtime/trigger. No second queue is permitted.
 
 ### Finalization controls
 
