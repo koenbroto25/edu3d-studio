@@ -482,7 +482,7 @@ export function validateVideoProductionArtifact(value: unknown, learning?: unkno
     else cueIds.add(cue.cueId)
     if (!nonEmpty(cue.sceneId) || !sceneIds.has(cue.sceneId)) errors.push(`${path}.sceneId tidak merujuk scene yang tersedia.`)
     if (cue.audioAssetId !== undefined && !nonEmpty(cue.audioAssetId)) errors.push(`${path}.audioAssetId harus ID aset teks.`)
-    if (cue.shotId !== undefined && (!nonEmpty(cue.shotId) || !Array.isArray(learningStoryboardShotIds) || !learningStoryboardShotIds.has(cue.shotId))) errors.push(`${path}.shotId tidak merujuk storyboard shot yang tersedia.`)
+    if (cue.shotId !== undefined && (!nonEmpty(cue.shotId) || !learningStoryboardShotIds.has(cue.shotId))) errors.push(`${path}.shotId tidak merujuk storyboard shot yang tersedia.`)
     if (cue.checkpointId !== undefined && (!nonEmpty(cue.checkpointId) || !checkpointIds.has(cue.checkpointId))) errors.push(`${path}.checkpointId tidak merujuk checkpoint learning yang tersedia.`)
   })
   if (sequenceIndexes.size > 0) {
