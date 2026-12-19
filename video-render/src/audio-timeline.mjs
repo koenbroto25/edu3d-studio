@@ -1,15 +1,12 @@
 import { composeTimedWavFiles, wavDurationMs } from "../../api/_lib/wav.ts";
-import {
-  millisecondsToDurationFrames,
-  millisecondsToStartFrame,
-} from "./timeline.js";
+import { millisecondsToStartFrame } from "./timeline.js";
 
 export function planAudioCues(scenes, assetDurationsMs, fps = 30) {
   if (!Array.isArray(scenes) || scenes.length === 0) throw new Error("Timeline audio tidak memiliki cue.");
   if (!Number.isFinite(fps) || fps <= 0) throw new Error("FPS audio timeline tidak valid.");
   const planned = [];
   for (const cue of scenes) {
-    if (!cue.audioAssetId) continue;
+    if (cue.audioAssetId === undefined || cue.audioAssetId === null) continue;
     if (typeof cue.audioAssetId !== "string" || !cue.audioAssetId.trim()) {
       throw new Error(`Audio asset ID tidak valid untuk cue ${cue.cueId}.`);
     }
@@ -25,6 +22,7 @@ export function planAudioCues(scenes, assetDurationsMs, fps = 30) {
     }
     const startFrame = millisecondsToStartFrame(cue.startMs, fps);
     const endFrame = millisecondsToStartFrame(cue.startMs + durationMs, fps);
+    if (endFrame <= startFrame) throw new Error(`Audio cue ${cue.cueId} lebih pendek dari satu frame video.`);
     planned.push({
       cueId: cue.cueId,
       audioAssetId: cue.audioAssetId,
@@ -32,7 +30,7 @@ export function planAudioCues(scenes, assetDurationsMs, fps = 30) {
       durationMs,
       startFrame,
       endFrame,
-      durationInFrames: millisecondsToDurationFrames(durationMs, fps),
+      durationInFrames: endFrame - startFrame,
     });
   }
   planned.sort((a, b) => a.startMs - b.startMs);
@@ -49,7 +47,8 @@ export function composeManifestAudioTrack(scenes, audioAssets, totalDurationMs, 
   if (!audioAssets || typeof audioAssets !== "object") throw new Error("Daftar audio asset wajib diberikan.");
   const durations = {};
   for (const cue of scenes) {
-    if (!cue.audioAssetId) continue;
+    if (cue.audioAssetId === undefined || cue.audioAssetId === null) continue;
+    if (typeof cue.audioAssetId !== "string" || !cue.audioAssetId.trim()) throw new Error(`Audio asset ID tidak valid untuk cue ${cue.cueId}.`);
     const wav = audioAssets[cue.audioAssetId];
     if (!(wav instanceof Uint8Array)) throw new Error(`Audio asset ${cue.audioAssetId} tidak tersedia sebagai WAV.`);
     durations[cue.audioAssetId] = wavDurationMs(wav);
