@@ -128,3 +128,35 @@ The runtime gate remains **BLOCKED / OWNER DECISION REQUIRED**, but is now evide
 ### Next implementation-ready slice
 
 While the trigger decision is pending, the next safe code slice is a pure, versioned lease/fencing transition model and exhaustive deterministic tests, with no endpoint activation or external side effects. Before that change, define backward-compatible migration semantics for existing v1 workflow records, server-generated lease IDs, monotonic fencing generations, expiry handling, worker authorization, and CAS retry limits. Storage/API integration follows only after those invariants are tested.
+
+
+## Pure lease/fencing model — implementation slice — 19 December 2026
+
+### Alignment and scope
+
+- Start SHA: `b98a0f8bf9c646b42012fe85a0b1b9eeb2db9071` (`main`).
+- Roadmap mapping: AW-01 / AIW-01, typed durable task lifecycle; acceptance cases: competing claim, heartbeat, fencing, expiry/reclaim, attempt ceiling and authorization.
+- Existing `WorkflowState` remains version 1 and unchanged. Existing Blob job records are not migrated or rewritten.
+- Scope is a standalone pure transition model and deterministic unit tests only. It is **not wired into `api/jobs.ts`**, does not authorize any worker in production, and does not provide persistence or CAS itself.
+- No runtime, scheduler, endpoint, production storage, credentials, paid provider, publishing or deployment changes.
+
+### Implemented files
+
+- `api/_lib/job-lease.ts`: versioned lease-task state; server-supplied opaque lease ID; worker authorization input; monotonic fencing generation; bounded lease duration (1 second–15 minutes); heartbeat; expiry; retry ceiling; stale lease rejection; guarded completion.
+- `api/_lib/job-lease.test.mjs`: deterministic cases for initial state, competing claims, authorization/format validation, heartbeat, expiry/reclaim, stale-worker fencing, attempt ceiling and invalid timestamps.
+
+### Compatibility and security decisions
+
+- This is an additive v1 lease *model*, not a migration of persisted workflow schema. Existing workflow v1 JSON remains readable and behavior is unchanged.
+- The caller must generate lease IDs server-side. The pure model cannot prove randomness or identity; this must be enforced by the future authenticated server adapter.
+- `authorized` is a required gate input, not an authorization implementation. A future adapter must derive it from verified service identity, never a client-supplied boolean.
+- Generation increments on every successful claim and is checked with lease ID and expiry. A worker with an older generation cannot heartbeat or complete after reclaim.
+- Returned state must be persisted through ETag compare-and-swap with bounded conflict retries. This file does not perform storage I/O; exactly one winner is only guaranteed when the adapter uses atomic CAS correctly.
+- External artifact effects remain at-least-once and require downstream idempotency; fencing state alone cannot undo an already-issued side effect.
+
+### Verification and remaining gate
+
+- The test file is included by the existing `api/_lib/*.test.mjs` test glob.
+- Remote exact-head CI is the execution gate; no local test execution is claimed in this connector-only session.
+- Still blocked: storage adapter/CAS race integration, durable authorization, legacy-v1 read/upgrade policy at the adapter boundary, worker runtime choice, dispatcher/heartbeat/recovery loop, process crash/restart test and disposable private Blob acceptance.
+- Do not mark AW-01 LIVE-VERIFIED or ACCEPTED from this pure model or green CI alone.
