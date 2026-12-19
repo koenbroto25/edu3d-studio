@@ -227,3 +227,39 @@ This task is **PARTIAL / BLOCKED**, not AW-00A complete. No code was changed bec
 5. Produce a ranked AW-01…AW-08 implementation plan with dependencies and measurable acceptance criteria. Do not create a new queue/manifest/assets system until reuse assessment is complete.
 
 Before that continuation or any other planning/work, repeat the mandatory read of current `AGENTS.md`, ROADMAP, STATUS-MATRIX, RELEASE-REPORT, ARCHITECTURE, AI_GATEWAY, and relevant QA contracts. This is the read-before-work gate required by root `AGENTS.md`.
+
+
+## AW-00A source audit continuation — 19 December 2026
+
+**Audited main SHA:** `be173fcaf338f59ee004567b891cef5b2032ab2c` (same source tree as the preceding documentation checkpoint). Repository tree was retrieved through the GitHub Git Trees API after the prior known-path-only limitation. A local clone was also attempted but remains unavailable because the execution container cannot resolve `github.com`.
+
+### Source-inspected findings
+
+| Area | Source evidence | Finding / status |
+|---|---|---|
+| Job workflow model | `api/_lib/job-orchestrator.ts`; `api/_lib/job-orchestrator.test.mjs` | A pure DAG state machine exists: 1–100 tasks, dependency/cycle validation, per-task max attempts 1–5, deterministic revision/task idempotency keys, max concurrency 2, 256 KiB checkpoint/output caps, claim/complete/fail/cancel/resume transitions. Unit tests cover DAG progression, bounded retry, cancellation/resume and bounds. **Implemented + test cases present; not yet execution/runtime verified in this audit.** |
+| Job persistence/API | `api/jobs.ts` | Authenticated POST/GET/PATCH persists job JSON in private Blob. PATCH uses ETag `ifMatch` compare-and-swap and revision increments. Workflow actions are caller/API-driven (`claim`, `checkpoint`, `complete`, `fail`, `cancel`, `resume`). No worker dispatch, lease acquisition/expiry, heartbeat, scheduler, restart recovery loop, or dead-letter worker is present in this route. Therefore this is a persisted workflow state machine, **not a self-running durable queue/worker system**. |
+| Authorization | `api/_lib/authorization.ts`; `api/_lib/authorization.test.mjs` | Server resolves service-token, verified Neon owner/admin membership, or explicitly enabled legacy admin session. Resource ownership is stamped server-side; workspace mismatch is denied. Tests include two-workspace isolation and legacy-session fail-closed cases. Role model currently maps accepted Neon owner/admin to API role `admin`; editor/viewer are denied. **Source + test coverage present; live Neon issuer/membership UAT remains unverified.** |
+| Private assets | `api/_lib/assets.ts`; `api/assets.ts` | Private Blob records include UUID, path, MIME, size, SHA-256 and metadata; read validates record and recomputes checksum. API requires principal and scopes list/read to workspace metadata. Allowed MIME types: WAV, MPEG audio, PNG/JPEG/WebP, MP4, GLB. Upload is JSON/Base64 with 3 MiB binary cap; no direct signed large-object upload or asset delete endpoint appears in this API. **Implemented; no live Blob round-trip run in this audit.** |
+| Project revisions | `api/projects.ts`; `src/domain/project-manifest.ts`; `src/services/orchestrator.ts` | Canonical manifest is schema-validated; project creation stamps workspace ownership, stores current manifest and a revision snapshot; updates use expected revision and Blob ETag conditional write. Client service exposes create/save/get/list/history. This is the canonical system to extend; do not introduce a second project store. Concurrency and history behavior still require API integration tests/live Blob acceptance. |
+| Gemini project generation | `src/server/ai/generate-project.ts`; `src/domain/ai-project-output.ts`; `src/services/orchestrator.ts` | Protected POST generation resolves principal, bounds title/brief, checks model-name syntax, prompts for JSON-only page structures, uses 60-second timeout and normalizes/validates generated pages before returning a manifest. Client calls `/api/ai/generate-project`. This proves a text-to-HTML-project-draft path exists; it does not prove live credential success, source research, image generation, visual QA, or complete creative production. |
+| Route surface | `api/ai/[action].ts`, `src/server/ai/*`, `api/jobs.ts`, `api/assets.ts`, `api/projects.ts` | Route adapter delegates AI action routing to named server handlers; exact model capabilities and key-pool behavior still need a focused pass through `api/_lib/http.ts` and all AI handler files. |
+| Three.js/editor baseline | `src/components/SceneCanvas.tsx`, `src/components/SceneStudioPanel.tsx`, `src/domain/project-manifest.ts` | Tree confirms canonical scene editor, manifest and lifecycle/WebGL tests. No additional implementation claim is made beyond the existing Three.js acceptance contract. |
+
+### Remaining AW-00 source inventory
+
+1. Inspect `api/_lib/http.ts` and its tests for numbered Google key discovery/order, round-robin cursor, cooldown classes, retry/fallback bounds, concurrency races, redaction and error mapping.
+2. Inspect every `src/server/ai/*.ts` handler and `api/ai/[action].ts` routing table to map exact supported capabilities, model discovery and usage/provenance behavior.
+3. Inspect the full project manifest save/update/history code and corresponding tests; establish whether revision snapshots are atomic with current-pointer writes and whether orphan snapshots can occur.
+4. Inspect asset route tests and verify upload/list/read denial, cross-workspace isolation, checksum failure, and cleanup behavior. Record missing delete/direct-upload contract.
+5. Identify whether a separate render worker implementation exists elsewhere in the full repository tree; the current `api/jobs.ts` path alone does not dispatch one.
+
+### Evidence boundary and next plan
+
+- **Source-inspected:** findings in the table above, at the exact main SHA stated.
+- **Test source inspected:** workflow and authorization unit tests exist and cover the listed pure logic; they were not executed in this session.
+- **CI evidence:** prior exact-SHA run #1406 remains evidence only for SHA `74ea0a46...`; it must not be relabelled as a test run on `be173fca...`.
+- **Live-verified:** none in this audit. No paid Gemini calls, live Blob writes, production database mutations, or deployment were performed.
+- **Execution limitation:** local clone failed due DNS resolution; GitHub API source retrieval succeeded. Do not describe the local test suite as run.
+
+**Task result: PARTIAL — source audit advanced; AW-00 not closed.** Continue with AW-00 remaining inventory above, then write a single ranked implementation plan against AW-01…AW-08. Highest architectural priority is to decide and prove the durable dispatch/worker boundary before building more AI stages. Reuse the existing manifest, job, asset and authorization contracts. Do not create a parallel queue/store. Keep main-only, no deployment, no publishing, no paid provider calls, and no production mutations.
