@@ -612,3 +612,16 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - Current pre-work exact-head CI: #1503 / run `50471935265` SUCCESS on `1867936f98af0a0e29a9251312b887fb72e0f8af`. This is baseline evidence only, not verification of this documentation commit.
 - Non-goals retained: no branch creation, no Vercel deployment, no paid AI calls, no production storage writes, no AW-01 edits, no worker wiring.
 - Next: implement and test the isolated Remotion CLI/renderer boundary and concrete adapter; keep the adapter swappable; only mark RV-01 CI-VERIFIED after exact-head typecheck, unit tests, build and relevant E2E evidence pass.
+
+
+## RV-1d — Remotion runtime package and composition boundary — 19 December 2026
+
+- Pre-work main SHA: `67ee2ea480b8f2e2d1aae84a0a949929c2c77543`. The four protected AW-01 file blobs were checked against RV-0 and remain identical.
+- Added isolated `video-render/` Node project. Exact Remotion package pins: `remotion`, `@remotion/cli`, `@remotion/bundler`, `@remotion/renderer` all `4.0.550`; React/React DOM `19.2.0`. Official Remotion package metadata recommends aligned exact versions; see npm package metadata and Remotion upgrade documentation.
+- Added `video-render/src/Root.tsx`, `src/index.tsx`, deterministic scene rendering for all current `EducationalVisualElement` kinds, and `src/renderer.mjs` using Remotion `bundle`, `selectComposition`, and `renderMedia` on Node.
+- Added `src/timeline.js` with explicit frame quantization: cue starts round to nearest frame; durations round upward to avoid shortening; tests cover 30fps boundaries, rounding and final duration.
+- Added `src/render-manifest.mjs` acceptance fixture for 3286, 7003 and 10000. It validates the canonical manifest and calls the existing `manifestToRenderScenes()`; no separate mapping rules are introduced. Actual MP4 render is reserved for RV-03 (Part 3).
+- Updated `.github/workflows/ci.yml` with a dedicated video-render job: isolated dependency install/audit, unit tests, typecheck, build validation, and generated package-lock artifact for later source-control review. Root CI jobs remain intact.
+- Added `video-render/README.md` documenting the Node-only boundary and AW-01 integration prohibition. No Vercel Function imports Remotion; no queue or worker wiring.
+- Current state pending exact-head CI: RV-01 IMPLEMENTED / CI PENDING; RV-02 remains CI-VERIFIED on RV-1b exact SHA. No render result or MP4 artifact is claimed in this commit.
+- AW-01 protected files: NOT TOUCHED. No branch, deployment, paid AI call, production storage write, scheduler or publishing action.

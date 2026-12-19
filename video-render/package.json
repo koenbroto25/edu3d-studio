@@ -1,0 +1,24 @@
+{
+  "name": "@edu3d/video-render",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node --check src/renderer.mjs && node --check src/render-manifest.mjs",
+    "render:acceptance": "node --experimental-strip-types --experimental-loader ../api/_lib/ts-source-loader.mjs src/render-manifest.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.0",
+    "typescript": "5.9.3"
+  }
+}

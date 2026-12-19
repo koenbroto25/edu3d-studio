@@ -115,3 +115,10 @@ The status matrix remains the authoritative evidence ledger. Never promote a roa
 ---
 
 *End of replacement document.*
+
+
+## RV-1d progress — isolated Remotion runtime implementation
+
+The architecture decision in RV-1c is now represented in source. A dedicated `video-render/` Node.js project pins all Remotion packages to exact version `4.0.550`, keeps rendering dependencies outside the Vite root package, and implements a Remotion composition plus Node renderer using `bundle()`, `selectComposition()`, and `renderMedia()`. The composition consumes only mapped `VideoSceneProps`; it does not reinterpret Three.js nodes. A frame-timing helper defines nearest-frame start rounding and upward duration rounding.
+
+**Evidence boundary:** the source and CI job are committed, but RV-01 is not CI-VERIFIED until the exact-head video-render job passes. The fixture for 3286, 7003 and 10000 is prepared but has not yet produced an MP4. Do not infer render success from typecheck/build. RV-02 remains CI-VERIFIED on RV-1b. AW-01 remains IN PROGRESS / NOT ACCEPTED; no worker integration is allowed.
