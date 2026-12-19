@@ -141,3 +141,19 @@ The next gate now runs the pedagogical acceptance fixture (3286, 7003, 10000) th
 The first real Remotion render attempt was executed through CI #1509 / run `50477954140` on `42f815c77e38a640dccdcf0a51d303c3a208023f`. Root tests, typecheck/build, browser E2E and isolated renderer tests/typecheck/build/browser setup passed. The MP4 render failed before encoding because Remotion Webpack could not resolve the `./Root.js` import in `video-render/src/index.tsx` to the existing `Root.tsx`. No MP4 or frame snapshots exist, so size/duration and zero-placeholder visual acceptance are unverified.
 
 **Hard stop:** in accordance with the execution prompt, RV-04/RV-05 and RV-06/RV-07/RV-08 have not been started. Resume only after explicit owner authorization to reopen RV-03 and repair/retest the bundler entrypoint resolution. AW-01 remains IN PROGRESS / NOT ACCEPTED; no worker integration is permitted.
+
+
+## RV-03 — recovery and exact-head acceptance closure — 19 December 2026
+
+**Disposition: CI-VERIFIED; technical gate complete.** This closes the RV-03 first-scene render gate after the owner-authorized recovery of the CI #1509 hard stop. It does not claim production/live verification or final owner sign-off.
+
+- Remotion entrypoint import corrected (`./Root.js` → `./Root`) so Webpack resolves `Root.tsx`. Commit `dffee89db6ef0e2553f2ccc7eced2b7369b77435`.
+- Added explicit FFmpeg installation to the renderer CI job after CI #1511 proved the MP4 and snapshots rendered but the Ubuntu runner lacked `ffprobe`. Commit `430260095675e9e3f395448589477263ac5be30d`.
+- Exact-head CI #1512 / run `50481159107` on `430260095675e9e3f395448589477263ac5be30d`: **all jobs SUCCESS** (`validate`, `browser-e2e`, `video-render`).
+- Rendered one H.264 MP4 from the canonical Project Manifest fixture for 3,286, 7,003, and 10,000. Output: **1920×1080, 30fps, 15.000 seconds, 112,332 bytes**. SHA-256: `d64e76cef555835de7f391e475db51160ddbbf17bbdce18bbb24502fbd739ad5`.
+- Rendered 9 PNG snapshots (first/middle/last for each cue). Canonical source element values were asserted against the exact props passed to Remotion; no OCR was used. All snapshots are non-empty. Visual inspection confirmed correct place-value columns and digits, including zero positions in 7,003 and 10,000; no placeholder content observed.
+- MP4 + snapshots + ffprobe metadata uploaded as artifact `rv-03-remotion-acceptance` (ID `17307038185`). Artifact ZIP SHA-256: `79ea7892f552ee16e98682ee548e865e1d0bae2f995d84e32c161704ee5bff6b`.
+- Root suite: **141/141 passed**; renderer suite: **7/7 passed**; browser E2E: **10 passed / 2 skipped**; root and renderer typecheck/build PASS; renderer dependency audit 0 vulnerabilities.
+- A generated lockfile is available as artifact `video-render-package-lock` (ID `17307610380`), SHA-256 `c0bf9ac19dd9d34a7df9274d4e2fef9e7168e33946cd26b760906e214d00aca1`. It has not yet been committed; source-control lockfile review remains a reproducibility follow-up before release.
+- RV-04 audio, RV-05 worker, and RV-06/07/08 validation/linkage remain untouched and out of scope for this recovery. AW-01 protected blobs remain unchanged. No deployment, paid AI call, production storage write, worker activation, or publishing occurred.
+- Next permitted planning action: assess AW-01 readiness before any RV-05 worker integration. RV-04 audio may be planned separately under the original prompt's dependency rule. No further RV implementation should be inferred from RV-03's success.
