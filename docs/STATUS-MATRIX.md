@@ -582,7 +582,7 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - Added `src/domain/manifest-to-render-scenes.ts`: deterministic, side-effect-free mapping from the canonical ProjectManifest's typed 2D video scene/timeline, storyboard narration, and learner-safe learning checkpoints to render props. Text/numbers remain literal strings; checkpoint prompt projection strips teacher-only answer/explanation fields.
 - Added `shotId` to timeline entries and validation against the canonical storyboard shot IDs; this links narration without treating a Three.js `ProjectScene` as a 2D video scene.
 - Added `src/domain/video-render-adapter.ts`: swappable adapter interface, a Remotion-facing adapter wrapper/port, and a service factory. Remotion-specific package/runtime integration is deliberately not claimed; no renderer dependency is installed yet.
-- Added tests for byte-exact text/number mapping, narration/checkpoint linkage, manifest immutability, invalid-manifest rejection, adapter delegation, and fake adapter substitution. Exact-head CI is pending; keep RV-01/RV-02 at `IN_PROGRESS` until it completes.
+- Added tests for byte-exact text/number mapping, narration/checkpoint linkage, manifest immutability, invalid-manifest rejection, adapter delegation, and fake adapter substitution. At this point in the implementation sequence, exact-head CI was pending; this interim state is superseded by the RV-1b verification record below.
 - No worker, queue, audio provider, paid API, private Blob write, scheduler, deploy, or publish was activated. AW-01 files remain protected.
 
 
