@@ -96,32 +96,46 @@ function SceneElement({ element }: { element: VideoSceneProps["elements"][number
           </div>
         </div>
       );
-    case "number-line":
+    case "number-line": {
+      const ticks = Array.from({ length: Math.floor((element.end - element.start) / element.step) + 1 }, (_, index) => element.start + index * element.step);
       return (
-        <div data-testid="number-line" style={{ width: "85%", margin: "0 auto", position: "relative", height: 180, borderBottom: "5px solid #1d3557" }}>
-          {Array.from({ length: Math.floor((element.end - element.start) / element.step) + 1 }, (_, index) => element.start + index * element.step).map((value) => (
-            <span key={value} style={{ position: "absolute", left: `${((value - element.start) / (element.end - element.start)) * 100}%`, bottom: -55, transform: "translateX(-50%)", fontSize: 28 }}>{String(value)}</span>
+        <div data-testid="number-line" style={{ width: "88%", margin: "0 auto", position: "relative", height: 280 }}>
+          <div style={{ position: "absolute", left: 0, right: 0, top: 150, height: 6, borderRadius: 3, background: "#1d3557" }} />
+          {ticks.map((value) => (
+            <div key={value} style={{ position: "absolute", left: `${((value - element.start) / (element.end - element.start)) * 100}%`, top: 132, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+              <span style={{ width: 5, height: 42, background: "#1d3557" }} />
+              <span style={{ fontSize: 34, fontWeight: 600 }}>{String(value)}</span>
+            </div>
           ))}
-          {(element.markers ?? []).map((marker, index) => <span key={index} style={{ position: "absolute", left: `${((marker.value - element.start) / (element.end - element.start)) * 100}%`, bottom: 12, transform: "translateX(-50%)", fontSize: 26, fontWeight: 700 }}>{marker.label ?? String(marker.value)}</span>)}
-        </div>
-      );
-    case "array-grid":
-      return (
-        <div data-testid="array-grid" style={{ display: "grid", gridTemplateColumns: `repeat(${element.columns}, 34px)`, gap: 8, justifyContent: "center" }}>
-          {Array.from({ length: element.rows * element.columns }, (_, index) => <span key={index} style={{ width: 34, height: 34, borderRadius: 17, background: "#457b9d" }} />)}
-          {element.label ? <span style={{ gridColumn: "1 / -1", textAlign: "center", fontSize: 28 }}>{element.label}</span> : null}
-        </div>
-      );
-    case "bar-chart":
-      return (
-        <div data-testid="bar-chart" style={{ display: "flex", alignItems: "end", justifyContent: "center", gap: 30, height: 460 }}>
-          {element.bars.map((bar, index) => <div key={index} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "end", height: "100%" }}>
-            <span style={{ fontSize: 28 }}>{String(bar.value)}{element.unit ?? ""}</span>
-            <div style={{ width: 90, height: Math.max(4, bar.value * 3), background: "#457b9d" }} />
-            <span style={{ fontSize: 24 }}>{bar.label}</span>
+          {(element.markers ?? []).map((marker, index) => <div key={index} style={{ position: "absolute", left: `${((marker.value - element.start) / (element.end - element.start)) * 100}%`, top: 66, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: 38, fontWeight: 800, color: "#b45309" }}>{marker.label ?? String(marker.value)}</span>
+            <span style={{ width: 24, height: 24, borderRadius: 12, background: "#e09f3e", border: "4px solid #7c2d12" }} />
+            <span style={{ width: 4, height: 38, background: "#b45309" }} />
           </div>)}
         </div>
       );
+    }
+    case "array-grid":
+      return (
+        <div data-testid="array-grid" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 30 }}>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${element.columns}, 56px)`, gap: 16, justifyContent: "center" }}>
+            {Array.from({ length: element.rows * element.columns }, (_, index) => <span key={index} style={{ width: 56, height: 56, borderRadius: 28, background: "#457b9d", boxShadow: "0 5px 0 #285b78" }} />)}
+          </div>
+          {element.label ? <div style={{ textAlign: "center", fontSize: 46, fontWeight: 700, color: "#1d3557" }}>{element.label}</div> : null}
+        </div>
+      );
+    case "bar-chart": {
+      const maxValue = Math.max(...element.bars.map((bar) => bar.value), 1);
+      return (
+        <div data-testid="bar-chart" style={{ display: "flex", alignItems: "end", justifyContent: "center", gap: 72, width: "88%", height: 520, borderBottom: "5px solid #1d3557", padding: "0 36px" }}>
+          {element.bars.map((bar, index) => <div key={index} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "end", height: "100%", minWidth: 150 }}>
+            <span style={{ fontSize: 38, fontWeight: 800, marginBottom: 14 }}>{String(bar.value)}{element.unit ?? ""}</span>
+            <div style={{ width: 150, height: `${Math.max(8, (bar.value / maxValue) * 390)}px`, background: "linear-gradient(180deg, #5b9dbd, #285b78)", borderRadius: "12px 12px 0 0" }} />
+            <span style={{ fontSize: 34, fontWeight: 700, marginTop: 18 }}>{bar.label}</span>
+          </div>)}
+        </div>
+      );
+    }
   }
 }
 
