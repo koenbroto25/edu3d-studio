@@ -552,7 +552,7 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 | ID | Workstream | Status | Evidence |
 |---|---|---|---|
 | RV-01 | Render adapter boundary | NOT_STARTED | — |
-| RV-02 | Manifest → render props mapping | NOT_STARTED | — |
+| RV-02 | Manifest → render props mapping | IN_PROGRESS | RV-0 audit: `storyboard.shots` exposes `id/title/durationMs/sceneId?/narration?`; `LearningArtifact` supplies lesson/activity/question IDs and text, but no timed cue/audio/checkpoint linkage. Missing explicit sequence timing, audio asset refs, cue IDs, and video-scene render props; see RV-0 audit result in session report. |
 | RV-03 | Reusable scene component library | NOT_STARTED | — |
 | RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED | — |
 | RV-05 | Durable render worker (reuses job-orchestrator.ts; depends on AW-01 worker-auth contract) | NOT_STARTED | — |
