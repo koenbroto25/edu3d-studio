@@ -226,3 +226,35 @@ The prior section correctly identified that `get()` and `head()` were being call
 - This does not implement lease fencing, worker service authentication, autonomous dispatch, heartbeat/recovery, or downstream idempotency.
 
 Official API reference inspected: Vercel Blob SDK `get()` result documents `stream` and `blob.etag` together, and `put(ifMatch)` as the conditional-write mechanism. See https://vercel.com/docs/vercel-blob/using-blob-sdk.
+
+
+## AW-01 snapshot-CAS testable adapter increment — 19 December 2026
+
+### Pre-work alignment
+
+- Start main SHA: `a029960ca1115be2ebc884151609326ef1ac9c27`.
+- Read at task start: `AGENTS.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, `docs/AI_GATEWAY.md`, `docs/qa/THREEJS_PRODUCTION_ACCEPTANCE.md`, and `docs/AW-01-DURABLE-WORKER-AUDIT.md`.
+- Roadmap: AW-01 durable orchestrator; acceptance focus is a CAS conflict that cannot overwrite a newer job revision.
+- Baseline evidence: CI #1464 / run `50458032454` SUCCESS on `a029960ca1115be2ebc884151609326ef1ac9c27`; that run validates only the prior implementation, not this increment.
+- Scope: extract the snapshot-bound JSON read/write seam, add deterministic fake-store conflict tests, preserve existing job schema and API behavior.
+- Non-goals: no lease integration, worker identity, dispatcher, production Blob write, scheduler activation, deployment, paid provider call, or publication.
+
+### Changes on main
+
+- `api/_lib/job-blob-cas.ts`: `readJsonSnapshot` validates the GET result, parses the exact response stream and returns its paired `blob.etag`; `writeJsonSnapshot` serializes the next value and passes the same snapshot ETag to the conditional writer.
+- `api/jobs.ts`: both PATCH paths now use the shared helper; the storage adapter callback passes the ETag to Blob `put(ifMatch)`.
+- `api/_lib/job-blob-cas.test.mjs`: verifies paired body/ETag, fail-closed behavior for absent/invalid reads, conditional writer arguments, and a simulated concurrent update after GET. The stale write is rejected and the concurrent writer's value remains intact.
+
+### Verification boundary
+
+- Implementation commits: `c9030bfd3a7d347297ba03244c291c6dd17b4c7a`, `48b39b3dc317fd77f9228d63a95916c8c45d5efb`, `3b085e1370425c156ff0e7bb56f9014204725a81`.
+- CI for this exact code head is required; no test result is claimed yet. The fake-store race test validates the adapter contract, not a live Blob service or a multi-process production test.
+- Vercel Blob documentation confirms `get()` returns stream + `blob.etag` and conditional `put(ifMatch)` rejects mismatched ETags. This aligns with the installed lockfile package version `@vercel/blob 2.9.0` (package.json range `^2.3.1`).
+- AW-01 remains IN PROGRESS / NOT LIVE-VERIFIED / NOT ACCEPTED. The lease model remains standalone; worker auth, durable lease persistence, autonomous dispatch, heartbeat/recovery and crash/restart integration remain open.
+
+### Next
+
+1. Require exact-head CI PASS for the new helper and route integration.
+2. Review any CI failure from the actual logs; do not weaken the race assertions.
+3. If green, add bounded CAS conflict reread/recompute at the job mutation boundary only after defining retry semantics and API response behavior.
+4. Then integrate lease/fencing into persisted job records and service-side worker authentication; keep runtime trigger activation behind explicit owner approval.
