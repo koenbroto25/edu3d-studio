@@ -598,3 +598,17 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - A prior attempt exposed four test failures (Set membership guard and Node 22 strip-only parameter property). Both root causes were fixed before the successful exact-head run; no assertions were weakened.
 - RV-02 is now **CI-VERIFIED**. RV-01 remains **IN_PROGRESS**: the adapter seam and swap test exist, but the Remotion package/runtime binding and actual MP4 render are not implemented.
 - No render worker, queue integration, audio provider, production storage write, scheduler activation, deployment, or publishing. AW-01 implementation files remain untouched.
+
+
+## RV-1c — Remotion runtime architecture decision — 19 December 2026
+
+- Pre-work `main` SHA: `1867936f98af0a0e29a9251312b887fb72e0f8af`; branch ancestry: `main` is 20 commits ahead of RV-0 baseline `46e4cb121e51ba4c09a239544b37be67fd05141c` and 0 commits behind it.
+- Owner reviewed RV-1a and explicitly approved continuation before this increment.
+- Read current `AGENTS.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, `docs/AI_GATEWAY.md`, and `docs/qa/THREEJS_PRODUCTION_ACCEPTANCE.md`.
+- Decision: isolate Remotion in a Node.js CLI project at `video-render/`, executed by a dedicated durable worker. Vercel Functions remain API/orchestration only and must not perform sustained media rendering. The Vite/browser application must not import Remotion runtime packages. No parallel queue is introduced; eventual orchestration must reuse the existing job system only after AW-01 acceptance.
+- Rationale: Remotion rendering uses Node/CLI execution and media encoding; the architecture explicitly assigns sustained rendering to a dedicated worker and disallows long-running rendering in Vercel Functions. A separate package boundary also keeps renderer dependencies out of the client bundle and preserves the existing `VideoRenderAdapter` seam.
+- This is an architecture decision only. It does not claim that the CLI package, worker runtime, Remotion dependency installation, or MP4 rendering is implemented. RV-01 remains `IN_PROGRESS`; RV-02 remains `CI-VERIFIED` on the exact RV-1b SHA. No new source tests were added in this documentation increment.
+- AW-01 guard check: all four protected file blobs are unchanged between RV-0 baseline and pre-work `main`: `job-blob-cas.ts` `30ff6e91f2099a5ba5a9d8af9f39a3abd5a05501`; `job-lease.ts` `92ce2f8ba7dba0b4ab98afd2885a79def9b87914`; `job-orchestrator.ts` `25a7d812734f4a7c637c22a9e534333d37c53857`; `authorization.ts` `ad41987db9fa8328464ea0ce52f772d07dc03bed`.
+- Current pre-work exact-head CI: #1503 / run `50471935265` SUCCESS on `1867936f98af0a0e29a9251312b887fb72e0f8af`. This is baseline evidence only, not verification of this documentation commit.
+- Non-goals retained: no branch creation, no Vercel deployment, no paid AI calls, no production storage writes, no AW-01 edits, no worker wiring.
+- Next: implement and test the isolated Remotion CLI/renderer boundary and concrete adapter; keep the adapter swappable; only mark RV-01 CI-VERIFIED after exact-head typecheck, unit tests, build and relevant E2E evidence pass.
