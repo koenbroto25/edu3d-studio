@@ -649,7 +649,7 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - RV-03 remains IN_PROGRESS until the exact-head workflow succeeds and the MP4/metadata/frame artifact is inspected. If rendering fails or exact prop checks fail, stop this workstream as required by the prompt.
 
 
-## RV-03 hard-stop report — 19 December 2026
+## RV-03 initial hard-stop report (superseded by recovery below) — 19 December 2026
 
 - Implementation SHA: `42f815c77e38a640dccdcf0a51d303c3a208023f`.
 - CI #1509 / run `50477954140`: overall **FAILURE** because the `video-render` job failed at `Render acceptance MP4 from canonical manifest`. The `validate` and `browser-e2e` jobs completed SUCCESS.
@@ -657,7 +657,7 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - Renderer unit tests: **7 passed / 0 failed / 0 skipped**; renderer dependency audit: **0 vulnerabilities**; renderer typecheck/build PASS; `npx remotion browser ensure` PASS.
 - Render failure: Remotion Webpack bundling could not resolve `./Root.js` imported by `video-render/src/index.tsx`. The actual `Root.tsx` exists, but Webpack resolution did not substitute the extensionless TypeScript/TSX source for the explicit `.js` specifier. The failure occurred before frame rendering/encoding.
 - Result: **no MP4 was produced; no PNG frame snapshots were produced; no ffprobe metadata, file size or duration are available.** This is not evidence that Remotion's rendered text is inaccurate; the composition bundle failed before rendering.
-- Per the RV-03 hard-stop clause, stop the video workstream here. Do not begin Part 4 (audio/worker) or Part 5 (linter/frame QA/HTML linkage) until the owner explicitly authorizes reopening RV-03 recovery. Do not work around the failure by claiming a render or by changing acceptance criteria.
+- Historical disposition at this checkpoint: stop the video workstream and wait for explicit owner authorization. This hard stop was later explicitly reopened by the owner and superseded by the successful exact-head RV-03 recovery recorded in the section immediately below.
 - AW-01 protected files were not touched. No deployment, paid AI call, production storage write, worker activation or publishing occurred.
 
 
