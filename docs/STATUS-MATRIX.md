@@ -933,3 +933,19 @@ RV-04 test-fixture correction: exact-head CI #1557 exposed that a 17ms clip at 3
 | RV-05 worker | BLOCKED BY AW-01 | No worker or second queue introduced. |
 
 The owner confirmed the generated cue and composed WAVs are valid. The earlier audio-only MP4 is a mux smoke test only; it is not a defect in WAV generation. Current implementation creates a genuine Remotion scene and muxes the previously generated narration. CI and manual workflow artifacts are still required before this integration slice can be marked CI-VERIFIED / LIVE-VERIFIED. No second Gemini request is made.
+
+
+## RV-04 real narration + Remotion video acceptance — 20 December 2026
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Gemini TTS WAV source | OWNER-REVIEWED / LIVE-VERIFIED | Workflow 50498965582, artifact 17313524800; owner confirmed WAV validity. |
+| Real WAV imported into Remotion timeline | CI-VERIFIED | Run 50515586449, exact source SHA 87f6808ad9f6d3aad8fd849bc0274292026e635d; source/composed WAV SHA-256 identical, cue begins at 0 ms / frame 0. |
+| Visual Remotion scene + CADAS narration MP4 | CI-VERIFIED / TECHNICAL LIVE-VERIFIED | Artifact 17320358621; H.264 1920×1080 30fps, 6 s + AAC mono 24kHz, 6 s. FFprobe PASS; extracted second-2 frame visually inspected with correct place-value title/columns/digits. |
+| Audio/video duration and stream QA | PASS | Both streams start at zero; exact 6.000s; A/V tolerance 0.033375s; decoded RMS 4820.47; video frame extracted. |
+| Full multi-scene/multi-cue lesson | IN PROGRESS | The successful run proves one scene/cue only. Full lesson coverage and human video sign-off remain open. |
+| RV-05 durable worker | BLOCKED BY AW-01 | No changes to worker lifecycle; no second queue. |
+| RV-06 / RV-07 validation and QA gates | NOT STARTED | Stay after worker prerequisites in roadmap order. |
+| RV-08 learner HTML cue linkage | NOT STARTED | Follow RV-05/06/07 as specified by roadmap. |
+
+**Evidence clarification:** The earlier audio-only MP4 was a codec/mux smoke test. Run 50515586449 is a distinct genuine Remotion render with a visible deterministic place-value scene and the owner's already reviewed spoken WAV. RV-04's single-scene integration slice is verified; the parent workstream remains open pending full multi-cue lesson acceptance.
