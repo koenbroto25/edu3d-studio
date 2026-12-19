@@ -251,3 +251,20 @@ RV-03A, RV-03B and parent RV-03 are technically complete and CI-verified. RV-04 
 ### Non-goals and safeguards
 
 No new queue/job store; no RV-05 worker wiring; no AW-01 bypass; no Gemini TTS call, paid API usage, production Blob/database mutation, external publishing, Vercel deployment, branch creation, or history rewrite. The current renderer lockfile reproducibility follow-up remains open and must not be represented as solved by RV-04.
+
+
+### RV-04 implementation checkpoint — 19 December 2026
+
+**Implementation baseline:** `8acc9dcec3f58f87bb222166baa707cc8ca99d25` (directly on `main`). RV-04 is **IMPLEMENTED — exact-head CI pending**, not yet CI-VERIFIED or accepted.
+
+Implemented in this slice:
+- `video-render/src/audio-timeline.mjs`: derives audio clip plans from mapped manifest cue IDs, `audioAssetId`, `startMs`, and `durationMs`; resolves WAV durations; validates missing/invalid assets, cue bounds and overlap; maps clip offsets to deterministic 30fps frame boundaries.
+- Reuses `api/_lib/wav.ts` for WAV validation, duration measurement and absolute-offset PCM composition. No duplicate WAV implementation was introduced.
+- `video-render/src/audio-fixture.mjs` and `render-audio-acceptance.mjs`: build a deterministic local synthetic PCM WAV fixture for each of the 15 manifest cues, compose a 75-second track and render an RV-04 MP4. This path makes no Gemini call and does not write to Blob.
+- `video-render/src/renderer.mjs`: optional local audio track is muxed into the Remotion H.264 output with FFmpeg/AAC. Mux errors fail closed; a video-only intermediate is not returned as a successful final render.
+- `verify-audio-acceptance.mjs`: ffprobe checks H.264/AAC streams, 24kHz mono audio, 75-second duration and start offset within one frame plus one sample; FFmpeg decodes PCM to verify energy at the first, middle and final cue offsets and silence in a known gap.
+- CI installs FFmpeg before RV-04 acceptance and runs the audio MP4 render and metadata/offset verification. Renderer tests cover cue mapping, exact frame offsets, WAV composition, missing/invalid/too-long/overlapping/out-of-range assets.
+
+**Known scope boundary:** this is deterministic local/pre-generated WAV integration. The live asset-registry resolver and authenticated production asset read path remain for a separately reviewed integration step; Gemini TTS remains behind the existing authenticated server adapter and is not called here. RV-05 worker dispatch remains blocked by AW-01.
+
+**Next gate:** exact-head CI must pass root validation/security/tests/typecheck/build, renderer tests/typecheck/build, real RV-03 and RV-04 renders, ffprobe and decoded cue-offset assertions, and browser E2E. Review the produced RV-04 MP4/WAV/ffprobe artifact before promoting RV-04 beyond CI-VERIFIED.
