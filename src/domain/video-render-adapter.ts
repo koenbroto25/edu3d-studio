@@ -28,7 +28,11 @@ export interface RemotionRendererPort {
 }
 
 export class RemotionRenderAdapter implements VideoRenderAdapter {
-  constructor(private readonly renderer: RemotionRendererPort) {}
+  private readonly renderer: RemotionRendererPort
+
+  constructor(renderer: RemotionRendererPort) {
+    this.renderer = renderer
+  }
 
   render(request: VideoRenderRequest): Promise<VideoRenderResult> {
     return this.renderer.renderMedia(request)
