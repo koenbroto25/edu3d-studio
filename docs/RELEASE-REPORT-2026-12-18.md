@@ -154,3 +154,29 @@ Before every subsequent planning or work activity, every agent/LLM/contributor M
 6. Assemble one immutable release candidate with artifact checksums, provenance, usage/cost, test logs, security evidence, and teacher/human sign-off. Deployment/publishing requires separate owner approval.
 
 Do not call the platform production-ready based on source presence, mocked provider responses, isolated PR checks, or green CI alone.
+
+
+## CI revalidation and AI gateway risk update — 19 December 2026
+
+### Exact-main automated verification
+
+At commit `74ea0a46ddd9ee8ce43c030be3fddad289420709`, GitHub Actions run #1406 (`50446677898`) completed successfully: https://github.com/koenbroto25/edu3d-studio/actions/runs/50446677898.
+
+- Unit tests: 111 passed, 0 failed, 0 skipped.
+- Typecheck: passed.
+- Production build: passed.
+- Dependency audit: both high-severity audit commands passed.
+- Playwright Chromium: 10 passed, 2 skipped, 0 failed. Chromium and headless shell were installed and 12 tests ran. At least one explicit skip is the software-WebGL context-restoration test; the second skip still needs exact identification. Software rendering does not prove physical GPU/device restoration.
+- Vite warns that the main JS chunk is 942.75 kB minified (259.31 kB gzip), above its 500 kB advisory threshold. Track this as a performance follow-up; do not hide it by raising the threshold.
+
+These results establish CI-tested code quality only for the exact SHA above. They do not establish live provider/storage operation, durable worker operation, Neon Auth production acceptance, external connectors, physical-device GPU behavior, or deployment readiness.
+
+### AI gateway implementation boundary
+
+The current `docs/AI_GATEWAY.md` describes numbered Google API-key rotation with an in-memory cursor and cooldown **per Node.js runtime instance**. It is not globally coordinated across isolated serverless instances. Multi-instance fairness, shared cooldown, and distributed race-safe rotation remain open acceptance items. Multiple keys do not multiply shared provider quota.
+
+### Release decision
+
+**NOT ACCEPTED FOR PRODUCTION.** Automated CI is green with two E2E skips and a bundle-size warning. The next engineering task is AW-00 source audit of the actual key-pool implementation, model/gateway routes, production-job persistence/dispatch, manifest revision flow, private asset APIs, and tests. Record exact source paths and verified behaviors before planning implementation. Preserve canonical manifest/job/asset systems; do not create parallel subsystems.
+
+All subsequent work must follow root `AGENTS.md` and the mandatory read-before-plan/read-before-work rule. Preserve exact tested SHA and test counts in the status matrix.
