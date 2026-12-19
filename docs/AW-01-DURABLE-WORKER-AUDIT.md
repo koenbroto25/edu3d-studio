@@ -258,3 +258,17 @@ Official API reference inspected: Vercel Blob SDK `get()` result documents `stre
 2. Review any CI failure from the actual logs; do not weaken the race assertions.
 3. If green, add bounded CAS conflict reread/recompute at the job mutation boundary only after defining retry semantics and API response behavior.
 4. Then integrate lease/fencing into persisted job records and service-side worker authentication; keep runtime trigger activation behind explicit owner approval.
+
+
+## Exact-head verification — snapshot-bound Blob CAS adapter — 19 December 2026
+
+- Main SHA verified: `84edf98bbf2a7cda2b823854cf55b6e47bf1dfca`.
+- CI #1471 / run `50460609892`: **SUCCESS** on that exact SHA. Both `validate` and `browser-e2e` jobs completed successfully.
+- Validate evidence: dependency security gate PASS; API helper suite **128 passed / 0 failed / 0 skipped**; TypeScript typecheck PASS; production build PASS.
+- Browser evidence: build PASS; Playwright **10 passed / 2 skipped**. The two skips remain skips and are not counted as acceptance passes.
+- The new `job-blob-cas.test.mjs` cases are included in the 128 passing API helper tests. The fake-store interleaving confirms a stale ETag conditional write is rejected and the concurrent writer's value is preserved.
+- This verifies the helper/handler integration on the exact SHA, but it is not a live Vercel Blob multi-process acceptance test. No production Blob data was read or mutated by this CI run.
+- Build emits existing dependency annotation and large-chunk warnings; build completed successfully. GitHub Actions also reports Node 20 action-runtime deprecation warnings. These are follow-up maintenance items, not failures in this run.
+- AW-01 remains **IN PROGRESS / NOT LIVE-VERIFIED / NOT ACCEPTED**. Persisted lease/fencing integration, service-authenticated worker identity, autonomous dispatcher, heartbeat/recovery, crash/restart and downstream idempotent artifact tests remain open.
+
+**Next:** proceed to the versioned lease persistence/authorization design and adapter integration only after defining v1 compatibility and bounded CAS conflict behavior. Keep the worker trigger/runtime inactive pending owner approval.
