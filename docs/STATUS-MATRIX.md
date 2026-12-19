@@ -553,7 +553,7 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 |---|---|---|---|
 | RV-01 | Render adapter boundary | CI-VERIFIED | Exact-head CI #1507 / run `50477713220` on `6cbea3f35307a3eb88fd7381c69e27f49431affe`: Node-only `video-render/src/remotion-render-adapter.mjs` + Remotion `4.0.550` runtime; 7 renderer unit tests PASS, renderer typecheck/build PASS, renderer npm audit 0 vulnerabilities. Actual MP4 render is RV-03, not yet claimed. |
 | RV-02 | Manifest → render props mapping | CI-VERIFIED | RV-1b @ `fc9917b940649bb409fb4161b077a11b85d07696`; CI #1490 / run `50470450928` SUCCESS. Unit tests 141/141; dependency audit 0 vulnerabilities; typecheck/build PASS; browser E2E 10/10 PASS. Mapper preserves literal visual text/numbers, storyboard narration and learner-safe checkpoint prompts. No MP4/live-render acceptance implied. |
-| RV-03 | Reusable scene component library | NOT_STARTED | — |
+| RV-03 | Reusable scene component library | IN_PROGRESS — HARD STOP | CI #1509 / run `50477954140` on `42f815c77e38a640dccdcf0a51d303c3a208023f`: root validate and browser E2E PASS; Remotion unit/typecheck/build/browser setup PASS, but MP4 render failed before encoding because Webpack could not resolve `./Root.js` from `video-render/src/index.tsx`. No MP4, frame snapshots or media metadata were produced. Prompt hard stop applies; do not start RV-04/RV-05 or RV-06–RV-08 until owner reauthorizes RV-03 recovery. |
 | RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED | — |
 | RV-05 | Durable render worker (reuses job-orchestrator.ts; depends on AW-01 worker-auth contract) | NOT_STARTED | — |
 | RV-06 | Pre-render validation gate (denylist/scope linter) | NOT_STARTED | — |
@@ -647,3 +647,15 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - Added an automated frame-snapshot runner for first/middle/last frames of each cue. It asserts byte/value-exact source element props against the props passed to Remotion and checks each generated PNG is non-empty. OCR is not used.
 - CI now ensures the Remotion browser, renders a real H.264 MP4, renders nine PNG snapshots, inspects MP4 metadata with ffprobe, and uploads artifacts. This is a hosted runner execution; it is not represented as a render performed on the owner's desktop.
 - RV-03 remains IN_PROGRESS until the exact-head workflow succeeds and the MP4/metadata/frame artifact is inspected. If rendering fails or exact prop checks fail, stop this workstream as required by the prompt.
+
+
+## RV-03 hard-stop report — 19 December 2026
+
+- Implementation SHA: `42f815c77e38a640dccdcf0a51d303c3a208023f`.
+- CI #1509 / run `50477954140`: overall **FAILURE** because the `video-render` job failed at `Render acceptance MP4 from canonical manifest`. The `validate` and `browser-e2e` jobs completed SUCCESS.
+- Root API/domain suite: **141 passed / 0 failed / 0 skipped**; root dependency audits: **0 vulnerabilities**; typecheck/build PASS. Browser E2E: **10 passed / 0 failed / 2 skipped**.
+- Renderer unit tests: **7 passed / 0 failed / 0 skipped**; renderer dependency audit: **0 vulnerabilities**; renderer typecheck/build PASS; `npx remotion browser ensure` PASS.
+- Render failure: Remotion Webpack bundling could not resolve `./Root.js` imported by `video-render/src/index.tsx`. The actual `Root.tsx` exists, but Webpack resolution did not substitute the extensionless TypeScript/TSX source for the explicit `.js` specifier. The failure occurred before frame rendering/encoding.
+- Result: **no MP4 was produced; no PNG frame snapshots were produced; no ffprobe metadata, file size or duration are available.** This is not evidence that Remotion's rendered text is inaccurate; the composition bundle failed before rendering.
+- Per the RV-03 hard-stop clause, stop the video workstream here. Do not begin Part 4 (audio/worker) or Part 5 (linter/frame QA/HTML linkage) until the owner explicitly authorizes reopening RV-03 recovery. Do not work around the failure by claiming a render or by changing acceptance criteria.
+- AW-01 protected files were not touched. No deployment, paid AI call, production storage write, worker activation or publishing occurred.
