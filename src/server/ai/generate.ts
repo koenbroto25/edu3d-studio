@@ -50,9 +50,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     );
 
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 600);
       const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 400;
-      return jsonError(res, status, "Gemini API menolak permintaan (" + response.status + "): " + detail);
+      return jsonError(res, status, "Gemini API menolak permintaan (HTTP " + response.status + ").");
     }
 
     const result = await response.json() as GeminiGenerateResponse;
