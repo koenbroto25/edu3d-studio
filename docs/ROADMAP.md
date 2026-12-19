@@ -3578,3 +3578,35 @@ This requirement is a mandatory repository gate, not optional guidance, and appl
 2. Review any CI failure from the actual logs; do not weaken the race assertions.
 3. If green, add bounded CAS conflict reread/recompute at the job mutation boundary only after defining retry semantics and API response behavior.
 4. Then integrate lease/fencing into persisted job records and service-side worker authentication; keep runtime trigger activation behind explicit owner approval.
+
+
+## AW-01 follow-up checkpoint — CI complete and worker boundary audited — 19 December 2026
+
+### Baseline and evidence
+- Start SHA: `cec7c42989dd13dfc6759263891d0800ee3c5e78` on `main`.
+- Canonical documents and AW-01/Three.js acceptance contracts were reread before work.
+- CI #1474 / run `50460739557` on the exact SHA: **SUCCESS**. Validate job: dependency security gate PASS, API helper tests 128 passed / 0 failed / 0 skipped, typecheck PASS, production build PASS. Browser E2E job: Chromium install, application build, and browser smoke tests PASS.
+- The current CI verifies repository code on this SHA. It does not prove live Blob concurrency, worker authorization, autonomous dispatch, or production acceptance.
+
+### Audit decision
+Source review of `api/jobs.ts`, `api/_lib/authorization.ts`, `api/_lib/job-orchestrator.ts`, and `api/_lib/job-lease.ts` found that the general authenticated workspace principal can invoke workflow v1 actions through `PATCH /api/jobs`. That route also accepts the general API-token service principal; it is not a worker-specific identity. The v1 task model has no lease/fencing fields. The pure lease helper's `authorized` boolean is not authentication.
+
+Therefore, AW-01 must not integrate worker lease operations into the general job PATCH route without privilege separation. Introduce a worker-only server authentication boundary, least-privilege principal and explicit action allowlist. Preserve user/admin job editing as a separate path.
+
+### Conflict and compatibility decisions
+- Existing workflow v1 records remain readable and unchanged.
+- Lease persistence must be additive and versioned; legacy tasks must not acquire synthetic leases merely by being read.
+- Server generates lease IDs; a successful claim increments a monotonic fencing generation.
+- Every worker mutation verifies server-derived worker identity, persisted lease ID, generation, active status and expiry.
+- User-facing stale updates continue to return 409; no blind automatic replay.
+- Worker-side CAS retries may be bounded only as reread-and-recompute of a pure transition against the latest snapshot. Never replay stale serialized state. Side effects require a persisted successful claim and downstream idempotency.
+
+### Next implementation order
+1. Worker principal/authentication and action allowlist, with tests proving user/admin tokens cannot impersonate workers.
+2. Additive lease envelope and v1 compatibility rules/tests.
+3. Snapshot-bound storage adapter with bounded CAS reread/recompute.
+4. Fenced claim, heartbeat, checkpoint, completion, failure, cancellation and expiry/reclaim.
+5. Competing-worker, stale-worker, cancellation race, process crash/restart and idempotent artifact tests against a disposable private Blob store.
+6. Select/approve runtime and trigger separately; no scheduler or worker activation until owner approval.
+
+**Status:** AW-01 remains IN PROGRESS / NOT LIVE-VERIFIED / NOT ACCEPTED. No production storage, deploy, provider spend, or public publishing was performed.
