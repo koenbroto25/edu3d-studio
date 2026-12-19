@@ -387,3 +387,17 @@ The owner-provided repository-settings screenshot confirms that the repository s
 - Local mux smoke test: generated a six-second H.264 640x360 30fps + AAC mono 24 kHz MP4 using the exact `narration.wav`; ffprobe confirms both streams and duration 6.000 s. This is a local FFmpeg mux check, **not** a full Remotion manifest render acceptance.
 - **Acceptance remains OPEN for human playback.** The QA manifest records `reviewedByHuman: false`. No claim is made about pronunciation, naturalness, or transcript fidelity until a person listens to the audio.
 - No Vercel deployment, production Blob/Neon write, durable worker dispatch, or external publishing occurred.
+
+
+## RV-04 real CADAS narration → Remotion visual integration — 20 December 2026
+
+**Roadmap alignment:** This work is the next permitted RV-04 slice after RV-03's five-pattern Remotion visual acceptance and the successful owner-reviewed Gemini WAV. It does not advance RV-05, alter AW-01, introduce a second queue, or imply deployment. The prior six-second audio-only MP4 is correctly classified as a mux smoke test, not a pedagogical video acceptance.
+
+- Added `video-render/src/render-real-cadas-acceptance.mjs`: reads the already-generated owner-reviewed `narration.wav`, binds it to a single deterministic place-value scene from the canonical acceptance ProjectManifest, validates the manifest, composes cue audio at the manifest timestamp, and invokes the existing Remotion adapter with `audioTrackPath`. The render is a real visual scene plus narration, not a black/audio-only container.
+- Added `video-render/src/verify-real-cadas-acceptance.mjs`: fails unless the MP4 has H.264 1920×1080 video, AAC mono 24 kHz audio, six-second aligned streams, decodable non-silent audio, and an extractable video frame.
+- Added manual-only workflow `.github/workflows/cadas-real-voice-remotion.yml`: downloads the existing WAV artifact from the successful one-shot run ID (default `50498965582`); it does **not** receive `GEMINI_API_KEY`, make a provider request, or incur another TTS generation charge. It uploads MP4 and QA evidence.
+- Added both scripts to renderer build syntax validation.
+
+**Current status:** IMPLEMENTED; exact-head CI and manual Remotion workflow acceptance pending. The connected GitHub integration supports commits and run inspection but not workflow dispatch. The workflow must be manually run with source run ID `50498965582`; no live render success is claimed yet. The six-second one-scene integration slice proves the end-to-end audio/visual handoff only after its artifact and human playback/visual synchronization review pass. It does not close full multi-scene cue coverage, RV-05 worker wiring, RV-06/07 gates, RV-08 HTML linkage, or release acceptance.
+
+No new Gemini request, production storage write, Vercel deployment, worker activation, or branch creation occurred.
