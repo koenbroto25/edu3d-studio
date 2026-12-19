@@ -1,0 +1,63 @@
+name: CADAS real voice → Remotion video acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Successful one-shot CADAS Gemini TTS run containing the owner-reviewed WAV"
+        required: true
+        type: string
+        default: "50498965582"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  render-real-voice-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download previously generated CADAS WAV artifact (no new Gemini call)
+        uses: actions/download-artifact@v4
+        with:
+          name: cadas-gemini-smoke-${{ inputs.source_run_id }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: video-render/input/cadas
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated Remotion dependencies
+        working-directory: video-render
+        run: npm install --no-audit --no-fund
+      - name: Ensure Remotion browser
+        working-directory: video-render
+        run: npx remotion browser ensure
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+      - name: Render real CADAS narration with deterministic Remotion visual
+        working-directory: video-render
+        run: node --experimental-strip-types --experimental-loader ../api/_lib/ts-source-loader.mjs src/render-real-cadas-acceptance.mjs input/cadas/narration.wav
+      - name: Verify MP4 video and audio streams
+        working-directory: video-render
+        run: node src/verify-real-cadas-acceptance.mjs artifacts/cadas-real-voice-remotion.mp4
+      - name: Upload Remotion MP4 and QA evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadas-real-voice-remotion-${{ github.run_id }}
+          path: |
+            video-render/artifacts/cadas-real-voice-remotion.mp4
+            video-render/artifacts/cadas-live-gemini-narration.wav
+            video-render/artifacts/cadas-real-voice-remotion.json
+            video-render/artifacts/cadas-real-voice-remotion-qa.json
+          if-no-files-found: error
+          retention-days: 14
