@@ -118,3 +118,33 @@ This addendum supersedes stale historical statements above that the staged ROADM
 ### Immediate next action
 
 Run the fresh-main verification gate first, then update this matrix with the exact SHA and evidence. Only after that baseline is established should implementation resume against the highest-priority unmet roadmap acceptance criterion. If the execution environment cannot access GitHub or install/run Chromium, record the gate as BLOCKED/NOT RUN; do not substitute assumptions or old logs.
+
+
+## Fresh-main CI evidence — 19 December 2026
+
+### Baseline and evidence
+
+- Exact tested `main` SHA: `74ea0a46ddd9ee8ce43c030be3fddad289420709` (documentation-only commit updating the release report after the PR #29 merge).
+- GitHub Actions run #1406 / run ID `50446677898`: **SUCCESS**. Both `validate` and `browser-e2e` jobs completed successfully. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/50446677898.
+- `npm test`: **111 passed, 0 failed, 0 skipped**.
+- `npm run typecheck`: **PASS**.
+- `npm run build`: **PASS**. Build emits a Vite warning: main JS chunk is approximately 942.75 kB minified (259.31 kB gzip), above the 500 kB advisory threshold; code splitting/performance review remains open. Third-party Zod PURE-annotation warnings also appear.
+- Dependency security gate: `npm audit --audit-level=high` and `npm audit --omit=dev --audit-level=high`: **PASS** (workflow step succeeded).
+- Playwright Chromium E2E: **10 passed, 2 skipped, 0 failed**. The CI log confirms Chromium and headless shell installation and execution of 12 tests. One explicit skip path in `e2e/editor-smoke.spec.ts` is software-WebGL context restoration not emitting a restore event; physical-device/GPU restoration remains unaccepted. The second skipped count has not yet been individually mapped from the retrieved log excerpt and must be identified before closing the E2E skip gate.
+
+### Findings and remaining limitations
+
+- These are CI results for the exact SHA above; they are not live-provider, live-Blob, Neon Auth production, MP4-worker, Canva, YouTube, physical-device, or deployment evidence.
+- `docs/AI_GATEWAY.md` states the numbered Google key pool currently uses an in-memory round-robin cursor and cooldown **per Node.js runtime instance**. It is not globally coordinated across serverless instances. Do not claim globally fair rotation or shared cooldown. A shared durable coordinator and multi-instance/concurrency acceptance remain open.
+- The E2E configuration uses Chromium software rendering flags (SwiftShader). This validates deterministic browser paths but does not replace real GPU/device WebGL acceptance.
+- The main bundle-size warning is now a tracked performance follow-up; do not raise the warning threshold merely to hide it.
+
+### Current evidence classification
+
+- CI unit/typecheck/build/dependency audit: **TESTED / PASS** on the exact SHA above.
+- Browser smoke suite: **TESTED / PASS with 2 skips**; skip gate remains open.
+- Live provider, live private storage, asynchronous render worker, real-device GPU, external OAuth/publishing, production deployment: **NOT LIVE-VERIFIED / NOT ACCEPTED**.
+
+### Next task planning gate
+
+After this update, re-read `AGENTS.md`, `docs/ROADMAP.md`, this matrix, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, `docs/AI_GATEWAY.md`, and the relevant QA contracts before the next task. Next work must begin with a focused AW-00 source audit of the current AI key-pool helper, model discovery/gateway routes, production-job persistence/dispatch, project manifest revision flow, private asset APIs, and their tests. Record exact paths and distinguish in-process behavior from cross-instance durable behavior. Do not implement a parallel queue or project/asset system. Then update this matrix and release report with findings and a new roadmap-mapped execution plan.
