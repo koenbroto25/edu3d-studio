@@ -96,7 +96,7 @@ Each stage ends with an update to `docs/STATUS-MATRIX.md` using the existing evi
 
 ## 7. Immediate next action
 
-RV-0 is complete. RV-1a (the additive manifest schema) and the existing RV-1b adapter/mapping foundation have already been implemented on `main`; their exact-head CI evidence and limitations are recorded in `docs/STATUS-MATRIX.md`. The current repository head is `e2963009a73e937767eadc5c3a58abc365e79ace`, which is 18 commits ahead of the RV-0 baseline `46e4cb121e51ba4c09a239544b37be67fd05141c`.
+RV-0 is complete. RV-1a (the additive manifest schema) and the existing RV-1b adapter/mapping foundation have already been implemented on `main`; their exact-head CI evidence and limitations are recorded in `docs/STATUS-MATRIX.md`. The audit began at repository head `e2963009a73e937767eadc5c3a58abc365e79ace`, which was 18 commits ahead of the RV-0 baseline `46e4cb121e51ba4c09a239544b37be67fd05141c`.
 
 **Execution gate:** the owner-provided RV-1 execution prompt makes the end of its Part 1 (RV-1a schema) a hard stop. The schema work is already CI-verified (CI #1486, 135 unit tests passing, typecheck/build passing, E2E 10 passed / 2 skipped). Do not start or extend Part 2 until the owner has reviewed the schema report and explicitly approves continuation. Existing RV-1b code is preserved and its evidence is recorded; this does not waive the prompt's approval gate for additional work.
 
