@@ -160,3 +160,10 @@ While the trigger decision is pending, the next safe code slice is a pure, versi
 - Remote exact-head CI is the execution gate; no local test execution is claimed in this connector-only session.
 - Still blocked: storage adapter/CAS race integration, durable authorization, legacy-v1 read/upgrade policy at the adapter boundary, worker runtime choice, dispatcher/heartbeat/recovery loop, process crash/restart test and disposable private Blob acceptance.
 - Do not mark AW-01 LIVE-VERIFIED or ACCEPTED from this pure model or green CI alone.
+
+
+### CI finding and correction — 19 December 2026
+
+- Exact-head run #1453 (`50456542725`) on `1e2b0a5d92298375569cc09f5bba6969681d1f2f` failed in API helper tests: 121 passed, 3 failed; browser E2E passed. Dependency security gate passed; typecheck/build were skipped because the test step failed.
+- Root cause was in the new test fixtures, not the transition implementation: tests attempted to expire a 10-second lease at +5 seconds, and one completion fixture used a time after its lease expired. The test times were corrected to cross the expiry boundary consistently in commit `6f491658e053eef806a9b0c26e01649e910787b3`.
+- This correction does not weaken assertions; it makes the test timestamps consistent with the specified 10-second lease. Re-run exact-head CI is required. Do not mark the lease model TESTED until that run passes.
