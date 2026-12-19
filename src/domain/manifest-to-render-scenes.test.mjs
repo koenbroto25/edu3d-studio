@@ -37,7 +37,7 @@ test("maps literal visual strings, storyboard narration and learner-safe checkpo
   assert.equal(props[0].narration, "Mari kita pelajari nilai tempat.")
   assert.equal(props[0].checkpoint?.text, "Nilai digit 3 pada 3.286?")
   assert.equal(JSON.stringify(props).includes("Teacher-only."), false)
-  assert.equal(JSON.stringify(props).includes("3000"), true)
+  assert.equal(JSON.stringify(props).includes("3000"), false)
 })
 
 test("sorts render props by explicit sequenceIndex without mutating manifest", () => {
