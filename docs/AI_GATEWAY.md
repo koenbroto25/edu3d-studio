@@ -140,4 +140,8 @@ CI, Vercel deployment readiness, configured environment names, and live provider
 
 ## Model discovery implementation note — 19 December 2026
 
-The protected model-list handler in `src/server/ai/models.ts` follows provider pagination for up to five pages per request, de-duplicates model names, and terminates if a continuation token repeats. Provider error bodies are not forwarded to API clients. A continuation token is returned when the page cap is reached; the handler does not yet accept a caller-supplied token, so full client-driven pagination is still a follow-up. This code change is recorded at main commit `230743117d20d678f91f8e94b186131e7615d0b6`; it has not yet received a fresh local test/typecheck or CI run.
+The protected handler in `src/server/ai/models.ts` supports caller-driven Gemini model-list pagination. It accepts an optional `pageToken` query parameter (maximum 4,096 characters), follows up to five provider pages per request, de-duplicates model names, and terminates safely if a provider continuation token repeats or loops back to the incoming token. When more pages remain, the response returns `nextPageToken` for the next request. Provider error bodies are not forwarded to clients; 429 is preserved and other provider failures map to 502.
+
+Handler-level tests live in `api/_lib/models.test.mjs`, included by the existing test script. Coverage includes continuation round-trip, multi-page aggregation/deduplication, repeated-token termination, oversized-token rejection, error-body redaction, and authentication.
+
+Code/test commits: `f114b9669946599fd299160474fdaac0e35f1a53`, `ea5327c184f8e6230fa53a5c490e9a77a83b4453`, and `0831f40e4dd63f7394ed9db4e999a455eeb078ad`. Exact-head CI #1423 (`50452394780`) was pending at the time of this note. No local test/typecheck or live provider request has been performed. Do not treat this as live-verified or production-accepted.
