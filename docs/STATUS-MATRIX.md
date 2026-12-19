@@ -491,3 +491,55 @@ Official API reference inspected: Vercel Blob SDK `get()` result documents `stre
 - AW-01 remains **IN PROGRESS / NOT LIVE-VERIFIED / NOT ACCEPTED**. Persisted lease/fencing integration, service-authenticated worker identity, autonomous dispatcher, heartbeat/recovery, crash/restart and downstream idempotent artifact tests remain open.
 
 **Next:** proceed to the versioned lease persistence/authorization design and adapter integration only after defining v1 compatibility and bounded CAS conflict behavior. Keep the worker trigger/runtime inactive pending owner approval.
+
+
+
+## AW-01 exact-head CI and worker-mutation authorization audit — 19 December 2026
+
+### Pre-work alignment
+
+- Start/current `main`: `cec7c42989dd13dfc6759263891d0800ee3c5e78`.
+- Read current `AGENTS.md`, roadmap, status matrix, release report, architecture, AI gateway, Three.js acceptance contract, and AW-01 audit before this work.
+- Roadmap workstream: AW-01 durable orchestrator. Acceptance target: persisted lease/fencing must protect every worker mutation, with server-verified worker identity and snapshot-bound CAS.
+- Scope: verify prior pending CI; audit the actual job API authorization and v1 workflow mutation path; document the safe integration contract and next implementation slice.
+- Non-goals: no schema/API mutation, no storage writes, no scheduler/worker activation, no deployment, no paid provider call, no publishing.
+
+### Exact-head CI #1474
+
+- GitHub main ref and CI head: `cec7c42989dd13dfc6759263891d0800ee3c5e78`.
+- CI #1474 / run `50460739557`: **SUCCESS** on that exact SHA.
+- `validate`: dependency security gate PASS; API helper tests **128 passed / 0 failed / 0 skipped**; TypeScript typecheck PASS; production build PASS.
+- `browser-e2e`: Chromium install, application build, and browser smoke tests all PASS.
+- Build completed with existing chunk-size/esbuild annotation warnings; Node 20 action-runtime deprecation and Node punycode/experimental-loader warnings were logged. They did not fail this run.
+- This verifies the current code and documentation head only. It is not live Blob, worker, authentication, or production acceptance.
+
+### Authorization audit finding
+
+Inspected `api/jobs.ts`, `api/_lib/authorization.ts`, `api/_lib/job-orchestrator.ts`, and `api/_lib/job-lease.ts`.
+
+- `PATCH /api/jobs` resolves a general application principal and then permits workflow actions (`claim`, `checkpoint`, `complete`, `fail`, `cancel`, `resume`) to any authenticated principal that belongs to the job workspace.
+- `resolvePrincipal` can return either a Neon owner/admin principal, the legacy admin session, or the configured API-token service principal. The service principal is not a dedicated worker identity and is currently accepted by the general job API.
+- The workflow v1 transitions have no lease ID, fencing generation, worker binding, or lease-expiry validation. A workspace administrator can currently drive these transitions; that is distinct from proving a worker owns a task.
+- The standalone lease model still accepts an `authorized` boolean from its caller. It is a pure transition helper, not an authentication boundary.
+- Consequently, **do not wire the lease model into the existing general PATCH path by trusting a request-body worker ID or boolean**. The worker path needs a separate server-side authentication/authorization boundary, least-privilege worker principal, and explicit allowed actions. User/admin project edits and worker task mutations must remain distinct.
+- Existing v1 records must remain readable without silently inventing a lease. Use an additive versioned lease envelope or explicit v2 representation; only a successfully claimed task receives a server-generated lease ID and incremented fencing generation. Define deterministic v1-to-v2 read semantics before persistence.
+- CAS policy: preserve the current user-facing 409 conflict behavior. Do not automatically replay a client mutation. A future worker adapter may perform a small bounded reread-and-recompute loop only when the operation is pure and still authorized against the latest state; never resend a stale serialized body or stale transition. Side effects must occur only after successful claim persistence and use downstream idempotency keys.
+
+### Updated disposition
+
+- Snapshot-bound Blob CAS helper and fake-store race test: **TESTED** on the current main line; prior exact-head CI #1471 and current CI #1474 pass.
+- General job API workflow v1: **IMPLEMENTED**, but not a worker authorization/lease system.
+- Lease transition model: **TESTED as a pure helper**, not persisted or integrated.
+- Worker-specific authorization, persisted lease/fencing, heartbeat/recovery, dispatcher, crash/restart, competing-worker and live disposable-Blob acceptance: **NOT IMPLEMENTED / NOT LIVE-VERIFIED**.
+- AW-01: **IN PROGRESS / NOT ACCEPTED FOR PRODUCTION**.
+
+### Next implementation sequence
+
+1. Specify and test the worker-only principal contract and action allowlist; do not broaden the general API token.
+2. Define additive persisted lease envelope and deterministic v1 compatibility/read-upgrade rules.
+3. Add storage adapter methods that read body+ETag together and use bounded CAS reread/recompute; preserve 409 for exhausted conflicts.
+4. Integrate claim/heartbeat/checkpoint/complete/fail/cancel fencing so every mutation checks verified worker identity, lease ID, generation, status and expiry.
+5. Add tests for privilege separation, v1 records, competing claims, stale worker, cancellation races, lease expiry/reclaim, and idempotent side effects.
+6. Only after runtime selection and explicit owner approval, implement a bounded short-lived dispatcher; then run crash/restart and disposable private Blob acceptance.
+
+No code, production storage, credentials, runtime trigger, deployment, paid provider, or publishing changes were made in this audit increment.
