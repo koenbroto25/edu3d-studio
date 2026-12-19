@@ -3,6 +3,7 @@ import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
 import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { createWorkflow, claimNextTask, completeTask, failTask, cancelWorkflow, resumeWorkflow, saveTaskCheckpoint, type WorkflowState, type TaskDefinition } from "./_lib/job-orchestrator.js";
+import { readJsonSnapshot, writeJsonSnapshot } from "./_lib/job-blob-cas.js";
 
 const PREFIX = "edu3d/jobs/";
 const STAGES = ["draft","storyboard","scene","audio","html","video","quality-check","youtube","released"] as const;
@@ -22,15 +23,13 @@ type Job = {
   workflow?: WorkflowState;
 };
 
-type JobSnapshot = { job: Job; etag: string };
-
-async function readJobSnapshot(id: string): Promise<JobSnapshot | null> {
+async function readJobSnapshot(id: string): Promise<{ job: Job; etag: string } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const result = await get(PREFIX + id + ".json", { access: "private", useCache: false });
-  if (!result || result.statusCode !== 200 || !result.stream) return null;
-  const job = JSON.parse(await new Response(result.stream).text()) as Job;
-  if (job.id !== id || !result.blob.etag) return null;
-  return { job, etag: result.blob.etag };
+  const snapshot = await readJsonSnapshot<Job>(
+    () => get(PREFIX + id + ".json", { access: "private", useCache: false }),
+    id
+  );
+  return snapshot ? { job: snapshot.value, etag: snapshot.etag } : null;
 }
 
 async function readJob(id: string): Promise<Job | null> {
@@ -162,10 +161,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
           revision: current.revision + 1,
           notes: [...current.notes, "Workflow action: " + body.action].slice(-50)
         };
-        await put(PREFIX + id + ".json", JSON.stringify(next), {
+        await writeJsonSnapshot((body, etag) => put(PREFIX + id + ".json", body, {
           access: "private", addRandomSuffix: false, allowOverwrite: true,
-          ifMatch: snapshot.etag, contentType: "application/json", cacheControlMaxAge: 60
-        });
+          ifMatch: etag, contentType: "application/json", cacheControlMaxAge: 60
+        }), next, snapshot.etag);
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).json({ job: next, claimedTask });
       }
@@ -183,10 +182,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         updatedAt: new Date().toISOString(),
         revision: current.revision + 1
       };
-      await put(PREFIX + id + ".json", JSON.stringify(next), {
+      await writeJsonSnapshot((body, etag) => put(PREFIX + id + ".json", body, {
         access: "private", addRandomSuffix: false, allowOverwrite: true,
-        ifMatch: snapshot.etag, contentType: "application/json", cacheControlMaxAge: 60
-      });
+        ifMatch: etag, contentType: "application/json", cacheControlMaxAge: 60
+      }), next, snapshot.etag);
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ job: next });
     } catch (error) {
