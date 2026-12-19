@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createProjectManifest } from "./project-manifest.ts"
 import { manifestToRenderScenes } from "./manifest-to-render-scenes.ts"
+import { validateProjectManifest } from "./project-manifest.ts"
 
 function fixture() {
   const manifest = createProjectManifest({ title: "Nilai tempat", brief: "Video pembelajaran", kind: "learning", outputs: ["html", "learning", "video"] })
