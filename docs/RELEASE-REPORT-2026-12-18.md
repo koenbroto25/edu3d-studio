@@ -290,3 +290,14 @@ The architecture audit is recorded in `docs/AW-01-DURABLE-WORKER-AUDIT.md`. Deci
 **Runtime gate remains open.** The repository inspection did not establish an approved scheduler/worker runtime and execution limits; no long-running worker should be put inside a short-lived API handler. Runtime selection must precede implementation and any infrastructure enablement requires owner approval.
 
 No code implementation, live worker, production storage mutation, paid provider call, Vercel deployment or external publishing occurred. Production remains **NOT ACCEPTED**. Next action: verify and select an approved short-lived worker trigger, then implement leases/fencing and crash/restart acceptance on disposable resources.
+
+
+## AW-01 runtime/trigger and legacy branch follow-up — 19 December 2026
+
+The exact documentation baseline `5ca2cd54f4a62e5ab0e591d80cba1c1148205100` passed CI run `50454331850` (SUCCESS). A further source/configuration audit inspected the CI workflow, isolated Blob acceptance workflow and recursive repository tree.
+
+There is no configured autonomous worker trigger in current main: normal CI is push/PR only; Blob acceptance is manual `workflow_dispatch` and explicitly scoped to a disposable private-store round-trip; no scheduled worker, queue consumer, worker entrypoint or `vercel.json` is present. The runtime gate is therefore **BLOCKED / OWNER DECISION REQUIRED**, not merely undocumented.
+
+The legacy branch `feat/aw1-durable-job-orchestrator` (`38078879db708a07eeaf4d6250404b05f8d3673e`) is 12 commits ahead and 55 behind current main, diverged from merge base `99bd0e5`. Its own implementation notes explicitly state that leases, heartbeat, scheduled dispatch and automatic recovery are absent. It is not a ready-made solution; no merge or deletion was performed.
+
+Next safe engineering slice is the pure, versioned lease/fencing state model and deterministic tests, including v1 record compatibility and stale-worker rejection. Endpoint/worker activation must wait for this model and an approved trigger/runtime choice. No production mutation, paid provider call, deployment or publishing occurred.
