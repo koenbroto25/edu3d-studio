@@ -24,6 +24,8 @@ function cloneElement(element: EducationalVisualElement): EducationalVisualEleme
   switch (element.kind) {
     case "place-value-table":
       return { ...element, columns: [...element.columns], rows: element.rows.map(row => ({ ...row, values: [...row.values] })) }
+    case "make-ten":
+      return { ...element }
     case "number-line":
       return { ...element, ...(element.markers ? { markers: element.markers.map(marker => ({ ...marker })) } : {}) }
     case "array-grid":
