@@ -426,7 +426,8 @@ export function validateVideoProductionArtifact(value: unknown, learning?: unkno
           break
         case "make-ten":
           hasOnlyKeys(element, ["id", "kind", "firstAddend", "secondAddend", "bridge", "remainder", "target", "sum"], elementPath, errors)
-          for (const field of ["firstAddend", "secondAddend", "bridge", "remainder", "target", "sum"]) {
+          const numericFields = ["firstAddend", "secondAddend", "bridge", "remainder", "target", "sum"] as const
+          for (const field of numericFields) {
             if (!Number.isSafeInteger(element[field]) || Number(element[field]) < 0) errors.push(`${elementPath}.${field} harus integer non-negatif.`)
           }
           if (["firstAddend", "secondAddend", "bridge", "remainder", "target", "sum"].every(field => Number.isSafeInteger(element[field]) && Number(element[field]) >= 0)) {
