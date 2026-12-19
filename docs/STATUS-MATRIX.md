@@ -867,3 +867,26 @@ RV-04 test-fixture correction: exact-head CI #1557 exposed that a 17ms clip at 3
 **Refreshed artifacts:** `rv-03-remotion-acceptance` ID `17311700395` (3,119,932 bytes); `video-render-package-lock` ID `17310759670`. The previous media SHA-256 values remain recorded in the RV-04 evidence update above; this documentation CI reran the same render/verification workflow and uploaded a refreshed artifact.
 
 **Final disposition:** RV-04 local audio integration is `ENGINEERING-COMPLETE / CI-VERIFIED`, not `ACCEPTED` for real spoken narration. RV-04D/E are explicitly gated on an approved narration asset and playback acceptance. RV-05 remains `BLOCKED — AW-01`. No deployment, paid AI call, production storage write, worker activation, publishing, or branch creation.
+
+
+---
+
+## CADAS Voice Generator subsystem — 19 December 2026
+
+| Capability | Status | Evidence / limitation |
+|---|---|---|
+| Internal subsystem architecture and scope | DECIDED | `docs/ROADMAP.md` CADAS workstream; no separate CADAS runtime, branch, deploy, queue or storage |
+| Project/revision-bound SRT dry-run plan | IMPLEMENTED | `src/server/audio/cadas-generator.ts`; stable cue IDs, SHA-256 source/cue hashes, voice profile, cue grouping |
+| Local dry-run command | IMPLEMENTED | `src/server/audio/cadas-dry-run.mjs`; writes plan JSON only; reports zero provider requests and zero production storage writes |
+| Unit tests | ADDED — NOT YET VERIFIED | `src/server/audio/cadas-generator.test.mjs`; included in root `npm test` command; exact-head CI/local run pending |
+| Original CADAS source/license audit | IN_PROGRESS | ZIP is present at repository root; internal archive contents/license still need inspection before source-parity claims |
+| Actual local WAV artifact workspace | NOT IMPLEMENTED | No WAV generation/writer or workspace containment yet |
+| CADAS provider parity | NOT IMPLEMENTED | Existing Edu3D Gemini TTS adapter contract remains unverified; do not treat it as provider-ready |
+| Batch synthesis / cue regeneration | NOT IMPLEMENTED | No live generation path yet |
+| Project UI and run history | NOT IMPLEMENTED | No UI integration yet |
+| Real spoken audio / human playback | NOT STARTED | Requires isolated authorized provider run and owner playback review |
+| Remotion real narration handoff | NOT VERIFIED | RV-04 synthetic audio test is not CADAS real speech acceptance |
+
+**Current exact implementation commits:** `22d6e26092fbaaae5ad4e6085f400db22498739a` (planner), `7e1b9373b6dcbbdc5b2a1bad53cdb788f5f08548` (tests), `efe2cad229889e3d1ea7575036ed7292e432d341` (dry-run CLI), `087dc45b0309e6a05bacb10d1966d8adb0ce9c19` (test discovery).
+
+**Next action:** inspect the actual CADAS ZIP source and license, then port its proven TTS request/response and WAV/SRT behavior into the local workspace without importing secrets or the original Next.js runtime. Run exact-head CI before advancing any status.
