@@ -277,3 +277,16 @@ CI #1432 failed on one incorrect new pagination-test expectation (115/116 API te
 ## Exact-head CI confirmation — corrected pagination code — 19 December 2026
 
 CI run #1433 (`50453709596`) completed **SUCCESS** on code/test commit `ac7274b4c1c8f4a94526417ea5045a5ac527da91`: `validate` PASS (dependency security gate, API helper tests, typecheck, build) and `browser-e2e` PASS (application build and browser smoke tests). The corrected pagination handler test is now included in the passing API helper suite. This establishes **TESTED on that exact code SHA**. Documentation-only commits subsequently advanced `main` to `8134bbe62b196aa952af4d56584af0414ba4acde`; CI #1439 (`50453808757`) for the latest documentation head was pending at the last check. No live Gemini call, worker runtime, production storage, or production release acceptance is established.
+
+
+## AW-01 worker architecture audit — 19 December 2026
+
+At main `c16b9340814d35ecbffe5748c7512e4506c59368`, CI #1442 (run `50453873582`) completed SUCCESS: validate and browser-e2e jobs passed. The workflow run's jobs show dependency security gate, API helper tests, typecheck, build, Chromium installation and browser smoke tests all successful.
+
+A fresh source inspection of `api/jobs.ts`, `api/_lib/job-orchestrator.ts`, and `api/_lib/job-orchestrator.test.mjs` confirms a persisted, caller-driven workflow state machine, not an autonomous worker system. The current code has DAG validation, bounded retries, checkpoint/cancel/resume, a concurrency cap and ETag compare-and-swap. It does not have a scheduler/dispatcher, worker loop, lease/heartbeat/expiry, stale-worker fencing, automatic crash recovery or competing-worker integration tests.
+
+The architecture audit is recorded in `docs/AW-01-DURABLE-WORKER-AUDIT.md`. Decision direction: extend the existing job record and Blob CAS lifecycle; do not add a second queue or job store. Require lease ID + worker identity + fencing generation for all worker mutations, expiry/recovery through CAS, bounded execution and downstream idempotency for external artifacts. Do not claim exactly-once side effects.
+
+**Runtime gate remains open.** The repository inspection did not establish an approved scheduler/worker runtime and execution limits; no long-running worker should be put inside a short-lived API handler. Runtime selection must precede implementation and any infrastructure enablement requires owner approval.
+
+No code implementation, live worker, production storage mutation, paid provider call, Vercel deployment or external publishing occurred. Production remains **NOT ACCEPTED**. Next action: verify and select an approved short-lived worker trigger, then implement leases/fencing and crash/restart acceptance on disposable resources.
