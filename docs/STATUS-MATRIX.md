@@ -181,3 +181,49 @@ Following the mandatory post-update reread of `AGENTS.md`, ROADMAP, STATUS-MATRI
 - Do not begin AW-01 implementation until AW-00A establishes exact current contracts and test coverage.
 
 **Exit criterion:** every AI Work subsystem in scope has an evidence-backed current-state record, known gaps, dependencies, and one ranked next implementation task. The next planning cycle must begin by rereading the mandatory documents again.
+
+
+## AW-00A source-audit attempt — 19 December 2026
+
+### Scope actually inspected
+
+The mandatory document set was re-read from current `main` before this task: root `AGENTS.md`, `docs/ROADMAP.md`, this matrix, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, `docs/AI_GATEWAY.md`, and `docs/qa/THREEJS_PRODUCTION_ACCEPTANCE.md`.
+
+The GitHub file interface available in this session can retrieve a known path but did not expose repository tree enumeration or code search. Therefore this pass inspected the canonical architecture/gateway contracts but **could not independently inspect implementation source files**. No source paths or function-level behaviors are invented below.
+
+### Confirmed documentation-level facts
+
+- `docs/AI_GATEWAY.md` says numbered Google keys are discovered and numerically ordered; cursor and cooldown are in-memory per Node.js runtime. It describes cooldown for quota/rate-limit or invalid-credential responses and bounded fallback for selected transient provider/network failures. Actual concurrency behavior, classification details, retry bounds, and secret masking remain source-unverified.
+- The same document lists protected model discovery, Gemini text generation, TTS, SRT voiceover/WAV composition, private asset upload/list/retrieval, production-job create/list/read/update, admin auth/session, and health routes. Exact route paths, schemas, authorization enforcement, and test coverage remain source-unverified in this pass.
+- Job metadata is described as private JSON objects with conditional writes. The document explicitly says this is not a relational project/version database or durable worker queue; asynchronous render worker, lease/heartbeat, dispatch, restart recovery, and dead-letter behavior are not established.
+- The asset API is described as limited media types with a small JSON/Base64 request cap. Authenticated direct-to-object-storage upload with short-lived grants and server-side completion verification is a target, not verified current capability.
+- `docs/ARCHITECTURE.md` says current observed code includes a React/Vite app, solar-system Three.js demo, sample lesson manifest, protected Gemini adapters, voiceover/WAV utilities, private Blob APIs, JSON-backed job records, and single-administrator authentication. It explicitly does not demonstrate universal HTML compiler/export, generic manifest-driven Three.js builder/editor, dedicated MP4 worker, YouTube OAuth/upload, Canva OAuth, or multi-role workspace authentication.
+
+### Audit classification
+
+| Area | Current evidence from this pass | Status |
+|---|---|---|
+| Google key-pool | Architecture doc only; source/concurrency tests not inspected | DOCUMENTED; SOURCE-UNVERIFIED |
+| Model discovery/generation | Route capabilities listed; exact model IDs and schemas not inspected | DOCUMENTED; SOURCE-UNVERIFIED |
+| Project Manifest revision/provenance | Target contract documented; immutable persisted revision flow not established | NOT VERIFIED |
+| Production job lifecycle | JSON job metadata documented; durable queue/worker explicitly not established | GAP DOCUMENTED |
+| Private assets | Blob API listed; small Base64 cap and direct upload target documented | PARTIAL / SOURCE-UNVERIFIED |
+| Universal HTML export | Explicitly absent in architecture baseline | GAP DOCUMENTED |
+| Generic Three.js builder | Explicitly absent; demo only | GAP DOCUMENTED |
+| MP4 render worker | Explicitly absent | GAP DOCUMENTED |
+| YouTube/Canva OAuth | Explicitly absent | GAP DOCUMENTED |
+| Multi-role workspace auth | Explicitly absent; single-admin auth observed | GAP DOCUMENTED |
+
+### Decision and blocker
+
+This task is **PARTIAL / BLOCKED**, not AW-00A complete. No code was changed because the source-level inventory cannot be responsibly completed from known-path file retrieval alone. No paid provider call, production storage mutation, deployment, or branch operation was performed.
+
+### Next plan — AW-00A continuation
+
+1. Obtain repository tree/code-search capability or a fresh clone of the exact current `main` SHA in an environment with GitHub network access. Reconfirm SHA before inspection.
+2. Enumerate `api/`, `src/`, worker/queue folders, schemas, and tests. Search for key-pool symbols, Gemini/model routes, manifest schema/revision persistence, job persistence/dispatch, Blob APIs, and test references.
+3. Read the exact source files and tests; build a path/function-level map and test coverage matrix. Explicitly distinguish request-local memory, per-instance state, persistent records, and actual background execution.
+4. Reconcile source findings with the documentation claims above. Correct docs only where source evidence justifies it.
+5. Produce a ranked AW-01…AW-08 implementation plan with dependencies and measurable acceptance criteria. Do not create a new queue/manifest/assets system until reuse assessment is complete.
+
+Before that continuation or any other planning/work, repeat the mandatory read of current `AGENTS.md`, ROADMAP, STATUS-MATRIX, RELEASE-REPORT, ARCHITECTURE, AI_GATEWAY, and relevant QA contracts. This is the read-before-work gate required by root `AGENTS.md`.
