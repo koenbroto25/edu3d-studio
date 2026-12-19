@@ -371,3 +371,17 @@ CI #1432 failed on one incorrect new pagination-test expectation (115/116 API te
 ## Exact-head CI confirmation — corrected pagination code — 19 December 2026
 
 CI run #1433 (`50453709596`) completed **SUCCESS** on code/test commit `ac7274b4c1c8f4a94526417ea5045a5ac527da91`: `validate` PASS (dependency security gate, API helper tests, typecheck, build) and `browser-e2e` PASS (application build and browser smoke tests). The corrected pagination handler test is now included in the passing API helper suite. This establishes **TESTED on that exact code SHA**. Documentation-only commits subsequently advanced `main` to `8134bbe62b196aa952af4d56584af0414ba4acde`; CI #1439 (`50453808757`) for the latest documentation head was pending at the last check. No live Gemini call, worker runtime, production storage, or production release acceptance is established.
+
+
+## AW-01 worker lifecycle audit — 19 December 2026 (current main)
+
+- Fresh main baseline: `c16b9340814d35ecbffe5748c7512e4506c59368`.
+- CI #1442 / run `50453873582`: **SUCCESS**; both `validate` and `browser-e2e` jobs succeeded. Validate includes dependency security gate, API helper tests, typecheck and build; browser job includes Chromium install and smoke tests.
+- Source audit reconfirmed that `api/jobs.ts` and `api/_lib/job-orchestrator.ts` implement an authenticated Blob-backed workflow state machine with DAG validation, bounded retry, checkpoint, cancel/resume, deterministic idempotency keys and ETag CAS.
+- **AW-01 remains IN_PROGRESS / NOT ACCEPTED:** no autonomous dispatcher, worker loop, lease/heartbeat/expiry, stale-worker fencing/recovery or competing-worker integration acceptance exists in the inspected canonical code.
+- Architecture decision and acceptance plan recorded in `docs/AW-01-DURABLE-WORKER-AUDIT.md`. The plan extends the existing job record; it explicitly prohibits a second queue/store and requires lease fencing + downstream idempotency.
+- Runtime trigger selection remains **BLOCKED / NOT DECIDED**: inspected repository evidence does not establish an approved scheduler/worker runtime or its execution limits. Do not place long-running work in API request handlers or enable external infrastructure without owner approval.
+- Branch inventory returned 26 branches including `main`. No branch was created, switched, merged or deleted. Branch cleanup remains a separate ancestry/unique-diff audit, not an assumption that all branches are obsolete.
+- No code implementation, live worker, production storage write, paid provider call, deployment or publishing was performed in this increment.
+
+**Next:** verify runtime/trigger limits and choose an approved short-lived worker model; then implement versioned lease/fencing transitions, CAS storage adapter, bounded dispatcher, crash/restart integration tests and idempotent artifact adapter contract. Require exact-head evidence before promoting AW-01 status.
