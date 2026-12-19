@@ -222,3 +222,32 @@ The implementation is not yet declared CI-VERIFIED. Exact-head CI must pass root
 The renderer lockfile remains a separate reproducibility follow-up because the reviewed CI artifact is not yet committed. Do not change the renderer installation to `npm ci` until the exact lockfile is present in source control.
 
 RV-04 remains sequenced after full RV-03 final acceptance for this owner-directed completion pass. AW-01 remains a separate hard dependency for RV-05 only.
+
+
+## RV-04 execution plan — 19 December 2026
+
+**Baseline main:** `a1f6b9c9c1c7d848a2efe902da39310bf2668501`. **Pre-work alignment:** read `AGENTS.md`, this roadmap, `docs/STATUS-MATRIX.md`, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, `docs/AW-01-DURABLE-WORKER-AUDIT.md`, `integrations/cadas-voice-studio/README.md`, the canonical manifest/mapping, WAV/SRT utilities, TTS/voiceover adapters, and the Remotion renderer/CI workflow.
+
+### Scope and dependency decision
+
+RV-03A, RV-03B and parent RV-03 are technically complete and CI-verified. RV-04 is the next implementation stage. AW-01 is **not** a dependency for RV-04; it remains a hard gate for RV-05 only. The repository already contains server-side Gemini TTS/voiceover adapters, WAV PCM parsing/composition, and SRT parsing/grouping. RV-04 must integrate this existing capability with the Remotion timeline rather than duplicate it.
+
+### RV-04 acceptance contract
+
+1. Treat `ProjectManifest.videoProduction.timeline[].audioAssetId` and the same cue's `startMs`/`durationMs` as the authoritative audio-to-visual mapping. Do not invent a second timeline or manifest.
+2. Add a pure, tested audio cue plan that validates unique cue references, audio asset identity, positive duration, no overlap where a single narration track is expected, and deterministic conversion of cue boundaries to the renderer FPS. Report frame quantization explicitly; never silently shift the source manifest timestamps.
+3. Support pre-generated WAV assets as the zero-cost acceptance path. Reuse `api/_lib/wav.ts` for PCM WAV validation/composition. The acceptance fixture must be synthetic/local, deterministic, and must not call Gemini or write to Blob.
+4. Mux the composed narration track into the rendered MP4 using FFmpeg in the isolated Node renderer. Preserve video duration, encode audio to a supported AAC stream, and fail closed on missing/invalid audio or mux errors. No sustained render work in Vercel Functions.
+5. Verify with automated tests and `ffprobe`: audio stream exists, codec/sample rate/channels are correct, audio duration matches the declared timeline within one audio sample plus one video frame, first cue offset and final cue boundary are correct, and audio is not clipped or allowed to exceed video duration.
+6. Keep Gemini TTS behind the existing authenticated server-side adapter. Live provider use, paid calls, private production asset writes, worker dispatch, and deployment are explicitly out of scope for this stage.
+7. Keep answer-key isolation intact. Audio transcript/narration text is not sourced from teacher-only answer keys or explanations.
+
+### RV-04 implementation sequence
+
+- **RV-04A — cue/audio contract:** inspect and test the existing cue schema, frame quantization, audio asset references and WAV utilities; make only additive changes if the current contract is insufficient. A schema-version bump requires a separate compatibility proof and must not be introduced speculatively.
+- **RV-04B — deterministic local audio integration:** create a local synthetic WAV fixture mapped to manifest cue IDs; compose and mux it through the isolated Remotion renderer; produce an MP4 with verified audio/video streams.
+- **RV-04C — acceptance and documentation:** add boundary, overlap, missing asset, too-short/too-long audio, sample-rate/format, frame quantization, mux failure and metadata tests; run exact-head root/renderer/security/browser CI; record checksums and actual test evidence.
+
+### Non-goals and safeguards
+
+No new queue/job store; no RV-05 worker wiring; no AW-01 bypass; no Gemini TTS call, paid API usage, production Blob/database mutation, external publishing, Vercel deployment, branch creation, or history rewrite. The current renderer lockfile reproducibility follow-up remains open and must not be represented as solved by RV-04.
