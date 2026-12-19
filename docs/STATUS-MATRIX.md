@@ -551,7 +551,7 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 
 | ID | Workstream | Status | Evidence |
 |---|---|---|---|
-| RV-01 | Render adapter boundary | IN_PROGRESS | `src/domain/video-render-adapter.ts` now defines `VideoRenderAdapter`, `RemotionRenderAdapter` and a narrow renderer port; fake-adapter swap tests added. The concrete installed Remotion package/runtime binding and actual MP4 render are not yet present. |
+| RV-01 | Render adapter boundary | CI-VERIFIED | Exact-head CI #1507 / run `50477713220` on `6cbea3f35307a3eb88fd7381c69e27f49431affe`: Node-only `video-render/src/remotion-render-adapter.mjs` + Remotion `4.0.550` runtime; 7 renderer unit tests PASS, renderer typecheck/build PASS, renderer npm audit 0 vulnerabilities. Actual MP4 render is RV-03, not yet claimed. |
 | RV-02 | Manifest → render props mapping | CI-VERIFIED | RV-1b @ `fc9917b940649bb409fb4161b077a11b85d07696`; CI #1490 / run `50470450928` SUCCESS. Unit tests 141/141; dependency audit 0 vulnerabilities; typecheck/build PASS; browser E2E 10/10 PASS. Mapper preserves literal visual text/numbers, storyboard narration and learner-safe checkpoint prompts. No MP4/live-render acceptance implied. |
 | RV-03 | Reusable scene component library | NOT_STARTED | — |
 | RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED | — |
@@ -625,3 +625,16 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - Added `video-render/README.md` documenting the Node-only boundary and AW-01 integration prohibition. No Vercel Function imports Remotion; no queue or worker wiring.
 - Current state pending exact-head CI: RV-01 IMPLEMENTED / CI PENDING; RV-02 remains CI-VERIFIED on RV-1b exact SHA. No render result or MP4 artifact is claimed in this commit.
 - AW-01 protected files: NOT TOUCHED. No branch, deployment, paid AI call, production storage write, scheduler or publishing action.
+
+
+## RV-1d exact-head verification — 19 December 2026
+
+- Implementation SHA: `6cbea3f35307a3eb88fd7381c69e27f49431affe`.
+- CI #1507 / run `50477713220`: **SUCCESS** on the exact implementation SHA; all three jobs `validate`, `browser-e2e`, and `video-render` completed SUCCESS.
+- Root API/domain unit tests: **141 passed / 0 failed / 0 skipped**; dependency audit: **0 vulnerabilities**; root typecheck and production build PASS.
+- Browser E2E: **10 passed / 0 failed / 2 skipped**. Skipped tests remain explicitly skipped and are not counted as passes.
+- Isolated Remotion renderer tests: **7 passed / 0 failed / 0 skipped**; renderer TypeScript check and build validation PASS; isolated npm audit: **0 vulnerabilities**.
+- CI initially exposed two renderer type errors and the new semver advisory. Corrected Composition generic usage and JSDoc parameter typing; pinned semver override to patched 7.8.6. No assertions were weakened. The rerun is green.
+- Generated subproject lockfile uploaded as Actions artifact `17305229026`, SHA-256 `572bc6138d6c4d7943c06fa3c5a1b2d3b22f30ba627eafa321b09f8848556d14`. It is currently an artifact, not committed to Git; commit a reviewed lockfile before treating dependency resolution as fully reproducible for release.
+- RV-01 **CI-VERIFIED** (adapter/runtime boundary and fake substitution). RV-02 remains **CI-VERIFIED** on RV-1b. Neither status implies MP4/live rendering.
+- AW-01 protected files were not touched. No production storage, scheduler, paid provider, deployment, or publishing activity.
