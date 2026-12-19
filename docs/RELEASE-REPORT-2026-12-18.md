@@ -320,3 +320,16 @@ The model covers a versioned task lease, bounded duration, server-issued opaque 
 ### AW-01 CI failure analysis and test-fixture correction — 19 December 2026
 
 CI #1453 (`50456542725`) failed on `1e2b0a5d92298375569cc09f5bba6969681d1f2f`: security audit and browser E2E passed, while API helper tests reported 121 passed / 3 failed; typecheck and build were skipped. Review of the failing traces identified test-time inconsistency: lease-expiry cases advanced only five seconds against a ten-second lease, and the successful completion case used an already-expired lease. The fixtures were corrected without relaxing assertions in commit `6f491658e053eef806a9b0c26e01649e910787b3`. Exact-head CI must pass before this code is called TESTED. Runtime, CAS integration, production storage and deployment remain untouched.
+
+
+## AW-01 exact-head revalidation and CAS race finding — 19 December 2026
+
+CI #1457 / run `50457189369` completed **SUCCESS** on exact main SHA `10c2bec6326295a5012c424f932dc91db6797998`. Both `validate` and `browser-e2e` jobs passed; the validation job completed dependency security gate, API helper tests, typecheck and build, while the browser job completed Chromium installation and smoke tests. This verifies the pure lease-model test correction on that exact SHA.
+
+A further source audit of `api/jobs.ts` identified a concurrency correctness gap: job JSON is read via Blob `get()`, then its version token is fetched separately via `head()`. A concurrent update between those operations can make the PATCH write stale JSON using the newer ETag, allowing an intervening update to be overwritten. Thus the current conditional PUT is not yet a proven snapshot-consistent compare-and-swap. This is now a P0 AW-01 correctness blocker, not a confirmed safe CAS implementation.
+
+Required fix: obtain bytes and ETag/version from one provider-supported atomic read result (or a documented equivalent), bind `ifMatch` to that exact version, and add a deterministic race test. Confirm the exact installed @vercel/blob 2.3.x contract before coding; do not guess SDK fields. The lease/fencing model remains standalone and is not integrated with the workflow API; no autonomous worker or live runtime is present.
+
+**Updated release posture: NOT ACCEPTED FOR PRODUCTION.** Pure lease model is TESTED on the exact SHA above; workflow read-modify-write concurrency remains BLOCKED pending correction; AW-01 remains IN PROGRESS / NOT LIVE-VERIFIED / NOT ACCEPTED. No production storage mutation, paid provider call, deployment, scheduler activation or publishing occurred.
+
+**Immediate next action:** verify the Blob SDK read-result contract, fix and test snapshot-consistent CAS, then integrate versioned leases and service-authenticated worker mutations before crash/restart acceptance. Worker runtime activation still requires an explicit owner decision.
