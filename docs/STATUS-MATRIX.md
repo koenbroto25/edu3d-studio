@@ -796,3 +796,14 @@ The renderer package lockfile remains uncommitted; the previously generated CI l
 - **Artifact:** `rv-03-remotion-acceptance`, ID `17309717275`, 2,567,818 bytes; ZIP SHA-256 `f1ae01a2ddc70da41f4bd480b30da8c8da720e1a9cef188c7a707956f22d51c7`.
 - **Scope boundary:** this is technical CI/artifact acceptance, not production deployment, publishing, or owner pedagogical sign-off. No Vercel deploy, paid AI call, production storage write, worker activation, or branch creation occurred.
 - **Next:** RV-04 audio/cue synchronization. AW-01 remains a hard prerequisite for RV-05 only. Renderer lockfile reproducibility remains a separate follow-up; CI still uses `npm install`, so do not claim `npm ci` reproducibility.
+
+
+## RV-04 kickoff — 19 December 2026
+
+- **Baseline main SHA:** `a1f6b9c9c1c7d848a2efe902da39310bf2668501`.
+- **RV-03:** CLOSED / CI-VERIFIED (five visual patterns, 15 scenes, 45 snapshots; exact-head CI #1536 passed all three jobs).
+- **RV-04:** IN_PROGRESS — audio/cue integration. Work begins with the existing manifest `audioAssetId/startMs/durationMs` contract, existing authenticated server-side TTS/voiceover boundary, `api/_lib/wav.ts`, `api/_lib/srt.ts`, and isolated Remotion renderer.
+- **AW-01 dependency:** not required for RV-04; remains mandatory before RV-05 only.
+- **Acceptance target:** deterministic pre-generated WAV fixture mapped to manifest cue IDs; exact cue-to-frame quantization; MP4 audio mux; ffprobe verification of audio stream, offsets, sample rate, channel count and duration; failure tests for missing/invalid/overlapping/out-of-range audio.
+- **Safety boundary:** local synthetic fixture only. No Gemini paid call, production Blob/database write, Vercel deploy, worker activation, publishing, or branch creation.
+- **Current evidence:** planning/source audit only at baseline SHA above. No RV-04 implementation or acceptance is claimed until the exact-head CI and media artifact pass.
