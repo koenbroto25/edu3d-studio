@@ -300,3 +300,12 @@ Evidence:
 - **RV-04D — real pre-generated narration import:** add a local/injected asset resolver contract for actual PCM WAV exports (including CADAS Voice Studio-compatible input), preserve source cue IDs/timestamps, and verify duration fit without truncating speech. Port additional SRT/WAV utilities only where required; do not embed the CADAS Next.js app.
 - **RV-04E — spoken narration acceptance:** use an owner-supplied or otherwise authorized non-production narration fixture, verify transcript/cue alignment and first/middle/final cue offsets, and inspect playback/human intelligibility. Do not call paid Gemini TTS without explicit authorization.
 - Keep RV-05 blocked by AW-01. After RV-04D/E acceptance, proceed to RV-05 only when AW-01's identity/lease/fencing/CAS/recovery/idempotency/runtime gates are accepted.
+
+
+### RV-04 engineering finalization decision — 19 December 2026
+
+- **Engineering implementation:** `CI-VERIFIED / TECHNICALLY COMPLETE` for the local pre-generated WAV integration and deterministic render/mux path. No additional code change is justified without a real narration asset and a defined asset-resolution contract from the owning storage boundary.
+- **Exact-head documentation verification:** CI #1561 / run `50490993015` for the roadmap update completed SUCCESS; CI #1562 / run `50490999136` for the status-matrix update completed SUCCESS on `ab274631754ebbc36ccde9835841caa96bd85a91`. All three jobs (`validate`, `video-render`, `browser-e2e`) succeeded, including the audio render, ffprobe verification, and artifact uploads. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/50490999136.
+- **Artifact refresh:** `rv-03-remotion-acceptance` ID `17311700395` (3,119,932 bytes); `video-render-package-lock` ID `17310759670`. The refreshed acceptance artifact includes RV-04 audio/video evidence.
+- **Acceptance limitation:** RV-04 is not `ACCEPTED` for spoken narration. RV-04D/E remain an external-input acceptance gate requiring an owner-approved real narration WAV (or CADAS-compatible sample) and human playback review. Do not mark spoken narration, live/private asset resolution, or production integration complete based on synthetic tone fixtures.
+- **Stage transition:** RV-04 local audio integration is closed at engineering/CI level. RV-05 remains blocked by AW-01. No branch was created; no Vercel deployment, paid AI call, production storage write, worker activation, or publishing occurred.
