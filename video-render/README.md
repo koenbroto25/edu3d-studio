@@ -50,3 +50,10 @@ passed into Remotion; it intentionally does not use OCR.
 The RV-03 fixture covers five deterministic visual patterns with three representative prop sets each: place-value table, make-ten/split-and-bridge, array/grouping, number line, and bar chart. CI renders all 15 manifest scenes into one acceptance MP4 and captures first/middle/last frames for every scene (45 PNGs). The snapshot gate asserts exact source element props, checks visible text/number values represented by those props without OCR, and fails unless every required pattern has exactly three fixture cases.
 
 The make-ten contract is an addition bridge decomposition. It validates the identities firstAddend + bridge = target, bridge + remainder = secondAddend, and target + remainder = sum.
+
+
+## RV-04 audio integration acceptance
+
+The renderer accepts an optional local, pre-composed WAV path as `audioTrackPath`. When supplied, it renders the deterministic video first and then muxes the WAV as an AAC audio stream using FFmpeg; a mux failure fails the render and does not leave a video-only file reported as complete. Audio cue IDs and absolute offsets are derived from the canonical manifest's `audioAssetId`, `startMs` and `durationMs` fields. The isolated acceptance script attaches deterministic synthetic PCM WAV clips to all 15 visual cues, composes one timeline track with the existing WAV helper, and verifies the resulting MP4 with ffprobe. This is local synthetic acceptance only: it does not call Gemini, read/write production Blob storage, or activate the durable worker.
+
+Commands: `npm run render:audio-acceptance` and `npm run verify:audio-acceptance` (FFmpeg/ffprobe must be installed).
