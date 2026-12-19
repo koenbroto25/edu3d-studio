@@ -81,3 +81,40 @@ Then redirect drafts: #17, #18, #13, #16, #7, #10, #12/#11, #6. Closed as supers
 2. **Fold the pending append**: copy `docs/roadmap-pending-append-2026-12-18.md` verbatim to the end of `docs/ROADMAP.md` (append-only), then delete the staging file.
 3. **Live verification credentials**: Gemini API keys (P2), Neon live verification environment (P4 `auth-workspace-uat`), Blob acceptance dispatch secrets (P4).
 4. **Deployment approval** (P4): explicit owner sign-off after acceptance gates pass.
+
+
+## Authoritative status correction after PR #29 — 19 December 2026
+
+This addendum supersedes stale historical statements above that the staged ROADMAP append was pending, that the integration merge queue was blocked, or that the two staging files remained in the repository. Those statements are retained as historical audit records only.
+
+- PR #29 is **MERGED**. Merge commit: `a04a350ad837e6c154b5f0cdabc6063373505a9d`. PR: https://github.com/koenbroto25/edu3d-studio/pull/29.
+- `docs/ROADMAP.md` now contains the staged batch 1 and batch 2 content.
+- `docs/roadmap-pending-append-2026-12-18.md` and `docs/roadmap-pending-append-2026-12-18-batch-2.md` were deleted by the same PR.
+- The PR branch was deleted after merge. No assertion is made here that every other stale branch has been deleted.
+- The screenshot supplied by the repository owner shows **2 checks passed** on the merge event. This does not establish local typecheck/unit/build/E2E on the post-merge SHA.
+- Workflow-run lookup for merge SHA `a04a350` returned no push workflow runs through the available GitHub query. Local validation on this exact SHA has not been executed in this session; therefore post-merge code validation remains **NOT VERIFIED**.
+
+## Current release posture — 19 December 2026
+
+**Release status: NOT ACCEPTED FOR PRODUCTION.** The roadmap is consolidated, but product acceptance remains open. The prior 18 December release report's “READY WITH EXTERNAL GATES” label is historical and must not be interpreted as present-day production readiness.
+
+### Priority gates, in roadmap order
+
+1. **P0 — Fresh main baseline:** establish the exact current `main` SHA; run typecheck, unit tests, production build, dependency/security audit, and Playwright E2E on that exact SHA. Record actual pass/fail/skip results. Earlier results on `01870c64` or pre-PR-29 commits are not post-merge evidence.
+2. **P1 — Learning production:** reconcile and complete Indonesian learning-material fixture, CADAS G04-M01 Numeria package, and P0–P3 production acceptance. Require source traceability, independent academic review, teacher approval, learner usability, learner-safe export, and actual media artifacts where required.
+3. **P2 — AI Work:** audit canonical code before implementation; close durable orchestration lifecycle (dispatch, leases/heartbeat, idempotency, retry, cancel, checkpoint/resume, dead-letter and restart recovery); verify model/capability registry; prove safe key-pool behavior; implement and live-verify image/video generation, Creative Director artifacts, multimodal QA, targeted regeneration, cost governance, and one end-to-end project run. Do not label sequential failover as true round robin without code/test proof.
+4. **P3 — 3D/media:** prove saved-project multi-shot Blender/MP4 production through the normal worker lifecycle; validate narration/caption synchronization, output playback, retry/cancel/cleanup, GLB failure paths, offline package reopen, mobile viewport/touch, and real GPU WebGL context restoration on a physical device.
+5. **P4 — Product/security:** complete disposable two-principal Neon Auth UAT, JWT/workspace authorization, isolated private Blob upload/read/revision/delete round-trip, secret isolation, and authenticated Admin/teacher/learner browser acceptance. No production DB writes are authorized by this status update.
+6. **Release candidate:** all required gates must pass on one immutable SHA; attach logs, artifacts, checksums, test counts, and human acceptance. Vercel deployment and external publishing remain disabled until the owner explicitly approves.
+
+### Execution controls
+
+- `AGENTS.md` is now the mandatory repository instruction file. Every agent MUST read it and the current ROADMAP, STATUS-MATRIX, RELEASE-REPORT, ARCHITECTURE, and relevant subsystem documents before each planning or work activity; repeat after context switches or material updates.
+- `main` is the only permitted branch. No branch creation, branch switching, PR creation, or history rewriting without explicit written owner authorization.
+- Do not trust stale historical PR/branch inventories. Re-inventory current GitHub state before branch cleanup or integration decisions.
+- Do not merge/rebase the previously closed feature stacks by inference. Re-audit their unique changes against current main and roadmap first.
+- Report status using evidence levels: PLANNED, IMPLEMENTED, TESTED, LIVE-VERIFIED, ACCEPTED, RELEASED. CI green alone is not production acceptance.
+
+### Immediate next action
+
+Run the fresh-main verification gate first, then update this matrix with the exact SHA and evidence. Only after that baseline is established should implementation resume against the highest-priority unmet roadmap acceptance criterion. If the execution environment cannot access GitHub or install/run Chromium, record the gate as BLOCKED/NOT RUN; do not substitute assumptions or old logs.
