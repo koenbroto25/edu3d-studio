@@ -8,6 +8,7 @@ must not be imported by the Vite/browser application or by Vercel API functions.
 - The application/domain layer validates the canonical Project Manifest and maps it
   through `manifestToRenderScenes()`.
 - The render package accepts only the resulting `VideoRenderRequest` contract.
+- `remotion-render-adapter.mjs` implements the Node-only concrete adapter.
 - `renderer.mjs` bundles the Remotion composition and renders H.264 MP4 on a
   dedicated Node.js host.
 - A future durable worker may invoke this package after AW-01 worker identity and

@@ -2,7 +2,7 @@ import path from "node:path";
 import { mkdir } from "node:fs/promises";
 import { createProjectManifest, validateProjectManifest } from "../../src/domain/project-manifest.ts";
 import { manifestToRenderScenes } from "../../src/domain/manifest-to-render-scenes.ts";
-import { renderVideoRequest } from "./renderer.mjs";
+import { RemotionRenderAdapter } from "./remotion-render-adapter.mjs";
 
 const manifest = createProjectManifest({
   title: "Nilai Tempat — 3286, 7003, dan 10000",
@@ -59,9 +59,10 @@ if (errors.length) throw new Error(`Acceptance manifest invalid: ${errors.join("
 const scenes = manifestToRenderScenes(manifest);
 const output = path.resolve(process.argv[2] ?? "artifacts/nilai-tempat-acceptance.mp4");
 await mkdir(path.dirname(output), { recursive: true });
-const result = await renderVideoRequest({
+const adapter = new RemotionRenderAdapter();
+const result = await adapter.render({
   projectId: manifest.project.id,
   manifestRevision: manifest.revision,
   scenes,
-}, output);
+}, { outputLocation: output });
 process.stdout.write(`${JSON.stringify({ ...result, sceneCount: scenes.length, cues: scenes.map(({ cueId, elements }) => ({ cueId, text: elements.flatMap((element) => element.kind === "place-value-table" ? element.rows.flatMap((row) => [row.label, ...row.values]) : []) })) }, null, 2)}\n`);
