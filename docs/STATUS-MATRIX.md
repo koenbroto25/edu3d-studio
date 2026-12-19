@@ -827,3 +827,6 @@ The renderer package lockfile remains uncommitted; the previously generated CI l
 
 
 RV-04 implementation refinement at `17065e87c7609c582210b7f95b56403b6f5cfa6e`: blank asset IDs are rejected (only absent optional IDs are skipped); clips shorter than one frame are rejected; durationInFrames is derived from the rounded start/end frame boundaries. Regression tests cover both conditions. Exact-head CI is pending; do not advance the evidence status until all jobs and media artifact checks pass.
+
+
+RV-04 test-fixture correction: exact-head CI #1557 exposed that a 17ms clip at 30fps correctly quantizes to one frame, so it is not a sub-frame input. The regression fixture now uses 10ms, which quantizes to zero frames and must be rejected. This corrects the test expectation; production validation logic is unchanged. Updated test SHA: `0f1970b11a2bec07f828fcb1e63a9564e316e457`. The failing run is retained as evidence and must not be described as passing; rerun exact-head CI on the corrected fixture.
