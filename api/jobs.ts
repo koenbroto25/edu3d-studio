@@ -1,4 +1,4 @@
-import { get, head, list, put } from "@vercel/blob";
+import { get, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
 import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
@@ -22,12 +22,19 @@ type Job = {
   workflow?: WorkflowState;
 };
 
-async function readJob(id: string): Promise<Job | null> {
+type JobSnapshot = { job: Job; etag: string };
+
+async function readJobSnapshot(id: string): Promise<JobSnapshot | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const result = await get(PREFIX + id + ".json", { access: "private", useCache: false });
-  if (!result || result.statusCode !== 200) return null;
+  if (!result || result.statusCode !== 200 || !result.stream) return null;
   const job = JSON.parse(await new Response(result.stream).text()) as Job;
-  return job.id === id ? job : null;
+  if (job.id !== id || !result.blob.etag) return null;
+  return { job, etag: result.blob.etag };
+}
+
+async function readJob(id: string): Promise<Job | null> {
+  return (await readJobSnapshot(id))?.job ?? null;
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -103,10 +110,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const id = typeof body.id === "string" ? body.id : "";
     if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return jsonError(res, 400, "ID job tidak valid.");
     try {
-      const current = await readJob(id);
-      if (!current || !belongsToWorkspace(current, principal)) return jsonError(res, 404, "Job tidak ditemukan.");
-      const currentHead = await head(PREFIX + id + ".json");
-      if (!currentHead) return jsonError(res, 404, "Job tidak ditemukan.");
+      const snapshot = await readJobSnapshot(id);
+      const current = snapshot?.job;
+      if (!snapshot || !current || !belongsToWorkspace(current, principal)) return jsonError(res, 404, "Job tidak ditemukan.");
 
       if (typeof body.action === "string") {
         if (!current.workflow) return jsonError(res, 409, "Job ini belum memiliki workflow.");
@@ -158,7 +164,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         };
         await put(PREFIX + id + ".json", JSON.stringify(next), {
           access: "private", addRandomSuffix: false, allowOverwrite: true,
-          ifMatch: currentHead.etag, contentType: "application/json", cacheControlMaxAge: 60
+          ifMatch: snapshot.etag, contentType: "application/json", cacheControlMaxAge: 60
         });
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).json({ job: next, claimedTask });
@@ -179,7 +185,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       };
       await put(PREFIX + id + ".json", JSON.stringify(next), {
         access: "private", addRandomSuffix: false, allowOverwrite: true,
-        ifMatch: currentHead.etag, contentType: "application/json", cacheControlMaxAge: 60
+        ifMatch: snapshot.etag, contentType: "application/json", cacheControlMaxAge: 60
       });
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ job: next });
