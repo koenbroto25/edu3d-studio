@@ -56,7 +56,7 @@ Live companion to `docs/ROADMAP.md` (the historical single source of truth) and 
 | Actual WebGL context restoration | `CI-VERIFIED` | #20 head `798bc6e`, run 50093092044 success; issue #15 now `In review` |
 | Real GPU/device restoration gate | `NOT_STARTED` | release gate — physical device evidence required; mocks never count |
 | Mobile viewport 3D acceptance | `NOT_STARTED` | next wave item |
-| Blender-backed MP4 render | `IN_PROGRESS` | #3 carries `blender-render` CI job (green); end-to-end worker MP4 acceptance pending per #4 |
+| Blender-backed MP4 render | `SUPERSEDED` | Lihat bagian "P3 — Video render (Remotion)" di bawah; keputusan render engine direvisi di docs/ROADMAP.md §2 |
 | Portable scene package (checksum byte identity, offline reopen) | `CI-VERIFIED` | #14 portable export + GLB offline tests |
 
 ## P4 — Product release
@@ -543,3 +543,19 @@ Inspected `api/jobs.ts`, `api/_lib/authorization.ts`, `api/_lib/job-orchestrator
 6. Only after runtime selection and explicit owner approval, implement a bounded short-lived dispatcher; then run crash/restart and disposable private Blob acceptance.
 
 No code, production storage, credentials, runtime trigger, deployment, paid provider, or publishing changes were made in this audit increment.
+
+
+## P3 — Video render (Remotion) — ditambahkan 19 Desember 2026
+
+Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesuai roadmap §3. Ini berjalan paralel dengan, bukan menggantikan, AW-01.
+
+| ID | Workstream | Status | Evidence |
+|---|---|---|---|
+| RV-01 | Render adapter boundary | NOT_STARTED | — |
+| RV-02 | Manifest → render props mapping | NOT_STARTED | — |
+| RV-03 | Reusable scene component library | NOT_STARTED | — |
+| RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED | — |
+| RV-05 | Durable render worker (reuses job-orchestrator.ts; depends on AW-01 worker-auth contract) | NOT_STARTED | — |
+| RV-06 | Pre-render validation gate (denylist/scope linter) | NOT_STARTED | — |
+| RV-07 | Post-render QA gate (frame-sample text assertion) | NOT_STARTED | — |
+| RV-08 | Learner HTML practice linkage | NOT_STARTED | — |
