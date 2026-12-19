@@ -430,3 +430,18 @@ CI run #1433 (`50453709596`) completed **SUCCESS** on code/test commit `ac7274b4
 - No code, production storage, paid provider, scheduler, deployment or publishing changes occurred in this audit increment.
 
 **Next:** verify Blob SDK read-result contract; repair snapshot-consistent CAS and add race tests; then integrate persisted lease/fencing, worker auth, bounded dispatcher and crash/restart acceptance against disposable private storage. Runtime activation remains a separate owner approval.
+
+
+## Correction: snapshot-consistent Blob ETag write — 19 December 2026
+
+The prior section correctly identified that `get()` and `head()` were being called separately, but its proposed blocker is now remediated. The official Vercel Blob SDK reference documents that `get()` returns the content stream and `blob.etag` together in the same result. The API was updated to retain that ETag from the exact GET whose stream supplied the parsed job, and both PATCH write paths now pass that same snapshot ETag to `put(ifMatch)`.
+
+- Commit: `ee60d0d89ffe7285cbe8dee2cfba28f2a3025994`.
+- `readJobSnapshot()` returns the parsed job and its paired `result.blob.etag`; it fails closed if the stream or ETag is absent.
+- Ordinary GET/list callers continue through `readJob()`, which unwraps the snapshot.
+- PATCH no longer issues a separate `head()`; workflow actions and ordinary job updates both use `snapshot.etag`.
+- This closes the identified GET→HEAD stale-body/new-ETag window by binding the conditional write to the exact body read.
+- A deterministic handler-level concurrent interleaving test and exact-head CI are still required. Until those pass, this is **IMPLEMENTED, NOT YET TESTED** on the new code SHA; do not call concurrency acceptance complete.
+- This does not implement lease fencing, worker service authentication, autonomous dispatch, heartbeat/recovery, or downstream idempotency.
+
+Official API reference inspected: Vercel Blob SDK `get()` result documents `stream` and `blob.etag` together, and `put(ifMatch)` as the conditional-write mechanism. See https://vercel.com/docs/vercel-blob/using-blob-sdk.
