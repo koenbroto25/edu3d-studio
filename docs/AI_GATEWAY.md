@@ -180,3 +180,8 @@ Re-read current `api/jobs.ts`, `api/_lib/job-orchestrator.ts`, and `api/_lib/job
 
 ### Verification status
 CI #1432 failed on one incorrect new pagination-test expectation (115/116 API tests passed; browser E2E passed; dependency gate passed). The test was corrected in commit `ac7274b4c1c8f4a94526417ea5045a5ac527da91`. CI #1433 (run `50453709596`) was still in progress and documentation-head CI #1436 (run `50453746150`) was pending when this note was written. The code is therefore **IMPLEMENTED, NOT YET TESTED on the corrected exact head**. Production remains NOT ACCEPTED.
+
+
+## Exact-head CI confirmation — corrected pagination code — 19 December 2026
+
+CI run #1433 (`50453709596`) completed **SUCCESS** on code/test commit `ac7274b4c1c8f4a94526417ea5045a5ac527da91`: `validate` PASS (dependency security gate, API helper tests, typecheck, build) and `browser-e2e` PASS (application build and browser smoke tests). The corrected pagination handler test is now included in the passing API helper suite. This establishes **TESTED on that exact code SHA**. Documentation-only commits subsequently advanced `main` to `8134bbe62b196aa952af4d56584af0414ba4acde`; CI #1439 (`50453808757`) for the latest documentation head was pending at the last check. No live Gemini call, worker runtime, production storage, or production release acceptance is established.
