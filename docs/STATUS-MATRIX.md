@@ -547,14 +547,15 @@ No code, production storage, credentials, runtime trigger, deployment, paid prov
 
 ## P3 — Video render (Remotion) — ditambahkan 19 Desember 2026
 
-Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesuai roadmap §3. Ini berjalan paralel dengan, bukan menggantikan, AW-01.
+Status P3 di bawah mengikuti bukti per workstream. RV-03A telah CI-VERIFIED; RV-03B masih terbuka. P3 berjalan paralel dengan, bukan menggantikan, AW-01.
 
 | ID | Workstream | Status | Evidence |
 |---|---|---|---|
 | RV-01 | Render adapter boundary | CI-VERIFIED | Exact-head CI #1507 / run `50477713220` on `6cbea3f35307a3eb88fd7381c69e27f49431affe`: Node-only `video-render/src/remotion-render-adapter.mjs` + Remotion `4.0.550` runtime; 7 renderer unit tests PASS, renderer typecheck/build PASS, renderer npm audit 0 vulnerabilities. Actual MP4 render is RV-03, not yet claimed. |
 | RV-02 | Manifest → render props mapping | CI-VERIFIED | RV-1b @ `fc9917b940649bb409fb4161b077a11b85d07696`; CI #1490 / run `50470450928` SUCCESS. Unit tests 141/141; dependency audit 0 vulnerabilities; typecheck/build PASS; browser E2E 10/10 PASS. Mapper preserves literal visual text/numbers, storyboard narration and learner-safe checkpoint prompts. No MP4/live-render acceptance implied. |
-| RV-03 | Reusable scene component library | CI-VERIFIED — RV-03 acceptance gate passed | CI #1512 / run `50481159107` on exact `main` SHA `430260095675e9e3f395448589477263ac5be30d`: all three jobs (`validate`, `browser-e2e`, `video-render`) SUCCESS. Actual Remotion MP4 render and all 9 first/middle/last frame snapshots PASS; exact manifest-to-render-props checks PASS; ffprobe metadata PASS; artifacts uploaded. MP4: H.264, 1920×1080, 30fps, 15.000s, 112,332 bytes; SHA-256 `d64e76cef555835de7f391e475db51160ddbbf17bbdce18bbb24502fbd739ad5`. Visual inspection of frame evidence confirms place-value tables for 3,286 / 7,003 / 10,000 with no placeholder content. Human owner acceptance remains separate; no production/live render claim. |
-| RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED | — |
+| RV-03A | First-scene render acceptance (place-value table) | CI-VERIFIED | CI #1512 / run `50481159107` on exact code SHA `430260095675e9e3f395448589477263ac5be30d`: `validate`, `browser-e2e`, `video-render` all SUCCESS. Real deterministic MP4 + 9 first/middle/last snapshots PASS; exact manifest-to-render-props checks and ffprobe metadata PASS. MP4: H.264, 1920×1080, 30fps, 15.000s, 112,332 bytes; SHA-256 `d64e76cef555835de7f391e475db51160ddbbf17bbdce18bbb24502fbd739ad5`. Visual review confirms place-value tables for 3,286 / 7,003 / 10,000. Technical first-scene gate only; not production/live verification. |
+| RV-03B | Full reusable scene library (five patterns; ≥3 prop sets each) | NOT_STARTED / INCOMPLETE | Place-value scene has first-scene proof; make-ten/split-and-bridge, array/grouping, number line and bar chart still require reusable implementations and visual snapshot coverage. RV-03 parent is PARTIALLY COMPLETE until RV-03B passes. |
+| RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED — NEXT | May proceed after RV-03A; RV-03B is not a blocker. Use deterministic/pre-generated audio and automated cue/frame offset checks. |
 | RV-05 | Durable render worker (reuses job-orchestrator.ts; depends on AW-01 worker-auth contract) | NOT_STARTED | — |
 | RV-06 | Pre-render validation gate (denylist/scope linter) | NOT_STARTED | — |
 | RV-07 | Post-render QA gate (frame-sample text assertion) | NOT_STARTED | — |
@@ -700,12 +701,15 @@ Corrected interpretation:
 | --- | --- | --- |
 | RV-01 adapter boundary | `CI-VERIFIED` | Preserve adapter/fake substitution boundary |
 | RV-02 manifest schema and mapping | `CI-VERIFIED` | Preserve schema migration and learner-safe projection |
-| RV-03 first real Remotion render | `CI-VERIFIED` | Broaden reusable scene coverage separately; current acceptance proves the place-value scene only |
+| RV-03A first-scene render acceptance | `CI-VERIFIED` | Closed on CI #1512 exact code SHA; place-value scene and real MP4 evidence only |
+| RV-03B full reusable scene library | `NOT_STARTED / INCOMPLETE` | Implement five prop-driven patterns; each requires ≥3 representative visual snapshot prop sets |
 | RV-04 audio integration | `NOT_STARTED` | Implement deterministic audio/cue frame synchronization and automated duration/offset checks |
 | RV-05 durable render worker | `BLOCKED — AW-01` | Integration-tested worker identity, lease/fencing, CAS, recovery, idempotency and approved runtime |
 | RV-06 pre-render validation | `NOT_STARTED` | Manifest validation + chapter scope/denylist rejection before job dispatch |
 | RV-07 post-render QA | `NOT_STARTED` | Exact source-prop/frame-boundary checks; reject mismatch automatically |
 | RV-08 learner HTML linkage | `NOT_STARTED` | Shared cue/checkpoint IDs and learner-safe HTML from one manifest revision |
+
+**RV-03 finalization decision:** RV-03A is closed as CI-VERIFIED; RV-03B is explicitly open. The parent RV-03 workstream is PARTIALLY COMPLETE, not fully accepted. RV-04 is allowed to proceed after RV-03A and is not blocked by RV-03B. RV-05 remains blocked by AW-01.
 
 ### RV-04 execution boundary
 
@@ -727,3 +731,31 @@ The generated `video-render/package-lock.json` remains a CI artifact rather than
 - The roadmap and status matrix are being updated together to remove the ambiguity around the AW-01 dependency.
 - The implementation evidence for RV-03 remains CI #1512 / run `50481159107` on `430260095675e9e3f395448589477263ac5be30d`; it is not being upgraded to LIVE-VERIFIED or ACCEPTED.
 - CI #1516 / run `50481475595` for the previous documentation head `f0dee5b6d747204ccc64bc72de7635bf8299297a` completed SUCCESS. The new documentation commit still requires its own exact-head workflow result.
+
+
+## RV-03 finalization record — 19 December 2026
+
+### Final status
+
+- **RV-03A — first-scene render acceptance: CI-VERIFIED / CLOSED.** Exact code SHA `430260095675e9e3f395448589477263ac5be30d`; CI #1512 / run `50481159107`; all three jobs succeeded. MP4 and nine frame snapshots were produced, metadata checked, and the three place-value examples visually reviewed.
+- **RV-03B — full reusable scene library: NOT_STARTED / INCOMPLETE.** Four patterns remain to be built; all five patterns (including place-value) must meet the reusable prop-driven component and ≥3 representative visual snapshot sets criterion.
+- **RV-03 parent: PARTIALLY COMPLETE.** Do not label the full library complete until RV-03B passes.
+- **RV-04: NEXT.** Audio/cue synchronization may proceed after RV-03A. RV-03B is tracked separately and does not block RV-04.
+- **RV-05: BLOCKED — AW-01.** No worker wiring until worker identity, lease/fencing, CAS recovery, idempotency and runtime/trigger acceptance are proven.
+
+### Artifact identity
+
+- MP4: `nilai-tempat-acceptance.mp4`, 112,332 bytes, H.264, 1920×1080, 30 fps, 15.000 seconds.
+- MP4 SHA-256: `d64e76cef555835de7f391e475db51160ddbbf17bbdce18bbb24502fbd739ad5`.
+- Artifact ZIP SHA-256: `79ea7892f552ee16e98682ee548e865e1d0bae2f995d84e32c161704ee5bff6b`.
+- Evidence: first/middle/last frame snapshots for 3,286, 7,003 and 10,000; exact prop equality assertions; ffprobe metadata; visual inspection.
+- This is CI artifact acceptance, not production/live rendering, release authorization or human acceptance of the complete library.
+
+### Remaining actions
+
+1. Keep RV-03B visible as a separate unfinished deliverable and implement its remaining patterns with snapshot tests.
+2. Continue RV-04 using deterministic/pre-generated audio, exact cue-to-frame quantization and automated duration/offset/stream checks.
+3. Review and commit the renderer lockfile; switch CI install to `npm ci` and verify exact-head CI before claiming reproducible renderer dependencies.
+4. Preserve AW-01 as the hard dependency for RV-05 only.
+
+No code implementation, deployment, production storage mutation, paid provider call, worker activation or publishing was performed in this documentation finalization.
