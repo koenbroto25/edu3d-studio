@@ -94,11 +94,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends ffmpeg
-      - name: Verify MP4 metadata
+      - name: Verify RV-03 MP4 metadata
         working-directory: video-render
         run: |
           ffprobe -v error -show_entries format=duration,size -of json artifacts/nilai-tempat-acceptance.mp4 > artifacts/ffprobe.json
           cat artifacts/ffprobe.json
+      - name: Render RV-04 audio acceptance MP4
+        working-directory: video-render
+        run: npm run render:audio-acceptance
+      - name: Verify RV-04 audio and video streams
+        working-directory: video-render
+        run: npm run verify:audio-acceptance
       - name: Upload real render and frame evidence
         uses: actions/upload-artifact@v4
         with:
