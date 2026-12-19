@@ -148,3 +148,36 @@ Run the fresh-main verification gate first, then update this matrix with the exa
 ### Next task planning gate
 
 After this update, re-read `AGENTS.md`, `docs/ROADMAP.md`, this matrix, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, `docs/AI_GATEWAY.md`, and the relevant QA contracts before the next task. Next work must begin with a focused AW-00 source audit of the current AI key-pool helper, model discovery/gateway routes, production-job persistence/dispatch, project manifest revision flow, private asset APIs, and their tests. Record exact paths and distinguish in-process behavior from cross-instance durable behavior. Do not implement a parallel queue or project/asset system. Then update this matrix and release report with findings and a new roadmap-mapped execution plan.
+
+
+## Next execution plan after document re-read — 19 December 2026
+
+Following the mandatory post-update reread of `AGENTS.md`, ROADMAP, STATUS-MATRIX, RELEASE-REPORT, ARCHITECTURE, AI_GATEWAY, and Three.js QA contract, the next task is defined as follows. This plan is a task boundary, not a claim that implementation is complete.
+
+### Task AW-00A — source-level AI Work inventory
+
+**Baseline for this audit:** tested source SHA `74ea0a46ddd9ee8ce43c030be3fddad289420709`; latest subsequent commits are documentation-only. Reconfirm current main SHA before opening files or making edits.
+
+1. Locate and inspect the actual numbered Google key-pool helper and its tests. Verify cursor semantics, per-instance state, cooldown classification, retry bounds, concurrency behavior, secret masking, and exact permanent/transient error handling.
+2. Locate Gemini model-discovery and generation routes. Record exact model IDs/capabilities, request/response schemas, timeout/retry behavior, usage metadata, and whether each path is mocked or live-verifiable.
+3. Trace the canonical Project Manifest revision path from user brief through structured generation and save/reload. Identify whether immutable revisions and provenance are enforced or only documented.
+4. Trace production-job records from create → update → worker/dispatcher → completion. Verify whether a worker/queue exists, how dispatch is triggered, whether leases/heartbeats/restart recovery exist, and which lifecycle states are persisted. Do not equate JSON job records with a durable queue.
+5. Trace private asset APIs and storage boundaries: authentication/workspace authorization, allowed MIME/size, upload/read/list/delete, immutable IDs/checksums, owner scope, and whether direct large-media upload is supported.
+6. Map each finding to existing unit/integration/E2E tests. Mark evidence as source-inspected, test-verified, live-verified, or unknown. Do not run paid provider calls or mutate production storage.
+
+### Required outputs
+
+- A compact source inventory with exact file paths and relevant exported functions/routes.
+- A capability matrix: implemented, tested, live-verified, missing, and blocked by external credentials/device.
+- A dependency graph showing which existing services should be reused; no parallel manifest, job, queue, or asset system.
+- A ranked implementation backlog mapped to AW-01…AW-08 and P1/P3/P4 gates, each with a measurable acceptance test.
+- Update ROADMAP only if the product scope/order/exit criteria genuinely change. Update STATUS-MATRIX and RELEASE-REPORT with audit evidence and the next plan.
+
+### Guardrails and stop conditions
+
+- No branch creation/switching; work only through the authorized main workflow.
+- No deployment, public publishing, production DB writes, paid Gemini/Veo calls, or live storage mutation without explicit owner authorization.
+- Do not implement distributed key rotation until the actual current helper and runtime model are confirmed. If cross-instance coordination requires a new persistent service, present the design and trade-offs before adding infrastructure.
+- Do not begin AW-01 implementation until AW-00A establishes exact current contracts and test coverage.
+
+**Exit criterion:** every AI Work subsystem in scope has an evidence-backed current-state record, known gaps, dependencies, and one ranked next implementation task. The next planning cycle must begin by rereading the mandatory documents again.
