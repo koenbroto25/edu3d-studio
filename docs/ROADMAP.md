@@ -278,3 +278,25 @@ Implementation/test SHA: `17065e87c7609c582210b7f95b56403b6f5cfa6e`. This refine
 
 
 RV-04 test-fixture correction: exact-head CI #1557 exposed that a 17ms clip at 30fps correctly quantizes to one frame, so it is not a sub-frame input. The regression fixture now uses 10ms, which quantizes to zero frames and must be rejected. This corrects the test expectation; production validation logic is unchanged. Updated test SHA: `0f1970b11a2bec07f828fcb1e63a9564e316e457`. The failing run is retained as evidence and must not be described as passing; rerun exact-head CI on the corrected fixture.
+
+
+### RV-04 local audio integration — exact-head CI verified — 19 December 2026
+
+**Code/test SHA:** `0f1970b11a2bec07f828fcb1e63a9564e316e457` (audio cue validation and corrected sub-frame fixture). **Exact-head documentation CI:** #1560 / run `50490412536`, tested commit `e1f9f1df226827dbff257163cc2b462aacc7509a`; all three jobs `validate`, `video-render`, `browser-e2e` completed SUCCESS. Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/50490412536.
+
+Evidence:
+- Root API/domain suite: 144 passed, 0 failed, 0 skipped.
+- Renderer suite: 14 passed, 0 failed, 0 skipped; renderer typecheck/build passed; dependency audit found 0 vulnerabilities.
+- Browser E2E: 10 passed, 2 skipped, 0 failed (the existing skip gates remain external and are not upgraded by RV-04).
+- RV-03 acceptance MP4 and 45 frame snapshots were regenerated successfully.
+- RV-04 acceptance produced `rv-04-audio-acceptance.mp4` (678,562 bytes) and `rv04-audio-track.wav` (3,600,044 bytes), artifact `rv-03-remotion-acceptance` ID `17311195309`, ZIP SHA-256 `ea9e230a1de2afdbb86252a6bc1cf6f32f0ed29582c1528849c5c69714b84057`.
+- RV-04 MP4 SHA-256: `6a590e149ffd58f4843d4799e3ec20e3d6d29d01b4726fc39cc4cc114d79663f`. WAV SHA-256: `031ac546b9adad2e168b11ef0880c31c5aa1e44d231a578b4d3bdc5840bc1d9c`.
+- ffprobe: H.264 1920×1080 at 30fps; AAC mono 24kHz; both streams 75.000s; audio start 0s; allowed duration tolerance 0.033375s. Decoded PCM RMS verified the first/middle/final cue windows (RMS 2779.17 / 2780.10 / 2780.47) and a no-cue gap (RMS 0). Media report result: PASS.
+
+**Evidence boundary:** the audio is a deterministic synthetic PCM tone fixture, not human narration. This proves cue offset composition, MP4 muxing and stream synchronization for pre-generated WAV assets; it does not prove spoken-word quality, CADAS WAV/SRT import from a real lesson, live Gemini TTS, private Blob asset resolution, production rendering, or worker execution. Therefore RV-04 remains **IN_PROGRESS / local audio pipeline CI-VERIFIED**, not fully ACCEPTED. No paid provider call, production Blob/database write, deployment, publishing, or worker activation occurred.
+
+### Remaining RV-04 work
+
+- **RV-04D — real pre-generated narration import:** add a local/injected asset resolver contract for actual PCM WAV exports (including CADAS Voice Studio-compatible input), preserve source cue IDs/timestamps, and verify duration fit without truncating speech. Port additional SRT/WAV utilities only where required; do not embed the CADAS Next.js app.
+- **RV-04E — spoken narration acceptance:** use an owner-supplied or otherwise authorized non-production narration fixture, verify transcript/cue alignment and first/middle/final cue offsets, and inspect playback/human intelligibility. Do not call paid Gemini TTS without explicit authorization.
+- Keep RV-05 blocked by AW-01. After RV-04D/E acceptance, proceed to RV-05 only when AW-01's identity/lease/fencing/CAS/recovery/idempotency/runtime gates are accepted.
