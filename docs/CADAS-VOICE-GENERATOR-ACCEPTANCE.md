@@ -1,8 +1,24 @@
-# CADAS Voice Generator — RV-04D/E acceptance plan
+# CADAS Voice Generator — internal Edu3D subsystem and RV-04D/E acceptance plan
 
 **Date:** 19 December 2026  
 **Branch:** main only  
 **Purpose:** establish repeatable real spoken narration generation and import into the RV-04 Remotion pipeline.
+
+## Owner architecture decision — internal subsystem
+
+CADAS Voice Generator is to be integrated as a first-party subsystem inside this Edu3D repository. It is not a separately deployed application, external service dependency, or manually operated companion app. Port the required CADAS capabilities and reusable logic; do not embed or run the original Next.js application.
+
+All lifecycle artifacts must be owned and managed by Edu3D:
+- source lesson text/script and cue metadata;
+- generated or imported SRT;
+- voice/model/style configuration and generation run manifest;
+- generated WAV clips and composed narration WAV;
+- validation reports, hashes, and import mapping to canonical manifest cue IDs;
+- rendered output references and QA evidence.
+
+Use a repository-owned audio workspace/artifact contract with explicit local development and CI paths. Production persistence, if later required, must use Edu3D's existing authenticated/private asset boundary; it must not introduce a second storage system, queue, or worker. The local/CI acceptance path must never write to production Blob or Neon.
+
+The subsystem should expose reusable internal modules and UI/API entry points in Edu3D. The original CADAS UI/framework may be used as a reference, but its Next.js runtime, deployment, and external URL must not be runtime dependencies. Port SRT/WAV/TTS logic after source review, retaining attribution/license obligations and removing all CADAS-specific secrets/configuration.
 
 ## Current verified state
 
@@ -19,6 +35,12 @@ The current TTS adapters call `https://generativelanguage.googleapis.com/v1beta/
 Therefore, the current adapter request/endpoint/auth combination is **not yet verified against the documented Gemini 3.8 TTS contract**. Do not mark live TTS as working until this mismatch is resolved and tested. Do not silently change provider/authentication semantics or copy credentials from CADAS.
 
 ## Required implementation sequence
+
+### CADAS-00 — repository-native subsystem boundary
+- Define an Edu3D-owned module boundary (for example `src/server/audio/` plus the existing UI/API integration points) and a repository-owned artifact layout for scripts, SRT, WAV, manifests, and QA reports.
+- Port only required CADAS logic into this repository after reviewing the source archive; do not depend on a separate CADAS deployment or runtime.
+- Make local generation and CI acceptance operate entirely within this repository's workspace. Keep production persistence behind the existing Edu3D private asset API.
+- Add tests proving that generated SRT/WAV/manifests remain associated with the same project and manifest revision and that temporary/local acceptance does not invoke production storage.
 
 ### CADAS-01 — provider contract
 - Select and document the supported provider path: Gemini Developer API if the chosen TTS model is available there, or Vertex AI Gemini TTS with its required project/location/OAuth configuration.
@@ -67,3 +89,18 @@ Therefore, the current adapter request/endpoint/auth combination is **not yet ve
 | RV-05 worker integration | BLOCKED BY AW-01 | Separate hard dependency |
 
 **Current decision:** RV-04 remains engineering-complete for synthetic/local audio synchronization only. Real narration acceptance remains open. Do not upgrade the status based on synthetic tones or the presence of TTS source code.
+
+
+## Repository-native acceptance criteria
+
+The subsystem is not accepted until all of the following are demonstrated:
+1. A user can create or provide lesson narration text inside Edu3D.
+2. Edu3D can create/validate SRT cues and retain cue IDs/timestamps.
+3. The internal generator can produce repeated voice segments using one approved voice/model/style configuration.
+4. WAV clips and the composed narration WAV are created in Edu3D's managed artifact workspace and are addressable by project/revision metadata.
+5. A project can preview/review the audio and regenerate a selected cue/group without losing unrelated cue mappings.
+6. The same artifacts can be passed directly to RV-04's local/injected WAV resolver without manual export/import between applications.
+7. CI can run deterministic mock tests without paid provider calls; a separate explicitly authorized live-provider acceptance verifies actual speech and human playback.
+8. No runtime call to the old CADAS deployment, no second queue/storage system, no production writes during local acceptance, and no secrets committed to Git.
+
+**Architecture acceptance:** CADAS is considered successfully absorbed only when Edu3D owns the full SRT → TTS → WAV → cue mapping → Remotion handoff lifecycle. Merely retaining an adapter that calls an external CADAS app is not sufficient.
