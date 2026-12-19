@@ -398,3 +398,14 @@ CI run #1433 (`50453709596`) completed **SUCCESS** on code/test commit `ac7274b4
 - Runtime selection is now **BLOCKED / OWNER DECISION REQUIRED**. Options for evaluation: dedicated scheduled GitHub Actions short-lived worker vs provisioned external worker/queue. Neither has been enabled.
 - Safe next code slice: pure versioned lease/fencing transitions + deterministic tests, after defining v1 compatibility, lease identity, fencing generation, worker authorization and expiry semantics. No endpoint activation until tests and runtime decision.
 - No code changes, production storage mutation, paid provider calls, deployment or publishing occurred in this follow-up.
+
+
+## AW-01 lease-model implementation update — 19 December 2026
+
+- Baseline: `main` @ `b98a0f8bf9c646b42012fe85a0b1b9eeb2db9071`; CI #1448 / run `50455693477`: SUCCESS, `validate` and `browser-e2e` both SUCCESS on that exact baseline.
+- Added `api/_lib/job-lease.ts` and `api/_lib/job-lease.test.mjs` as an additive pure, versioned lease/fencing model.
+- Scope: server-generated lease ID contract, worker authorization gate input, monotonic fencing generation, bounded lease, heartbeat, expiry/reclaim, attempt ceiling and stale-worker rejection.
+- Evidence level at this point: **IMPLEMENTED; exact-head CI pending**. No local test result is claimed.
+- Existing workflow v1 records and `api/jobs.ts` are unchanged. No lease endpoint, storage adapter, scheduler, worker, production write or deployment was activated.
+- AW-01 remains **IN_PROGRESS / NOT LIVE-VERIFIED**. Required next gates: exact-head CI; ETag-CAS adapter with bounded retries; service-side worker authentication; v1 record compatibility policy; competing-writer and crash/restart integration tests in disposable private storage; approved worker runtime.
+- Main-only constraint observed. No branch was created, switched, merged or deleted.
