@@ -365,3 +365,12 @@ CADAS-01 dry-run foundation is now implemented in `src/server/audio/cadas-genera
 ### Credential readiness checkpoint — 19 December 2026
 
 The owner-provided repository-settings screenshot confirms that the repository secret name `GEMINI_API_KEY` is listed. This is configuration-presence evidence only; the secret value, provider authorization, quota, model access, and successful generation remain unverified. Keep it out of routine CI and expose it only to a dedicated manually dispatched live-test job after CADAS source/license inspection, provider-contract implementation, and local-only artifact acceptance are complete. No provider request or deployment was triggered in this checkpoint. CADAS-00 remains blocked until the committed ZIP is directly extracted and its source/license inspected; do not claim a faithful port from the archive's mere presence.
+
+
+### CADAS native generator implementation — 19 December 2026
+
+- Inspected the owner-uploaded source ZIP (38 entries). It contains no explicit LICENSE/COPYING file. To avoid assuming reuse rights, no original source file or Next.js app was copied; Edu3D received an independent repository-native implementation based on the observed behavior and documented Gemini API contract. See `docs/CADAS-SOURCE-AUDIT.md`.
+- Added `src/server/audio/cadas-generate-local.mjs`: validates SRT, groups cues, makes sequential Gemini Interactions TTS requests, validates PCM 16-bit mono 24 kHz WAV, composes an absolute-timeline narration WAV without truncation, and writes cue-group WAVs, manifest, hashes and QA report.
+- All output is constrained to `.local/cadas-runs/<run-id>`. The generator does not call Blob, Neon, production APIs, queue or worker. Ambiguous timeouts are not retried automatically.
+- Added fixture `fixtures/cadas/gemini-smoke.srt`, guard tests and a dedicated manual-only workflow `.github/workflows/cadas-gemini-smoke.yml`. The secret is scoped only to the generation step. Routine CI remains secret-free and makes no paid request.
+- **Live acceptance not yet run:** workflow dispatch is manual and requires explicit confirmation. The current GitHub integration available in this session can commit files and inspect runs but cannot dispatch a workflow. Therefore no real spoken WAV or provider response is claimed yet. One-shot run and human playback review remain pending.
