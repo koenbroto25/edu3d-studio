@@ -552,7 +552,7 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 | ID | Workstream | Status | Evidence |
 |---|---|---|---|
 | RV-01 | Render adapter boundary | IN_PROGRESS | `src/domain/video-render-adapter.ts` now defines `VideoRenderAdapter`, `RemotionRenderAdapter` and a narrow renderer port; fake-adapter swap tests added. The concrete installed Remotion package/runtime binding and actual MP4 render are not yet present. |
-| RV-02 | Manifest → render props mapping | IN_PROGRESS | RV-1a schema passed CI #1486 @ `5fddda883c7fc8b478b29e48bc3d9f83ebb83e02` (135/135 unit; typecheck/build pass; E2E 10 passed / 2 skipped). RV-1b now adds `shotId`, `manifestToRenderScenes()` and learner-safe cue/narration mapping; exact-head CI pending. |
+| RV-02 | Manifest → render props mapping | CI-VERIFIED | RV-1b @ `fc9917b940649bb409fb4161b077a11b85d07696`; CI #1490 / run `50470450928` SUCCESS. Unit tests 141/141; dependency audit 0 vulnerabilities; typecheck/build PASS; browser E2E 10/10 PASS. Mapper preserves literal visual text/numbers, storyboard narration and learner-safe checkpoint prompts. No MP4/live-render acceptance implied. |
 | RV-03 | Reusable scene component library | NOT_STARTED | — |
 | RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED | — |
 | RV-05 | Durable render worker (reuses job-orchestrator.ts; depends on AW-01 worker-auth contract) | NOT_STARTED | — |
@@ -584,3 +584,17 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 - Added `src/domain/video-render-adapter.ts`: swappable adapter interface, a Remotion-facing adapter wrapper/port, and a service factory. Remotion-specific package/runtime integration is deliberately not claimed; no renderer dependency is installed yet.
 - Added tests for byte-exact text/number mapping, narration/checkpoint linkage, manifest immutability, invalid-manifest rejection, adapter delegation, and fake adapter substitution. Exact-head CI is pending; keep RV-01/RV-02 at `IN_PROGRESS` until it completes.
 - No worker, queue, audio provider, paid API, private Blob write, scheduler, deploy, or publish was activated. AW-01 files remain protected.
+
+
+## RV-1b exact-head verification — 19 December 2026
+
+- Implementation SHA: `fc9917b940649bb409fb4161b077a11b85d07696`.
+- CI #1490 / run `50470450928`: **SUCCESS** on the exact implementation SHA.
+- Dependency security gate: PASS; both full and production-only npm audits reported **0 vulnerabilities**.
+- Unit tests: **141 passed / 0 failed / 0 skipped**. This includes manifest validation, storyboard cue linkage, deterministic render-props mapping, learner-safe checkpoint text, adapter delegation, and fake adapter substitution.
+- Typecheck: PASS (`npm run typecheck`).
+- Production build: PASS (`npm run build`).
+- Browser E2E: **10 passed / 0 failed / 0 skipped**.
+- A prior attempt exposed four test failures (Set membership guard and Node 22 strip-only parameter property). Both root causes were fixed before the successful exact-head run; no assertions were weakened.
+- RV-02 is now **CI-VERIFIED**. RV-01 remains **IN_PROGRESS**: the adapter seam and swap test exist, but the Remotion package/runtime binding and actual MP4 render are not implemented.
+- No render worker, queue integration, audio provider, production storage write, scheduler activation, deployment, or publishing. AW-01 implementation files remain untouched.
