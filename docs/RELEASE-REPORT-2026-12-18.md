@@ -228,3 +228,14 @@ Code commit on `main`: `230743117d20d678f91f8e94b186131e7615d0b6`.
 `src/server/ai/models.ts` now follows Gemini model-list continuation tokens for up to five pages, de-duplicates model names, stops safely on repeated tokens, and no longer returns raw provider error details to clients. Existing authorization and no-store behavior remain.
 
 This is a source-level implementation record only. No local tests/typecheck, CI run, or live Gemini call was performed for this commit. The handler does not yet accept a client-supplied continuation token; if more than five pages are available, it returns the next token as informational metadata. Handler-level tests and complete client-driven pagination remain open. Production release remains **NOT ACCEPTED**.
+
+
+## Implementation update — Gemini model pagination and handler test coverage — 19 December 2026
+
+The model discovery endpoint now accepts a caller-supplied `pageToken`, rejects tokens longer than 4,096 characters, follows up to five provider pages per request, removes duplicate model names, terminates repeated-token loops, and returns a continuation token for the next request. Provider error response bodies remain redacted from API clients.
+
+Added `api/_lib/models.test.mjs` with handler-level coverage for continuation, aggregation/deduplication, repeated tokens, oversized tokens, error redaction and authentication. The test file is located in the existing `api/_lib/*.test.mjs` test discovery path.
+
+Code/test commits: `f114b9669946599fd299160474fdaac0e35f1a53`, `ea5327c184f8e6230fa53a5c490e9a77a83b4453`, and `0831f40e4dd63f7394ed9db4e999a455eeb078ad`.
+
+Exact-head CI #1423 (`50452394780`) was pending at documentation time. No local tests/typecheck or live Gemini call were performed. This is not production acceptance. Next: verify CI, complete the AI route contract audit and project revision fault-path tests, then design AW-01 durable worker dispatch using the existing persisted job/DAG model. Production release remains **NOT ACCEPTED**.
