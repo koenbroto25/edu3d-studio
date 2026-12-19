@@ -96,21 +96,32 @@ Each stage ends with an update to `docs/STATUS-MATRIX.md` using the existing evi
 
 ## 7. Immediate next action
 
-RV-0 is complete. RV-1a (the additive manifest schema) and the existing RV-1b adapter/mapping foundation have already been implemented on `main`; their exact-head CI evidence and limitations are recorded in `docs/STATUS-MATRIX.md`. The audit began at repository head `e2963009a73e937767eadc5c3a58abc365e79ace`, which was 18 commits ahead of the RV-0 baseline `46e4cb121e51ba4c09a239544b37be67fd05141c`.
+### Current execution state — 19 December 2026
 
-**Execution gate:** the owner-provided RV-1 execution prompt makes the end of its Part 1 (RV-1a schema) a hard stop. The schema work is already CI-verified (CI #1486, 135 unit tests passing, typecheck/build passing, E2E 10 passed / 2 skipped). Do not start or extend Part 2 until the owner has reviewed the schema report and explicitly approves continuation. Existing RV-1b code is preserved and its evidence is recorded; this does not waive the prompt's approval gate for additional work.
+The RV-03 visual-render acceptance gate is now **CI-VERIFIED**. The owner-authorized recovery produced and inspected a deterministic H.264 MP4 and nine frame snapshots from the canonical manifest fixture. Exact evidence is recorded in the RV-03 recovery addendum below and in `docs/STATUS-MATRIX.md`. This is a technical CI acceptance result, not production/live verification or release acceptance.
 
-Current precise status:
-- RV-02 manifest schema and validation: `CI-VERIFIED` (schema v1.1.0; legacy v1.0.0 migration path; learner-safe projection).
-- RV-02 manifest-to-render mapping: `CI-VERIFIED` on the recorded RV-1b exact-head run (141 unit tests, typecheck/build/E2E pass).
-- RV-01 adapter boundary: `IN_PROGRESS`; the adapter interface and fake-adapter substitution test exist, but no Remotion runtime/package binding or actual MP4 render is present.
-- RV-03 through RV-08: not started.
-- AW-01: unchanged and still `IN_PROGRESS / NOT ACCEPTED FOR PRODUCTION`; the four protected files must retain their RV-0 blob identities unless separately authorized.
-- No production storage write, paid AI call, Vercel deployment, publish, or worker wiring is authorized by this roadmap update.
+Current workstream state:
+- **RV-01 — adapter boundary:** `CI-VERIFIED` on the exact-head run recorded in the status matrix.
+- **RV-02 — manifest schema and manifest-to-render mapping:** `CI-VERIFIED`; learner-safe projection remains mandatory.
+- **RV-03 — reusable scene / first real Remotion render:** `CI-VERIFIED`; the current acceptance fixture proves the place-value scene for 3,286, 7,003 and 10,000. The wider reusable component library (make-ten/split-and-bridge, array/grouping, number line, bar chart) is not yet complete and must not be inferred from this one-scene acceptance.
+- **RV-04 — audio integration:** `NOT_STARTED`; this is the next RV implementation stage because the visual path has passed.
+- **RV-05 — durable render worker:** `BLOCKED` on AW-01 worker identity, lease/fencing integration acceptance and an approved runtime/trigger decision. Do not wire Remotion into the job lifecycle yet.
+- **RV-06 / RV-07 — pre-render validation and post-render QA gates:** `NOT_STARTED`; deliver with worker orchestration in RV-4, before a job can be dispatched or marked verified.
+- **RV-08 — learner HTML linkage:** `NOT_STARTED`; follow worker/gate integration and preserve shared cue/checkpoint IDs and learner-safe answer separation.
+- **AW-01:** remains a separate, in-progress durable-worker track. Its unresolved runtime/trigger and integration acceptance gates block RV-05, not the independent RV-04 audio work.
 
-The owner reviewed RV-1a and explicitly approved continuation on 19 December 2026. Part 2 architecture decision: use a dedicated Node.js Remotion CLI project under `video-render/`, executed by a dedicated durable worker. Keep Remotion packages and encoding dependencies out of the Vite/browser bundle and out of Vercel Functions. Vercel Functions remain limited to authenticated API/orchestration and job status; a worker process owns rendering and artifact production. The existing `VideoRenderAdapter` remains the application/domain seam; its Remotion implementation must communicate through a narrow worker/CLI contract and remain replaceable by a fake adapter in tests. This is the architecture selection, not a claim that the CLI package, worker, or MP4 renderer is already implemented. No new queue is introduced. RV-05 remains blocked until AW-01 has integration-tested worker identity and lease/fencing. Part 3 must produce and verify a real local MP4 before audio or worker integration is advanced. Part 5 must preserve learner-safe answer separation and exact cue/checkpoint linkage.
+### Next execution
 
-The status matrix remains the authoritative evidence ledger. Never promote a roadmap item from CI-verified to live-verified or accepted without the corresponding real artifact and review evidence.
+Proceed with **RV-3 — RV-04 Audio sync**. First inspect the current narration cue schema, the protected `/api/ai/tts` contract, asset-registry boundaries, and the CADAS Voice Studio README. Prefer a deterministic test fixture or pre-generated audio input for the first acceptance slice; port only the framework-independent WAV/SRT utilities needed by the manifest cue contract. Do not copy the CADAS Next.js application, import secrets, or make paid Gemini calls. Keep provider generation behind the existing server-side adapter boundary.
+
+RV-04 exit evidence remains exactly the roadmap criterion: one sample video's audio starts and stops on the same frame boundaries declared by the manifest narration cues, verified by automated duration/offset checks. Also verify no answer-key leakage, no cue drift after frame quantization, and valid audio stream metadata. If the existing manifest cannot represent the required audio metadata, stop and propose a versioned additive schema change before implementation.
+
+In parallel, AW-01 may continue only within its separately documented scope and approval gates. Before RV-05, require an integration-tested worker identity/lease/fencing contract, a proven CAS-backed claim/recovery path, downstream artifact idempotency, and an explicitly approved short-lived worker trigger/runtime. Vercel Functions must remain API/orchestration endpoints, not sustained media renderers. RV-05 then reuses the existing job/DAG record and lifecycle; no second queue or job store.
+
+After RV-04 passes, move to RV-4 (RV-05/06/07) only when the AW-01 gate is satisfied, then RV-5 (RV-08). Preserve the evidence ladder and human pedagogical review. No deployment, production storage mutation, paid provider usage, external publishing, or branch creation is authorized by this sequence.
+
+The generated `video-render/package-lock.json` is still only a CI artifact, not committed source. Review and commit it, then use reproducible lockfile-based installation (`npm ci`) before making a release reproducibility claim. Treat this as a dependency-hygiene follow-up; it does not change the RV delivery order.
+
 
 ---
 
