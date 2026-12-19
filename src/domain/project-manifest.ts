@@ -102,6 +102,7 @@ export interface VideoCueTimelineEntry {
   sceneId: string
   audioAssetId?: string
   checkpointId?: string
+  shotId?: string
 }
 
 export interface VideoProductionArtifact {
@@ -383,7 +384,7 @@ function collectLearningCheckpointIds(learning: unknown): Set<string> {
 }
 
 /** Strictly validate the separate, deterministic 2D educational video contract. */
-export function validateVideoProductionArtifact(value: unknown, learning?: unknown): string[] {
+export function validateVideoProductionArtifact(value: unknown, learning?: unknown, storyboard?: unknown): string[] {
   const errors: string[] = []
   const root = "videoProduction"
   if (!record(value)) return [`${root} harus berupa object.`]
@@ -464,12 +465,13 @@ export function validateVideoProductionArtifact(value: unknown, learning?: unkno
     })
   })
   const checkpointIds = collectLearningCheckpointIds(learning)
+  const learningStoryboardShotIds = new Set<string>(record(storyboard) && Array.isArray(storyboard.shots) ? storyboard.shots.filter(record).map(shot => shot.id).filter(nonEmpty) : [])
   const cueIds = new Set<string>()
   const sequenceIndexes = new Set<number>()
   if (Array.isArray(value.timeline)) value.timeline.forEach((cue, index) => {
     const path = `${root}.timeline[${index}]`
     if (!record(cue)) { errors.push(`${path} harus berupa object.`); return }
-    hasOnlyKeys(cue, ["sequenceIndex", "startMs", "durationMs", "cueId", "sceneId", "audioAssetId", "checkpointId"], path, errors)
+    hasOnlyKeys(cue, ["sequenceIndex", "startMs", "durationMs", "cueId", "sceneId", "audioAssetId", "checkpointId", "shotId"], path, errors)
     if (!Number.isInteger(cue.sequenceIndex) || Number(cue.sequenceIndex) < 0) errors.push(`${path}.sequenceIndex harus integer non-negatif.`)
     else if (sequenceIndexes.has(Number(cue.sequenceIndex))) errors.push(`${path}.sequenceIndex duplikat.`)
     else sequenceIndexes.add(Number(cue.sequenceIndex))
@@ -480,6 +482,7 @@ export function validateVideoProductionArtifact(value: unknown, learning?: unkno
     else cueIds.add(cue.cueId)
     if (!nonEmpty(cue.sceneId) || !sceneIds.has(cue.sceneId)) errors.push(`${path}.sceneId tidak merujuk scene yang tersedia.`)
     if (cue.audioAssetId !== undefined && !nonEmpty(cue.audioAssetId)) errors.push(`${path}.audioAssetId harus ID aset teks.`)
+    if (cue.shotId !== undefined && (!nonEmpty(cue.shotId) || !Array.isArray(learningStoryboardShotIds) || !learningStoryboardShotIds.has(cue.shotId))) errors.push(`${path}.shotId tidak merujuk storyboard shot yang tersedia.`)
     if (cue.checkpointId !== undefined && (!nonEmpty(cue.checkpointId) || !checkpointIds.has(cue.checkpointId))) errors.push(`${path}.checkpointId tidak merujuk checkpoint learning yang tersedia.`)
   })
   if (sequenceIndexes.size > 0) {
@@ -709,7 +712,7 @@ export function validateProjectManifest(value: unknown): string[] {
 
   if (value.videoProduction !== undefined) {
     if (!Array.isArray(value.outputs) || !value.outputs.includes("video")) errors.push("videoProduction hanya dapat digunakan jika outputs memuat video.")
-    errors.push(...validateVideoProductionArtifact(value.videoProduction, value.learning))
+    errors.push(...validateVideoProductionArtifact(value.videoProduction, value.learning, value.storyboard))
   }
 
   if (!Array.isArray(value.artifacts)) errors.push("artifacts wajib berupa array.")
