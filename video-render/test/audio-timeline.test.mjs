@@ -42,6 +42,11 @@ test("fails closed for missing, too-long, overlapping, or out-of-range audio", (
   ], { a: makeToneWav(800) }, 5000), /melewati akhir/);
 });
 
+test("rejects blank asset IDs and clips shorter than one video frame", () => {
+  assert.throws(() => planAudioCues([{ cueId: "blank", audioAssetId: "", startMs: 0, durationMs: 1000 }], {}), /ID tidak valid/);
+  assert.throws(() => planAudioCues([{ cueId: "short", audioAssetId: "short", startMs: 0, durationMs: 1000 }], { short: 17 }), /lebih pendek dari satu frame/);
+});
+
 test("rejects non-WAV assets and invalid sample format", () => {
   assert.throws(() => composeManifestAudioTrack([
     { cueId: "a", audioAssetId: "a", startMs: 0, durationMs: 1000 },
