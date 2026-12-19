@@ -26,7 +26,7 @@ test("CADAS live generator rejects an output path outside its local workspace", 
     "src/server/audio/cadas-generate-local.mjs",
     "--srt", "fixtures/cadas/gemini-smoke.srt",
     "--out", "../outside"
-  ], { encoding: "utf8", env: { ...process.env, GEMINI_API_KEY: "test-key-not-used" } });
+  ], { encoding: "utf8", env: { ...process.env, GEMINI_API_KEY: "not-a-real-key-for-path-test" } });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Output wajib berada di dalam/);
 });
