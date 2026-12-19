@@ -849,3 +849,21 @@ RV-04 test-fixture correction: exact-head CI #1557 exposed that a 17ms clip at 3
 **Artifact:** `rv-03-remotion-acceptance`, ID `17311195309`, ZIP SHA-256 `ea9e230a1de2afdbb86252a6bc1cf6f32f0ed29582c1528849c5c69714b84057`. RV-04 MP4 SHA-256 `6a590e149ffd58f4843d4799e3ec20e3d6d29d01b4726fc39cc4cc114d79663f`, 678,562 bytes. WAV SHA-256 `031ac546b9adad2e168b11ef0880c31c5aa1e44d231a578b4d3bdc5840bc1d9c`, 3,600,044 bytes. ffprobe report is `rv04-ffprobe.json` inside the artifact.
 
 **RV-04 status:** `IN_PROGRESS — local pre-generated WAV integration CI-VERIFIED`; not full narration acceptance. Synthetic tones prove timing/mux only. Remaining: RV-04D real pre-generated narration import through a local/injected asset resolver; RV-04E authorized non-production spoken narration acceptance and human playback review. No paid Gemini call, production storage write, deployment, publishing, or worker activation. RV-05 remains `BLOCKED — AW-01`.
+
+
+## RV-04 engineering finalization — 19 December 2026
+
+| Gate | Final engineering status | Acceptance boundary |
+| --- | --- | --- |
+| Cue ID / audioAssetId mapping and validation | `CI-VERIFIED` | Missing, blank, invalid, overlapping, out-of-range and sub-frame audio inputs fail closed. |
+| WAV timeline composition | `CI-VERIFIED` | Uses existing `api/_lib/wav.ts`; preserves cue start positions and full clip duration. |
+| MP4 audio mux and media checks | `CI-VERIFIED` | H.264 + AAC, 75.000s synchronized streams; audio starts at 0; decoded cue windows and silent gap verified. |
+| Root / renderer validation and security | `CI-VERIFIED` | Root tests 144/144; renderer tests 14/14; typecheck/build pass; dependency audits 0 vulnerabilities. |
+| Browser E2E | `PASS WITH 2 SKIPS` | 10 passed, 2 skipped; existing skip gates remain open. |
+| Real spoken narration / CADAS import / private asset resolver | `NOT ACCEPTED` | Requires owner-approved real WAV input and human playback review; synthetic tones are not narration evidence. |
+
+**Final documentation CI:** #1562 / run `50490999136`, exact SHA `ab274631754ebbc36ccde9835841caa96bd85a91`, all three jobs SUCCESS. The roadmap update CI #1561 / run `50490993015` also completed SUCCESS. Exact run: https://github.com/koenbroto25/edu3d-studio/actions/runs/50490999136.
+
+**Refreshed artifacts:** `rv-03-remotion-acceptance` ID `17311700395` (3,119,932 bytes); `video-render-package-lock` ID `17310759670`. The previous media SHA-256 values remain recorded in the RV-04 evidence update above; this documentation CI reran the same render/verification workflow and uploaded a refreshed artifact.
+
+**Final disposition:** RV-04 local audio integration is `ENGINEERING-COMPLETE / CI-VERIFIED`, not `ACCEPTED` for real spoken narration. RV-04D/E are explicitly gated on an approved narration asset and playback acceptance. RV-05 remains `BLOCKED — AW-01`. No deployment, paid AI call, production storage write, worker activation, publishing, or branch creation.
