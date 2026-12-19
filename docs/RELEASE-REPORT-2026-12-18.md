@@ -315,3 +315,8 @@ The model covers a versioned task lease, bounded duration, server-issued opaque 
 **Evidence boundary:** the pre-change CI #1448 (run `50455693477`) passed on the baseline SHA only. New exact-head CI must run before this increment can be labelled TESTED. This code is not integrated with Blob CAS, a service-authenticated worker, a dispatcher, a scheduler or a runtime. No live storage, provider, deployment or publishing action occurred. AW-01 remains IN_PROGRESS and is not production accepted.
 
 **Next:** verify exact-head CI; then implement and test the ETag-CAS storage adapter with bounded conflict retries and server-side worker identity. Define the persisted v1 compatibility policy before connecting the model to existing job records. After that, perform competing-worker and crash/restart acceptance against disposable private storage. Runtime selection/activation remains a separate owner decision.
+
+
+### AW-01 CI failure analysis and test-fixture correction — 19 December 2026
+
+CI #1453 (`50456542725`) failed on `1e2b0a5d92298375569cc09f5bba6969681d1f2f`: security audit and browser E2E passed, while API helper tests reported 121 passed / 3 failed; typecheck and build were skipped. Review of the failing traces identified test-time inconsistency: lease-expiry cases advanced only five seconds against a ten-second lease, and the successful completion case used an already-expired lease. The fixtures were corrected without relaxing assertions in commit `6f491658e053eef806a9b0c26e01649e910787b3`. Exact-head CI must pass before this code is called TESTED. Runtime, CAS integration, production storage and deployment remain untouched.
