@@ -44,4 +44,4 @@ await writeFile(reportPath, JSON.stringify({
   toleranceSeconds,
   result: "PASS",
 }, null, 2) + "\n");
-process.stdout.write((await import("node:fs/promises")).readFile(reportPath, "utf8").then((s) => s));
+process.stdout.write(JSON.stringify({ result: "PASS", reportPath, videoDurationSeconds: videoDuration, audioDurationSeconds: audioDuration, toleranceSeconds }, null, 2) + "\\n");
