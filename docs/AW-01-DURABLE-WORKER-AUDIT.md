@@ -90,3 +90,41 @@ Acceptance must run against a disposable private Blob store and simulated worker
 - CI #1442 / run `50453873582`: SUCCESS; `validate` and `browser-e2e` jobs succeeded, including dependency security gate, API helper tests, typecheck, build, Chromium install and browser smoke tests.
 - Branch inventory returned 26 branches including `main`; no branch was created, checked out, merged or deleted. Cleanup is not safe without per-branch ancestry/unique-diff review.
 - No code changes, live worker, production storage writes, paid provider calls, deployment or publishing occurred in this architecture-audit increment.
+
+
+## Follow-up runtime and legacy branch audit — 19 December 2026
+
+### Fresh exact-head CI
+
+- Documentation baseline at task start: `5ca2cd54f4a62e5ab0e591d80cba1c1148205100`.
+- CI run `50454331850` on that exact main SHA completed **SUCCESS**. The run's top-level conclusion is success. Earlier CI #1442 on the previous baseline also passed.
+- No code changes were made in this follow-up; this is a source/configuration and branch-diff audit.
+
+### Runtime/trigger evidence
+
+Inspected:
+- `.github/workflows/ci.yml`
+- `.github/workflows/blob-provider-acceptance.yml`
+- repository recursive tree at the exact baseline.
+
+Findings:
+- The normal CI workflow is triggered by push to `main` and pull requests. It runs tests, typecheck, build, dependency audit and browser smoke tests; it is not a job dispatcher.
+- The Blob provider acceptance workflow is `workflow_dispatch` only, gated by an explicit isolated-store confirmation and a dedicated secret. It performs a finite private Blob round-trip and cleanup; it is not a recurring worker or scheduler.
+- No `vercel.json`, scheduled worker workflow, cron trigger, queue consumer, or worker entrypoint is present in the inspected main tree.
+- The repository therefore does not currently contain a configured autonomous trigger. GitHub Actions could technically host a short-lived scheduled/polling worker, but choosing it would require a dedicated least-privilege token, schedule/retry/overlap policy, observability and owner approval. It is not silently enabled here.
+- Vercel request handlers remain unsuitable for long-running work without verified platform execution limits and an explicit bounded execution design.
+
+### Legacy AW-1 branch reconciliation (read-only)
+
+- Existing branch `feat/aw1-durable-job-orchestrator` points to `38078879db708a07eeaf4d6250404b05f8d3673e`.
+- Compared with current main `5ca2cd54f4a62e5ab0e591d80cba1c1148205100`, GitHub reports the branch is **diverged**, 12 commits ahead and 55 behind, with merge base `99bd0e592ba43422db8a94ffd3b1a45b811cae82`.
+- Its old implementation document explicitly describes no continuous worker, scheduled dispatch, lease/heartbeat expiry, distributed concurrency control or automatic recovery. The old branch's task graph/API additions are already represented in current main's canonical job orchestrator; it does not supply the missing lease/worker acceptance.
+- Decision: do not merge or delete this branch by inference. Its diff must be reviewed file-by-file if branch cleanup is later authorized. No branch was created, switched, merged or deleted.
+
+### Updated decision
+
+The runtime gate remains **BLOCKED / OWNER DECISION REQUIRED**, but is now evidence-backed: current main has no autonomous trigger. Before code activates background work, choose between (A) a dedicated GitHub Actions scheduled/polling worker with isolated credentials or (B) an explicitly provisioned external worker/queue. Compare security, cost, retries, execution limits, availability and operational ownership. Do not add a queue service or enable a scheduled workflow until the choice is approved.
+
+### Next implementation-ready slice
+
+While the trigger decision is pending, the next safe code slice is a pure, versioned lease/fencing transition model and exhaustive deterministic tests, with no endpoint activation or external side effects. Before that change, define backward-compatible migration semantics for existing v1 workflow records, server-generated lease IDs, monotonic fencing generations, expiry handling, worker authorization, and CAS retry limits. Storage/API integration follows only after those invariants are tested.
