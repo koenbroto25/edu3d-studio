@@ -918,3 +918,18 @@ RV-04 test-fixture correction: exact-head CI #1557 exposed that a 17ms clip at 3
 - Local mux smoke test: generated a six-second H.264 640x360 30fps + AAC mono 24 kHz MP4 using the exact `narration.wav`; ffprobe confirms both streams and duration 6.000 s. This is a local FFmpeg mux check, **not** a full Remotion manifest render acceptance.
 - **Acceptance remains OPEN for human playback.** The QA manifest records `reviewedByHuman: false`. No claim is made about pronunciation, naturalness, or transcript fidelity until a person listens to the audio.
 - No Vercel deployment, production Blob/Neon write, durable worker dispatch, or external publishing occurred.
+
+
+## Current RV-04 → Remotion integration checkpoint — 20 December 2026
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Gemini TTS real WAV | OWNER-REVIEWED / LIVE-VERIFIED | Workflow 50498965582, artifact 17313524800; user confirmed WAV files valid and passed review. |
+| WAV → audio-only MP4 | MUX SMOKE TEST ONLY | Previous local FFmpeg test had audio stream but no visual scene; explicitly not a video production defect or RV-03 acceptance. |
+| Real narration + deterministic Remotion scene | IMPLEMENTED — CI PENDING | `video-render/src/render-real-cadas-acceptance.mjs`; binds existing narration WAV to one canonical place-value scene and uses existing Remotion adapter. |
+| Real Remotion MP4 QA | IMPLEMENTED — MANUAL WORKFLOW PENDING | `video-render/src/verify-real-cadas-acceptance.mjs`; H.264 visual stream, AAC narration, six-second A/V alignment, decoded audio and frame extraction. |
+| Manual workflow | READY — NOT DISPATCHED | `.github/workflows/cadas-real-voice-remotion.yml`; downloads artifact from run 50498965582; no Gemini secret and no paid provider request. |
+| Full lesson / multi-cue Remotion render | NOT YET VERIFIED | Current slice is one six-second cue/scene; full cue/scene coverage remains next RV-04 increment. |
+| RV-05 worker | BLOCKED BY AW-01 | No worker or second queue introduced. |
+
+The owner confirmed the generated cue and composed WAVs are valid. The earlier audio-only MP4 is a mux smoke test only; it is not a defect in WAV generation. Current implementation creates a genuine Remotion scene and muxes the previously generated narration. CI and manual workflow artifacts are still required before this integration slice can be marked CI-VERIFIED / LIVE-VERIFIED. No second Gemini request is made.
