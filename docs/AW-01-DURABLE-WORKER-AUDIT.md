@@ -272,3 +272,45 @@ Official API reference inspected: Vercel Blob SDK `get()` result documents `stre
 - AW-01 remains **IN PROGRESS / NOT LIVE-VERIFIED / NOT ACCEPTED**. Persisted lease/fencing integration, service-authenticated worker identity, autonomous dispatcher, heartbeat/recovery, crash/restart and downstream idempotent artifact tests remain open.
 
 **Next:** proceed to the versioned lease persistence/authorization design and adapter integration only after defining v1 compatibility and bounded CAS conflict behavior. Keep the worker trigger/runtime inactive pending owner approval.
+
+
+## Follow-up: exact-head CI and worker authorization boundary — 19 December 2026
+
+### Alignment
+- Start SHA: `cec7c42989dd13dfc6759263891d0800ee3c5e78` (`main`).
+- Canonical docs reread: `AGENTS.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, `docs/AI_GATEWAY.md`, `docs/qa/THREEJS_PRODUCTION_ACCEPTANCE.md`, and this audit.
+- Scope: finish CI verification and audit worker mutation authorization; no runtime activation or storage mutation.
+
+### CI result
+CI #1474 / run `50460739557` on exact main SHA `cec7c42989dd13dfc6759263891d0800ee3c5e78` completed **SUCCESS**:
+- Validate: dependency security gate PASS; API helper tests 128/128 PASS, 0 failed, 0 skipped; typecheck PASS; build PASS.
+- Browser E2E: Chromium install, build, and browser smoke tests PASS.
+- Existing bundle/esbuild warnings and Node 20 / Node deprecation warnings remain non-blocking.
+
+### Security and lifecycle finding
+The existing `PATCH /api/jobs` route accepts general authenticated workspace principals for all v1 workflow actions. This includes Neon owner/admin, legacy admin session, and the configured API-token service principal. The service principal is not a worker-scoped identity. The v1 task model has no lease ID, fencing generation, worker binding, or expiry check. The pure `job-lease.ts` model's `authorized` boolean is caller input and cannot authenticate a worker.
+
+**Decision:** do not attach the lease model to the general PATCH route as-is. Worker execution must use a separate server-side authentication boundary and a least-privilege worker principal with an explicit action allowlist. Never trust a body-supplied `workerId`, `authorized` flag, lease ID, or generation without verifying the credential and persisted lease server-side.
+
+### Compatibility and conflict policy
+- Keep existing workflow v1 JSON readable and behavior unchanged.
+- Define an additive versioned lease envelope / explicit v2 task representation. A legacy task does not gain a synthetic lease during read.
+- Server generates an opaque lease ID; claim increments a monotonic fencing generation; all worker mutations check principal, lease ID, generation, task state, and expiry.
+- Current user-facing PATCH conflict remains HTTP 409. Do not auto-replay user requests.
+- Worker CAS retries, if implemented, must be bounded reread-and-recompute of a pure transition against the newest snapshot. Never retry a stale body or stale computed state. External effects follow successful persisted claims and require idempotency keys.
+
+### Status
+- Snapshot-bound CAS helper and fake-store conflict test: TESTED; CI #1471 and current CI #1474 are green.
+- Pure lease model: TESTED as an isolated transition helper.
+- Persisted leases, worker-only auth, heartbeat/recovery, dispatcher, crash/restart, competing-worker and disposable private Blob acceptance: NOT IMPLEMENTED / NOT LIVE-VERIFIED.
+- AW-01 remains IN PROGRESS and NOT ACCEPTED FOR PRODUCTION.
+
+### Next execution
+1. Implement worker-scoped principal and action allowlist with privilege-separation tests.
+2. Define and test additive lease persistence plus v1 compatibility.
+3. Add bounded CAS reread/recompute storage adapter.
+4. Fence every worker mutation; add competing-claim, stale-worker, cancellation and expiry/reclaim tests.
+5. Add crash/restart and idempotent artifact integration against a disposable private Blob store.
+6. Runtime/trigger choice and activation remain a separate owner approval gate.
+
+No production storage, credential, scheduler, deployment, paid provider or publishing action was performed.
