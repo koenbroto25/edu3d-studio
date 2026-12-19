@@ -43,3 +43,10 @@ The fixture contains three five-second sequences: 3286 (four place-value columns
 snapshot runner renders the first, middle and last frame of every sequence. Exact
 text equality is checked between canonical manifest element props and the props
 passed into Remotion; it intentionally does not use OCR.
+
+
+## RV-03 reusable scene acceptance
+
+The RV-03 fixture covers five deterministic visual patterns with three representative prop sets each: place-value table, make-ten/split-and-bridge, array/grouping, number line, and bar chart. CI renders all 15 manifest scenes into one acceptance MP4 and captures first/middle/last frames for every scene (45 PNGs). The snapshot gate asserts exact source element props, checks visible text/number values represented by those props without OCR, and fails unless every required pattern has exactly three fixture cases.
+
+The make-ten contract is an addition bridge decomposition. It validates the identities firstAddend + bridge = target, bridge + remainder = secondAddend, and target + remainder = sum.
