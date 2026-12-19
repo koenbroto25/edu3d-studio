@@ -13,12 +13,13 @@ function makeVideoManifest() {
     assessment: [{ id: "assessment-1", checkpointId: "checkpoint-assessment-1", type: "short-answer", prompt: "Nilai digit 2 pada 3.286?",
       correctAnswer: "200", explanation: "Posisi ratusan." }]
   }
+  manifest.storyboard.shots.push({ id: "shot-1", title: "Pembuka", durationMs: 5000, narration: "Mari kita pelajari nilai tempat." })
   manifest.videoProduction = {
     scenes: [{ id: "scene-1", title: "Tabel nilai tempat", background: "#ffffff",
       elements: [{ id: "table-1", kind: "place-value-table", columns: ["Ribuan", "Ratusan", "Puluhan", "Satuan"],
         rows: [{ label: "3286", values: ["3", "2", "8", "6"] }] }] }],
     timeline: [{ sequenceIndex: 0, startMs: 0, durationMs: 5000, cueId: "cue-intro", sceneId: "scene-1",
-      audioAssetId: "audio-intro", checkpointId: "checkpoint-question-1" }]
+      audioAssetId: "audio-intro", checkpointId: "checkpoint-question-1", shotId: "shot-1" }]
   }
   return manifest
 }
@@ -72,4 +73,10 @@ test("legacy 1.0.0 manifest without new fields remains valid and migrates forwar
   assert.equal(migrated.schemaVersion, PROJECT_MANIFEST_VERSION)
   assert.equal(Object.hasOwn(migrated, "videoProduction"), false)
   assert.deepEqual(validateProjectManifest(migrated), [])
+})
+
+test("rejects a cue linked to a missing storyboard shot", () => {
+  const manifest = makeVideoManifest()
+  manifest.videoProduction.timeline[0].shotId = "missing-shot"
+  assert.ok(validateProjectManifest(manifest).some(error => error.includes("videoProduction.timeline[0].shotId")))
 })
