@@ -830,3 +830,22 @@ RV-04 implementation refinement at `17065e87c7609c582210b7f95b56403b6f5cfa6e`: b
 
 
 RV-04 test-fixture correction: exact-head CI #1557 exposed that a 17ms clip at 30fps correctly quantizes to one frame, so it is not a sub-frame input. The regression fixture now uses 10ms, which quantizes to zero frames and must be rejected. This corrects the test expectation; production validation logic is unchanged. Updated test SHA: `0f1970b11a2bec07f828fcb1e63a9564e316e457`. The failing run is retained as evidence and must not be described as passing; rerun exact-head CI on the corrected fixture.
+
+
+## RV-04 evidence update — 19 December 2026
+
+| Gate | Status | Exact evidence |
+| --- | --- | --- |
+| Root tests / typecheck / build / security | `CI-VERIFIED` | Run #1560: 144 tests passed, 0 failed; typecheck/build passed; audit 0 vulnerabilities. |
+| Renderer tests / typecheck / build / security | `CI-VERIFIED` | Run #1560: 14 tests passed, 0 failed; renderer typecheck/build passed; audit 0 vulnerabilities. |
+| Cue-to-frame plan and WAV composition | `CI-VERIFIED` | Manifest cue ID/audioAssetId/startMs/durationMs mapping; missing/blank/invalid/overlap/out-of-range/sub-frame rejection; deterministic 30fps boundaries. |
+| MP4 audio mux | `CI-VERIFIED` | H.264 + AAC mono 24kHz; both streams 75.000s; audio starts at 0; duration tolerance 33.375ms. |
+| Encoded cue offsets | `CI-VERIFIED` | Decoded PCM RMS: first 2779.17, middle 2780.10, final 2780.47; silent gap 0. |
+| Browser E2E | `PASS WITH 2 SKIPS` | 10 passed, 2 skipped; skip gates remain open. |
+| Real spoken narration / CADAS import / private asset resolution | `NOT VERIFIED` | Current fixture uses synthetic tone WAVs only. |
+
+**Exact-head CI:** #1560, run ID `50490412536`, SHA `e1f9f1df226827dbff257163cc2b462aacc7509a`, all three jobs SUCCESS. https://github.com/koenbroto25/edu3d-studio/actions/runs/50490412536.
+
+**Artifact:** `rv-03-remotion-acceptance`, ID `17311195309`, ZIP SHA-256 `ea9e230a1de2afdbb86252a6bc1cf6f32f0ed29582c1528849c5c69714b84057`. RV-04 MP4 SHA-256 `6a590e149ffd58f4843d4799e3ec20e3d6d29d01b4726fc39cc4cc114d79663f`, 678,562 bytes. WAV SHA-256 `031ac546b9adad2e168b11ef0880c31c5aa1e44d231a578b4d3bdc5840bc1d9c`, 3,600,044 bytes. ffprobe report is `rv04-ffprobe.json` inside the artifact.
+
+**RV-04 status:** `IN_PROGRESS — local pre-generated WAV integration CI-VERIFIED`; not full narration acceptance. Synthetic tones prove timing/mux only. Remaining: RV-04D real pre-generated narration import through a local/injected asset resolver; RV-04E authorized non-production spoken narration acceptance and human playback review. No paid Gemini call, production storage write, deployment, publishing, or worker activation. RV-05 remains `BLOCKED — AW-01`.
