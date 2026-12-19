@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --experimental-strip-types --experimental-loader ../api/_lib/ts-source-loader.mjs --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && node --check src/renderer.mjs && node --check src/render-manifest.mjs && node --check src/audio-timeline.mjs && node --check src/audio-fixture.mjs && node --check src/render-audio-acceptance.mjs && node --check src/verify-audio-acceptance.mjs",
+    "build": "npm run typecheck && node --check src/renderer.mjs && node --check src/render-manifest.mjs && node --check src/audio-timeline.mjs && node --check src/audio-fixture.mjs && node --check src/render-audio-acceptance.mjs && node --check src/verify-audio-acceptance.mjs && node --check src/render-real-cadas-acceptance.mjs && node --check src/verify-real-cadas-acceptance.mjs",
     "render:acceptance": "node --experimental-strip-types --experimental-loader ../api/_lib/ts-source-loader.mjs src/render-manifest.mjs",
     "test:snapshots": "node --experimental-strip-types --experimental-loader ../api/_lib/ts-source-loader.mjs src/render-snapshots.mjs",
     "render:audio-acceptance": "node --experimental-strip-types --experimental-loader ../api/_lib/ts-source-loader.mjs src/render-audio-acceptance.mjs",
