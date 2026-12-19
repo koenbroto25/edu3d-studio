@@ -8,6 +8,145 @@
 
 > A roadmap item is not an implementation claim. Status only advances on recorded evidence: `NOT_STARTED` → `IN_PROGRESS` → `IMPLEMENTED` (source exists) → `CI-VERIFIED` (typecheck/unit/build pass on an exact SHA) → `LIVE-VERIFIED` (real provider/storage run) → `ACCEPTED` → `RELEASED`.
 
+
+
+---
+
+# CURRENT AUTHORITATIVE ADDENDUM — Creative Learning Production Engine
+**Revision date:** 20 December 2026  
+**Applies to:** all forward planning and execution decisions in this roadmap  
+**Repository:** `koenbroto25/edu3d-studio`  
+**Canonical branch:** `main` only  
+**Authority:** This addendum supersedes any older planning statement below that conflicts with the repository state and decisions recorded here. Historical notes remain for traceability; they are not current implementation evidence. The live evidence ledger remains `docs/STATUS-MATRIX.md`.
+
+## A. Product direction and quality objective
+
+Edu3D Studio will evolve the existing platform into a **Creative Learning Production Engine**. Its goal is to produce a coherent, age-appropriate learning experience from one canonical project: a pedagogically sound narrative, consistent visual scenes and characters, synchronized narration, a deterministic video, and a learner-safe interactive HTML experience.
+
+The quality target is the learner experience, not a fixed number of slides, pages, scenes, or minutes. **There is no deck/page/scene-count cap imposed by this roadmap.** Production length and scene count must be justified by learning objectives, narrative pacing, cognitive load, and student engagement. Never compress or pad a lesson merely to meet an arbitrary count.
+
+The product must solve two separate but connected quality problems:
+
+1. **Pedagogical and narrative quality:** factual/curricular accuracy, a meaningful story problem, student agency, decisions that matter, scaffolded challenge, understandable explanations, purposeful practice, and age-appropriate language.
+2. **Production and integration quality:** consistent assets, deterministic visual rendering, natural narration, synchronized timing, reliable video/HTML checkpoints, safe orchestration, and verifiable output artifacts.
+
+Animation volume alone is not a quality metric. A polished video that teaches incorrectly, has an incoherent story, or cannot connect to its interactive practice is not acceptable.
+
+## B. Existing architecture to preserve
+
+The repository audit confirms that the following foundations already exist and must be extended rather than duplicated:
+
+- `src/domain/project-manifest.ts`: canonical Project Manifest v1.1.0, including learning, learning experience, 2D video production scenes/timeline, storyboard, Three.js scenes, outputs, artifacts, and revision metadata.
+- `src/domain/manifest-to-render-scenes.ts` (or the current manifest-to-scene mapping module): deterministic projection from canonical manifest data into renderer props. Preserve exact source strings/numbers and learner-safe data boundaries.
+- `video-render/`: isolated Remotion rendering package, deterministic scene components, audio timeline/mux path, acceptance scripts, and renderer-specific tests. **Remotion is already present and is the selected default renderer for manifest-driven 2D educational video. Do not propose replacing or re-creating it without a demonstrated technical failure and a reviewed migration plan.**
+- Existing Three.js scene editor/runtime: remains the interactive 3D authoring and preview system. It is not to be collapsed into the Remotion renderer. Three.js assets may be used in video only through an explicit, tested asset/render handoff.
+- Existing CADAS/Gemini TTS local generation and WAV-to-Remotion integration: reuse the established server-side adapter and cue contracts. Do not introduce another voice runtime or make duplicate paid provider calls to re-prove an already reviewed source asset.
+- Existing HTML/learning export and `projectLearningForStudent()`: preserve the teacher/student separation and answer-key stripping.
+- Existing `api/_lib/job-orchestrator.ts`, `job-lease.ts`, and `job-blob-cas.ts`: the only intended durable job lifecycle. No second queue, lease store, or competing production pipeline.
+
+Canva is an **asset and visual-design tool**, not the sole production engine. Use it where it adds value for character design, backgrounds, visual assets, title treatments, and approved reusable templates. Do not rebuild every scene as a static Canva slide or make the full production pipeline depend on manual Canva editing. Preserve original Canva/source designs unless an explicitly approved copy/edit workflow is chosen. Any Canva API integration must be checked against the provider's supported and authorized capabilities; do not assume arbitrary design editing or export is available.
+
+## C. Target end-to-end architecture
+
+1. **AI Learning & Story Director**
+   - Reads the project brief, grade/age band, subject, curriculum constraints, objectives, and source materials.
+   - Produces a structured learning/story blueprint before visual production: learner problem, setting, characters, motivation, stakes appropriate to age, scene progression, concept introduction, worked reasoning, student decisions, checkpoints, practice, resolution, and transfer.
+   - Uses a pedagogical validation pass separate from creative generation. It must not invent curriculum standards, citations, facts, or answer keys.
+   - Supports iterative teacher review and revision; generation is not automatic approval.
+
+2. **Canonical Project Manifest**
+   - Remains the single source of truth for project identity, revision, learning artifact, learning experience, storyboard, video scenes/cues, checkpoint IDs, outputs, and artifact provenance.
+   - Video and HTML must derive from the same manifest revision and stable shared identifiers.
+   - Do not create parallel lesson/story manifests that can drift. If a required field is missing, first audit consumers and compatibility; only then propose an additive schema change with migration and backward-compatibility tests. A schema-version bump requires explicit justification.
+
+3. **Visual and media authoring**
+   - Canva: optional design-time assets and reusable visual kits.
+   - Three.js: interactive 3D objects/scenes and previews where spatial visualization materially improves learning.
+   - Remotion: default deterministic 2D scene composition, character/asset animation, typography, transitions, narration, subtitles, and MP4 rendering.
+   - Manim or another specialized renderer may be evaluated only for a concrete mathematical animation gap that the existing Remotion/Three.js combination cannot satisfy. It is not an assumed new dependency or parallel renderer.
+   - Maintain reusable character/asset identity, scene templates, timing rules, typography, color/contrast, and mobile-safe framing.
+
+4. **Learner HTML experience**
+   - Uses the same learning objectives, scene/cue IDs, checkpoint IDs, and manifest revision as the video.
+   - Owns answer entry, validation, hints, feedback, remediation, scoring/progress, and optional branching after student decisions.
+   - The video must not reveal answer keys that belong in teacher-only data.
+   - Checkpoints pause/hand off to HTML and resume at an explicit scene/cue; behavior must be tested, not merely described in narration.
+
+5. **Validation and quality gates**
+   - Pre-production: schema, source/rights, curriculum scope, mathematical/factual correctness, age suitability, narrative completeness, and answer-key separation.
+   - Pre-render: asset resolution, font availability, scene references, cue timing, checkpoint linkage, media format, and resource budgets.
+   - Post-render: codec/duration/stream integrity, exact manifest-to-render text and number assertions, cue/audio synchronization, missing-frame/asset checks, subtitle readability, aspect ratio, and artifact checksums/provenance.
+   - Learner QA: checkpoint pause/resume, answer validation, hints, feedback, remediation, progress persistence, keyboard/touch use, and desktop/mobile behavior.
+   - Human teacher review remains mandatory for pedagogical correctness, narrative quality, naturalness of narration, and final student suitability. Automated checks do not replace it.
+
+6. **Durable production orchestration**
+   - Runs only through the existing job orchestrator after AW-01 identity, lease/fencing, CAS, dispatcher/heartbeat, and recovery acceptance are complete.
+   - Vercel Functions remain request/orchestration endpoints, not long-running media renderers.
+   - Worker jobs must be idempotent, revision-bound, resumable, cancellation-aware, and safe against duplicate or stale workers.
+   - Private media remains private by default; all outputs carry manifest revision, provenance, and checksum.
+
+## D. Current evidence snapshot — do not overstate
+
+The audit of `main` at commit `16990d70ad62d368c588f08ff8248e37fe421860` on 20 December 2026 found:
+
+| Area | Current disposition | Boundary |
+|---|---|---|
+| Canonical manifest and learning projection | Existing foundation | Audit consumers before schema changes |
+| Remotion renderer | Present; isolated CI job passed on the audited run | Does not prove full lesson or production worker acceptance |
+| Real CADAS narration + Remotion scene | One-scene/one-cue technical integration verified in recorded workflow evidence | Full multi-scene/multi-cue lesson and human video sign-off remain open |
+| Three.js | Existing independent interactive subsystem | Do not merge its runtime lifecycle into video renderer |
+| AI learning generation | Implemented generator and normalization path | Narrative/pedagogical quality acceptance remains to be specified and tested |
+| Video ↔ HTML checkpoint linkage | Incomplete roadmap work | Not accepted end-to-end |
+| AW-01 durable worker prerequisites | Blocking RV-05 | Do not bypass |
+| Latest root CI run #1602 | **FAILURE** | `browser-e2e` build failed and `validate` typecheck failed; browser smoke tests were skipped |
+| Latest renderer job in run #1602 | **SUCCESS** | Renderer tests/typecheck/build/render/audio verification passed in that job only |
+
+Exact run evidence: [Edu3D CI #1602](https://github.com/koenbroto25/edu3d-studio/actions/runs/50516186705). This snapshot is historical to the cited commit/run; always re-check the latest exact-head run before changing status. A passing renderer job does not make the overall workflow green.
+
+## E. Revised workstreams and dependency order
+
+| Priority / ID | Workstream | Scope and exit gate |
+|---|---|---|
+| P0 / BASELINE | Restore repository CI | Diagnose the exact typecheck and build failures from run #1602; fix root causes without weakening tests; root tests, typecheck, build, browser E2E, renderer checks, and security gates pass on one exact SHA. |
+| P0 / CONTRACT | Manifest and consumer audit | Trace manifest creation, validation, persistence, revisions, learning generator, HTML export, video mapping, renderer, artifacts, and authorization. Produce a compatibility map before changing schema. |
+| P1 / STORY | AI Learning & Story Director | Add a versioned, testable blueprint/quality contract for learning objective → narrative arc → scene/cue → concept teaching → student decision → checkpoint → practice → resolution. Include subject-specific correctness checks and teacher review. Do not silently retrofit incompatible fields. |
+| P1 / VISUAL | Visual asset and scene system | Define reusable character identity, scene/asset registry, motion/transition conventions, typography, safe areas, and asset provenance. Reuse Canva/Three.js/Remotion according to their distinct roles. |
+| P1 / MEDIA | Full lesson Remotion acceptance | Expand beyond the proven one-scene/one-cue slice to a representative complete lesson with multiple scenes/cues, consistent assets, natural narration, subtitles, transitions, and exact text/number preservation. |
+| P1 / LINKAGE | Video–HTML checkpoint contract | Bind shared stable cue/checkpoint/question IDs to one manifest revision; test pause, handoff, learner interaction, feedback/remediation, and resume at the correct scene. |
+| P1 / QA | Automated + human quality gates | Add curriculum/content lint, narrative rubric, scene/audio/video checks, learner HTML E2E, accessibility/mobile QA, provenance, and teacher sign-off record. Fail closed. |
+| P2 / AW-01 | Durable worker foundation | Complete identity/authentication, persistent lease/fencing, CAS mutation, dispatcher, heartbeat, crash recovery, cancellation, duplicate-worker protection, and runtime acceptance. This remains independent and is a hard prerequisite for RV-05. |
+| P2 / RV-05 | Render worker integration | Only after AW-01 is accepted: connect Remotion to the existing orchestrator, with idempotency, bounded retries, revision binding, resource/time limits, private artifact writes, and integration tests. No second queue. |
+| P3 / PILOT | End-to-end learner pilot | Produce one teacher-approved lesson from one manifest revision through narrative, assets, Remotion MP4, HTML checkpoints, and student trial. Expand scope only after acceptance. |
+
+**Dependency rule:** BASELINE → CONTRACT → STORY/VISUAL/MEDIA/LINKAGE/QA contract slices (with tests and explicit dependencies) → AW-01 acceptance → RV-05 worker integration → learner pilot/release. Independent design/specification work may proceed in parallel only when it does not modify shared contracts or bypass a prerequisite. Do not parallelize conflicting edits to the same files or start multiple production workers against an unaccepted lifecycle.
+
+## F. Crash-prevention and change-control requirements
+
+- **Main only. Never create a branch for any reason.** Do not force-push, rewrite history, or delete/recreate main.
+- Before every implementation batch: read current main SHA, inspect the exact target files and their consumers, check the latest CI, and confirm the working tree/change scope.
+- Make small, dependency-ordered commits. Avoid simultaneous writes to shared files, lockfiles, schemas, and workflow definitions.
+- Preserve the existing isolated Remotion package boundary. Root dependency changes must not accidentally absorb renderer dependencies or destabilize the app bundle.
+- Do not update a schema, renderer contract, or API payload without compatibility tests for existing manifests and persisted revisions.
+- Keep test assertions meaningful. Never make a failing test pass by deleting, skipping, weakening, or broadening its acceptance condition without an explicit evidence-backed correction.
+- Use bounded concurrency for AI/media generation; enforce timeouts, memory/disk budgets, file-size limits, cancellation, and cleanup.
+- External AI output is untrusted input: parse structured output, normalize, validate, lint, and require teacher approval before publishing.
+- Do not leak answer keys, provider credentials, private asset URLs, or worker secrets into learner HTML, public media, logs, or client bundles.
+- No production Blob/Neon writes, paid provider calls, YouTube publishing, or Vercel deployment without explicit owner authorization.
+- Do not claim an artifact is production-ready from a synthetic fixture, a single scene, a green sub-job, or a successful build alone.
+
+## G. Immediate execution sequence
+
+1. Reconcile the latest main commit and CI state; inspect logs for the root typecheck/build failures from #1602 and fix those first.
+2. Re-read the current manifest, architecture, generator, HTML export, video mapping, renderer, and AW-01 implementation together. Record producer/consumer contracts and data ownership.
+3. Update `docs/STATUS-MATRIX.md` only when exact evidence supports a status change; keep this roadmap as the forward plan.
+4. Write the Story Director and cross-output checkpoint contracts before broad feature implementation. Add acceptance fixtures that prove a full narrative lesson can map to deterministic scenes and learner-safe HTML.
+5. Complete the full multi-scene/multi-cue pilot render and human review.
+6. Complete AW-01 before RV-05; then integrate the renderer with the existing durable lifecycle.
+7. Run a complete learner pilot and update roadmap/status matrix with exact SHAs, CI run IDs, artifact IDs, checksums, and human acceptance.
+
+**No implementation, deployment, publishing, provider spending, or production storage mutation is authorized merely by this roadmap update.**
+
+
 ---
 
 ## 0. Why this replacement exists
