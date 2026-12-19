@@ -3,6 +3,7 @@
  * Start positions are rounded to the nearest frame; durations are rounded up
  * so a cue is never shortened by frame quantization.
  */
+/** @param {number} milliseconds @param {number} fps */
 export function millisecondsToStartFrame(milliseconds, fps) {
   if (!Number.isFinite(milliseconds) || milliseconds < 0) {
     throw new RangeError("startMs must be a finite non-negative number");

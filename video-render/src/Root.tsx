@@ -138,7 +138,7 @@ function VideoComposition({ scenes }: RenderInputProps) {
 
 export function Root() {
   return (
-    <Composition<RenderInputProps>
+    <Composition
       id="Edu3DVideo"
       component={VideoComposition}
       width={1920}
