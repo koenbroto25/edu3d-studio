@@ -394,3 +394,33 @@ Official API reference inspected: Vercel Blob SDK `get()` result documents `stre
 - AW-01 remains **IN PROGRESS / NOT LIVE-VERIFIED / NOT ACCEPTED**. Persisted lease/fencing integration, service-authenticated worker identity, autonomous dispatcher, heartbeat/recovery, crash/restart and downstream idempotent artifact tests remain open.
 
 **Next:** proceed to the versioned lease persistence/authorization design and adapter integration only after defining v1 compatibility and bounded CAS conflict behavior. Keep the worker trigger/runtime inactive pending owner approval.
+
+
+## Release gate update — AW-01 CI #1474 and worker authorization audit — 19 December 2026
+
+- Main at start of this increment: `cec7c42989dd13dfc6759263891d0800ee3c5e78`.
+- CI #1474 / run `50460739557` completed **SUCCESS** on that exact SHA.
+- Validate: dependency security gate PASS; API helper tests **128 passed / 0 failed / 0 skipped**; TypeScript typecheck PASS; production build PASS.
+- Browser E2E: Chromium install, application build, and browser smoke tests PASS.
+- Existing non-blocking build/chunk and Node deprecation warnings remain.
+
+### Release-critical authorization gap
+Audit of the general `PATCH /api/jobs` route confirms that any authenticated workspace principal can invoke workflow v1 state transitions. This includes application owner/admin identities and the general API-token service principal. There is no dedicated worker principal or persisted lease/fencing check in that route. The isolated lease helper does not authenticate callers.
+
+This is a release blocker for autonomous worker execution. Do not enable a dispatcher or treat the lease helper as a security boundary. A separate worker-authenticated API boundary, least-privilege action allowlist, persisted lease ID/generation checks and backward-compatible v1 handling are required first.
+
+### Current release posture
+- CI/code baseline: **PASS on exact SHA**.
+- Snapshot-bound CAS helper: **TESTED** with deterministic fake-store race coverage; live provider concurrency remains unverified.
+- Pure lease transition model: **TESTED in isolation**.
+- Worker authentication, persisted lease/fencing integration, dispatcher, heartbeat/recovery, crash/restart and disposable private Blob acceptance: **NOT IMPLEMENTED / NOT LIVE-VERIFIED**.
+- AW-01: **IN PROGRESS; NOT ACCEPTED FOR PRODUCTION**.
+- No deployment, production storage mutation, paid provider call, scheduler activation or publishing occurred.
+
+### Required gates before production acceptance
+1. Worker-only server identity and privilege-separation tests.
+2. Versioned additive lease persistence and explicit v1 compatibility tests.
+3. Bounded reread/recompute CAS adapter; stale client requests retain 409 and are never blindly replayed.
+4. Fencing on every worker mutation plus competing-worker, stale-worker, expiry/reclaim and cancellation-race tests.
+5. Process crash/restart and idempotent artifact integration against a disposable private Blob store.
+6. Explicit owner decision on runtime/trigger and separate approval for deployment.
