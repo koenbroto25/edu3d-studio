@@ -126,3 +126,31 @@ One transient e2e flake (software-WebGL scene render) occurred once during the `
 - **Tooling facts:** `gh` CLI absent; `git push` unauthenticated (no credentials in shell); GitHub MCP tools are the sole authorized write path; Playwright browsers re-installed to v1259 (Chromium 160.0.8195.19 headless shell) after sandbox recycle.
 
 *End of report.*
+
+
+---
+
+## 11. Post-merge correction and current release decision — 19 December 2026
+
+This section is authoritative over the historical snapshot above where statements conflict.
+
+- PR #29 was merged by the repository owner. Merge commit: `a04a350ad837e6c154b5f0cdabc6063373505a9d`.
+- Both staged ROADMAP append files were folded into `docs/ROADMAP.md` and removed in the same PR. The PR branch was subsequently deleted.
+- The owner-provided GitHub screenshot shows two checks passed for the merge. This is not equivalent to a fresh local verification of typecheck, unit, build, and Playwright E2E on the resulting main SHA.
+- The earlier release report's “READY WITH EXTERNAL GATES” wording describes the 18 December historical checkpoint only. **Current decision: NOT ACCEPTED FOR PRODUCTION** until all gates in the current `docs/STATUS-MATRIX.md` pass on one immutable release-candidate SHA and required live/human acceptance is recorded.
+- Current roadmap and execution requirements are governed by `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/ARCHITECTURE.md`, and root `AGENTS.md`.
+
+### Mandatory read-before-work rule
+
+Before every subsequent planning or work activity, every agent/LLM/contributor MUST read the current `main` versions of `AGENTS.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, this report, `docs/ARCHITECTURE.md`, and relevant subsystem documents. Record current main SHA, applicable roadmap workstream, acceptance criterion, and required evidence before changing anything. Repeat the reading after context switches or material repository updates. No branch creation or switching is permitted; `main` is the sole branch unless the owner explicitly changes this policy in writing. No deployment, public publishing, paid provider usage, or production data mutation without explicit authorization.
+
+### Release closure sequence
+
+1. Fresh verification on the exact current main SHA: typecheck, unit, production build, dependency/security audit, Playwright E2E, and browser acceptance; report skips honestly.
+2. Complete P1 learning-production acceptance and real educational media review.
+3. Complete P2 AI Work vertical slice: durable orchestration, model gateway, safe key pool, Creative Director, live image/video/audio adapters, visual QA, bounded targeted regeneration, and traceable HTML/3D/MP4 outputs.
+4. Complete P3 Blender worker, MP4 playback/synchronization, mobile/touch, physical GPU/WebGL restoration, and portable offline package acceptance.
+5. Complete P4 disposable Neon Auth UAT, private Blob lifecycle, workspace security, and role-based browser acceptance.
+6. Assemble one immutable release candidate with artifact checksums, provenance, usage/cost, test logs, security evidence, and teacher/human sign-off. Deployment/publishing requires separate owner approval.
+
+Do not call the platform production-ready based on source presence, mocked provider responses, isolated PR checks, or green CI alone.
