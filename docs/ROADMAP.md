@@ -104,7 +104,7 @@ Current workstream state:
 - **RV-01 — adapter boundary:** `CI-VERIFIED` on the exact-head run recorded in the status matrix.
 - **RV-02 — manifest schema and manifest-to-render mapping:** `CI-VERIFIED`; learner-safe projection remains mandatory.
 - **RV-03A — first-scene render acceptance:** `CI-VERIFIED`; the acceptance fixture proves the place-value scene for 3,286, 7,003 and 10,000. The nine first/middle/last frame snapshots and MP4 metadata are recorded in the status matrix.
-- **RV-03B — full reusable scene library:** `NOT_STARTED / INCOMPLETE`; make-ten/split-and-bridge, array/grouping, number line and bar chart still require implementation and at least 3 representative visual snapshot prop sets per component. RV-03 overall is therefore **PARTIALLY COMPLETE**, not fully complete.
+- **RV-03B — full reusable scene library:** `IN_PROGRESS`; all five renderer branches are now represented by the canonical visual contract, including the newly added validated make-ten/split-and-bridge element. The acceptance fixture now contains 3 prop sets for each of the five patterns (15 scenes) and targets 45 frame snapshots. Exact-head CI and artifact review are still required before RV-03B can be called CI-VERIFIED. RV-03 overall remains **IN PROGRESS** until that evidence passes.
 - **RV-04 — audio integration:** `NOT_STARTED`; this is the next RV implementation stage because the visual path has passed.
 - **RV-05 — durable render worker:** `BLOCKED` on AW-01 worker identity, lease/fencing integration acceptance and an approved runtime/trigger decision. Do not wire Remotion into the job lifecycle yet.
 - **RV-06 / RV-07 — pre-render validation and post-render QA gates:** `NOT_STARTED`; deliver with worker orchestration in RV-4, before a job can be dispatched or marked verified.
@@ -113,7 +113,7 @@ Current workstream state:
 
 ### Next execution
 
-Proceed with **RV-3 — RV-04 Audio sync**, now that RV-03A has passed. RV-03B remains an explicit parallel/follow-up completion item and must not be silently marked complete. First inspect the current narration cue schema, the protected `/api/ai/tts` contract, asset-registry boundaries, and the CADAS Voice Studio README. Prefer a deterministic test fixture or pre-generated audio input for the first acceptance slice; port only the framework-independent WAV/SRT utilities needed by the manifest cue contract. Do not copy the CADAS Next.js application, import secrets, or make paid Gemini calls. Keep provider generation behind the existing server-side adapter boundary.
+Continue **RV-03B final acceptance** first: validate the make-ten schema/renderer, run the five-pattern fixture (15 scenes / 45 frame snapshots), inspect the MP4 and representative frames, and verify exact-head CI. Do not start RV-04 until RV-03B has passed and its artifacts have been reviewed. First inspect the current narration cue schema, the protected `/api/ai/tts` contract, asset-registry boundaries, and the CADAS Voice Studio README. Prefer a deterministic test fixture or pre-generated audio input for the first acceptance slice; port only the framework-independent WAV/SRT utilities needed by the manifest cue contract. Do not copy the CADAS Next.js application, import secrets, or make paid Gemini calls. Keep provider generation behind the existing server-side adapter boundary.
 
 RV-04 exit evidence remains exactly the roadmap criterion: one sample video's audio starts and stops on the same frame boundaries declared by the manifest narration cues, verified by automated duration/offset checks. Also verify no answer-key leakage, no cue drift after frame quantization, and valid audio stream metadata. If the existing manifest cannot represent the required audio metadata, stop and propose a versioned additive schema change before implementation.
 
@@ -201,3 +201,28 @@ RV-04 audio synchronization may proceed after RV-03A; RV-03B is not a prerequisi
 - No Vercel deployment, production storage writes, paid AI calls, external publishing or worker activation.
 - The generated `video-render/package-lock.json` still requires review/commit and the renderer install should use `npm ci` before dependency installation is called reproducible. This is a release-reproducibility follow-up, not a reason to hold RV-04.
 - Re-open this acceptance only if new evidence invalidates the recorded CI/artifact result; do not inflate RV-03A evidence into RV-03B completion.
+
+
+## RV-03B implementation and final acceptance in progress — 19 December 2026
+
+The owner requested completion of RV-03 rather than only closing the first-scene slice. Repository inspection found the renderer already had branches for place-value tables, array grids, number lines and bar charts, but the acceptance fixture only exercised place-value tables. The manifest contract did not yet support the make-ten/split-and-bridge pattern. Therefore the gap was both missing domain support and insufficient coverage; the previous statement that four patterns were all unimplemented was too broad.
+
+### Implementation now on main
+
+- Added the `make-ten` visual element to the canonical `EducationalVisualElement` union.
+- Added strict validation for non-negative safe-integer operands and the bridge identities:
+  - `firstAddend + bridge = target`
+  - `bridge + remainder = secondAddend`
+  - `target + remainder = sum`
+- Added immutable mapper handling and a deterministic Remotion component.
+- Expanded the acceptance manifest to 15 scenes: 3 representative prop sets for each of place-value table, make-ten/split-and-bridge, array/grouping, number line and bar chart.
+- Expanded snapshot generation to render first/middle/last frames for all 15 scenes (45 PNGs) and to assert exact source-element prop equality plus the represented text/number values without OCR.
+- Added tests for make-ten mapping, arithmetic invariants, invalid negative/fractional values, and exact 3-per-pattern fixture coverage.
+
+### Acceptance gate still required
+
+The implementation is not yet declared CI-VERIFIED. Exact-head CI must pass root tests, typecheck/build, browser E2E, renderer tests/typecheck/build, dependency audit, real MP4 rendering, 45 non-empty frame snapshots and ffprobe metadata. The generated MP4 and frame artifact must then be inspected. Only then may RV-03B and parent RV-03 be marked CI-VERIFIED/technically complete.
+
+The renderer lockfile remains a separate reproducibility follow-up because the reviewed CI artifact is not yet committed. Do not change the renderer installation to `npm ci` until the exact lockfile is present in source control.
+
+RV-04 remains sequenced after full RV-03 final acceptance for this owner-directed completion pass. AW-01 remains a separate hard dependency for RV-05 only.
