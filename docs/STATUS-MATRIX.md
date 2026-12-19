@@ -554,8 +554,8 @@ Status P3 di bawah mengikuti bukti per workstream. RV-03A telah CI-VERIFIED; RV-
 | RV-01 | Render adapter boundary | CI-VERIFIED | Exact-head CI #1507 / run `50477713220` on `6cbea3f35307a3eb88fd7381c69e27f49431affe`: Node-only `video-render/src/remotion-render-adapter.mjs` + Remotion `4.0.550` runtime; 7 renderer unit tests PASS, renderer typecheck/build PASS, renderer npm audit 0 vulnerabilities. Actual MP4 render is RV-03, not yet claimed. |
 | RV-02 | Manifest → render props mapping | CI-VERIFIED | RV-1b @ `fc9917b940649bb409fb4161b077a11b85d07696`; CI #1490 / run `50470450928` SUCCESS. Unit tests 141/141; dependency audit 0 vulnerabilities; typecheck/build PASS; browser E2E 10/10 PASS. Mapper preserves literal visual text/numbers, storyboard narration and learner-safe checkpoint prompts. No MP4/live-render acceptance implied. |
 | RV-03A | First-scene render acceptance (place-value table) | CI-VERIFIED | CI #1512 / run `50481159107` on exact code SHA `430260095675e9e3f395448589477263ac5be30d`: `validate`, `browser-e2e`, `video-render` all SUCCESS. Real deterministic MP4 + 9 first/middle/last snapshots PASS; exact manifest-to-render-props checks and ffprobe metadata PASS. MP4: H.264, 1920×1080, 30fps, 15.000s, 112,332 bytes; SHA-256 `d64e76cef555835de7f391e475db51160ddbbf17bbdce18bbb24502fbd739ad5`. Visual review confirms place-value tables for 3,286 / 7,003 / 10,000. Technical first-scene gate only; not production/live verification. |
-| RV-03B | Full reusable scene library (five patterns; ≥3 prop sets each) | NOT_STARTED / INCOMPLETE | Place-value scene has first-scene proof; make-ten/split-and-bridge, array/grouping, number line and bar chart still require reusable implementations and visual snapshot coverage. RV-03 parent is PARTIALLY COMPLETE until RV-03B passes. |
-| RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED — NEXT | May proceed after RV-03A; RV-03B is not a blocker. Use deterministic/pre-generated audio and automated cue/frame offset checks. |
+| RV-03B | Full reusable scene library (five patterns; 3 prop sets each) | IMPLEMENTED — CI PENDING | Renderer now supports place-value, make-ten/split-and-bridge, array/grouping, number line and bar chart. Canonical fixture contains 15 scenes (3 per pattern); snapshot gate targets 45 first/middle/last PNGs with exact prop/value assertions. Await exact-head CI and artifact review. RV-03 parent remains IN PROGRESS. |
+| RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED — AFTER RV-03 FINAL ACCEPTANCE | Start after RV-03B exact-head CI and artifact review pass. Use deterministic/pre-generated audio and automated cue/frame offset checks. |
 | RV-05 | Durable render worker (reuses job-orchestrator.ts; depends on AW-01 worker-auth contract) | NOT_STARTED | — |
 | RV-06 | Pre-render validation gate (denylist/scope linter) | NOT_STARTED | — |
 | RV-07 | Post-render QA gate (frame-sample text assertion) | NOT_STARTED | — |
@@ -702,14 +702,14 @@ Corrected interpretation:
 | RV-01 adapter boundary | `CI-VERIFIED` | Preserve adapter/fake substitution boundary |
 | RV-02 manifest schema and mapping | `CI-VERIFIED` | Preserve schema migration and learner-safe projection |
 | RV-03A first-scene render acceptance | `CI-VERIFIED` | Closed on CI #1512 exact code SHA; place-value scene and real MP4 evidence only |
-| RV-03B full reusable scene library | `NOT_STARTED / INCOMPLETE` | Implement five prop-driven patterns; each requires ≥3 representative visual snapshot prop sets |
+| RV-03B full reusable scene library | `IMPLEMENTED — CI PENDING` | Five prop-driven patterns; 15 fixture scenes, 3 representative prop sets each, 45 first/middle/last frame snapshots; exact-head CI and artifact review pending |
 | RV-04 audio integration | `NOT_STARTED` | Implement deterministic audio/cue frame synchronization and automated duration/offset checks |
 | RV-05 durable render worker | `BLOCKED — AW-01` | Integration-tested worker identity, lease/fencing, CAS, recovery, idempotency and approved runtime |
 | RV-06 pre-render validation | `NOT_STARTED` | Manifest validation + chapter scope/denylist rejection before job dispatch |
 | RV-07 post-render QA | `NOT_STARTED` | Exact source-prop/frame-boundary checks; reject mismatch automatically |
 | RV-08 learner HTML linkage | `NOT_STARTED` | Shared cue/checkpoint IDs and learner-safe HTML from one manifest revision |
 
-**RV-03 finalization decision:** RV-03A is closed as CI-VERIFIED; RV-03B is explicitly open. The parent RV-03 workstream is PARTIALLY COMPLETE, not fully accepted. RV-04 is allowed to proceed after RV-03A and is not blocked by RV-03B. RV-05 remains blocked by AW-01.
+**RV-03 finalization decision:** RV-03A is closed as CI-VERIFIED. RV-03B implementation is now on main and awaits exact-head CI plus visual artifact review. Parent RV-03 remains IN PROGRESS until that gate passes. For this owner-directed completion pass, RV-04 is sequenced after full RV-03 acceptance. RV-05 remains blocked by AW-01.
 
 ### RV-04 execution boundary
 
@@ -759,3 +759,28 @@ The generated `video-render/package-lock.json` remains a CI artifact rather than
 4. Preserve AW-01 as the hard dependency for RV-05 only.
 
 No code implementation, deployment, production storage mutation, paid provider call, worker activation or publishing was performed in this documentation finalization.
+
+
+## RV-03B implementation checkpoint — 19 December 2026
+
+### Corrected repository audit
+
+The renderer already implemented four of the five planned visual patterns: place-value table, array/grouping, number line and bar chart. The missing pattern was make-ten/split-and-bridge. The prior status wording that implied all four remaining patterns needed new implementation was inaccurate; the larger gap was missing make-ten support and missing representative acceptance coverage across all five.
+
+### Changes committed directly to main
+
+- `src/domain/project-manifest.ts`: added the `make-ten` visual contract and fail-closed arithmetic validation.
+- `src/domain/manifest-to-render-scenes.ts`: added immutable make-ten mapping.
+- `video-render/src/Root.tsx`: added deterministic make-ten/split-and-bridge composition.
+- `video-render/src/acceptance-manifest.mjs`: expanded fixture to 15 scenes, three representative prop sets per pattern.
+- `video-render/src/render-snapshots.mjs`: expanded to 45 first/middle/last frame snapshots, exact source props/value checks and per-pattern count assertions.
+- `video-render/test/acceptance-manifest.test.mjs`: added five-pattern fixture and make-ten arithmetic tests.
+- `src/domain/manifest-to-render-scenes.test.mjs`: added mapping and invalid-arithmetic tests.
+- `video-render/package.json`: renderer tests now load the canonical TypeScript manifest source through the same source loader used by render acceptance.
+- `video-render/README.md`: documented the expanded acceptance matrix.
+
+### Current evidence status
+
+Source changes are committed, so RV-03B is **IMPLEMENTED — CI PENDING**, not CI-VERIFIED. The current exact-head workflow must complete all root and renderer jobs, including real MP4 encoding and 45 snapshots. Visual artifact inspection is still a mandatory final step. Do not advance RV-03B or parent RV-03 to CI-VERIFIED before both gates pass.
+
+The renderer package lockfile remains uncommitted; the previously generated CI lockfile artifact was reviewed for package identity and exact pinned Remotion versions, but is not yet available as a source-controlled file. The renderer CI still uses `npm install`; reproducible `npm ci` is not claimed.
