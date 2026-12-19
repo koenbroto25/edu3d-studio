@@ -55,3 +55,40 @@ test("rejects invalid manifest before producing render props", () => {
   manifest.videoProduction.timeline[0].durationMs = -1
   assert.throws(() => manifestToRenderScenes(manifest), /tidak valid untuk video/)
 })
+
+
+test("maps make-ten split-and-bridge props literally without mutation", () => {
+  const manifest = fixture()
+  manifest.videoProduction.scenes[0].elements = [{
+    id: "make-ten-1", kind: "make-ten",
+    firstAddend: 8, secondAddend: 5, bridge: 2, remainder: 3, target: 10, sum: 13
+  }]
+  const props = manifestToRenderScenes(manifest)
+  assert.deepEqual(props[0].elements[0], {
+    id: "make-ten-1", kind: "make-ten",
+    firstAddend: 8, secondAddend: 5, bridge: 2, remainder: 3, target: 10, sum: 13
+  })
+  assert.deepEqual(validateProjectManifest(manifest), [])
+})
+
+test("rejects inconsistent make-ten decompositions", () => {
+  const manifest = fixture()
+  manifest.videoProduction.scenes[0].elements = [{
+    id: "make-ten-invalid", kind: "make-ten",
+    firstAddend: 8, secondAddend: 5, bridge: 3, remainder: 3, target: 10, sum: 13
+  }]
+  const errors = validateProjectManifest(manifest)
+  assert.ok(errors.some(error => error.includes("target harus sama")))
+  assert.ok(errors.some(error => error.includes("secondAddend harus sama")))
+})
+
+test("rejects negative and fractional make-ten values", () => {
+  const manifest = fixture()
+  manifest.videoProduction.scenes[0].elements = [{
+    id: "make-ten-invalid", kind: "make-ten",
+    firstAddend: -1, secondAddend: 5.5, bridge: 2, remainder: 3, target: 1, sum: 4
+  }]
+  const errors = validateProjectManifest(manifest)
+  assert.ok(errors.some(error => error.includes("firstAddend harus integer non-negatif")))
+  assert.ok(errors.some(error => error.includes("secondAddend harus integer non-negatif")))
+})
