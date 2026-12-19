@@ -104,7 +104,7 @@ One transient e2e flake (software-WebGL scene render) occurred once during the `
 
 | # | Gate | Evidence / action required |
 | --- | --- | --- |
-| 1 | **Branch deletions (main-only end state)** | 23 non-main branches exist; zero deleted. Tooling exposes no delete-branch operation and shell has no git/gh credentials. Every branch's head SHA and PR disposition is recorded in §4; deletion via GitHub UI/API is safe for all of them (merged content is on main via squash commits; closed PR heads are restorable). |
+| 1 | **Branch deletions (main-only end state)** | 24 non-main branches exist; zero deleted. Tooling exposes no delete-branch operation and shell has no git/gh credentials. Every branch's head SHA and PR disposition is recorded in §4; deletion via GitHub UI/API is safe for all of them (merged content is on main via squash commits; closed PR heads are restorable). |
 | 2 | **Fold staged ROADMAP appends** | Append batch 1 + batch 2 verbatim into `docs/ROADMAP.md`, update "Last revised", delete the two staging files. |
 | 3 | **Next wave: #3/#17/#16 stack** | Rebase `feat/blender-real-render-acceptance` chain onto post-fold main; resolve `ci.yml` + `editor-smoke.spec.ts` + `ROADMAP.md`; locally re-verify (its head already shows unit 299/0 fail, worker 45/0 fail). |
 | 4 | **Next wave: #18, #10/#11/#12** | Fix #10's own-head unit failure; union `http.ts` with #24 rotation; explicit SceneCanvas union review for #18; then land each with exact-head verification. |
