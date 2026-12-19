@@ -29,8 +29,7 @@ async function synthesize(text: string, model: string, voice: string, deadline: 
     cache: "no-store"
   });
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 500);
-    throw new Error("Gemini TTS menolak permintaan (" + response.status + "): " + detail);
+    throw new Error("Gemini TTS menolak permintaan (HTTP " + response.status + ").");
   }
   const result = await response.json() as InteractionsResponse;
   const fallback = (result.steps ?? []).filter((step) => step.type === "model_output")
