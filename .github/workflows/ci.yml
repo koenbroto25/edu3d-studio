@@ -90,6 +90,10 @@ jobs:
       - name: Render first, middle and last frame snapshots
         working-directory: video-render
         run: npm run test:snapshots
+      - name: Install FFmpeg metadata tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
       - name: Verify MP4 metadata
         working-directory: video-render
         run: |
