@@ -807,3 +807,20 @@ The renderer package lockfile remains uncommitted; the previously generated CI l
 - **Acceptance target:** deterministic pre-generated WAV fixture mapped to manifest cue IDs; exact cue-to-frame quantization; MP4 audio mux; ffprobe verification of audio stream, offsets, sample rate, channel count and duration; failure tests for missing/invalid/overlapping/out-of-range audio.
 - **Safety boundary:** local synthetic fixture only. No Gemini paid call, production Blob/database write, Vercel deploy, worker activation, publishing, or branch creation.
 - **Current evidence:** planning/source audit only at baseline SHA above. No RV-04 implementation or acceptance is claimed until the exact-head CI and media artifact pass.
+
+
+### RV-04 implementation checkpoint — 19 December 2026
+
+| Workstream | Status | Evidence / next gate |
+| --- | --- | --- |
+| RV-03 | `CLOSED / CI-VERIFIED` | Five patterns, 15 scenes, 45 snapshots; exact-head CI #1536 passed all three jobs. |
+| RV-04A cue/audio contract | `IMPLEMENTED — CI PENDING` | Pure cue plan maps `audioAssetId`, absolute `startMs`, measured WAV duration and 30fps boundaries; fail-closed validation for missing/invalid/out-of-range/overlapping clips. |
+| RV-04B local WAV + MP4 mux | `IMPLEMENTED — CI PENDING` | Synthetic PCM fixture per manifest cue; existing WAV composer reused; isolated renderer muxes AAC into H.264 via FFmpeg. No Gemini or production storage. |
+| RV-04C media acceptance | `IMPLEMENTED — CI PENDING` | CI renders 75s audio MP4 and ffprobe checks stream metadata/duration/start; decoded PCM RMS checks first/middle/final cue offsets and silence gap. |
+| RV-05 | `BLOCKED — AW-01` | No worker wiring until AW-01 identity/lease/fencing/CAS/recovery/idempotency/runtime gates pass. |
+
+**Implementation SHA:** `8acc9dcec3f58f87bb222166baa707cc8ca99d25`. **Current evidence level:** source implemented; exact-head CI and artifact review pending. Existing server-side TTS/voiceover APIs and WAV/SRT utilities were audited; live Gemini TTS, production Blob asset reads/writes, and worker dispatch were not used. The live asset-registry-to-renderer resolver remains a follow-up boundary; the current acceptance proves pre-generated local WAV integration only.
+
+**Changed paths:** `video-render/src/audio-timeline.mjs`, `audio-fixture.mjs`, `render-audio-acceptance.mjs`, `verify-audio-acceptance.mjs`, `renderer.mjs`, `video-render/test/audio-timeline.test.mjs`, `video-render/package.json`, `.github/workflows/ci.yml`, `video-render/README.md`.
+
+**Next:** wait for exact-head workflow, fix any failures without weakening assertions, inspect uploaded RV-04 media artifact, then update this matrix with exact CI run/artifact IDs and checksums. Do not start RV-05.
