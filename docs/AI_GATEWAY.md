@@ -136,3 +136,8 @@ Before claiming readiness, demonstrate:
 - Logs free of secrets/private data.
 
 CI, Vercel deployment readiness, configured environment names, and live provider operations are separate evidence categories.
+
+
+## Model discovery implementation note — 19 December 2026
+
+The protected model-list handler in `src/server/ai/models.ts` follows provider pagination for up to five pages per request, de-duplicates model names, and terminates if a continuation token repeats. Provider error bodies are not forwarded to API clients. A continuation token is returned when the page cap is reached; the handler does not yet accept a caller-supplied token, so full client-driven pagination is still a follow-up. This code change is recorded at main commit `230743117d20d678f91f8e94b186131e7615d0b6`; it has not yet received a fresh local test/typecheck or CI run.
