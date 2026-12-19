@@ -1,5 +1,6 @@
 import type { LearningExperience } from "./learning-experience.js"
-export const PROJECT_MANIFEST_VERSION = "1.0.0" as const
+export const PROJECT_MANIFEST_VERSION = "1.1.0" as const
+export const LEGACY_PROJECT_MANIFEST_VERSION = "1.0.0" as const
 
 export type OutputTarget = "html" | "learning" | "threejs" | "video" | "youtube"
 export type ProjectKind = "website" | "landing-page" | "portfolio" | "catalog" | "dashboard" | "report" | "learning" | "interactive" | "presentation" | "custom"
@@ -79,6 +80,35 @@ export function applySceneNodeTransform(
 }
 
 
+export type EducationalVisualElement =
+  | { id: string; kind: "place-value-table"; columns: string[]; rows: Array<{ label: string; values: string[] }> }
+  | { id: string; kind: "number-line"; start: number; end: number; step: number; markers?: Array<{ value: number; label?: string }> }
+  | { id: string; kind: "array-grid"; rows: number; columns: number; label?: string }
+  | { id: string; kind: "bar-chart"; bars: Array<{ label: string; value: number }>; unit?: string }
+  | { id: string; kind: "text-block"; text: string; fontSize?: number; align?: "start" | "center" | "end" }
+
+export interface EducationalScene2D {
+  id: string
+  title: string
+  background?: string
+  elements: EducationalVisualElement[]
+}
+
+export interface VideoCueTimelineEntry {
+  sequenceIndex: number
+  startMs: number
+  durationMs: number
+  cueId: string
+  sceneId: string
+  audioAssetId?: string
+  checkpointId?: string
+}
+
+export interface VideoProductionArtifact {
+  scenes: EducationalScene2D[]
+  timeline: VideoCueTimelineEntry[]
+}
+
 export type LearningQuestionType = "multiple-choice" | "short-answer" | "true-false"
 export interface LearningQuestion {
   id: string
@@ -87,12 +117,14 @@ export interface LearningQuestion {
   options?: string[]
   correctAnswer: string
   explanation?: string
+  checkpointId?: string
 }
 export interface LearningActivity {
   id: string
   type: "explanation" | "example" | "practice" | "reflection" | "quiz" | "worksheet" | "question-bank" | "simulation" | "game"
   title: string
   content: string
+  checkpointId?: string
   questions?: LearningQuestion[]
 }
 export interface LearningLesson {
@@ -125,6 +157,7 @@ export interface StudentLearningActivity {
   type: LearningActivity["type"]
   title: string
   content: string
+  checkpointId?: string
   questions?: StudentLearningQuestion[]
 }
 
@@ -151,6 +184,7 @@ function toStudentQuestion(question: LearningQuestion): StudentLearningQuestion 
     id: question.id,
     type: question.type,
     prompt: question.prompt,
+    ...(question.checkpointId ? { checkpointId: question.checkpointId } : {}),
     ...(question.options ? { options: [...question.options] } : {})
   }
 }
@@ -173,6 +207,7 @@ export function projectLearningForStudent(learning: LearningArtifact): StudentLe
         type: activity.type,
         title: activity.title,
         content: activity.content,
+        ...(activity.checkpointId ? { checkpointId: activity.checkpointId } : {}),
         ...(activity.questions
           ? { questions: activity.questions.map(toStudentQuestion) }
           : {})
@@ -183,7 +218,7 @@ export function projectLearningForStudent(learning: LearningArtifact): StudentLe
 }
 
 export interface ProjectManifest {
-  schemaVersion: typeof PROJECT_MANIFEST_VERSION
+  schemaVersion: typeof PROJECT_MANIFEST_VERSION | typeof LEGACY_PROJECT_MANIFEST_VERSION
   project: {
     id: string
     title: string
@@ -209,6 +244,8 @@ export interface ProjectManifest {
     tags: string[]
   }
   learning?: LearningArtifact
+  /** Optional deterministic 2D video scenes and their explicit cue timeline. */
+  videoProduction?: VideoProductionArtifact
   /** Complete source-to-learning blueprint; retained independently of rendered media. */
   learningExperience?: LearningExperience
   html: {
@@ -321,10 +358,141 @@ export function validateProjectScene(value: unknown): string[] {
   return errors
 }
 
+
+function hasOnlyKeys(value: Record<string, unknown>, allowed: string[], path: string, errors: string[]): void {
+  for (const key of Object.keys(value)) if (!allowed.includes(key)) errors.push(`${path}.${key} tidak didukung.`)
+}
+
+function collectLearningCheckpointIds(learning: unknown): Set<string> {
+  const ids = new Set<string>()
+  if (!record(learning) || !Array.isArray(learning.lessons)) return ids
+  for (const lesson of learning.lessons) {
+    if (!record(lesson) || !Array.isArray(lesson.activities)) continue
+    for (const activity of lesson.activities) {
+      if (!record(activity)) continue
+      if (nonEmpty(activity.checkpointId)) ids.add(activity.checkpointId)
+      if (Array.isArray(activity.questions)) for (const question of activity.questions) {
+        if (record(question) && nonEmpty(question.checkpointId)) ids.add(question.checkpointId)
+      }
+    }
+  }
+  if (Array.isArray(learning.assessment)) for (const question of learning.assessment) {
+    if (record(question) && nonEmpty(question.checkpointId)) ids.add(question.checkpointId)
+  }
+  return ids
+}
+
+/** Strictly validate the separate, deterministic 2D educational video contract. */
+export function validateVideoProductionArtifact(value: unknown, learning?: unknown): string[] {
+  const errors: string[] = []
+  const root = "videoProduction"
+  if (!record(value)) return [`${root} harus berupa object.`]
+  hasOnlyKeys(value, ["scenes", "timeline"], root, errors)
+  if (!Array.isArray(value.scenes) || value.scenes.length < 1 || value.scenes.length > 100) errors.push(`${root}.scenes harus berisi 1 sampai 100 scene.`)
+  if (!Array.isArray(value.timeline) || value.timeline.length < 1 || value.timeline.length > 500) errors.push(`${root}.timeline harus berisi 1 sampai 500 cue.`)
+  const sceneIds = new Set<string>()
+  if (Array.isArray(value.scenes)) value.scenes.forEach((scene, index) => {
+    const path = `${root}.scenes[${index}]`
+    if (!record(scene)) { errors.push(`${path} harus berupa object.`); return }
+    hasOnlyKeys(scene, ["id", "title", "background", "elements"], path, errors)
+    if (!nonEmpty(scene.id)) errors.push(`${path}.id wajib diisi.`)
+    else if (sceneIds.has(scene.id)) errors.push(`${path}.id duplikat.`)
+    else sceneIds.add(scene.id)
+    if (!nonEmpty(scene.title)) errors.push(`${path}.title wajib diisi.`)
+    if (scene.background !== undefined && !hexColor(scene.background)) errors.push(`${path}.background harus hex color.`)
+    if (!Array.isArray(scene.elements) || scene.elements.length < 1 || scene.elements.length > 100) {
+      errors.push(`${path}.elements harus berisi 1 sampai 100 elemen.`)
+      return
+    }
+    const elementIds = new Set<string>()
+    scene.elements.forEach((element, elementIndex) => {
+      const elementPath = `${path}.elements[${elementIndex}]`
+      if (!record(element)) { errors.push(`${elementPath} harus berupa object.`); return }
+      if (!nonEmpty(element.id)) errors.push(`${elementPath}.id wajib diisi.`)
+      else if (elementIds.has(element.id)) errors.push(`${elementPath}.id duplikat.`)
+      else elementIds.add(element.id)
+      switch (element.kind) {
+        case "place-value-table":
+          hasOnlyKeys(element, ["id", "kind", "columns", "rows"], elementPath, errors)
+          if (!Array.isArray(element.columns) || element.columns.length < 2 || element.columns.length > 10 || !stringArray(element.columns)) errors.push(`${elementPath}.columns harus berisi 2 sampai 10 label teks.`)
+          if (!Array.isArray(element.rows) || element.rows.length < 1 || element.rows.length > 20) errors.push(`${elementPath}.rows harus berisi 1 sampai 20 baris.`)
+          else element.rows.forEach((row, rowIndex) => {
+            if (!record(row) || !nonEmpty(row.label) || !Array.isArray(row.values) || !row.values.every(item => typeof item === "string")
+              || (Array.isArray(element.columns) && row.values.length !== element.columns.length)) errors.push(`${elementPath}.rows[${rowIndex}] harus memiliki label dan jumlah values yang sama dengan columns.`)
+            else hasOnlyKeys(row, ["label", "values"], `${elementPath}.rows[${rowIndex}]`, errors)
+          })
+          break
+        case "number-line":
+          hasOnlyKeys(element, ["id", "kind", "start", "end", "step", "markers"], elementPath, errors)
+          if (typeof element.start !== "number" || !Number.isFinite(element.start)) errors.push(`${elementPath}.start harus angka finite.`)
+          if (typeof element.end !== "number" || !Number.isFinite(element.end) || typeof element.start !== "number" || element.end <= element.start) errors.push(`${elementPath}.end harus lebih besar dari start.`)
+          if (typeof element.step !== "number" || !Number.isFinite(element.step) || element.step <= 0) errors.push(`${elementPath}.step harus positif.`)
+          if (element.markers !== undefined && (!Array.isArray(element.markers) || element.markers.some(marker =>
+            !record(marker) || typeof marker.value !== "number" || !Number.isFinite(marker.value)
+            || (typeof element.start === "number" && marker.value < element.start)
+            || (typeof element.end === "number" && marker.value > element.end)
+            || (marker.label !== undefined && typeof marker.label !== "string")))) errors.push(`${elementPath}.markers tidak valid.`)
+          else if (Array.isArray(element.markers)) element.markers.forEach((marker, markerIndex) => {
+            if (record(marker)) hasOnlyKeys(marker, ["value", "label"], `${elementPath}.markers[${markerIndex}]`, errors)
+          })
+          break
+        case "array-grid":
+          hasOnlyKeys(element, ["id", "kind", "rows", "columns", "label"], elementPath, errors)
+          if (!Number.isInteger(element.rows) || Number(element.rows) < 1 || Number(element.rows) > 100) errors.push(`${elementPath}.rows harus integer 1 sampai 100.`)
+          if (!Number.isInteger(element.columns) || Number(element.columns) < 1 || Number(element.columns) > 100) errors.push(`${elementPath}.columns harus integer 1 sampai 100.`)
+          if (Number(element.rows) * Number(element.columns) > 10000) errors.push(`${elementPath}.rows × columns maksimal 10000.`)
+          if (element.label !== undefined && typeof element.label !== "string") errors.push(`${elementPath}.label harus teks.`)
+          break
+        case "bar-chart":
+          hasOnlyKeys(element, ["id", "kind", "bars", "unit"], elementPath, errors)
+          if (!Array.isArray(element.bars) || element.bars.length < 1 || element.bars.length > 30) errors.push(`${elementPath}.bars harus berisi 1 sampai 30 batang.`)
+          else element.bars.forEach((bar, barIndex) => {
+            if (!record(bar) || !nonEmpty(bar.label) || typeof bar.value !== "number" || !Number.isFinite(bar.value)) errors.push(`${elementPath}.bars[${barIndex}] tidak valid.`)
+            else hasOnlyKeys(bar, ["label", "value"], `${elementPath}.bars[${barIndex}]`, errors)
+          })
+          if (element.unit !== undefined && typeof element.unit !== "string") errors.push(`${elementPath}.unit harus teks.`)
+          break
+        case "text-block":
+          hasOnlyKeys(element, ["id", "kind", "text", "fontSize", "align"], elementPath, errors)
+          if (!nonEmpty(element.text)) errors.push(`${elementPath}.text wajib diisi.`)
+          if (element.fontSize !== undefined && (typeof element.fontSize !== "number" || !Number.isFinite(element.fontSize) || element.fontSize < 8 || element.fontSize > 120)) errors.push(`${elementPath}.fontSize harus 8 sampai 120.`)
+          if (element.align !== undefined && !["start", "center", "end"].includes(String(element.align))) errors.push(`${elementPath}.align tidak didukung.`)
+          break
+        default:
+          errors.push(`${elementPath}.kind tidak didukung.`)
+      }
+    })
+  })
+  const checkpointIds = collectLearningCheckpointIds(learning)
+  const cueIds = new Set<string>()
+  const sequenceIndexes = new Set<number>()
+  if (Array.isArray(value.timeline)) value.timeline.forEach((cue, index) => {
+    const path = `${root}.timeline[${index}]`
+    if (!record(cue)) { errors.push(`${path} harus berupa object.`); return }
+    hasOnlyKeys(cue, ["sequenceIndex", "startMs", "durationMs", "cueId", "sceneId", "audioAssetId", "checkpointId"], path, errors)
+    if (!Number.isInteger(cue.sequenceIndex) || Number(cue.sequenceIndex) < 0) errors.push(`${path}.sequenceIndex harus integer non-negatif.`)
+    else if (sequenceIndexes.has(Number(cue.sequenceIndex))) errors.push(`${path}.sequenceIndex duplikat.`)
+    else sequenceIndexes.add(Number(cue.sequenceIndex))
+    if (!Number.isInteger(cue.startMs) || Number(cue.startMs) < 0) errors.push(`${path}.startMs harus integer non-negatif.`)
+    if (!Number.isInteger(cue.durationMs) || Number(cue.durationMs) < 1 || Number(cue.durationMs) > 3600000) errors.push(`${path}.durationMs harus integer 1 sampai 3600000.`)
+    if (!nonEmpty(cue.cueId)) errors.push(`${path}.cueId wajib diisi.`)
+    else if (cueIds.has(cue.cueId)) errors.push(`${path}.cueId duplikat: ${cue.cueId}.`)
+    else cueIds.add(cue.cueId)
+    if (!nonEmpty(cue.sceneId) || !sceneIds.has(cue.sceneId)) errors.push(`${path}.sceneId tidak merujuk scene yang tersedia.`)
+    if (cue.audioAssetId !== undefined && !nonEmpty(cue.audioAssetId)) errors.push(`${path}.audioAssetId harus ID aset teks.`)
+    if (cue.checkpointId !== undefined && (!nonEmpty(cue.checkpointId) || !checkpointIds.has(cue.checkpointId))) errors.push(`${path}.checkpointId tidak merujuk checkpoint learning yang tersedia.`)
+  })
+  if (sequenceIndexes.size > 0) {
+    const ordered = [...sequenceIndexes].sort((a, b) => a - b)
+    if (ordered.some((sequenceIndex, index) => sequenceIndex !== index)) errors.push(`${root}.timeline.sequenceIndex harus berurutan mulai dari 0 tanpa celah.`)
+  }
+  return errors
+}
+
 export function validateProjectManifest(value: unknown): string[] {
   if (!record(value)) return ["Project Manifest harus berupa object."]
   const errors: string[] = []
-  if (value.schemaVersion !== PROJECT_MANIFEST_VERSION) errors.push("schemaVersion tidak didukung.")
+  if (value.schemaVersion !== PROJECT_MANIFEST_VERSION && value.schemaVersion !== LEGACY_PROJECT_MANIFEST_VERSION) errors.push("schemaVersion tidak didukung.")
 
   if (!record(value.project)) errors.push("project wajib berupa object.")
   else {
@@ -539,6 +707,11 @@ export function validateProjectManifest(value: unknown): string[] {
     }
   }
 
+  if (value.videoProduction !== undefined) {
+    if (!Array.isArray(value.outputs) || !value.outputs.includes("video")) errors.push("videoProduction hanya dapat digunakan jika outputs memuat video.")
+    errors.push(...validateVideoProductionArtifact(value.videoProduction, value.learning))
+  }
+
   if (!Array.isArray(value.artifacts)) errors.push("artifacts wajib berupa array.")
   else value.artifacts.forEach((artifact, index) => {
     if (!record(artifact) || !nonEmpty(artifact.id) || !nonEmpty(artifact.kind) || !nonEmpty(artifact.uri) || !Number.isInteger(artifact.manifestRevision) || Number(artifact.manifestRevision) < 1) {
@@ -547,6 +720,21 @@ export function validateProjectManifest(value: unknown): string[] {
   })
   if (!Number.isInteger(value.revision) || Number(value.revision) < 1) errors.push("revision harus integer positif.")
   return errors
+}
+
+/**
+ * Upgrade a supported legacy manifest to the current additive schema.
+ * New video fields remain optional; old records are not rewritten unless requested.
+ */
+export function migrateProjectManifest(value: unknown): ProjectManifest {
+  if (!record(value)) throw new Error("Project Manifest harus berupa object.")
+  if (value.schemaVersion !== LEGACY_PROJECT_MANIFEST_VERSION && value.schemaVersion !== PROJECT_MANIFEST_VERSION) {
+    throw new Error("schemaVersion tidak didukung untuk migrasi.")
+  }
+  const migrated = { ...value, schemaVersion: PROJECT_MANIFEST_VERSION }
+  const errors = validateProjectManifest(migrated)
+  if (errors.length) throw new Error(`Project Manifest tidak dapat dimigrasikan: ${errors.join(" ")}`)
+  return migrated as unknown as ProjectManifest
 }
 
 export function createProjectManifest(input: {
