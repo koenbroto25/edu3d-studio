@@ -1,0 +1,48 @@
+name: CADAS Gemini TTS — one-shot acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_live_request:
+        description: "Confirm exactly one short Gemini TTS request (may incur usage charges)"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+
+permissions:
+  contents: read
+
+jobs:
+  one-shot-tts:
+    if: ${{ inputs.confirm_live_request == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate one short spoken WAV locally
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CADAS_TTS_MODEL: gemini-3.8-flash-lite-tts
+          CADAS_TTS_VOICE: Charon
+        run: |
+          test -n "$GEMINI_API_KEY"
+          node src/server/audio/cadas-generate-local.mjs \
+            --srt fixtures/cadas/gemini-smoke.srt \
+            --out .local/cadas-runs/gemini-smoke-${GITHUB_RUN_ID}
+      - name: Upload local WAV, cue WAV, manifest and QA report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadas-gemini-smoke-${{ github.run_id }}
+          path: .local/cadas-runs/gemini-smoke-${{ github.run_id }}/**
+          if-no-files-found: error
+          retention-days: 7
