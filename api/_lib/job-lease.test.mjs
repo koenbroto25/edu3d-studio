@@ -44,17 +44,17 @@ test("heartbeat extends an active lease and rejects an expired lease", () => {
 
 test("expired lease can be reclaimed with a higher fencing generation", () => {
   const first = claimTaskLease(createLeaseTask("render", 3, t0), "worker-a", "lease-id-0001", t0, 10_000, true);
-  const expired = expireTaskLease(first.state, t1);
+  const expired = expireTaskLease(first.state, t2);
   assert.equal(expired.status, "queued");
   assert.equal(expired.lease, null);
-  const second = claimTaskLease(expired, "worker-b", "lease-id-0002", t1, 10_000, true);
+  const second = claimTaskLease(expired, "worker-b", "lease-id-0002", t2, 10_000, true);
   assert.equal(second.lease?.generation, 2);
   assert.equal(second.state.attempt, 2);
 });
 
 test("fencing rejects an old worker after a newer worker reclaims", () => {
   const first = claimTaskLease(createLeaseTask("render", 3, t0), "worker-a", "lease-id-0001", t0, 10_000, true);
-  const second = claimTaskLease(expireTaskLease(first.state, t1), "worker-b", "lease-id-0002", t1, 10_000, true);
+  const second = claimTaskLease(expireTaskLease(first.state, t2), "worker-b", "lease-id-0002", t2, 10_000, true);
   assert.throws(() => assertActiveTaskLease(second.state, "lease-id-0001", 1, t2, true), /stale ditolak/);
   assert.throws(() => completeLeasedTask(second.state, "lease-id-0001", 1, { asset: "old" }, t2, true), /stale ditolak/);
   assert.equal(completeLeasedTask(second.state, "lease-id-0002", 2, { asset: "new" }, t2, true).status, "completed");
@@ -63,7 +63,7 @@ test("fencing rejects an old worker after a newer worker reclaims", () => {
 test("expiry enforces the attempt ceiling", () => {
   let state = createLeaseTask("render", 1, t0);
   state = claimTaskLease(state, "worker-a", "lease-id-0001", t0, 10_000, true).state;
-  const expired = expireTaskLease(state, t1);
+  const expired = expireTaskLease(state, t2);
   assert.equal(expired.status, "failed");
   assert.equal(expired.lease, null);
 });
