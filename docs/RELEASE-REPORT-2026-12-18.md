@@ -239,3 +239,17 @@ Added `api/_lib/models.test.mjs` with handler-level coverage for continuation, a
 Code/test commits: `f114b9669946599fd299160474fdaac0e35f1a53`, `ea5327c184f8e6230fa53a5c490e9a77a83b4453`, and `0831f40e4dd63f7394ed9db4e999a455eeb078ad`.
 
 Exact-head CI #1423 (`50452394780`) was pending at documentation time. No local tests/typecheck or live Gemini call were performed. This is not production acceptance. Next: verify CI, complete the AI route contract audit and project revision fault-path tests, then design AW-01 durable worker dispatch using the existing persisted job/DAG model. Production release remains **NOT ACCEPTED**.
+
+ 
+## AW-00 AI handler security audit increment — 19 December 2026
+
+Inspection of the remaining Gemini handlers found that `generate.ts`, `tts.ts`, and `voiceover.ts` included raw provider response-body text in client-facing errors (voiceover propagated it through a thrown error). These bodies can contain provider/account diagnostics and should not be reflected to clients.
+
+**Fixes on main:**
+- `22ad698925510e9ecd2e800811e3c58c71c1f785` — `src/server/ai/generate.ts`: return status-only generic provider errors.
+- `8d63ac60183c304c56b0ac2133f234cc2fab869a` — `src/server/ai/tts.ts`: remove raw provider response-body reflection.
+- `2e61209485bf7b1f947c51c2ba3fb79587438630` — `src/server/ai/voiceover.ts`: remove provider response-body details from thrown/client errors.
+
+The other inspected handlers (`generate-project.ts`, `generate-learning.ts`, `generate-experience.ts`, `regenerate-section.ts`) use generic provider failure messages in their HTTP non-success paths. This is a source inspection, not full contract closure. Remaining audit work includes handler-specific output validation, timeout/size consistency, client contracts, TTS asset ownership/readback behavior, and dedicated redaction tests for every route.
+
+No local test/typecheck or live provider request was performed. CI status must be checked on the latest exact main SHA before marking these changes TESTED.
