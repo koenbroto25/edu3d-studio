@@ -552,10 +552,24 @@ Seluruh baris di bawah berstatus `NOT_STARTED` sampai ada bukti kode/test, sesua
 | ID | Workstream | Status | Evidence |
 |---|---|---|---|
 | RV-01 | Render adapter boundary | NOT_STARTED | — |
-| RV-02 | Manifest → render props mapping | IN_PROGRESS | RV-1a schema implementation: additive `VideoCueTimelineEntry`, discriminated `EducationalScene2D` props, `VideoProductionArtifact`, optional `checkpointId`; v1.0.0 compatibility and learner-safe projection tests in `src/domain/project-manifest-video.test.mjs`. Exact-head typecheck/unit/build evidence pending. |
+| RV-02 | Manifest → render props mapping | CI-VERIFIED | RV-1a @ `5fddda883c7fc8b478b29e48bc3d9f83ebb83e02`; CI #1486 / run `50469266495` SUCCESS. `npm test`: 135/135 pass (new video-contract tests 69–74 all pass); dependency audit 0 vulnerabilities; `npm run typecheck` PASS; `npm run build` PASS; browser E2E 10 passed / 2 skipped / 0 failed. No live render/provider/storage acceptance implied. |
 | RV-03 | Reusable scene component library | NOT_STARTED | — |
 | RV-04 | Audio integration (CADAS Voice Studio / Gemini TTS) | NOT_STARTED | — |
 | RV-05 | Durable render worker (reuses job-orchestrator.ts; depends on AW-01 worker-auth contract) | NOT_STARTED | — |
 | RV-06 | Pre-render validation gate (denylist/scope linter) | NOT_STARTED | — |
 | RV-07 | Post-render QA gate (frame-sample text assertion) | NOT_STARTED | — |
 | RV-08 | Learner HTML practice linkage | NOT_STARTED | — |
+
+
+## RV-1a exact-head verification — 19 December 2026
+
+- Pre-work main: `46e4cb121e51ba4c09a239544b37be67fd05141c`; implementation head: `5fddda883c7fc8b478b29e48bc3d9f83ebb83e02`.
+- Read `AGENTS.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, `docs/AI_GATEWAY.md`, and `docs/qa/THREEJS_PRODUCTION_ACCEPTANCE.md` before implementation and re-read the relevant current documents before this status update.
+- CI #1486 / run `50469266495` completed **SUCCESS** on the exact implementation SHA.
+- Dependency security gate: PASS; npm audit reported **0 vulnerabilities**.
+- Unit tests: **135 passed / 0 failed / 0 skipped**. New manifest/video tests are test IDs 69–74 and all six passed.
+- Typecheck: PASS (`npm run typecheck`).
+- Production build: PASS (`npm run build`). Existing non-fatal Zod/Rollup annotation and large-chunk warnings remain.
+- Browser E2E: **10 passed / 2 skipped / 0 failed** (Chromium 160.0.8195.19).
+- Scope was limited to versioned manifest/schema tests and this status record. No Remotion adapter, renderer, worker, audio provider, production storage, scheduler, publishing, or deployment was activated.
+- RV-02 is **CI-VERIFIED**, not live-render-verified or accepted. RV-01 and RV-03–RV-08 remain `NOT_STARTED`. AW-01 remains unchanged and `IN_PROGRESS / NOT ACCEPTED FOR PRODUCTION`.
