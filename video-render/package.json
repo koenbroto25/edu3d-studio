@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --experimental-strip-types --experimental-loader ../api/_lib/ts-source-loader.mjs --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && node --check src/renderer.mjs && node --check src/render-manifest.mjs",
     "render:acceptance": "node --experimental-strip-types --experimental-loader ../api/_lib/ts-source-loader.mjs src/render-manifest.mjs",
