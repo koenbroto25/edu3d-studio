@@ -8,7 +8,7 @@ function collectTextures(value:unknown,textures:Set<THREE.Texture>,visited:Set<o
 export function disposeObjectResources(root:THREE.Object3D):void{
  const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>(),visited=new Set<object>();
  root.traverse(object=>{
-  const renderable=object as THREE.Mesh|THREE.Line|THREE.Points|THREE.Sprite;
+  const renderable=object as THREE.Object3D & {isMesh?:boolean;isLine?:boolean;isPoints?:boolean;isSprite?:boolean;geometry?:THREE.BufferGeometry;material?:THREE.Material|THREE.Material[]};
   if(!renderable.isMesh&&!renderable.isLine&&!renderable.isPoints&&!renderable.isSprite)return;
   if("geometry" in renderable&&renderable.geometry&&!geometries.has(renderable.geometry)){geometries.add(renderable.geometry);renderable.geometry.dispose();}
   const attached=renderable.material;if(!attached)return;
