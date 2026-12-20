@@ -26,11 +26,13 @@ function fixture() {
       return { workerId }
     }
   }
+  const operatorAuthenticator = { async authorize(credential) { return credential === "operator-token" } }
   let leaseCounter = 0
   let clock = "2026-12-20T00:00:00.000Z"
   const runtime = createJobLeaseRuntime({
     store,
     authenticator,
+    operatorAuthenticator,
     createLeaseId: () => "lease-id-" + String(++leaseCounter).padStart(4, "0"),
     now: () => clock
   })
@@ -69,7 +71,7 @@ test("expired lease recovery fences stale workers from later completion", async 
   await runtime.createTask("render-recovery")
   const first = await runtime.claimTask("render-recovery", "token-a", 1000)
   setNow("2026-12-20T00:00:02.000Z")
-  await runtime.recoverExpiredTask("render-recovery")
+  await runtime.recoverExpiredTask("render-recovery", "operator-token")
   const second = await runtime.claimTask("render-recovery", "token-b", 10_000)
   assert.equal(second.lease.generation, first.lease.generation + 1)
   await assert.rejects(
@@ -87,4 +89,23 @@ test("runtime persists no-op claims only when state changes and keeps terminal t
   assert.equal(done.status, "completed")
   assert.equal(duplicate.lease, null)
   assert.equal(duplicate.state.status, "completed")
+})
+
+test("cancellation requires operator authorization and fences the running worker", async () => {
+  const { runtime } = fixture()
+  await runtime.createTask("render-cancel")
+  const claim = await runtime.claimTask("render-cancel", "token-a", 10_000)
+  await assert.rejects(() => runtime.cancelTask("render-cancel", "token-a"), /Otorisasi operator/)
+  const cancelled = await runtime.cancelTask("render-cancel", "operator-token")
+  assert.equal(cancelled.status, "cancelled")
+  await assert.rejects(
+    () => runtime.completeTask("render-cancel", "token-a", claim.lease.leaseId, claim.lease.generation, { artifact: "late" }),
+    /stale ditolak/
+  )
+})
+
+test("lease recovery requires operator authorization", async () => {
+  const { runtime } = fixture()
+  await runtime.createTask("render-auth-recovery")
+  await assert.rejects(() => runtime.recoverExpiredTask("render-auth-recovery", ""), /Otorisasi operator/)
 })
