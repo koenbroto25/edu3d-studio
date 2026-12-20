@@ -589,3 +589,12 @@ This section is the current execution-control addendum. It does not erase histor
 - No paid provider calls, production database/storage mutations, worker activation, YouTube publishing, or Vercel deployment without explicit authorization.
 - Do not claim live/provider/device acceptance from source inspection, mocks, or CI alone.
 - After each gate, update `docs/STATUS-MATRIX.md` with exact SHA, run IDs, commands, results, and remaining external gates. Re-read both roadmap and matrix after edits.
+
+
+## Session closeout — 20 December 2026
+
+The latest exact-head run inspected for this session is CI #1617 / run `50565765347` on SHA `01e9767c12574f622053fd1cb69897ea300d6829`. `validate` and `browser-e2e` completed SUCCESS. The `video-render` job passed renderer tests, typecheck, build, canonical-manifest MP4 render, frame snapshots and RV-03 metadata; RV-04 audio acceptance render was still in progress at the time of the end-of-session audit. Therefore the full run is not yet confirmed green.
+
+P0–P2 are **not finalized**. P0 baseline awaits the remaining renderer steps and overall run conclusion; P0 contract still needs project-handler CAS/revision-history failure tests and end-to-end learner checkpoint proof; P1 needs the complete pause/handoff/feedback/remediation/resume learner flow and a representative multi-scene/multi-cue lesson with teacher sign-off; P2 AW-01 needs a worker-scoped identity and persisted lease/fencing/dispatcher/heartbeat/recovery lifecycle with crash and competing-worker acceptance. RV-05 remains sequenced after AW-01 acceptance. See the authoritative end-of-session table in `docs/STATUS-MATRIX.md`.
+
+Do not treat this roadmap closeout as approval to activate workers, call paid providers, mutate production storage/database, publish, or deploy to Vercel. Continue on `main` only; no new branches, force push, or history rewrite.
