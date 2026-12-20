@@ -500,7 +500,7 @@ This addendum supersedes the historical opening label **READY WITH EXTERNAL GATE
 - A follow-up review found that the representative fixture had only one lesson despite the STORY-01 contract requiring at least two ordered lessons, and its synthetic curriculum/source basis needed clearer labeling.
 - Commit `80c0d3cd311b54d5c6fadebf81e2285c7b2c6143` corrected the fixture to two ordered lessons and explicitly marks curriculum/source context as synthetic and unverified.
 - CI #1671 / run `50614320957` is the exact-head verification for that correction. At the time this addendum was prepared, `validate` had passed; `browser-e2e` and `video-render` were still running. Do not promote the correction to CI-VERIFIED until the full run completes successfully.
-- `docs/qa/STORY-HUMAN-REVIEW-PACKET.md` defines the human acceptance requirements. No real teacher/academic review has occurred; STORY remains **HUMAN ACCEPTANCE OPEN**.
+- CADAS G04-M01 is now the concrete source-backed content baseline for the next implementation pass. The built-in seed and loader are documented in the current roadmap/status addenda. No media render or final production release is claimed.
 
 ### Release gate posture
 
@@ -510,3 +510,18 @@ This addendum supersedes the historical opening label **READY WITH EXTERNAL GATE
 - No deployment, worker activation, production Neon/Blob mutation, paid provider call, or external publishing is authorized by this report.
 
 The next release-related action is not deployment. It is completion of STORY-HUMAN-01 against a real source-backed lesson, followed by roadmap-ordered P1 production and QA acceptance.
+
+
+---
+
+## CADAS G04-M01 source integration — 20 December 2026
+
+Edu3D now includes a built-in editable learning seed based on the G04-M01 dossier in `saintmi/cadas-video-production`:
+
+- `src/data/g04-m01-learning.ts` holds the three learning lessons, objectives, source references, Kota Numeria theme, three O1/O2/O3 session plans, hints, feedback and assessment data.
+- `src/components/HtmlStudioPanel.tsx` exposes a direct load action in AI Learning Experience Factory. It does not invoke Gemini; it loads deterministic local content into the existing project state and prepares lesson pages/storyboard entries.
+- Save uses the current canonical Project Manifest and seven source records, not a parallel lesson or source registry.
+
+The M01 scope is preserved: numbers through 10.000, reading/writing, place value, composition/decomposition, comparing/ordering and contextual estimation. Operations and factors/multiples are outside M01. 10.000 is represented with five place-value positions. Nearest-hundred rounding remains contextual, not a core mastery requirement.
+
+This proves a content-import implementation exists in source. It does not yet prove a full browser end-to-end student flow, rendered MP4, real Charon audio, synchronized subtitles, or production readiness. CI #1684 is the exact-head run for the combined code changes and must be inspected before marking the integration CI-VERIFIED.
