@@ -744,3 +744,172 @@ P1 STORY remains **OPEN / IN_PROGRESS** until exact-head CI, all regression gate
 The implementation at `d2c892ebbb77d21332d2f63bceae833ebb294f06` passed Edu3D CI #1665 (run `50581187311`): validate 169/169 passed, browser E2E 10 passed / 2 skipped, renderer 14/14 passed including RV-03 and RV-04 media checks. Exact evidence: https://github.com/koenbroto25/edu3d-studio/actions/runs/50581187311.
 
 Disposition: **CI-VERIFIED; HUMAN ACADEMIC/TEACHER ACCEPTANCE OPEN.** Two skipped browser checks, the existing bundle-size warning, and GitHub Actions Node 20 deprecation warnings remain visible follow-ups. No release approval is implied.
+
+
+---
+
+# AUTHORITATIVE ROADMAP UPDATE — 20 DECEMBER 2026 (CI #1668)
+
+This section is the current planning authority and supersedes earlier forward-plan statements and status snapshots in this file where they conflict. Older entries are retained as historical evidence. The live status/evidence ledger remains `docs/STATUS-MATRIX.md`.
+
+## 1. Current verified baseline
+
+- Canonical branch: `main`.
+- Exact HEAD before this roadmap update: `2c20a4ba3ef66dd38991e8cae9b7ba82630e9a4c`.
+- Edu3D CI #1668 / run `50607678120`: **SUCCESS on that exact SHA**.
+- All three jobs succeeded: `validate`, `browser-e2e`, and `video-render`.
+- The run confirms the repository's automated validation, browser smoke-test workflow, and isolated Remotion render workflow. It does not establish teacher acceptance, live-provider acceptance, worker runtime acceptance, production readiness, or release approval.
+- P1 STORY implementation SHA `d2c892ebbb77d21332d2f63bceae833ebb294f06` separately passed CI #1665 / run `50581187311`: validate 169 passed / 0 failed / 0 skipped; browser E2E 10 passed / 2 skipped; renderer 14 passed / 0 failed / 0 skipped. The two browser skips remain open follow-ups, not passes.
+
+## 2. Current workstream status
+
+| Workstream | Current status | What is actually accepted / what remains |
+|---|---|---|
+| P0 BASELINE | **CI-VERIFIED** | Latest pre-update main SHA passed all three CI jobs. Keep skipped browser cases and warnings visible where applicable. |
+| P0 CONTRACT | **ACCEPTED — DATA/IDENTITY BOUNDARY ONLY** | Canonical manifest snapshot/revision, shared HTML/video identity, checkpoint identifiers, and learner-safe projection. Runtime pause/handoff/answer/feedback/remediation/resume is not included. |
+| P1 STORY | **CI-VERIFIED / HUMAN ACCEPTANCE OPEN** | STORY-01..06 implementation and exact-head regression evidence exist. Academic accuracy, source rights/provenance review, age suitability, narrative quality, and teacher sign-off remain open. |
+| P1 VISUAL | **NOT STARTED / OPEN** | Reusable character/asset identity, provenance, visual conventions, snapshots, and human approval. |
+| P1 MEDIA | **PARTIAL** | Existing isolated Remotion pipeline and one-scene/one-cue narration slice are verified. A representative complete multi-scene/multi-cue lesson and human review remain. |
+| P1 LINKAGE | **OPEN** | Complete player pause → learner HTML handoff → answer → feedback/hints/remediation → persisted progress → resume is not accepted. |
+| P1 QA | **OPEN** | Integrated curriculum, content, learner-safety, accessibility/mobile, media, and teacher acceptance. |
+| P2 AW-01 | **NOT ACCEPTED** | Worker identity, persistent lease/fencing, atomic CAS, bounded dispatcher/heartbeat, expiry/recovery, cancellation, idempotency, crash/restart, and competing-worker tests remain prerequisites. |
+| P2 RV-05 | **BLOCKED BY AW-01** | Connect Remotion only through the existing orchestrator after AW-01 acceptance. |
+| P3 PILOT | **NOT STARTED** | One end-to-end teacher-approved lesson and learner trial on one immutable manifest revision. |
+
+## 3. Execution plan — ordered gates
+
+### Phase 0 — Close P1 STORY human acceptance
+
+**Objective:** turn the CI-verified implementation into a reviewed learning blueprint without pretending automated validation proves academic quality.
+
+Tasks:
+1. Select one representative lesson fixture that is grounded in supplied/approved curriculum material.
+2. Review source provenance and each source reference: identity, locator, claim supported, and whether the source actually supports the claim. Mark unsupported or missing evidence explicitly; do not fabricate citations or curriculum standards.
+3. Review measurable objectives, objective-to-lesson coverage, explanation/worked example, purposeful practice, assessment, narrative coherence, student agency, and transfer.
+4. Review age suitability, language clarity, factual correctness, and answer-key separation.
+5. Record a teacher/academic acceptance decision with reviewer, date, fixture/manifest revision, findings, and required corrections.
+6. If corrections are required, fix them on `main`, add regression tests, and rerun exact-head CI before marking the human gate accepted.
+
+**Exit gate:** documented teacher/academic approval for the representative fixture, no unresolved blocking content/source issues, and regression CI green on the exact final code SHA.
+
+### Phase 1 — P1 VISUAL foundation
+
+**Objective:** establish a reusable visual system before scaling video scenes.
+
+Tasks:
+1. Audit current manifest-to-scene projection, Three.js scene contracts, Remotion components, and existing asset references.
+2. Define stable character identity, asset IDs, asset provenance/rights state, scene roles, visual continuity rules, typography, contrast, safe areas, and responsive framing.
+3. Define which content belongs in Canva assets, Three.js interactive scenes, and Remotion composition; preserve their separate responsibilities.
+4. Add deterministic fixture(s) and snapshot/regression tests for identity consistency, missing assets, aspect ratios, and safe framing.
+5. Review a representative scene sequence with a teacher/designer before expanding asset production.
+
+**Exit gate:** approved visual/asset contract, traceable assets, repeatable scene output, and exact-head CI. Do not add a second manifest or duplicate asset registry if an existing contract can be extended compatibly.
+
+### Phase 2 — P1 MEDIA complete-lesson acceptance
+
+**Objective:** prove the existing Remotion pipeline can render a real representative lesson, not just a technical slice.
+
+Tasks:
+1. Use one canonical Project Manifest revision and the approved visual system.
+2. Produce multiple scenes and narration cues with consistent character/asset identity, transitions, subtitles/captions, and pacing justified by the learning objectives.
+3. Verify exact text and numeric preservation from the manifest; cue order and timing; narration/caption synchronization; missing-frame/asset detection; codec, duration, and audio/video stream integrity.
+4. Record render metadata, manifest revision, artifact checksums, and reproducible evidence.
+5. Complete human review for factual content, pacing, intelligibility, pronunciation, caption readability, and student suitability.
+
+**Exit gate:** a reproducible multi-scene/multi-cue MP4 tied to one manifest revision, all automated media checks passing, and documented teacher/video acceptance.
+
+### Phase 3 — P1 LINKAGE learner runtime
+
+**Objective:** make the video and interactive HTML function as one coherent learning experience.
+
+Tasks:
+1. Trace the shared project ID, manifest revision, scene/cue IDs, checkpoint IDs, and learner-safe payload across video and HTML.
+2. Implement player pause at a checkpoint and a deterministic handoff to the matching HTML activity.
+3. Implement learner answer submission, validation, feedback, staged hints, remediation, and progress persistence.
+4. Resume at the correct video scene/cue after the learner completes the checkpoint; handle reload, stale revision, duplicate submission, and interrupted sessions.
+5. Test keyboard/touch interaction and desktop/mobile behavior; verify answer keys and teacher-only explanations never leak to learner outputs.
+
+**Exit gate:** automated E2E evidence for pause → handoff → response → feedback/remediation → persisted progress → resume, bound to the same immutable manifest revision.
+
+### Phase 4 — P1 QA integrated acceptance
+
+**Objective:** consolidate the quality gates before starting the durable render-worker integration.
+
+Tasks:
+1. Run curriculum/source, pedagogy/story, visual consistency, learner-safe export, HTML runtime, media integrity, accessibility, responsive/device, and regression suites.
+2. Re-run all root, browser, and renderer CI jobs on one exact SHA.
+3. Resolve or explicitly justify every skipped test; skipped tests are never counted as passed.
+4. Keep bundle-size and action-runtime warnings visible; fix root causes rather than suppressing thresholds or warnings.
+5. Record teacher sign-off and all acceptance artifacts in the QA log and status matrix.
+
+**Exit gate:** all required automated checks pass on one exact SHA; no unresolved release-blocking findings; teacher acceptance and artifact evidence recorded.
+
+### Phase 5 — P2 AW-01 durable worker acceptance
+
+**Objective:** prove the existing job lifecycle is safe before any render worker is activated.
+
+Tasks:
+1. Audit worker-scoped authentication and authorization boundaries.
+2. Complete persistent lease/fencing and atomic compare-and-swap mutation.
+3. Complete bounded dispatcher, heartbeat, lease expiry, recovery, cancellation fencing, and idempotency.
+4. Test crash/restart, duplicate delivery, stale worker, competing worker, timeout, and partial artifact failure.
+5. Verify private artifact writes, revision binding, checksums, cleanup, and bounded resource usage.
+6. Obtain explicit owner approval before runtime activation.
+
+**Exit gate:** worker lifecycle acceptance suite passes, security boundaries are verified, recovery evidence is recorded, and owner explicitly authorizes activation. No production worker activation is implied by code or CI alone.
+
+### Phase 6 — P2 RV-05 render worker integration
+
+**Objective:** integrate the existing Remotion renderer with the accepted durable lifecycle.
+
+Tasks:
+1. Use the existing orchestrator and job state model; do not create another queue, lease store, or competing pipeline.
+2. Bind every render job to an immutable project/manifest revision.
+3. Enforce idempotency, bounded retries, timeout/resource limits, cancellation, private artifact storage, and checksum/provenance recording.
+4. Add integration tests for duplicate/stale jobs, recovery, and artifact publication failure.
+5. Keep Vercel request handlers as orchestration endpoints; do not run long renders inside request lifetimes.
+
+**Exit gate:** end-to-end worker integration tests pass against a controlled non-production environment and receive explicit owner approval before any production activation.
+
+### Phase 7 — P3 learner pilot and release decision
+
+**Objective:** validate the complete product with one lesson before scaling.
+
+Tasks:
+1. Produce one approved lesson from one immutable manifest revision through story, visual assets, Remotion MP4, learner HTML, and checkpoints.
+2. Conduct teacher review and a controlled learner trial with recorded feedback and issue disposition.
+3. Verify access control, privacy, artifact integrity, device compatibility, recovery, and operational support.
+4. Publish a release decision only after all required gates are accepted and the final exact SHA and artifacts are recorded.
+
+**Exit gate:** end-to-end pilot accepted, release checklist complete, and explicit owner release authorization.
+
+## 4. Critical dependencies and safe parallelism
+
+- Strict sequence: **STORY human acceptance → VISUAL → MEDIA → LINKAGE → integrated QA → AW-01 acceptance → RV-05 → P3 pilot**.
+- AW-01 design review and isolated tests may proceed separately only if they do not change shared contracts or activate workers. RV-05 remains blocked until AW-01 is accepted.
+- Do not parallelize conflicting edits to the Project Manifest, renderer mapping, shared IDs, schemas, lockfiles, or workflow definitions.
+- A phase may be marked complete only from its own evidence. A green sub-job, synthetic fixture, or one-scene render cannot satisfy a broader acceptance gate.
+
+## 5. Immediate next work package
+
+**Next work package: STORY-HUMAN-01 — teacher/academic acceptance.**
+
+Deliverables:
+- reviewed representative learning blueprint and source dossier;
+- completed rubric covering curriculum/factual correctness, objectives, narrative, practice/assessment, age suitability, and learner-safe answer-key handling;
+- reviewer decision and issue list;
+- regression fixes and exact-head CI if any code changes are needed;
+- updated status matrix showing the human gate as ACCEPTED or OPEN with evidence.
+
+Only after this package closes should broad P1 VISUAL implementation begin. This avoids building a visual/media pipeline on a learning blueprint that has not passed academic review.
+
+## 6. Non-negotiable execution controls
+
+- Work on `main` only. **Never create a branch or PR.** Do not force-push, rewrite history, or delete/recreate `main`.
+- Do not deploy to Vercel.
+- Do not activate workers.
+- Do not mutate production Neon/Blob or publish externally.
+- Do not make paid AI/provider calls without explicit authorization.
+- Keep the canonical Project Manifest and the existing Remotion/Three.js/HTML boundaries; no duplicate manifest, queue, lease store, or renderer.
+- Every implementation change requires tests and exact-SHA CI evidence. Keep IMPLEMENTED, CI-VERIFIED, LIVE-VERIFIED, ACCEPTED, and RELEASED distinct.
+- This roadmap update is planning/documentation only; it does not authorize implementation with production side effects.
