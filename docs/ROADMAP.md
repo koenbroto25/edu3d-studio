@@ -1427,3 +1427,40 @@ The multi-source authoring UI still needs a per-source editor before edits to mu
 - No branch/PR, Vercel deploy, production Blob/Neon mutation, paid provider call, worker activation or external publishing without explicit owner authorization.
 
 **Current release state: IN PROGRESS / NOT RELEASE-READY.** Source provenance is improved; human academic/UX/media acceptance, live Blob CAS/auth, W5 production integration and final exact-head CI remain gates.
+
+
+---
+
+# Finalization Marathon 4 — academic boundary and worker recovery checkpoint
+**20 December 2026**
+
+## W1 — content-level source review findings
+
+All nine G04 reference dossiers were read. The important curriculum/content boundaries are now recorded in docs/CADAS-SOURCE-AUDIT.md and guarded by an automated regression test:
+
+- M01: verified page/section crosswalk only; item-level academic review is still open.
+- M02: no separate detailed CADAS specification was found for the operational split; examples remain mapping-derived draft.
+- M03: hard limit 100 until the CP-versus-essential-material wording conflict (100 vs 1,000) receives written academic resolution.
+- M04: simple factors/multiples and additive patterns; no formal KPK/FPB or prime factorization.
+- M05: interpretation of numerator-one/equal-denominator mapping remains pending.
+- M06: settle mass/weight terminology against the official source.
+- M07: solids remain Fase A retrieval only; Q07 stays HOLD and is excluded from student assessment.
+- M08: verify every table/legend/scale/data conclusion and accessibility.
+- M09: transfer only; each item traces to at least two previously taught domains and introduces no new prerequisite.
+
+The new test asserts the M03 limit, M05/M06 draft status, M07 retrieval-only/Q07 exclusion in learner assessment content, and M09 integration boundary. This does not claim academic sign-off.
+
+## W7 — bounded failure/retry and runtime restart
+
+- Added failLeasedTask and runtime failTask, bound to the authenticated worker, active lease and fencing generation.
+- Retryable failure returns the task to queued while attempts remain; terminal failure is recorded when the attempt ceiling is reached.
+- The canonical job Blob adapter mirrors failure/retry state within the same job JSON and ETag CAS.
+- Added a deterministic fake-Blob restart test: a checkpoint is written, the runtime object is reconstructed, and the new runtime completes using the persisted lease state.
+
+This is stronger isolated evidence, not live private Blob acceptance. Production worker/operator auth and API route integration remain blocked.
+
+## Exact-head CI evidence and next gate
+
+- CI #1787 / run 50643074147 on SHA 2e8c801fe65d2dbe44ad8eb97f0267c81899c96e: validate PASS; browser-e2e and video-render were still running at the checkpoint. Do not call this complete until both finish.
+- The next integrated code/docs SHA must pass validate, browser-e2e and video-render. If any job fails, fix the root cause and rerun.
+- After exact-head CI: complete teacher/source-owner review, Admin/teacher UX acceptance, learner accessibility/device acceptance, a teacher-reviewed G04 media artifact, and live private Blob race/crash/restart tests before any release decision.

@@ -63,3 +63,24 @@ The SHA values below pin the exact three source files referenced by each Edu3D c
 | G04-M09 | 25fad29421b7abfc00317eabc3b9a7a2402a1c2b | 5c9e00e5f9596bc018ee6eafff6774d396033ec9 | 8ae729d52d296c6f352c24313f20109f84a197b0 |
 
 Edu3D source confidence remains conservative: G04-M01 and G04-M02 retain crosswalk-verified for their mapping scope; G04-M03 through G04-M09 remain draft-from-mapping. All nine chapter release gates still require source review, academic review, media QA and teacher approval. Source-file presence is not a substitute for those sign-offs.
+
+
+---
+
+## Academic crosswalk findings — content-level review of reference dossiers
+
+The nine chapter reference dossiers were read, not merely enumerated. The following curriculum/content boundaries are explicitly present in the pinned source evidence and must remain enforced in Edu3D:
+
+| Chapter | Source finding | Required disposition |
+|---|---|---|
+| G04-M01 | Official Grade 4 textbook Chapter 1 sections A–D, printed pp. 4–27; page crosswalk is verified, but item-level source verification and academic lock remain pending. | Keep crosswalk-verified narrowly scoped to section/page mapping; no claim of full academic approval. |
+| G04-M02 | Sections E–F, printed pp. 28–38, map to addition/subtraction; no separate detailed CADAS specification for this operational chapter was found in the pinned mapping commit. | Keep examples and procedures as mapping-derived draft; item-level review pending. |
+| G04-M03 | Sections G–H, printed pp. 39–47. CP Fase B says operations to 100 while the 2025 guide's essential-material elaboration contains wording to 1,000. | Enforce 100 in scope and learner items until an academic authority resolves the discrepancy in writing. |
+| G04-M04 | Section I, printed pp. 48–54, plus pattern material in textbook Chapter 3, pp. 85–102. | Keep simple factors/multiples, additive patterns and unknown values; no formal KPK/FPB or prime factorization. |
+| G04-M05 | Textbook Chapter 2, pp. 55–84. The phrase on numerator-one/equal-denominator fractions is interpreted in the dossier as unit fractions, equal-denominator comparison and equivalent fractions. | Interpretation remains pending reviewer confirmation; do not mark academic lock. |
+| G04-M06 | Textbook Chapter 4, pp. 103–138 plus Fase B guide for standard length/mass units and concrete area/volume estimation. | Keep cm/m, g/kg and concrete units; settle student-facing mass/weight terminology against the official source before approval. |
+| G04-M07 | Textbook Chapter 5, pp. 139–176 for plane-shape characteristics and composition/decomposition. Solid-object recognition is retrieval from Fase A, not a new formal Fase B solid-geometry unit. | Keep the learner player at plane shapes and composition/decomposition; solids only as familiar-object retrieval. Q07 stays HOLD and must not enter student assessments. |
+| G04-M08 | Textbook Chapter 6, pp. 177–194, plus Fase B CP for tables, pictographs and one-unit bar charts. | Verify each data set, scale, legend, conclusion and accessibility; full item audit remains pending. |
+| G04-M09 | No single textbook chapter; this is a transfer/integration unit derived from earlier M01–M08 competencies. | Every assessment must trace to at least two taught domains and introduce no new formula or prerequisite. |
+
+The course code currently keeps M03–M09 marked draft-from-mapping. The new automated boundary test guards the M03 limit, M05/M06 draft state, M07 retrieval-only assessment projection/Q07 exclusion, and M09 integration boundary. This is an automated scope guard, not a substitute for teacher review of all individual items, worked examples, answers, media and assessment reliability.

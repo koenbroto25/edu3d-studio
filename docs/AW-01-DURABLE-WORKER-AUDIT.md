@@ -364,3 +364,13 @@ Required next steps:
 - This does not yet constitute a live Blob acceptance test. The injected adapter is not connected to API routes, and the worker/operator authenticators remain injected interfaces without a production identity provider.
 
 **Updated AW-01 gate:** MODEL + INJECTED RUNTIME + CANONICAL JOB BLOB CAS ADAPTER IMPLEMENTED / LIVE PRIVATE-STORE, AUTH PROVIDER AND ROUTE INTEGRATION OPEN.
+
+
+### Worker failure and bounded retry transition — implemented
+
+- Added failLeasedTask and runtime failTask. A failure is accepted only from the active worker holding the exact lease ID and fencing generation.
+- Retryable failures release the lease and return the task to queued while attempts remain; once the attempt ceiling is reached, the task becomes failed. The checkpoint is retained for diagnosis/recovery, stale workers are rejected, and output is cleared.
+- The canonical Blob adapter mirrors the resulting task state and workflow progress in the same job-record ETag CAS.
+- Added pure-model, runtime and adapter tests for retry ceiling and runtime reconstruction after checkpoint persistence.
+
+The restart test uses a deterministic fake Blob port. It proves adapter state survives runtime object reconstruction, but does not replace live private Blob crash/restart acceptance.

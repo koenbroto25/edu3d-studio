@@ -1633,3 +1633,21 @@ The new adapter does not create a second queue or Blob object and does not chang
 7. New exact-head CI for the integrated code/docs SHA.
 
 **Overall: IMPLEMENTATION IN PROGRESS / NOT RELEASE-READY.**
+
+
+---
+
+# Finalization Marathon 4 — source guardrails and retry lifecycle
+**20 December 2026**
+
+| Area | New evidence | Remaining gate |
+|---|---|---|
+| W1 | Nine reference dossiers reviewed; detailed chapter-level source findings recorded; automated tests enforce M03/M05/M06/M07/M09 boundaries. | Teacher/source-owner item-level review and written resolution of scope/terminology decisions. |
+| W2 | Preview dependency and multi-source fail-closed protection added in previous checkpoint. | Per-source editing UX, full Admin/teacher E2E and mobile/accessibility acceptance. |
+| W3 | Nine player exports and learner-safe answer-key projection remain covered by tests. | Human accessibility, offline and device acceptance. |
+| W5 | Remotion canonical render and audio acceptance pipeline retained. | Teacher-reviewed G04 multi-cue MP4 and production orchestrator integration after W7. |
+| W7 | Canonical job Blob ETag adapter, fail/retry transition, fencing, checkpoint persistence and runtime reconstruction tests added. | Live private Blob race/crash/restart, production worker/operator identity, API route integration. |
+
+CI #1787 / run 50643074147: validate PASS on SHA 2e8c801fe65d2dbe44ad8eb97f0267c81899c96e; browser-e2e and video-render were still running at this checkpoint. The next integrated head must pass all three jobs.
+
+**Release status remains NOT RELEASE-READY.** No human approval or production worker activation is implied by source tests or a fake Blob adapter.
