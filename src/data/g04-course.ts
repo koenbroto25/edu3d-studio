@@ -80,7 +80,7 @@ function chapterExperience(input: {
     ]
   }))
   const videoPlan = input.sessions.map(session => ({
-    id: `V-${input.code}-${session.id}`,
+    id: `V-${input.code}-${session.id.replace(/^M\\d{2}-/, "")}`,
     title: session.title,
     objective: session.objective,
     narrationOutline: session.outline,
@@ -91,7 +91,7 @@ function chapterExperience(input: {
       id: session.id,
       mode: "online" as const,
       objective: session.objective,
-      videoId: `V-${input.code}-${session.id}`,
+      videoId: `V-${input.code}-${session.id.replace(/^M\\d{2}-/, "")}`,
       guidedActivity: session.guided,
       independentPractice: session.independent,
       transferTask: session.transfer,
