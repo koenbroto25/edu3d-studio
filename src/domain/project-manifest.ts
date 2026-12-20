@@ -692,10 +692,12 @@ export function validateProjectManifest(value: unknown): string[] {
       const experienceLearning = experience.learning
       const manifestLearning = value.learning
       const sameObjectives = JSON.stringify(experienceLearning.objectives) === JSON.stringify(manifestLearning.objectives)
+      const experienceLessons = Array.isArray(experienceLearning.lessons) ? experienceLearning.lessons : []
+      const manifestLessons = Array.isArray(manifestLearning.lessons) ? manifestLearning.lessons : []
       const sameLessons = Array.isArray(experienceLearning.lessons) && Array.isArray(manifestLearning.lessons)
-        && experienceLearning.lessons.length === manifestLearning.lessons.length
-        && experienceLearning.lessons.every((lesson, index) => record(lesson) && record(manifestLearning.lessons[index])
-          && lesson.id === manifestLearning.lessons[index].id && lesson.title === manifestLearning.lessons[index].title)
+        && experienceLessons.length === manifestLessons.length
+        && experienceLessons.every((lesson, index) => record(lesson) && record(manifestLessons[index])
+          && lesson.id === manifestLessons[index].id && lesson.title === manifestLessons[index].title)
       if (experienceLearning.subject !== manifestLearning.subject || experienceLearning.grade !== manifestLearning.grade
         || !sameObjectives || !sameLessons) errors.push("learning dan learningExperience.learning harus menunjuk snapshot pembelajaran yang konsisten.")
     }
