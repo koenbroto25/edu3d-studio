@@ -290,6 +290,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     const g04SourceRecords = selectedChapterSources.filter(source => sourceRefs.some(ref => ref.sourceId === source.id))
     if (sourceRefs.length > 0 && g04SourceRecords.length === sourceRefs.length) {
       manifest.sources = g04SourceRecords
+    } else if (sourceRefs.some(ref => ref.sourceId.startsWith("cadas-g04-"))) {
+      throw new Error("Referensi sumber CADAS tidak cocok dengan bab G04 yang aktif. Buka ulang bab yang benar sebelum menyimpan atau mengekspor.")
     } else if (sourceText.trim()) {
       manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan sumber pembelajaran", text: sourceText.trim() }]
     }
@@ -576,7 +578,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     try {
       const manifest = buildManifest()
       const files: Record<string, string | Uint8Array> = renderProjectSiteFiles(manifest)
-      Object.assign(files, renderG04ChapterPlayerFiles(manifest))
+      const chapterPlayerFiles = renderG04ChapterPlayerFiles(manifest)
+      Object.assign(files, chapterPlayerFiles)
       const scenePackage = await buildSceneAssetPackage(sceneSpec)
       Object.assign(files, scenePackage.files)
       const archive = createStoredZip(files)
@@ -586,7 +589,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       anchor.download = `${title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "edu3d-site"}.zip`
       anchor.click()
       URL.revokeObjectURL(url)
-      setSavedMessage(`Paket website dibuat · ${Object.keys(files).length} file · ${scenePackage.assets.length} aset GLB terverifikasi SHA-256`)
+      setSavedMessage(`Paket website dibuat · ${Object.keys(files).length} file · ${scenePackage.assets.length} aset GLB terverifikasi SHA-256${Object.keys(chapterPlayerFiles).length ? " · 9 player G04 (36 sesi online)" : ""}`)
     } catch (exportError) {
       setError(exportError instanceof Error ? exportError.message : "Paket website gagal dibuat.")
     } finally {
