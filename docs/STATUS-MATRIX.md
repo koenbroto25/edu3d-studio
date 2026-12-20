@@ -997,3 +997,13 @@ This addendum supersedes stale status rows above where they conflict. Historical
 - Teacher approval remains mandatory. No paid provider calls, production writes, worker activation, publishing, or Vercel deployment without explicit approval.
 - Main only; no branch creation, force-push, or history rewrite.
 
+
+
+## Follow-up implementation — 20 December 2026
+
+- Current code head before this documentation update: `b63a336d75f33f96343bff86c6a07e1c44eed733`.
+- P0 dependency correction: `@types/node` is now `^22.13.4`; lockfile pins 22.13.4, satisfying Vite 7.3.8's peer range. CI #1613 was cancelled by a newer push; CI #1615 on the code head was pending at inspection. **Not CI-VERIFIED yet.**
+- P0 project CAS correction: `api/projects.ts` now binds the project PATCH conditional write to the ETag from the exact GET body snapshot; no separate HEAD ETag is used in that update path. **Implemented, but handler-level race test and exact-head CI remain outstanding.**
+- P0 CONTRACT source map is recorded in `docs/ARCHITECTURE.md`; contract is **NOT ACCEPTED** until student-safe HTML/video consumer tests and checkpoint execution contract are demonstrated.
+- P2 AW-01 remains **NOT ACCEPTED**: worker-scoped authentication, persisted lease/fencing, dispatcher, heartbeat, expiry/recovery, cancellation fencing, crash/restart, competing-worker and artifact idempotency acceptance remain open. RV-05 remains blocked by AW-01.
+- No runtime worker was activated, no production Blob/Neon mutation, no paid provider call, no Vercel deployment, and no branch was created.
