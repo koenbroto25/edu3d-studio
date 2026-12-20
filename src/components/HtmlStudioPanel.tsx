@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
 import type { LearningExperience } from "../domain/learning-experience"
 import { G04_CHAPTERS, getG04Chapter, type G04ChapterCode } from "../data/g04-course"
+import { restoreG04ProjectContext } from "../domain/g04-project-context"
 import { demoThreeScene } from "../data/demo-three-scene"
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
@@ -114,7 +115,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     try {
       const raw = localStorage.getItem("edu3d:html-studio:draft:v1")
       if (raw) {
-        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; learningArtifact?: unknown; learningExperience?: unknown; learningSubject?: unknown; learningGrade?: unknown; learningCurriculum?: unknown; sourceText?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
+        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; learningArtifact?: unknown; learningExperience?: unknown; learningSubject?: unknown; learningGrade?: unknown; learningCurriculum?: unknown; sourceText?: unknown; g04ChapterCode?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
         if (typeof draft.title === "string" && typeof draft.brief === "string" && Array.isArray(draft.pages)) {
           setTitle(draft.title)
           setBrief(draft.brief)
@@ -128,6 +129,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           if (typeof draft.learningGrade === "string") setLearningGrade(draft.learningGrade)
           if (typeof draft.learningCurriculum === "string") setLearningCurriculum(draft.learningCurriculum)
           if (typeof draft.sourceText === "string") setSourceText(draft.sourceText)
+          if (typeof draft.g04ChapterCode === "string" && G04_CHAPTERS.some(chapter => chapter.code === draft.g04ChapterCode)) setG04ChapterCode(draft.g04ChapterCode as G04ChapterCode)
           setSelectedPageId((draft.pages as ProjectPage[])[0]?.id ?? "")
           if (typeof draft.projectId === "string") setProjectId(draft.projectId)
           if (typeof draft.createdAt === "string") setCreatedAt(draft.createdAt)
@@ -154,7 +156,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       }
     }, 650)
     return () => window.clearTimeout(timer)
-  }, [draftReady, title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision])
+  }, [draftReady, title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, learningSubject, learningGrade, learningCurriculum, sourceText, g04ChapterCode, projectId, createdAt, revision])
 
   async function refreshProjects() {
     setLoadingProjects(true)
@@ -218,6 +220,9 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       setLearningSubject(manifest.learning?.subject ?? "")
       setLearningGrade(manifest.learning?.grade ?? "")
       setLearningCurriculum(manifest.learning?.curriculum ?? "")
+      const restoredContext = restoreG04ProjectContext(manifest)
+      setG04ChapterCode(restoredContext.chapterCode)
+      setSourceText(restoredContext.sourceText)
       onSceneChange(manifest.threejs.scenes[0] ?? demoThreeScene)
       setSelectedPageId(manifest.content.pages[0]?.id ?? "")
       setHistory(await listProjectRevisions(id))
@@ -246,6 +251,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setLearningSubject("")
     setLearningGrade("")
     setLearningCurriculum("")
+    setSourceText("")
+    setG04ChapterCode("G04-M01")
     undoStack.current = []
     setUndoCount(0)
     setSelectedPageId("")
@@ -259,25 +266,11 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const html = useMemo(() => {
     if (!title.trim() || !brief.trim()) return ""
     try {
-      const manifest = createProjectManifest({ title, brief, kind, audience })
-      const outputPages = [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])]
-      manifest.content.pages = outputPages.length ? outputPages : [{
-        id: "home",
-        title,
-        path: "/",
-        sections: [
-          { id: "intro", type: "hero", title, body: brief },
-          { id: "details", type: "paragraph", title: "Tentang proyek", body: brief }
-        ]
-      }]
-      manifest.threejs.enabled = true
-      manifest.threejs.scenes = [sceneSpec]
-      if (learningArtifact) manifest.learning = learningArtifact
-      return renderProjectHtml(manifest)
+      return renderProjectHtml(buildManifest())
     } catch {
       return ""
     }
-  }, [title, brief, kind, audience, pages, sceneSpec, learningArtifact])
+  }, [title, brief, kind, audience, pages, sceneSpec, learningArtifact, learningExperience, g04ChapterCode, sourceText, projectId, createdAt, revision, shots])
 
   function buildManifest() {
     const now = new Date().toISOString()
