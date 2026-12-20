@@ -1356,3 +1356,25 @@ The seed is editable and saved through the canonical Project Manifest. The conte
 CI #1684 on the earlier loader SHA was cancelled when a subsequent commit triggered a newer run. CI #1688 / run `50615553908` is the latest verification run for the current documentation+integration head; it was pending at inspection. The code status remains IMPLEMENTED / CI-PENDING until all jobs finish.
 
 The temporary manual STORY review packet and references to it have been removed. The app workflow is intended to allow a teacher to load, edit, preview and save G04-M01 directly; do not make a new review form a prerequisite to using the content seed.
+
+
+## G04-M01 learner HTML integration — 20 December 2026
+
+### New implementation
+
+- `src/services/html-renderer.ts` now renders the learning experience's three session records as student-facing session cards: O1/O2/O3, video outline, guided activity, independent practice, transfer task, staged hints (collapsible), feedback (collapsible), and evidence notes.
+- The renderer reads the same `ProjectManifest.learningExperience` used by the editor. It escapes all text and retains the existing `projectLearningForStudent()` projection for questions/assessment, so teacher `correctAnswer` and `explanation` fields are not serialized into student HTML.
+- `src/services/html-renderer.test.mjs` adds a G04-M01 regression test for canonical session IDs, lesson/session content, hints/feedback, and answer-key non-disclosure.
+- `src/components/HtmlStudioPanel.tsx` loads the local G04 seed without Gemini and relies on the existing manifest/preview builder to create lesson pages once; it does not duplicate lesson pages.
+
+### Exact-head verification
+
+- Latest code SHA: `1b8753509d80dacae34e1b5ea7003518593368bd`.
+- CI #1694 / run `50615766929` had been queued/pending at inspection; no job result was available yet. The exact-head result is **NOT VERIFIED** until all three jobs complete.
+- CI #1692 on previous SHA `02f1dbfb06a8dec1fedbbb28104e179a7e97656f` was cancelled when a subsequent push arrived; it is not evidence of pass/fail for the final SHA.
+
+### Current status and next step
+
+G04-M01 is **IMPLEMENTED IN SOURCE; EXACT-HEAD CI PENDING**. The student HTML can show learning session content and staged help, but O1/O2/O3 still display video outlines rather than playable video because no final media artifacts have been produced/attached. Next work after CI: bind stable scene/cue/checkpoint IDs into the current manifest/video-production contract and verify save/reopen using the existing project API. Keep the user workflow direct: load, edit, preview, save, export.
+
+Do not create a second queue, player runtime, content manifest, or manual approval form for this task.
