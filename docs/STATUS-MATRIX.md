@@ -1103,3 +1103,35 @@ This section supersedes earlier P0 pending/blocked statements in the historical 
 - Work remains on `main` only. No branch creation, PR creation, force-push or history rewrite.
 - No Vercel deployment, production database/storage mutation, paid provider call, worker activation, or external publishing was performed or authorized by this closeout.
 - CI verification is not live-provider verification, production acceptance, or release approval.
+
+
+---
+
+## Exact-head reconciliation — 20 December 2026 (CI #1631)
+
+This addendum is the latest repository-state note and supersedes any older statement that describes the current main head or current CI as pending. Historical rows and earlier CI evidence remain unchanged for traceability.
+
+- Audited canonical branch: `main`.
+- Exact audited HEAD: `79fb4186421fda3b8ecdd7a7ed8a003cf1bbf6b8`.
+- GitHub Actions CI #1631 / run `50569135920`: **SUCCESS on that exact SHA**. All three jobs completed successfully: `validate`, `browser-e2e`, and `video-render`.
+- `validate`: dependency security gate, API helper tests, TypeScript typecheck and application build — SUCCESS.
+- `browser-e2e`: Chromium installation, application build and browser smoke tests — SUCCESS. This run-level result does not erase the separately documented two skipped E2E cases in the earlier P0 acceptance evidence.
+- `video-render`: renderer unit tests, typecheck/build, canonical-manifest MP4 render, frame snapshots, RV-03 metadata, RV-04 audio acceptance render, A/V stream verification and evidence upload — SUCCESS.
+
+### Current disposition
+
+| Gate | Current status | Evidence boundary |
+|---|---|---|
+| P0 BASELINE | **CI-VERIFIED / PASS** | P0 acceptance baseline is recorded at `f2b035b8beba2f1448066ebf0afc567fb811ac45` / CI #1630; current repository head `79fb418...` independently passes CI #1631. |
+| P0 CONTRACT | **ACCEPTED — data/identity/interface contract only** | Acceptance scope and deterministic test coverage are recorded in the P0 FINALIZATION section above. Learner runtime pause/handoff/answer/feedback/remediation/resume is explicitly excluded. |
+| P1 STORY | **OPEN** | Pedagogical correctness, complete story-quality contract and teacher approval remain outstanding. |
+| P1 VISUAL | **OPEN** | Reusable visual identity, provenance and teacher-approved scene acceptance remain outstanding. |
+| P1 MEDIA | **PARTIAL** | One-scene/one-cue real narration + Remotion slice is verified; representative full multi-scene/multi-cue lesson and human sign-off remain open. |
+| P1 LINKAGE | **OPEN** | Runtime pause → HTML handoff → learner response → feedback/remediation → resume is not accepted end-to-end. |
+| P1 QA | **OPEN** | Automated technical checks do not replace pedagogical review and teacher sign-off. |
+| P2 AW-01 | **NOT ACCEPTED** | Worker identity, persistent lease/fencing, dispatcher, heartbeat, recovery, cancellation and crash/competing-worker acceptance remain outstanding. |
+| P2 RV-05 | **BLOCKED BY AW-01** | No Remotion durable-worker integration before AW-01 acceptance. |
+
+**Important SHA rule:** CI #1631 proves only SHA `79fb418...`. This documentation update creates a new commit; its CI must be checked independently. Do not transfer #1631's SUCCESS to the documentation commit.
+
+**Safety boundary:** no branch/PR creation, Vercel deployment, worker activation, paid provider request, production Blob/Neon mutation, external publishing or history rewrite was performed or authorized by this documentation reconciliation.
