@@ -34,7 +34,8 @@ function renderLearningPractice(manifest: ProjectManifest): string {
     const control = options.length
       ? `<fieldset><legend>Pilih jawaban</legend>${options.map(option => `<label class="practice-option"><input type="radio" name="q-${index}" value="${escapeHtml(option)}"><span>${escapeHtml(option)}</span></label>`).join("")}</fieldset>`
       : `<label class="practice-answer">Jawaban <input type="text" name="q-${index}" autocomplete="off"></label>`
-    return `<article class="practice-question"><h3>${index + 1}. ${escapeHtml(question.prompt)}</h3>${control}<p class="practice-feedback" aria-live="polite"></p></article>`
+    const checkpoint = question.checkpointId ? ` data-checkpoint-id="${escapeHtml(question.checkpointId)}"` : ""
+    return `<article class="practice-question"${checkpoint}><h3>${index + 1}. ${escapeHtml(question.prompt)}</h3>${control}<p class="practice-feedback" aria-live="polite"></p></article>`
   }).join("")
   return `<section class="practice-module" aria-labelledby="practice-title"><p class="eyebrow">LATIHAN MANDIRI</p><h2 id="practice-title">Periksa pemahamanmu</h2><p>Kerjakan pertanyaan berikut. Kunci jawaban dan pembahasan guru tidak disertakan dalam paket siswa; mintalah guru memeriksa hasil pekerjaanmu.</p><form id="edu3d-practice">${cards}<button type="submit">Selesai mengerjakan</button><p id="edu3d-score" role="status" aria-live="polite"></p></form></section>
 <script>

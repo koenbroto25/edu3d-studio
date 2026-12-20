@@ -69,7 +69,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       if (await head(currentPath(manifest.project.id))) {
         return jsonError(res, 409, "Project ID sudah digunakan. Muat ulang proyek sebelum menyimpan.");
       }
-      await saveRevision(manifest);
       await saveCurrent(manifest);
       res.setHeader("Cache-Control", "no-store");
       return res.status(201).json({ manifest });

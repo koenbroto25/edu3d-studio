@@ -39,7 +39,7 @@ export async function persistProjectUpdate<T extends RevisionedProject>(input: {
 export function mergeProjectRevisionHistory<T extends RevisionedProject>(stored: T[], current: T): T[] {
   const revisions = new Map<number, T>()
   for (const item of stored) {
-    if (item.project.id !== current.project.id || item.revision > current.revision) continue
+    if (item.project.id !== current.project.id || item.revision >= current.revision) continue
     const existing = revisions.get(item.revision)
     if (existing && JSON.stringify(existing) !== JSON.stringify(item)) {
       throw new Error("Conflicting Project Manifest snapshots exist for the same revision.")

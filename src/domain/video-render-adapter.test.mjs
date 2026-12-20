@@ -20,8 +20,13 @@ test("Remotion adapter delegates only through the renderer port", async () => {
       return { artifactUri: "private://render/test.mp4", checksum: "sha256:test", contentType: "video/mp4", durationMs: 1000 }
     }
   })
-  const result = await createVideoRenderService(adapter).renderManifest(manifestFixture())
+  const manifest = manifestFixture()
+  const result = await createVideoRenderService(adapter).renderManifest(manifest)
   assert.equal(calls.length, 1)
+  assert.equal(calls[0].projectId, manifest.project.id)
+  assert.equal(calls[0].manifestRevision, manifest.revision)
+  assert.equal(calls[0].scenes[0].projectId, manifest.project.id)
+  assert.equal(calls[0].scenes[0].manifestRevision, manifest.revision)
   assert.equal(calls[0].scenes[0].elements[0].text, "Angka 3286")
   assert.equal(result.contentType, "video/mp4")
 })

@@ -91,3 +91,19 @@ test("revision helper rejects mismatched project IDs and revision jumps before w
   }), /Project revision tidak konsisten/)
   assert.equal(writes, 0)
 })
+
+
+test("history uses the current manifest as the sole authoritative snapshot for its revision", () => {
+  const current = project(3, "Committed current")
+  const staleSameRevision = project(3, "Orphan proposal")
+  const result = mergeProjectRevisionHistory([
+    project(1, "Revision 1"),
+    staleSameRevision
+  ], current)
+  assert.deepEqual(result, [current, project(1, "Revision 1")])
+})
+
+test("history remains available when no immutable revision blob exists yet", () => {
+  const current = project(1, "Initial current")
+  assert.deepEqual(mergeProjectRevisionHistory([], current), [current])
+})

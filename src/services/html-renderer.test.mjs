@@ -430,3 +430,27 @@ test('embeds canonical project identity and manifest revision in learner HTML ex
   })
   assert.ok(files['index.html'].includes('<meta name="edu3d-manifest-revision" content="9">'))
 })
+
+
+test('exports learner checkpoint identifiers without exposing teacher answer data', () => {
+  const manifest = createProjectManifest({ title: 'Checkpoint lesson', brief: 'Shared checkpoint contract.' })
+  manifest.learning = {
+    subject: 'Matematika', grade: 'Kelas 4', curriculum: 'Kurikulum Merdeka', language: 'id',
+    objectives: ['Memahami nilai tempat'],
+    lessons: [{
+      id: 'lesson-1', title: 'Nilai tempat', objectives: [], content: 'Materi.',
+      activities: [{
+        id: 'activity-1', type: 'quiz', title: 'Latihan', content: 'Pilih jawaban.',
+        questions: [{
+          id: 'question-1', checkpointId: 'checkpoint-value-1', type: 'multiple-choice',
+          prompt: 'Nilai digit 4 pada 4.321?', options: ['4', '40', '4000'],
+          correctAnswer: '4000', explanation: 'Teacher-only explanation.'
+        }]
+      }]
+    }],
+    assessment: []
+  }
+  const html = renderProjectHtml(manifest)
+  assert.match(html, /data-checkpoint-id="checkpoint-value-1"/)
+  assert.doesNotMatch(html, /correctAnswer|explanation|Teacher-only explanation|>4000</)
+})
