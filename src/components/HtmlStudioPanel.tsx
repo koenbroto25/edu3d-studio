@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
 import type { LearningExperience } from "../domain/learning-experience"
+import { G04_M01_LEARNING_EXPERIENCE, G04_M01_SOURCE_RECORDS, G04_M01_SOURCE_SUMMARY, G04_M01_TITLE } from "../data/g04-m01-learning"
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
 import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
@@ -284,7 +285,13 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     manifest.storyboard.shots = shots
     if (learningArtifact) manifest.learning = learningArtifact
     if (learningExperience) manifest.learningExperience = learningExperience
-    if (sourceText.trim()) manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan sumber pembelajaran", text: sourceText.trim() }]
+    const sourceRefs = learningExperience?.sourceDossier.sourceRefs ?? []
+    const g04SourceRecords = G04_M01_SOURCE_RECORDS.filter(source => sourceRefs.some(ref => ref.sourceId === source.id))
+    if (sourceRefs.length > 0 && g04SourceRecords.length === sourceRefs.length) {
+      manifest.sources = g04SourceRecords
+    } else if (sourceText.trim()) {
+      manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan sumber pembelajaran", text: sourceText.trim() }]
+    }
     const outputPages = [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])]
     manifest.content.pages = outputPages.length ? outputPages : [{
       id: "home",
@@ -298,6 +305,31 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     return manifest
   }
 
+
+  function loadG04M01() {
+    checkpointPages()
+    const experience = JSON.parse(JSON.stringify(G04_M01_LEARNING_EXPERIENCE)) as LearningExperience
+    const learning = experience.learning
+    const generatedPages = learningToPages(learning, [])
+    setTitle(G04_M01_TITLE)
+    setBrief("Materi Matematika Reguler Kelas 4 SD — G04-M01: Bilangan cacah sampai 10.000. Ikuti urutan O1 membaca dan menulis, O2 nilai tempat dan komposisi/dekomposisi, O3 membandingkan, mengurutkan dan estimasi kontekstual.")
+    setAudience("Siswa SD Kelas 4 — Matematika Reguler — Fase B")
+    setKind("learning")
+    setPages(generatedPages)
+    setLearningExperience(experience)
+    setLearningArtifact(learning)
+    setLearningSubject(learning.subject)
+    setLearningGrade(learning.grade)
+    setLearningCurriculum(learning.curriculum)
+    setSourceText(G04_M01_SOURCE_SUMMARY)
+    setShots(experience.videoPlan.map(video => ({
+      id: video.id, title: video.title, durationMs: video.durationMinutes * 60_000,
+      narration: video.narrationOutline
+    })))
+    setSelectedPageId(generatedPages[0]?.id ?? "")
+    setSavedMessage("Materi CADAS G04-M01 dimuat. Tiga pelajaran dan tiga sesi video siap diedit; belum ada pemanggilan AI atau pembuatan media.")
+    setError("")
+  }
 
   async function generateCompleteExperience() {
     if (!brief.trim()) {
@@ -589,6 +621,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       <section className="learning-studio">
         <div className="panel-heading"><span>AI LEARNING EXPERIENCE FACTORY</span><span className="tag">SOURCE → VIDEO → INTERACTIVE</span></div>
         <p className="muted">Cukup jelaskan hasil belajar yang diinginkan atau tempel bahan mentah. AI akan menyusun materi, konsep tematik, rencana video, sesi interaktif, hint, feedback dan asesmen. Hasil pertama adalah blueprint draft untuk ditinjau, bukan klaim media final sudah tersedia.</p>
+        <button className="secondary" type="button" onClick={loadG04M01}>Muat materi CADAS G04-M01 — Bilangan cacah sampai 10.000</button>
         <label className="brief-field">Instruksi produksi / bahan mentah<textarea value={brief} onChange={event => setBrief(event.target.value)} rows={6} maxLength={8000} placeholder="Contoh: Ubah materi bilangan cacah kelas 4 SD menjadi pengalaman belajar bertema petualangan. Sertakan video singkat, simulasi nilai tempat, latihan interaktif, hint bertahap, asesmen dan panduan guru. Tempel materi sumber di sini…" /></label>
         <label className="brief-field">Raw material / referensi (opsional)<textarea value={sourceText} onChange={event => setSourceText(event.target.value)} rows={8} maxLength={30000} placeholder="Tempel isi buku, catatan guru, mapping kurikulum, referensi, atau bahan mentah di sini. AI akan memisahkan sumber, asumsi, dan hal yang perlu diverifikasi." /></label>
         <button className="primary" type="button" onClick={generateCompleteExperience} disabled={generatingExperience || !brief.trim()}>{generatingExperience ? "AI sedang merancang seluruh pengalaman…" : "Buat pengalaman belajar lengkap ✦"}</button>
