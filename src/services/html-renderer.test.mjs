@@ -416,3 +416,17 @@ test('creates a root landing page when the first configured route is nested', ()
   assert.match(files['README.txt'], /localhost:8000/)
 })
 
+
+
+test('embeds canonical project identity and manifest revision in learner HTML exports', () => {
+  const manifest = createProjectManifest({ title: 'Revision-bound lesson', brief: 'Same canonical revision.' })
+  manifest.revision = 9
+  const html = renderProjectHtml(manifest)
+  assert.ok(html.includes('<meta name="edu3d-project-id" content="' + manifest.project.id + '">'))
+  assert.ok(html.includes('<meta name="edu3d-manifest-revision" content="9">'))
+  const files = renderProjectSiteFiles({
+    ...manifest,
+    content: { ...manifest.content, pages: [{ id: 'about', title: 'About', path: '/about', sections: [] }] }
+  })
+  assert.ok(files['index.html'].includes('<meta name="edu3d-manifest-revision" content="9">'))
+})

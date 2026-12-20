@@ -74,6 +74,8 @@ export function renderProjectHtml(manifest: ProjectManifest, options: { includeS
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="Edu3D Studio">
+<meta name="edu3d-project-id" content="${escapeHtml(manifest.project.id)}">
+<meta name="edu3d-manifest-revision" content="${manifest.revision}">
 <title>${title}</title>
 <style>
 :root{color-scheme:${theme};--accent:${color};font-family:Inter,ui-sans-serif,system-ui,sans-serif}
@@ -129,7 +131,7 @@ export function renderProjectSiteFiles(manifest: ProjectManifest): Record<string
     const viewer = manifest.threejs.enabled && manifest.threejs.scenes.length
       ? '<p><a href="scene/viewer.html">Buka visualisasi 3D ↗</a></p>'
       : ""
-    files["index.html"] = `<!doctype html><html lang="${escapeHtml(manifest.project.language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(manifest.project.title)}</title></head><body><main><h1>${escapeHtml(manifest.project.title)}</h1><p>${escapeHtml(manifest.project.brief)}</p><nav aria-label="Halaman proyek"><ul>${links}</ul></nav>${viewer}</main></body></html>`
+    files["index.html"] = `<!doctype html><html lang="${escapeHtml(manifest.project.language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="edu3d-project-id" content="${escapeHtml(manifest.project.id)}"><meta name="edu3d-manifest-revision" content="${manifest.revision}"><title>${escapeHtml(manifest.project.title)}</title></head><body><main><h1>${escapeHtml(manifest.project.title)}</h1><p>${escapeHtml(manifest.project.brief)}</p><nav aria-label="Halaman proyek"><ul>${links}</ul></nav>${viewer}</main></body></html>`
   }
   files["README.txt"] = [
     manifest.project.title,

@@ -6,6 +6,8 @@ import {
 } from "./project-manifest.js"
 
 export interface VideoSceneProps {
+  projectId: string
+  manifestRevision: number
   cueId: string
   sequenceIndex: number
   startMs: number
@@ -67,6 +69,8 @@ export function manifestToRenderScenes(manifest: ProjectManifest): VideoScenePro
         : undefined
       if (cue.checkpointId && !checkpoint) throw new Error(`Checkpoint ${cue.checkpointId} tidak memiliki teks learner-safe.`)
       return {
+        projectId: manifest.project.id,
+        manifestRevision: manifest.revision,
         cueId: cue.cueId,
         sequenceIndex: cue.sequenceIndex,
         startMs: cue.startMs,

@@ -93,3 +93,28 @@ test("rejects negative and fractional make-ten values", () => {
   assert.ok(errors.some(error => error.includes("firstAddend harus integer non-negatif")))
   assert.ok(errors.some(error => error.includes("secondAddend harus integer non-negatif")))
 })
+
+
+test("binds every rendered cue to the same canonical project revision and learner-safe checkpoint IDs", () => {
+  const manifest = fixture()
+  manifest.revision = 7
+  manifest.learning.assessment = [{
+    id: "assessment-1", checkpointId: "checkpoint-assessment-1", type: "short-answer",
+    prompt: "Nilai digit 2 pada 3.286?", correctAnswer: "200", explanation: "Teacher-only assessment explanation."
+  }]
+  manifest.storyboard.shots.push({ id: "shot-2", title: "Latihan", durationMs: 3000, narration: "Sekarang kerjakan latihan." })
+  manifest.videoProduction.timeline.push({
+    sequenceIndex: 1, startMs: 5000, durationMs: 3000, cueId: "cue-2", sceneId: "scene-1",
+    shotId: "shot-2", checkpointId: "checkpoint-assessment-1"
+  })
+  const props = manifestToRenderScenes(manifest)
+  assert.deepEqual(props.map(item => [item.projectId, item.manifestRevision]), [
+    [manifest.project.id, 7], [manifest.project.id, 7]
+  ])
+  assert.deepEqual(props.map(item => item.checkpoint), [
+    { id: "checkpoint-question-1", text: "Nilai digit 3 pada 3.286?" },
+    { id: "checkpoint-assessment-1", text: "Nilai digit 2 pada 3.286?" }
+  ])
+  const serialized = JSON.stringify(props)
+  assert.doesNotMatch(serialized, /3000|Teacher-only\.|correctAnswer|explanation/)
+})
