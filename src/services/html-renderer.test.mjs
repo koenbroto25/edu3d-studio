@@ -455,3 +455,31 @@ test('exports learner checkpoint identifiers without exposing teacher answer dat
   assert.match(html, /data-checkpoint-id="checkpoint-activity-1"/)
   assert.doesNotMatch(html, /correctAnswer|explanation|Teacher-only explanation|>4000</)
 })
+
+import { G04_M01_LEARNING_EXPERIENCE, G04_M01_SOURCE_RECORDS } from "../data/g04-m01-learning.ts"
+
+test("renders G04-M01 O1/O2/O3 sessions with staged hints and learner-safe output", () => {
+  const manifest = createProjectManifest({
+    title: "Operasi Arsip Rahasia: Buka Kode Kota Numeria",
+    brief: "Bilangan cacah sampai 10.000",
+    kind: "learning"
+  })
+  manifest.sources = G04_M01_SOURCE_RECORDS
+  manifest.learning = G04_M01_LEARNING_EXPERIENCE.learning
+  manifest.learningExperience = G04_M01_LEARNING_EXPERIENCE
+  const html = renderProjectHtml(manifest)
+
+  for (const sessionId of ["M01-C1-O1", "M01-C1-O2", "M01-C1-O3"]) {
+    assert.match(html, new RegExp('data-session-id="' + sessionId + '"'))
+  }
+  assert.match(html, /Misi belajar Kota Numeria/)
+  assert.match(html, /Pemandu: Nara/)
+  assert.match(html, /Lihat petunjuk bertahap/)
+  assert.match(html, /Latihan terbimbing/)
+  assert.match(html, /Tantangan transfer/)
+  assert.match(html, /3\.286/)
+  assert.match(html, /10\.000/)
+  assert.match(html, /4\.860/)
+  assert.doesNotMatch(html, /correctAnswer|teacherApproval|Teacher-only explanation/)
+  assert.doesNotMatch(html, /Tujuh ribu tiga; kedua nol/)
+})
