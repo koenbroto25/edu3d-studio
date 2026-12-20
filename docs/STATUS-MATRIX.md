@@ -2,7 +2,7 @@
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (post exact-head CI)
 
-**Canonical branch:** `main` · **Synchronized SHA:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` · **Application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`.
+**Canonical branch:** `main` · **Application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1` · **CI-verified commit:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` (later commits are documentation-only). · **Application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`.
 
 - **CI #1803 / run `50678698066`: SUCCESS** on synchronized main; all 3 jobs passed.
 - `validate`: dependency security gate **0 vulnerabilities**; API helper tests **220 passed / 0 skipped**; typecheck PASS; build PASS.
