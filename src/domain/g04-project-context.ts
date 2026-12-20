@@ -1,9 +1,10 @@
 import { G04_CHAPTERS, type G04ChapterCode } from "../data/g04-course.js"
-import type { ProjectManifest } from "./project-manifest.js"
+import type { ProjectManifest, ProjectSource } from "./project-manifest.js"
 
 export interface RestoredG04ProjectContext {
   chapterCode: G04ChapterCode
   sourceText: string
+  sourceRecords: ProjectSource[]
 }
 
 /** Rebuild the editor source context from the persisted manifest without stale UI state. */
@@ -26,10 +27,16 @@ export function restoreG04ProjectContext(manifest: ProjectManifest): RestoredG04
     }
   }
   if (matchedChapter && !ambiguousMatch) {
-    return { chapterCode: matchedChapter.code, sourceText: matchedChapter.sourceSummary }
+    const catalogSources = new Map(matchedChapter.sources.map(source => [source.id, source]))
+    const persistedSources = new Map(manifest.sources.map(source => [source.id, source]))
+    const sourceRecords = [...sourceIds]
+      .map(id => persistedSources.get(id) ?? catalogSources.get(id))
+      .filter((source): source is ProjectSource => Boolean(source))
+    return { chapterCode: matchedChapter.code, sourceText: matchedChapter.sourceSummary, sourceRecords }
   }
   return {
     chapterCode: "G04-M01",
+    sourceRecords: manifest.sources,
     sourceText: manifest.sources
       .filter(source => source.kind === "text" && typeof source.text === "string")
       .map(source => source.text?.trim() ?? "")
