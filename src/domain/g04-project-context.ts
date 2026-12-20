@@ -32,7 +32,16 @@ export function restoreG04ProjectContext(manifest: ProjectManifest): RestoredG04
     const sourceRecords = [...sourceIds]
       .map(id => persistedSources.get(id) ?? catalogSources.get(id))
       .filter((source): source is ProjectSource => Boolean(source))
-    return { chapterCode: matchedChapter.code, sourceText: matchedChapter.sourceSummary, sourceRecords }
+    const persistedText = sourceRecords
+      .filter(source => source.kind === "text" && typeof source.text === "string")
+      .map(source => source.text?.trim() ?? "")
+      .filter(Boolean)
+      .join("\n\n")
+    return {
+      chapterCode: matchedChapter.code,
+      sourceText: persistedText || matchedChapter.sourceSummary,
+      sourceRecords
+    }
   }
   return {
     chapterCode: "G04-M01",
