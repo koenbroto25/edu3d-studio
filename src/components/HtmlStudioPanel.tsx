@@ -197,6 +197,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   }
 
   async function openProject(id: string) {
+    if (projectContextLocked) return
     setLoadingProjectId(id)
     setError("")
     try {
@@ -229,6 +230,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   }
 
   function startNewProject() {
+    if (projectContextLocked) return
     setProjectId(crypto.randomUUID())
     setCreatedAt(new Date().toISOString())
     setRevision(0)
@@ -251,6 +253,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setSavedMessage("Draft proyek baru.")
     setError("")
   }
+
+  const projectContextLocked = Boolean(loadingProjectId || saving || generating || generatingExperience || generatingLearning || exportingZip || migratingLegacy || regeneratingSectionId)
 
   const html = useMemo(() => {
     if (!title.trim() || !brief.trim()) return ""
@@ -616,18 +620,18 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       <p className="muted">Buat struktur halaman dari brief menggunakan AI, tinjau hasilnya, simpan revision proyek, lalu ekspor HTML konten mandiri atau ZIP lengkap. ZIP menyertakan runtime Three.js lokal dan aset GLB; jalankan melalui server lokal agar modul browser dapat dimuat tanpa internet. Renderer tidak mengeksekusi skrip hasil AI.</p>
       <p className="muted active-project-context" role="status">Proyek aktif: <strong>{title.trim() || "Belum diberi judul"}</strong> · ID {projectId.slice(0, 8)} · revision {revision || "draft baru"}. Perubahan berlaku pada proyek ini.</p>
       <div className="project-library">
-        <div className="panel-heading"><span>PROYEK PRIVAT TERSIMPAN</span><div className="project-library-actions"><button className="text-button" onClick={refreshProjects}>{loadingProjects ? "Memuat…" : "Muat ulang"}</button><button className="text-button" onClick={migrateLegacyJobs} disabled={migratingLegacy}>{migratingLegacy ? "Migrasi…" : "Migrasi job lama"}</button></div></div>
+        <div className="panel-heading"><span>PROYEK PRIVAT TERSIMPAN</span><div className="project-library-actions"><button className="text-button" onClick={refreshProjects} disabled={projectContextLocked || loadingProjects}>{loadingProjects ? "Memuat…" : "Muat ulang"}</button><button className="text-button" onClick={migrateLegacyJobs} disabled={projectContextLocked}>{migratingLegacy ? "Migrasi…" : "Migrasi job lama"}</button></div></div>
         {migrationMessage && <p className="feedback good" role="status">{migrationMessage}</p>}
         <div className="project-library-list">
           {projects.length === 0 && <p className="muted">{loadingProjects ? "Memuat daftar proyek…" : "Belum ada proyek tersimpan."}</p>}
           {projects.slice(0, 8).map(project => (
             <div className="project-library-item" key={project.project.id}>
               <div><b>{project.project.title}</b><small>{project.project.kind} · revision {project.revision} · {new Date(project.project.updatedAt).toLocaleDateString("id-ID")}</small></div>
-              <button className="secondary" onClick={() => openProject(project.project.id)} disabled={Boolean(loadingProjectId)}>{loadingProjectId === project.project.id ? "Membuka…" : "Buka"}</button>
+              <button className="secondary" onClick={() => openProject(project.project.id)} disabled={projectContextLocked}>{loadingProjectId === project.project.id ? "Membuka…" : "Buka"}</button>
             </div>
           ))}
         </div>
-        <button className="text-button new-project" onClick={startNewProject}>+ Proyek baru</button>
+        <button className="text-button new-project" onClick={startNewProject} disabled={projectContextLocked}>+ Proyek baru</button>
       </div>
       <section className="learning-studio">
         <div className="panel-heading"><span>AI LEARNING EXPERIENCE FACTORY</span><span className="tag">SOURCE → VIDEO → INTERACTIVE</span></div>
