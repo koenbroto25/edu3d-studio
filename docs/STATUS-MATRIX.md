@@ -1226,3 +1226,43 @@ See `docs/qa/P1-STORY-EXECUTION-LOG.md` for the implementation log and explicit 
 Implementation SHA `d2c892ebbb77d21332d2f63bceae833ebb294f06` passed Edu3D CI #1665 / run `50581187311`: validate 169 passed / 0 failed / 0 skipped; browser E2E 10 passed / 2 skipped; renderer 14 passed / 0 failed / 0 skipped. RV-03 and RV-04 render/metadata/audio-video checks passed.
 
 P1 STORY is **CI-VERIFIED / HUMAN ACADEMIC-TEACHER ACCEPTANCE OPEN**. Two skipped browser tests and existing build/runner warnings remain follow-ups. See `docs/qa/P1-STORY-EXECUTION-LOG.md`.
+
+
+---
+
+## Current authoritative status reconciliation — 20 December 2026 (CI #1668)
+
+This section supersedes older status snapshots in this file where they conflict. Historical evidence remains intact.
+
+### Exact-head baseline
+
+- Pre-update main SHA: `2c20a4ba3ef66dd38991e8cae9b7ba82630e9a4c`.
+- Edu3D CI #1668 / run `50607678120`: **SUCCESS on that exact SHA**.
+- Jobs: `validate`, `browser-e2e`, and `video-render` — all completed successfully.
+- CI run: https://github.com/koenbroto25/edu3d-studio/actions/runs/50607678120.
+- P1 STORY implementation SHA `d2c892ebbb77d21332d2f63bceae833ebb294f06` passed CI #1665 / run `50581187311`: validate 169/169, browser E2E 10 passed / 2 skipped, renderer 14/14. The two skips remain open follow-ups.
+
+### Current workstream ledger
+
+| Workstream | Current status | Required next evidence |
+|---|---|---|
+| P0 BASELINE | **CI-VERIFIED** | Preserve exact-head CI evidence; resolve or explicitly disposition skipped browser tests and non-blocking warnings. |
+| P0 CONTRACT | **ACCEPTED — DATA/IDENTITY ONLY** | No claim of learner runtime lifecycle; pause/handoff/answer/feedback/remediation/resume remains P1 LINKAGE. |
+| P1 STORY | **CI-VERIFIED / HUMAN ACCEPTANCE OPEN** | Teacher/academic review of source dossier, curriculum/factual correctness, objective coverage, story, practice/assessment, age suitability, and learner-safe projection. |
+| P1 VISUAL | **OPEN** | Visual/asset contract, reusable identity, provenance, scene conventions, snapshots, and human review. |
+| P1 MEDIA | **PARTIAL** | Representative multi-scene/multi-cue lesson, synchronized narration/captions, media integrity, checksums, and human acceptance. |
+| P1 LINKAGE | **OPEN** | E2E pause → HTML handoff → answer → feedback/hints/remediation → persisted progress → resume. |
+| P1 QA | **OPEN** | Integrated content, curriculum, learner-safety, accessibility/mobile, media, and teacher acceptance. |
+| P2 AW-01 | **NOT ACCEPTED** | Worker auth, lease/fencing, CAS, dispatcher/heartbeat, recovery, cancellation, idempotency, crash/restart, and competing-worker acceptance. |
+| P2 RV-05 | **BLOCKED BY AW-01** | Existing orchestrator/Remotion integration only after AW-01 acceptance. |
+| P3 PILOT | **NOT STARTED** | One teacher-approved end-to-end lesson and learner trial on one immutable manifest revision. |
+
+### Immediate next package
+
+**STORY-HUMAN-01 — teacher/academic acceptance.** Review one representative curriculum-grounded learning blueprint and its source dossier; record reviewer, date, manifest/fixture revision, findings, corrections, and acceptance decision. Do not mark STORY accepted from CI alone. If corrections change code, add regression tests and rerun CI on the exact final SHA.
+
+### Execution controls
+
+- `main` only; no branch or PR creation.
+- No Vercel deployment, worker activation, production Neon/Blob mutation, paid provider call, or external publishing without explicit owner authorization.
+- Keep CI-VERIFIED separate from LIVE-VERIFIED, ACCEPTED, and RELEASED.
