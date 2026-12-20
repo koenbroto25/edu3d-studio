@@ -664,3 +664,49 @@ Current execution status remains:
 - **P2 RV-05: BLOCKED BY AW-01.** Use the existing orchestrator and Remotion adapter only after AW-01 acceptance; do not introduce a second queue or lease store.
 
 This note records evidence only; it does not authorize deployment, worker activation, paid provider calls, production mutations or publishing. CI #1631 applies only to `79fb418...`; this documentation commit requires its own exact-head CI verification.
+
+
+---
+
+# CURRENT EXECUTION UPDATE — 20 DECEMBER 2026 (CI #1635)
+
+This addendum supersedes the older repository-head and pending-CI statements above where they conflict. Historical evidence remains for traceability.
+
+## Verified baseline
+
+- Canonical branch: `main`.
+- Exact documentation SHA: `fd689b740b3cd5b3f4ab54c29c4f8385916cf480` (status-matrix update commit). The immediately preceding docs commit `37d8c77bbe916e763609cdb9c73e19803fd47839` has its own exact-head CI #1635 / run `50576732921`: **SUCCESS**.
+- All three jobs passed: `validate`, `browser-e2e`, and `video-render`.
+- Validation: dependency security gate, API helper tests, TypeScript typecheck, and application build passed.
+- Browser: Chromium install, application build, and browser smoke tests passed.
+- Video: renderer tests/typecheck/build, canonical-manifest MP4, frame snapshots, RV-03 metadata, RV-04 audio render, A/V stream verification, and evidence upload passed.
+- CI #1635 proves SHA `37d8c77...` only. The new status/roadmap documentation commit requires its own exact-head CI check; do not transfer the previous run's SUCCESS.
+
+## Current priorities and dependency order
+
+| Priority | Workstream | Exit condition |
+|---|---|---|
+| P1 | STORY | Versioned learning/story quality contract; source traceability; objective-to-story-to-practice progression; representative curriculum-grounded fixture; academic and teacher review. |
+| P1 | VISUAL | Reusable character/asset identity, provenance, scene conventions, safe areas, snapshot coverage, teacher approval. |
+| P1 | MEDIA | Representative complete multi-scene/multi-cue Remotion lesson; exact text/numbers; narration/caption sync; MP4/frame/metadata/checksum verification; human review. |
+| P1 | LINKAGE | One manifest revision and shared IDs across video/HTML; tested pause, handoff, answer, feedback, remediation, persisted progress, and correct resume. |
+| P1 | QA | Integrated curriculum, learner-safe export, accessibility/mobile, media-integrity and end-to-end acceptance; recorded teacher sign-off. |
+| P2 | AW-01 | Worker-only authentication, persisted lease/fencing, CAS, dispatcher/heartbeat, expiry/recovery, cancellation, idempotency, crash/restart and competing-worker acceptance. |
+| P2 | RV-05 | Remotion worker integration through the existing orchestrator, only after AW-01 acceptance. |
+| P3 | PILOT | One teacher-approved end-to-end lesson and learner trial on one immutable manifest revision. |
+
+### Immediate execution slice
+
+Start with **P1 STORY source/contract audit**. Map the current AI generator and normalization path to the canonical Project Manifest, curriculum/source provenance, student-safe projection, HTML export, and Remotion scene/cue mapping. Define the acceptance rubric and one representative fixture before changing shared contracts. Do not create a parallel lesson/story manifest.
+
+After STORY's contract and fixture are stable, proceed through VISUAL → MEDIA → LINKAGE → integrated QA. AW-01 may receive isolated design/test preparation, but do not activate a worker or connect RV-05 until worker authorization, lease/fencing, recovery, and crash/competing-worker acceptance are complete.
+
+## Release and execution constraints
+
+- P0 BASELINE is CI-VERIFIED; P0 CONTRACT is ACCEPTED only for canonical manifest snapshot/revision and shared HTML/video data identity plus learner-safe projection.
+- P1 STORY, VISUAL, LINKAGE, QA remain OPEN; P1 MEDIA remains PARTIAL.
+- P2 AW-01 remains NOT ACCEPTED; P2 RV-05 remains BLOCKED BY AW-01.
+- Two skipped E2E cases and bundle-size advisory remain visible follow-ups; never relabel skips as passes or hide warnings by raising thresholds.
+- `main` only. No branches or PRs.
+- No Vercel deployment, production Neon/Blob mutation, paid provider call, worker activation, or external publishing without explicit owner authorization.
+- A green CI run is not live-provider verification, production acceptance, or release approval.
