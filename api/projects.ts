@@ -3,6 +3,7 @@ import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
 import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
+import { mergeProjectRevisionHistory, persistProjectUpdate } from "./_lib/project-revision-history.js";
 
 const PREFIX = "edu3d/projects/";
 const ID_PATTERN = /^[0-9a-f-]{36}$/i;
@@ -96,9 +97,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             limit: 100,
             ...(historyCursor ? { cursor: historyCursor } : {})
           });
-          const revisions = (await Promise.all(historyPage.blobs.map(blob => readJsonBlob(blob.pathname))))
-            .filter((item): item is ProjectManifest => item !== null && belongsToWorkspace(item.project, principal))
-            .sort((a, b) => b.revision - a.revision);
+          const storedRevisions = (await Promise.all(historyPage.blobs.map(blob => readJsonBlob(blob.pathname))))
+            .filter((item): item is ProjectManifest => item !== null && belongsToWorkspace(item.project, principal));
+          const revisions = mergeProjectRevisionHistory(storedRevisions, currentManifest);
           res.setHeader("Cache-Control", "no-store");
           return res.status(200).json({ revisions, cursor: historyPage.cursor ?? null, hasMore: Boolean(historyPage.hasMore) });
         }
@@ -150,8 +151,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       if (current.revision !== body.expectedRevision) {
         return jsonError(res, 409, "Project memiliki revision lebih baru. Muat ulang sebelum menyimpan.");
       }
-      await saveRevision(manifest);
-      await saveCurrent(manifest, snapshot.etag);
+      await persistProjectUpdate({
+        current: { manifest: current, etag: snapshot.etag },
+        next: manifest,
+        expectedRevision: Number(body.expectedRevision),
+        saveRevision,
+        saveCurrent
+      });
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ manifest });
     } catch (error) {
