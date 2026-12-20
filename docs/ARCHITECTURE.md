@@ -146,3 +146,11 @@ Audited against main after dependency correction at `b2b4de16799a45a20e253a15b6e
 2. Add consumer-level tests proving student HTML and video paths never receive teacher answer keys.
 3. Define the executable checkpoint contract: shared checkpoint/question IDs + manifest revision, explicit pause/handoff/resume state, and a learner-safe payload; connect HTML runtime and video player only after tests define the contract.
 4. Keep worker auth and lease state out of general user PATCH; define separate service-authenticated worker boundary before any runtime activation.
+
+
+## Follow-up implementation note — project snapshot CAS — 20 December 2026
+
+- Main implementation commit: `b63a336d75f33f96343bff86c6a07e1c44eed733`.
+- `api/projects.ts` now reads the current Project Manifest body and its ETag from the same private Blob `get()` response via `readProjectSnapshot()`; PATCH passes that exact ETag to `saveCurrent(..., ifMatch)`. The prior separate GET then HEAD pairing has been removed from the project update path.
+- This closes the identified stale-body/new-ETag race in the source path. It remains **IMPLEMENTED, CI PENDING, NOT ACCEPTED** until a deterministic project-handler race test and exact-head CI pass. Revision history is still written before current-pointer replacement; orphan revision reconciliation remains an explicit edge case to test.
+- The Node types dependency was raised to `^22.13.4` with lockfile pinned to `22.13.4`, which satisfies Vite 7.3.8's optional peer range `^20.19.0 || >=22.12.0`. CI #1613 was cancelled when a newer commit triggered; CI #1615 on current main was pending at inspection. No CI pass is claimed.
