@@ -2,7 +2,7 @@ import type { ApiRequest, ApiResponse } from "../../../api/_lib/http.js"
 import { fetchGemini, isSafeModelName, jsonError, methodNotAllowed, readBody } from "../../../api/_lib/http.js"
 import { resolvePrincipal } from "../../../api/_lib/authorization.js"
 import { normalizeLearningExperience } from "../../domain/learning-experience.js"
-import { assertLearningStoryQuality } from "../../domain/learning-story-quality.js"
+import { validateLearningStoryQuality } from "../../domain/learning-story-quality.js"
 
 type GeminiResponse = { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>; promptFeedback?: { blockReason?: string } }
 
@@ -59,12 +59,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     let parsed: unknown
     try { parsed=JSON.parse(output) } catch { return jsonError(res,502,"Respons AI bukan JSON valid; silakan coba ulang.") }
     let experience
+    let qualityIssues
     try {
       experience=normalizeLearningExperience(parsed)
-      assertLearningStoryQuality(experience, { hasSourceMaterial: Boolean(sourceText), validSourceIds: sourceText ? [sourceId] : [] })
+      qualityIssues=validateLearningStoryQuality(experience, { hasSourceMaterial: Boolean(sourceText), validSourceIds: sourceText ? [sourceId] : [] })
+      const blocking = qualityIssues.filter(issue => issue.severity === "blocking")
+      if (blocking.length) throw new Error(blocking.map(issue => issue.message).join(" "))
     } catch(error) { return jsonError(res,502,error instanceof Error?error.message:"Blueprint tidak lolos validasi kualitas.") }
     res.setHeader("Cache-Control","no-store")
-    return res.status(200).json({ experience, model, status:"draft", releaseGates:experience.releaseGates })
+    return res.status(200).json({ experience, qualityIssues, model, status:"draft", releaseGates:experience.releaseGates })
   } catch(error) {
     return jsonError(res,502,error instanceof Error&&error.name==="TimeoutError"?"Generasi melewati batas waktu 90 detik.":"Koneksi ke Gemini gagal saat menyusun pengalaman belajar.")
   }
