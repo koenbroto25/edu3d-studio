@@ -57,6 +57,7 @@ function chapterExperience(input: {
   lessons: Array<{ title: string; content: string; objective: string; explanation: string; example: string; practice: string }>
   assessments: Array<{ prompt: string; answer: string; explanation: string; objective: string }>
   sessions: Array<{ id: string; title: string; objective: string; outline: string; duration: number; guided: string; independent: string; transfer: string; hints: [string, string, string]; feedback: string; evidence: string }>
+  manualSessions?: Array<{ id: string; objective: string; guided: string; hints: [string, string, string]; feedback: string; evidence: string }>
   scope: string
   boundary: string
 }): LearningExperience {
@@ -78,10 +79,31 @@ function chapterExperience(input: {
     narrationOutline: session.outline,
     durationMinutes: session.duration
   }))
-  const deliveryPlan = input.sessions.map(session => delivery(
-    session.id, session.objective, session.guided, session.independent, session.transfer,
-    session.hints, session.feedback, session.evidence, `V-${input.code}-${session.id}`
-  ))
+  const deliveryPlan = [
+    ...input.sessions.map(session => ({
+      id: session.id,
+      mode: "online" as const,
+      objective: session.objective,
+      videoId: `V-${input.code}-${session.id}`,
+      guidedActivity: session.guided,
+      independentPractice: session.independent,
+      transferTask: session.transfer,
+      hints: session.hints,
+      feedback: session.feedback,
+      evidence: session.evidence
+    })),
+    ...(input.manualSessions ?? []).map(session => ({
+      id: session.id,
+      mode: "teacher-clinic" as const,
+      objective: session.objective,
+      guidedActivity: session.guided,
+      independentPractice: session.guided,
+      transferTask: session.guided,
+      hints: session.hints,
+      feedback: session.feedback,
+      evidence: session.evidence
+    }))
+  ]
   const sourceRefs = ["raw", "references", "theme"].map(kind => ({
     sourceId: `cadas-${input.code.toLowerCase()}-${kind}`,
     locator: kind === "raw" ? "raw-materials.md: cakupan dan materi inti" : kind === "references" ? "references.md: source crosswalk dan batas materi" : "thematic-concept.md: cerita, visual, dan alur sesi",
@@ -106,11 +128,11 @@ function chapterExperience(input: {
     sourceDossier: {
       scope: input.scope,
       sourceBasis: [
-        `Dossier CADAS ${input.code} raw-materials.md (draft materi berbasis mapping).`,
-        `Dossier CADAS ${input.code} references.md (pemetaan dan crosswalk sumber).`
+        `CADAS ${input.code} raw-materials.md (materi kerja berdasarkan mapping).`,
+        `CADAS ${input.code} references.md (pemetaan dan crosswalk sumber).`
       ],
       sourceRefs,
-      assumptions: ["Contoh asesmen dikembangkan dari raw-materials CADAS; contoh ini adalah materi kerja yang dapat diedit, bukan kutipan verbatim buku teks."],
+      assumptions: ["Contoh asesmen merupakan adaptasi materi kerja CADAS dan dapat diedit; bukan kutipan verbatim dari buku teks."],
       verificationNeeded: [input.boundary]
     },
     thematicConcept: {
@@ -119,9 +141,9 @@ function chapterExperience(input: {
       learnerRole: input.learnerRole,
       guideCharacter: input.guide,
       visualDirection: input.visualDirection,
-      mechanics: input.objectives.slice(0, 3).map((objective, index) => ({
+      mechanics: input.objectives.slice(0, 3).map(objective => ({
         objective,
-        interaction: ["Susun dan amati model konkret.", "Pecahkan contoh baru dengan strategi yang sesuai.", "Jelaskan alasan dan periksa hasil." ][index],
+        interaction: "Gunakan representasi konkret, pecahkan contoh baru, lalu jelaskan alasan.",
         feedback: "Tampilkan langkah, representasi, dan alasan; bukan hanya tanda benar atau salah."
       }))
     },
