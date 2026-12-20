@@ -1489,3 +1489,20 @@ This section is the operational status companion to the latest \`docs/ROADMAP.md
 - No Vercel deployment, worker activation, production Neon/Blob mutation, paid provider call or external publication is authorized.
 
 **Overall application status: IN PROGRESS / NOT RELEASE-READY.** The next gate is W0 CI repair, followed by the parallel workstream plan in the roadmap.
+
+
+## 20 December 2026 — W0 exact-head verification / W1–W7 increment
+
+W0 is **CI-VERIFIED** on `ee0b53fd48816c19892b4e07e0b98a33bdc7969c`, CI #1724 / run `50619141332`: validate, browser-e2e and video-render PASS.
+
+| Lane | Implemented increment | Remaining acceptance gap |
+|---|---|---|
+| W1 | Canonical G04 crosswalk; 36 online IDs, 12 manual IDs and video/guided/independent/transfer identifiers. | Academic/source owner and teacher approval; exact MP4 availability. |
+| W2 | Active project context and accessible busy/save/error states. | Full Admin/teacher journeys, switching, save/reopen and responsive review. |
+| W3 | Three response fields, progressive hints, explicit completion, browser-local persistence/resume/reset. | Learner identity sync, teacher analytics, MP4 playback and 9/9 packaged outputs. |
+| W4 | Mesh/line/points/sprite resource cleanup and nested texture disposal. | Visual grammar, multi-device review and human acceptance. |
+| W5 | Render request/result contract validation. | Full multi-scene/cue render, captions, audio QA and immutable artifact review. |
+| W6 | Crosswalk, learner export, media and lifecycle regressions. | Full accessibility, mobile/device, security/performance matrix and skipped-test disposition. |
+| W7 | Pure lease model verifies holder identity on heartbeat/completion. | Worker-scoped auth, durable CAS lease, recovery, crash/restart, idempotency and runtime owner decision; worker stays inactive. |
+
+**Overall:** W0 verified; W1–W7 increment awaits exact-head CI. No lane is fully accepted or release-ready.
