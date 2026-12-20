@@ -126,6 +126,7 @@ test("G04 catalog contains nine ordered chapters and consistent session allocati
   for (const chapter of G04_CHAPTERS) {
     assert.ok(chapter.experience.learning.lessons.length >= 3, chapter.code)
     assert.equal(chapter.experience.deliveryPlan.filter(session => session.mode === "online").length, chapter.onlineSessions, chapter.code)
+    assert.equal(chapter.experience.deliveryPlan.filter(session => session.mode === "teacher-clinic").length, chapter.manualSessions, chapter.code)
     assert.equal(chapter.sources.length >= 3, true, chapter.code)
   }
 })
