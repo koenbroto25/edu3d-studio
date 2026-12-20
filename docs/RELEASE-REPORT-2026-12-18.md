@@ -574,3 +574,24 @@ Each chapter has three structured lesson units, source links to raw-materials/re
 ### Next step
 
 Inspect the exact-head CI, correct any failure, then test the UI flow for each selected chapter: load → lesson preview → save/reopen manifest → export learner HTML. After that, refine chapter-level question interaction and O1/O2/O3 media/checkpoint linking using the existing renderer and manifest, not a parallel player/content system.
+
+
+## CADAS G04 chapter-player gap — 20 December 2026
+
+The G04 content catalog is now imported into Edu3D, but the full CADAS HTML-video player contract is not complete. The source defines 9 chapter-level HTML player containers with 36 individually addressable online sessions, while 12 manual clinics remain teacher-facing and must stay out of student HTML.
+
+Edu3D currently has:
+- Nine editable chapter learning experiences and their source links in the canonical Project Manifest.
+- Three lesson units and the expected O1/O2/O3 cycles per chapter, plus manual-clinic delivery records.
+- A built-in chapter selector in HTML Studio.
+- Generic HTML rendering of online session cards, including video outlines, guided/independent/transfer tasks, staged hints and feedback.
+- Tests for chapter order, session counts, scope boundaries and learner output exclusion of manual clinics/teacher answer fields.
+
+Still missing for full CADAS player acceptance:
+- Nine chapter-specific output containers/paths.
+- Canonical guided HTML, independent item and transfer IDs mapped from the single student-safe delivery map.
+- Real session MP4 asset slots and playback, captions/transcript and media validation.
+- Learner response capture, progressive hint/feedback behavior, local per-session progress save/resume/reset.
+- Full 9-player/36-session source synchronization and browser/mobile/accessibility backtests.
+
+This means the G04 package is **CONTENT CATALOG IMPLEMENTED / PLAYER INTEGRATION PARTIAL / NOT RELEASE-READY**. Current CI for the expanded catalog/player-exclusion tests has not yet been verified on the latest exact main SHA. The app remains usable as an editable learning-content seed; do not represent video outlines as playable videos or static session cards as complete interactive players.
