@@ -99,7 +99,7 @@ test("G04-M01 imported learning seed follows CADAS grade, scope and three online
   assert.equal(experience.learning.subject, "Matematika")
   assert.equal(experience.learning.grade, "Kelas 4 SD")
   assert.equal(experience.learning.lessons.length, 3)
-  assert.deepEqual(experience.deliveryPlan.map(session => session.id), ["M01-C1-O1", "M01-C1-O2", "M01-C1-O3"])
+  assert.deepEqual(experience.deliveryPlan.filter(session => session.mode === "online").map(session => session.id), ["M01-C1-O1", "M01-C1-O2", "M01-C1-O3"])
   assert.equal(experience.videoPlan.length, 3)
   assert.equal(experience.sourceDossier.sourceRefs?.length, 7)
   const qualityIssues = validateLearningStoryQuality(experience, { hasSourceMaterial: true, validSourceIds })
