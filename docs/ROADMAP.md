@@ -560,3 +560,32 @@ No new Gemini request, production storage write, Vercel deployment, worker activ
 - **Full RV-04 is not yet ACCEPTED:** the run uses one six-second cue and a one-scene canonical acceptance manifest, not a full lesson's complete multi-cue narration/scene sequence. No human sign-off of the resulting MP4 as a complete lesson is recorded in this run. Multi-cue/multi-scene cue coverage and playback/sync review remain open.
 - The previous MP4 that contained only audio was an isolated mux smoke test. This run is the genuine Remotion visual + narration integration proof and resolves that particular concern.
 - RV-05 remains blocked by AW-01 worker authentication/lease/CAS acceptance and runtime approval. RV-06/07/08 remain in their roadmap order. No worker, deployment, publishing or production persistence was activated.
+
+
+---
+
+# EXECUTION SYNCHRONIZATION — 20 DECEMBER 2026 (AUTHORITATIVE)
+
+This section is the current execution-control addendum. It does not erase historical evidence above; it supersedes stale status wording and must be read together with the live status matrix.
+
+## Current baseline and correction
+
+- Canonical branch: `main`; no branch creation, no force-push, no history rewrite.
+- Last inspected main SHA before this synchronization: `b1524a68fc4658532b3082b1c1ff49fd0a4c63d3`.
+- CI #1609 on that SHA is **FAILURE in validate and browser-e2e dependency installation**. Both logs show `npm ci` ERESOLVE: installed `@types/node@22.10.2` does not satisfy Vite 7.3.8's optional peer range `^20.19.0 || >=22.12.0`. The isolated `video-render` job was still running at the time of inspection. Do not report overall CI green.
+- The prior addition of `@types/node@^22.10.2` was incomplete. Correct the declared and locked version to a Vite-compatible release (at least 22.12.0), regenerate/synchronize the lockfile using npm's normal resolver, and prove `npm ci` without peer-dependency bypass flags.
+
+## Mandatory execution sequence
+
+1. **P0 BASELINE:** resolve dependency installation; run root tests, typecheck, build, browser E2E, renderer tests/build/render/audio verification, and security checks on one exact SHA. A renderer-only pass is not a root CI pass.
+2. **P0 CONTRACT:** produce a consumer map for the existing canonical ProjectManifest: create/normalize/validate/persist/revision, learning generation, student projection/export, video scene projection, Remotion renderer, cue/audio/checkpoint, artifact registry, and authorization. Record field ownership, stable IDs, revision binding, compatibility and tests. No parallel manifest or queue.
+3. **P1 STORY/VISUAL/MEDIA/LINKAGE/QA:** implement only against the accepted contract. Demonstrate a representative complete multi-scene/multi-cue lesson, shared manifest revision and stable cue/checkpoint/question IDs, learner pause/handoff/answer-feedback/remediation/resume, pedagogical checks, media integrity, and mandatory teacher approval. Do not start broad feature work before P0 CONTRACT is accepted.
+4. **P2 AW-01:** complete the existing orchestrator lifecycle: authenticated worker identity, persistent lease/fencing, atomic CAS, dispatcher, heartbeat, lease expiry/recovery, idempotency, cancellation, duplicate/stale worker rejection, and crash/competing-worker acceptance. Do not create a second queue or lease store.
+5. **P2 RV-05:** only after AW-01 acceptance, connect the existing Remotion package to the existing orchestrator with revision-bound idempotent jobs, bounded retries/resources, private artifact writes, checksums, cancellation and integration acceptance.
+
+## Explicit release boundaries
+
+- Teacher review is mandatory; automated QA cannot approve educational correctness or publish on a teacher's behalf.
+- No paid provider calls, production database/storage mutations, worker activation, YouTube publishing, or Vercel deployment without explicit authorization.
+- Do not claim live/provider/device acceptance from source inspection, mocks, or CI alone.
+- After each gate, update `docs/STATUS-MATRIX.md` with exact SHA, run IDs, commands, results, and remaining external gates. Re-read both roadmap and matrix after edits.
