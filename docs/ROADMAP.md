@@ -1005,3 +1005,147 @@ The full source master plan and `G04-HTML-VIDEO-PLAYER.md` have been read. The c
 For content corrections, CADAS raw-materials/references/thematic-concept and the single student-safe delivery map remain the source authorities. In Edu3D, keep one canonical Project Manifest and reuse the existing HTML renderer/editor; do not create a second lesson or player state system without an explicit compatibility design. G04 imported content is editable working material. It is not a claim that all CADAS dossiers or all items have final external academic sign-off.
 
 **Current status:** nine-chapter content catalog and chapter loader implemented; generic student HTML session rendering implemented; CADAS chapter-player integration **PARTIAL / NOT RELEASE-READY**. Next priority is exact-head CI, then source/session-map reconciliation and stable IDs, then per-chapter output generation and student runtime behavior. Do not promote the overall G04 package to complete until all nine player containers and all 36 online session flows pass the contract.
+
+
+# FINALIZATION MARATHON PLAN — PARALLEL WORKSTREAMS — 20 DECEMBER 2026
+
+This is the current execution plan and supersedes earlier "immediate next work package" sequencing where it conflicts. Objective: shorten calendar time by running independent workstreams concurrently while keeping shared contracts, integration, and release gates under one control path. This is a plan for completing the application, not a claim that it is currently release-ready.
+
+## A. Current baseline and immediate blocker
+
+- Repository: \`koenbroto25/edu3d-studio\`; work directly on \`main\`.
+- Latest inspected main SHA before this plan: \`9769bbd93920e415562ec58808ed2494f9359acf\`.
+- CI #1715 / run \`50616830204\` on that exact SHA: **FAILURE**. \`video-render\` passed; \`validate\` and \`browser-e2e\` failed.
+- Failure evidence:
+  - \`src/data/g04-course.ts\`: session/manual hint arrays widen to \`string[]\`, but the contract requires a three-item tuple; lesson activity \`type\` widens to \`string\`, not the allowed activity union.
+  - \`src/components/HtmlStudioPanel.tsx\`: stale \`G04_M01_SOURCE_RECORDS\` reference remains after the import changed to the full-course catalog; this also causes an implicit-any source callback.
+  - \`src/domain/learning-story-quality.test.mjs\`: Node test loader cannot resolve the extensionless \`../data/g04-m01-learning\` import (ERR_MODULE_NOT_FOUND).
+  - Browser build fails on the same TypeScript errors; this is not an independent browser-only defect.
+- The failures must be repaired before any new feature work is treated as verified. Do not weaken the tests, cast away the type contract, or suppress compiler errors. Use the chapter's own \`sources\` records when saving selected chapter sources; do not silently fall back to M01 source records for M02–M09.
+- No CI result from an earlier SHA can verify the current head.
+
+## B. Operating model for parallel work
+
+Use one integration owner and bounded workstream ownership. Workstreams may investigate and implement concurrently only when their owned files/contracts do not overlap. Shared files (Project Manifest, learning/session contracts, renderer orchestration, workflow config, package/lock files) have one active writer at a time. Each workstream submits a small, reviewable commit directly to \`main\`; the integration owner sequences commits and runs integration tests after every shared-contract change. No branches or PRs are to be created.
+
+Required workstream handoff:
+1. Scope + exact files owned.
+2. Contract consumed and contract produced.
+3. Implementation/test evidence.
+4. Known gaps and dependent workstreams.
+5. Commit SHA.
+6. Integration owner confirms no conflicting changes before next workstream is merged to main.
+
+Parallel does not mean multiple agents editing the same files simultaneously. If a task needs a shared contract change, freeze that contract, assign one owner, publish its exact type/schema, then unblock dependent lanes.
+
+## C. Workstreams and ownership boundaries
+
+| Lane | Scope / owned area | Can run in parallel with | Dependency / exit evidence |
+|---|---|---|---|
+| W0 — CI stabilization | Repair G04 type errors, selected-source persistence, Node test import resolution; add focused regressions. | Audit and planning tasks only until main is green. | Typecheck, API helper tests, full validate, browser build and exact-head CI pass. |
+| W1 — Learning/source integrity | G04 source crosswalk; exact session/task/video IDs; content provenance, chapter boundaries, answer-key isolation; STORY human review. | W2, W3, W5 on frozen interfaces. | 9 chapters reconcile to canonical CADAS sources and student-safe delivery map; no missing/duplicate IDs; review findings recorded. |
+| W2 — Shared product/UX foundation | Admin/teacher project flow, HTML Studio usability, project context, save/reopen, error/loading/empty states, responsive navigation. | W1, W3, W4, W5. | Role journeys and critical project state transitions have deterministic tests; no parallel competing project state. |
+| W3 — G04 student HTML/player | Nine chapter containers; 36 addressable O1/O2/O3 sessions; guided/independent/transfer tasks; response capture, hints, feedback, progress/resume/reset; teacher clinics excluded. | W1 after IDs/schema are frozen; W2 and W5. | All 9 outputs and 36 session routes/states pass contract, privacy, browser and accessibility tests. |
+| W4 — Visual/Three.js/asset system | Reusable character/asset identity, visual grammar, scene templates, provenance, responsive/safe framing, deterministic snapshots. | W1, W2, W5; W3 after manifest/asset interface freeze. | One approved representative multi-scene sequence; identity/provenance/snapshot tests; no duplicate asset registry. |
+| W5 — Remotion/media pipeline | Full multi-scene/multi-cue lesson, narration timing, subtitles/captions, asset validation, audio/video stream and checksum evidence. | W1, W2, W4, W6. | Reproducible complete lesson bound to immutable manifest revision; render and human media review evidence. |
+| W6 — QA/security/accessibility | Test strategy, source/manifest contract tests, learner-safe exports, keyboard/touch/mobile, regression, security and performance. | All lanes; coordinate tests with owners. | Required tests are automated and mapped to acceptance criteria; skipped tests have dispositions; no unresolved release-blocking defects. |
+| W7 — Worker lifecycle (AW-01) | Read-only audit, worker identity/authorization, lease/fencing/CAS design, recovery/cancellation/idempotency tests. | W1–W6, provided no shared runtime activation or schema conflict. | AW-01 acceptance suite and security evidence. Worker remains inactive until explicit owner authorization. |
+| W8 — Render-worker integration (RV-05) | Connect Remotion through existing orchestrator to accepted durable lifecycle. | Design review can run early; implementation only after W7 accepted. | Controlled non-production integration test; immutable manifest binding, idempotency, retry/cancel/recovery and private artifact evidence. |
+| W9 — Pilot/release | Teacher acceptance, controlled learner trial, issue triage, final release checklist. | Preparation can run in parallel; actual pilot only after W1–W6 acceptance. | One complete approved lesson and explicit owner release decision. |
+
+## D. Marathon waves — shortest safe critical path
+
+### Wave 0 — Unblock main (first priority; no feature expansion)
+- Fix all failures from CI #1715.
+- Confirm selected G04 chapter persists its own source records in Project Manifest.
+- Confirm the G04 test imports work under the repository's Node test runner.
+- Run local-equivalent checks where available, then push to main and inspect every CI job/log on the exact resulting SHA.
+- Exit: validate, browser-e2e and video-render green. Any skipped test is listed separately.
+
+### Wave 1 — Parallel foundations (start as soon as W0 is green)
+- W1: reconcile all nine G04 chapters against raw-materials, references, thematic-concept and the one canonical student-safe delivery map; pin all canonical IDs and exact scope boundaries.
+- W2: map and fix the critical teacher/admin journeys, save/reopen and selected-project context using existing state/manifest architecture.
+- W4: define the reusable visual contract and produce one deterministic representative scene fixture.
+- W5: prove one complete multi-scene/multi-cue media fixture using the same immutable manifest revision.
+- W6: prepare acceptance matrix and automated test coverage for every lane.
+- W7: perform AW-01 lifecycle/security audit and test design only; no worker activation.
+- Each lane must freeze its public interface before dependent lanes implement against it.
+
+### Wave 2 — Vertical-slice integration
+Complete one end-to-end representative lesson before scaling:
+1. Source-backed learning blueprint and stable chapter/session IDs.
+2. Project Manifest revision with source and asset provenance.
+3. Visual scene sequence and Remotion MP4.
+4. Student chapter player with matching video, guided task, independent task, transfer, hints, feedback and learner progress.
+5. Teacher/admin save/reopen and learner-safe export.
+6. Automated source, UI, browser, media, accessibility and security checks.
+7. Human academic/media review of the same immutable revision.
+
+Exit: one reproducible, teacher-accepted lesson works from authoring through learner completion and resume. No production release is implied.
+
+### Wave 3 — Scale by repeatable templates
+- Apply the accepted templates and contracts to remaining G04 chapters.
+- Generate all nine chapter-level HTML containers exposing 36 online sessions; do not generate 36 unrelated player runtimes.
+- Generate/validate media only against exact canonical video IDs; missing MP4s remain visibly blocked rather than mapped to a different session.
+- Run chapter-specific tests plus cross-chapter regression after each batch.
+- Keep 12 manual clinics teacher-facing and out of learner HTML.
+
+Exit: 9/9 chapter containers, 36/36 addressable online sessions, all source references and output hashes accounted for, and no teacher-only data leakage.
+
+### Wave 4 — Integrated hardening and operational readiness
+- W6 runs the complete acceptance matrix: functional, curriculum/source, pedagogy, visual, media, player linkage, learner safety, privacy/security, accessibility, responsive/device and performance.
+- W7 closes AW-01 lifecycle acceptance.
+- Only after W7 passes may W8 implement RV-05 against the existing orchestrator and accepted lifecycle.
+- Re-run exact-head CI; resolve skipped tests, flaky tests, and warnings with root-cause fixes.
+- Record reproducible evidence and artifact checksums.
+
+Exit: all P1 gates accepted; AW-01 accepted; RV-05 controlled integration accepted; no unresolved release blockers.
+
+### Wave 5 — Controlled pilot and final release decision
+- Teacher accepts one immutable end-to-end lesson revision.
+- Conduct a controlled learner trial with privacy-minimized data and recorded findings.
+- Fix and retest issues; run final exact-head CI and verify packaged artifacts.
+- Owner explicitly authorizes release. Until then label output candidate/preview, not released.
+
+## E. Critical path and concurrency rules
+
+- Critical path: **W0 CI repair → frozen source/session/manifest contract → one vertical slice → 9 chapter / 36 session scale-out → integrated QA → AW-01 → RV-05 → pilot/release**.
+- W1, W2, W4, W5, W6 and W7 can proceed concurrently after W0, but each must have non-overlapping file ownership and published interfaces.
+- W3 can build the player shell in parallel, but must not invent IDs or duplicate session data while W1 is reconciling the canonical map.
+- W5 can validate the media pipeline in parallel, but final assets must use the exact IDs and manifest revision accepted by W1/W4.
+- W8 must not bypass W7. No worker activation, production database/storage mutation, public publishing or deployment is authorized by this roadmap.
+- Integration checkpoints: after W0; after interface freeze; after the first vertical slice; after each chapter batch; and before pilot. Every checkpoint uses exact SHA + full CI evidence.
+
+## F. Completion dashboard — evidence-based status
+
+A lane is not complete because code exists or a model reports it done. Mark each status separately:
+- NOT STARTED
+- IN PROGRESS
+- IMPLEMENTED (code present)
+- CI-VERIFIED (exact SHA, required jobs green)
+- HUMAN-ACCEPTED (named review/evidence)
+- LIVE-VERIFIED (controlled environment only)
+- RELEASE-AUTHORIZED (explicit owner decision)
+
+Current status at this plan's baseline:
+- W0 CI stabilization: **BLOCKED / FAILING** — CI #1715.
+- W1 G04 source/session reconciliation: **PARTIAL** — nine-chapter seed exists; canonical 36-session IDs and student delivery map reconciliation not yet proven.
+- W2 product/UX: **OPEN** — existing UX roadmap work remains; needs integrated role-journey verification.
+- W3 chapter player: **PARTIAL** — generic session cards exist; nine CADAS chapter player outputs and full runtime contract remain.
+- W4 visual system: **OPEN / PARTIAL FOUNDATIONS** — representative contract and human approval remain.
+- W5 complete media: **PARTIAL** — isolated renderer pipeline passes; full representative multi-scene/multi-cue lesson acceptance remains.
+- W6 QA: **IN PROGRESS** — baseline CI exists but G04 current exact-head failures must be repaired and skips dispositioned.
+- W7 AW-01: **NOT ACCEPTED**.
+- W8 RV-05: **BLOCKED BY W7**.
+- W9 pilot/release: **NOT STARTED**.
+
+## G. Execution controls
+
+- Direct changes to \`main\` only; no branch or PR. One writer per shared file; serialize integration commits.
+- No Vercel deployment.
+- No worker activation.
+- No production Neon/Blob mutations.
+- No paid AI/provider calls or external publication without explicit authorization.
+- Reuse the existing Project Manifest, orchestrator, HTML renderer, Three.js scene contracts and Remotion pipeline. Extend existing contracts; do not build parallel competing systems.
+- Keep the master roadmap and status matrix synchronized after each workstream checkpoint.
+- A green CI is necessary but does not replace academic, teacher, media, security or owner acceptance.
