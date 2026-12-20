@@ -19,7 +19,7 @@ function fixture() {
       }],
       assessment: [{ type: "short-answer", prompt: "Jelaskan nilai tempat digit 3.", correctAnswer: "Puluhan", explanation: "Digit 3 berada pada posisi puluhan." }]
     },
-    sourceDossier: { scope: "Nilai tempat", sourceBasis: ["Bahan ajar yang disediakan"], assumptions: [], verificationNeeded: [] },
+    sourceDossier: { scope: "Nilai tempat", sourceBasis: ["Bahan ajar yang disediakan"], sourceRefs: [{ sourceId: "source-material-1", locator: "bagian nilai tempat", claim: "Penjelasan nilai tempat" }], assumptions: [], verificationNeeded: [] },
     thematicConcept: {
       title: "Misi Angka", premise: "Siswa membantu kota membaca kode angka.",
       learnerRole: "Pemecah kode", guideCharacter: "Nara", visualDirection: "Peta kota",
@@ -37,8 +37,8 @@ function fixture() {
 
 test("accepts a complete representative blueprint while keeping all release gates pending", () => {
   const value = fixture()
-  assert.deepEqual(validateLearningStoryQuality(value, { hasSourceMaterial: true }), [])
-  assertLearningStoryQuality(value, { hasSourceMaterial: true })
+  assert.deepEqual(validateLearningStoryQuality(value, { hasSourceMaterial: true, validSourceIds: ["source-material-1"] }), [])
+  assertLearningStoryQuality(value, { hasSourceMaterial: true, validSourceIds: ["source-material-1"] })
   assert.deepEqual(value.releaseGates, { sourceReview: "pending", academicReview: "pending", mediaQA: "pending", teacherApproval: "pending" })
 })
 
