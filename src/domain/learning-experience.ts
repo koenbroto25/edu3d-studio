@@ -6,6 +6,7 @@ export interface LearningExperience {
   sourceDossier: {
     scope: string
     sourceBasis: string[]
+    sourceRefs?: Array<{ sourceId: string; locator: string; claim: string }>
     assumptions: string[]
     verificationNeeded: string[]
   }
@@ -93,6 +94,12 @@ export function normalizeLearningExperience(value: unknown): LearningExperience 
     sourceDossier: {
       scope: text(dossier.scope),
       sourceBasis: strings(dossier.sourceBasis, 0, 30),
+      ...(Array.isArray(dossier.sourceRefs) ? {
+        sourceRefs: dossier.sourceRefs.map(item => {
+          if (!record(item)) throw new Error("Referensi sumber tidak valid.")
+          return { sourceId: text(item.sourceId, 100), locator: text(item.locator, 300), claim: text(item.claim, 1000) }
+        })
+      } : {}),
       assumptions: strings(dossier.assumptions, 0, 30),
       verificationNeeded: strings(dossier.verificationNeeded, 0, 30)
     },
