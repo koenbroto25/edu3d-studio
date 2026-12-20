@@ -1506,3 +1506,42 @@ W0 is **CI-VERIFIED** on `ee0b53fd48816c19892b4e07e0b98a33bdc7969c`, CI #1724 / 
 | W7 | Pure lease model verifies holder identity on heartbeat/completion. | Worker-scoped auth, durable CAS lease, recovery, crash/restart, idempotency and runtime owner decision; worker stays inactive. |
 
 **Overall:** W0 verified; W1–W7 increment awaits exact-head CI. No lane is fully accepted or release-ready.
+
+
+---
+
+# W1 / W2 / W3 / W5 / W7 — marathon status checkpoint
+**20 December 2026**
+
+This checkpoint supersedes earlier lane summaries where they conflict. Code was integrated directly on `main`; no branch or PR was created.
+
+| Lane | Current implementation status | Automated evidence | Remaining gate |
+|---|---|---|---|
+| W1 — source/session integrity | **IMPLEMENTED / SOURCE REVIEW OPEN** | Canonical 36 online + 12 manual IDs; confidence test now matches catalog (M01/M02 crosswalk-verified, M03–M09 draft-from-mapping). | Academic/source owner and teacher approval; source evidence and prompt review. |
+| W2 — project context/UX | **IMPLEMENTED / HUMAN UX ACCEPTANCE OPEN** | Source context and records restore from manifest; local draft includes source records and chapter code; new project clears context; ambiguous source matches fail closed; preview uses the same manifest builder as save/export. | Full Admin/teacher role journeys, real save/reopen round-trip, responsive/mobile and accessibility review. |
+| W3 — G04 learner players | **IMPLEMENTED / PLAYER ACCEPTANCE OPEN** | Nine chapter-scoped player files in ZIP; 36 online sessions; clinics excluded; student-safe projection; local response/progress save-resume-reset. | Real MP4/cue linkage, learner account sync, teacher analytics, full device/accessibility and academic acceptance. |
+| W5 — media adapter/render | **PARTIAL / MEDIA ACCEPTANCE OPEN** | Project/revision/idempotency binding, cue uniqueness and MP4 artifact validation. CI #1772 rendered/uploaded acceptance MP4 and RV-04 audio evidence. | Connect adapter to orchestrator after W7; captions/subtitle sync, private artifact lifecycle and human media review. |
+| W7 — worker lifecycle | **PARTIAL / NOT OPERATIONALLY ACCEPTED** | Worker identity/fencing model, heartbeat, checkpoint, cancellation, expiry/reclaim; injected CAS/auth runtime boundary and concurrency/recovery tests. | Concrete durable CAS store, real worker/operator auth, route/dispatcher, crash/restart and idempotency security acceptance. Worker remains inactive. |
+
+## Exact-head CI ledger
+
+- CI #1763 / run `50639398172`, SHA `b29a2f3bec57fe98a0c98ad84f149e38cecee46d1`: validate PASS, browser-e2e PASS, video-render PASS.
+- CI #1772 / run `50639752489`, SHA `a4337b1ebc0ae86e092cfeeb4444131de3793ceb`: validate PASS, browser-e2e PASS, video-render PASS. RV-04 audio acceptance: PASS; 75-second audio/video duration with 0.033375-second tolerance; acceptance artifact uploaded.
+- Latest code checkpoint SHA: `b23306c1e3573383ae67e0f4d149e38cecee46d1`. CI #1773 / run `50639996019` was still running when this checkpoint was prepared. Status must remain **CI-PENDING** until all three jobs finish on this exact SHA.
+- Do not infer exact-head CI status from an earlier SHA. CI is not a substitute for human, academic, media, security, live or release acceptance.
+
+## Finalization order
+
+1. **Exact-head CI:** complete #1773 and correct any failure without weakening checks.
+2. **Parallel source and UX acceptance:** W1 chapter/source/ID review and W2 Admin/teacher new/load/edit/preview/save/reopen/export journeys; test generic source IDs, ambiguous source records, loading/error/empty/busy and mobile states.
+3. **Player acceptance:** 9/9 chapter outputs, 36/36 online sessions, 12 clinics excluded, answer-key isolation, local progress, keyboard/screen-reader/mobile/offline checks.
+4. **Media vertical slice:** immutable manifest revision → scenes/cues/audio → MP4/checksum/private artifact → caption timing/frame review → human acceptance.
+5. **Worker lifecycle:** concrete atomic durable CAS + server-verified worker/operator identity → claim race/fencing/heartbeat/checkpoint/cancel/recovery/retry/idempotency/crash tests. Keep worker disabled until explicit authorization.
+6. **Controlled pilot:** teacher acceptance, privacy-minimized learner trial, defect closure, exact-head CI and explicit release decision.
+
+## Concurrency rules and hard stops
+
+- W1, W2, W3, W5 and W7 can progress concurrently only with non-overlapping file ownership and frozen interfaces. One active writer for shared manifest/renderer/orchestrator/component/workflow files.
+- W3 consumes W1 canonical IDs; W5 production integration waits for W7 acceptance.
+- No branch/PR, Vercel deployment, worker activation, production Neon/Blob mutation, paid provider calls or external publishing without explicit authorization.
+- Overall product remains **IN PROGRESS / NOT RELEASE-READY**. Implementation is not the same as human acceptance or release authorization.
