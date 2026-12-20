@@ -113,3 +113,33 @@ test("G04-M01 manifest source IDs resolve to the original CADAS source links", (
   manifest.learningExperience = G04_M01_LEARNING_EXPERIENCE
   assert.deepEqual(validateProjectManifest(manifest), [])
 })
+
+import { G04_CHAPTERS } from "../data/g04-course.ts"
+
+test("G04 catalog contains nine ordered chapters and consistent session allocations", () => {
+  assert.equal(G04_CHAPTERS.length, 9)
+  assert.deepEqual(G04_CHAPTERS.map(chapter => chapter.code), [
+    "G04-M01", "G04-M02", "G04-M03", "G04-M04", "G04-M05",
+    "G04-M06", "G04-M07", "G04-M08", "G04-M09"
+  ])
+  assert.equal(G04_CHAPTERS.reduce((total, chapter) => total + chapter.onlineSessions + chapter.manualSessions, 0), 36 + 12)
+  for (const chapter of G04_CHAPTERS) {
+    assert.ok(chapter.experience.learning.lessons.length >= 3, chapter.code)
+    assert.equal(chapter.experience.deliveryPlan.filter(session => session.mode === "online").length, chapter.onlineSessions, chapter.code)
+    assert.equal(chapter.sources.length >= 3, true, chapter.code)
+  }
+})
+
+test("G04-M03 stays at the 100 boundary and G04-M07 excludes formal solids content", () => {
+  const m03 = G04_CHAPTERS.find(chapter => chapter.code === "G04-M03")
+  const m07 = G04_CHAPTERS.find(chapter => chapter.code === "G04-M07")
+  assert.match(m03?.boundary ?? "", /sampai 100/)
+  assert.match(m07?.boundary ?? "", /retrieval Fase A/)
+  assert.match(m07?.boundary ?? "", /Q07/)
+})
+
+test("G04-M09 integrates prior skills without claiming a new competency", () => {
+  const m09 = G04_CHAPTERS.find(chapter => chapter.code === "G04-M09")
+  assert.match(m09?.boundary ?? "", /bukan kompetensi baru/)
+  assert.match(m09?.experience.sourceDossier.scope ?? "", /minimal dua domain/i)
+})
