@@ -1561,24 +1561,3 @@ No production API route, worker activation, live Blob write, or data migration w
 The next step is to let CI run against the corrected head, inspect all three jobs and fix any further root cause. This document checkpoint itself will also need exact-head CI.
 
 **Release state remains IN PROGRESS / NOT RELEASE-READY.**
-
-
----
-
-## Exact-head reconciliation — 21 December 2026
-
-The current implementation baseline is `a32be6a4fc7c0b3780617ec5b196effaf0e845ba` on `main`. GitHub Actions run #1796 (`50644666608`) completed successfully on this exact SHA: `validate`, `browser-e2e`, and `video-render` all report success. The renderer job includes canonical-manifest MP4 generation, first/middle/last frame snapshots, RV-03 metadata verification, RV-04 audio/video stream verification, and evidence upload.
-
-This supersedes the older pending/failed CI snapshots above only for the exact code SHA named here. It does not change the product acceptance gates.
-
-### Current finalization sequence
-
-1. Close source-backed academic review of G04 M01–M09; keep mapping-derived chapters explicitly draft until the source owner/teacher approves them.
-2. Complete Admin/teacher UX acceptance for chapter selection, per-source editing, new/open/save/reopen, preview, export, empty/error/loading states, mobile and accessibility.
-3. Complete learner-player acceptance for 9 chapter outputs and 36 online sessions; keep 12 manual clinics and teacher answer material out of learner output; verify progress, keyboard/screen reader, mobile and offline behavior.
-4. Complete a teacher-reviewed multi-scene/multi-cue lesson with real audio, captions, MP4 and HTML checkpoint linkage from one immutable manifest revision.
-5. Finish AW-01: worker-only server identity, route authorization, live disposable private-Blob CAS/race/restart acceptance and idempotent artifact behavior. The injected lease adapter is not yet wired into `api/jobs.ts`; the existing general workflow route is not lease/fencing protected.
-6. Only after AW-01 acceptance, integrate W5 rendering through the existing orchestrator. Do not create a second queue or activate a worker.
-7. Run a controlled teacher-approved pilot, record human acceptance, then make a separate release decision.
-
-**Current disposition: CI-VERIFIED ON THE CODE BASELINE; IMPLEMENTATION / HUMAN ACCEPTANCE IN PROGRESS; NOT RELEASE-READY.** No production mutation, deployment, publishing, paid provider call or worker activation is authorized by this roadmap update.
