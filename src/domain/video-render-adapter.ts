@@ -72,8 +72,7 @@ function validateRenderResult(value: VideoRenderResult, request: VideoRenderRequ
     || value.projectId !== request.projectId
     || value.manifestRevision !== request.manifestRevision
     || value.idempotencyKey !== request.idempotencyKey
-    || typeof value.artifactUri !== "string" || !/^(private|https):\/\//i.test(value.artifactUri)
-    || value.artifactUri.length > 2048
+    || typeof value.artifactUri !== "string" || !isValidArtifactUri(value.artifactUri)
     || typeof value.checksum !== "string" || !/^sha256:[a-f0-9]{64}$/i.test(value.checksum)
     || value.contentType !== "video/mp4"
     || !Number.isInteger(value.durationMs) || value.durationMs <= 0 || value.durationMs > 86_400_000) {
