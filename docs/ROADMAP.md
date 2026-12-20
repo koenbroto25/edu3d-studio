@@ -737,3 +737,10 @@ The source/contract audit is complete and the acceptance contract is recorded at
 - No claim of teacher approval, live provider validation, production readiness, or release is made.
 
 P1 STORY remains **OPEN / IN_PROGRESS** until exact-head CI, all regression gates, and human academic/teacher review are recorded. P1 VISUAL, P1 MEDIA, P1 LINKAGE, P1 QA, P2 AW-01, and P2 RV-05 remain unchanged and out of scope.
+
+ 
+### P1 STORY CI verification — 20 December 2026
+
+The implementation at `d2c892ebbb77d21332d2f63bceae833ebb294f06` passed Edu3D CI #1665 (run `50581187311`): validate 169/169 passed, browser E2E 10 passed / 2 skipped, renderer 14/14 passed including RV-03 and RV-04 media checks. Exact evidence: https://github.com/koenbroto25/edu3d-studio/actions/runs/50581187311.
+
+Disposition: **CI-VERIFIED; HUMAN ACADEMIC/TEACHER ACCEPTANCE OPEN.** Two skipped browser checks, the existing bundle-size warning, and GitHub Actions Node 20 deprecation warnings remain visible follow-ups. No release approval is implied.
