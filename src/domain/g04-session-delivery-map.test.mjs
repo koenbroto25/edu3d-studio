@@ -48,7 +48,7 @@ test("G04 academic boundaries keep unresolved source decisions out of learner sc
  const m09 = byCode.get("G04-M09")
  assert.ok(m03 && m05 && m06 && m07 && m09)
  assert.match(m03.scope, /sampai 100/)
- assert.match(m03.boundary, /jangan memperluas ke 1\\.000/)
+ assert.match(m03.boundary, /jangan memperluas ke 1\.000/)
  assert.equal(m05.sourceStatus, "draft-from-mapping")
  assert.equal(m06.sourceStatus, "draft-from-mapping")
  assert.match(m07.boundary, /retrieval Fase A/)
