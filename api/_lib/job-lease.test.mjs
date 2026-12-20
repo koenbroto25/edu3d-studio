@@ -37,9 +37,9 @@ test("rejects unauthorized and malformed claims", () => {
 
 test("heartbeat extends an active lease and rejects an expired lease", () => {
   const claim = claimTaskLease(createLeaseTask("render", 3, t0), "worker-a", "lease-id-0001", t0, 10_000, true);
-  const renewed = heartbeatTaskLease(claim.state, "lease-id-0001", 1, t1, 10_000, true);
+  const renewed = heartbeatTaskLease(claim.state, "worker-a", "lease-id-0001", 1, t1, 10_000, true);
   assert.equal(renewed.lease?.expiresAt, "2026-12-19T00:00:15.000Z");
-  assert.throws(() => heartbeatTaskLease(claim.state, "lease-id-0001", 1, t2, 10_000, true), /stale ditolak/);
+  assert.throws(() => heartbeatTaskLease(claim.state, "worker-a", "lease-id-0001", 1, t2, 10_000, true), /stale ditolak/);
 });
 
 test("expired lease can be reclaimed with a higher fencing generation", () => {
@@ -55,9 +55,9 @@ test("expired lease can be reclaimed with a higher fencing generation", () => {
 test("fencing rejects an old worker after a newer worker reclaims", () => {
   const first = claimTaskLease(createLeaseTask("render", 3, t0), "worker-a", "lease-id-0001", t0, 10_000, true);
   const second = claimTaskLease(expireTaskLease(first.state, t2), "worker-b", "lease-id-0002", t2, 10_000, true);
-  assert.throws(() => assertActiveTaskLease(second.state, "lease-id-0001", 1, t2, true), /stale ditolak/);
-  assert.throws(() => completeLeasedTask(second.state, "lease-id-0001", 1, { asset: "old" }, t2, true), /stale ditolak/);
-  assert.equal(completeLeasedTask(second.state, "lease-id-0002", 2, { asset: "new" }, t2, true).status, "completed");
+  assert.throws(() => assertActiveTaskLease(second.state, "worker-a", "lease-id-0001", 1, t2, true), /stale ditolak/);
+  assert.throws(() => completeLeasedTask(second.state, "worker-a", "lease-id-0001", 1, { asset: "old" }, t2, true), /stale ditolak/);
+  assert.equal(completeLeasedTask(second.state, "worker-b", "lease-id-0002", 2, { asset: "new" }, t2, true).status, "completed");
 });
 
 test("expiry enforces the attempt ceiling", () => {
@@ -73,4 +73,12 @@ test("terminal tasks cannot be reclaimed and malformed timestamps fail closed", 
   const completed = { ...state, status: "completed" };
   assert.equal(claimTaskLease(completed, "worker-a", "lease-id-0001", t0, 10_000, true).lease, null);
   assert.throws(() => claimTaskLease(state, "worker-a", "lease-id-0001", "not-a-date", 10_000, true), /timestamp/);
+});
+
+test("lease holder identity is required for heartbeat and completion",()=>{
+ const claim=claimTaskLease(createLeaseTask("render",3,t0),"worker-a","lease-id-0001",t0,10000,true);
+ assert.throws(()=>assertActiveTaskLease(claim.state,"worker-b","lease-id-0001",1,t1,true),/identitas worker tidak cocok/);
+ assert.throws(()=>heartbeatTaskLease(claim.state,"worker-b","lease-id-0001",1,t1,10000,true),/identitas worker tidak cocok/);
+ assert.throws(()=>completeLeasedTask(claim.state,"worker-b","lease-id-0001",1,{asset:"spoofed"},t1,true),/identitas worker tidak cocok/);
+ assert.equal(completeLeasedTask(claim.state,"worker-a","lease-id-0001",1,{asset:"valid"},t1,true).status,"completed");
 });
