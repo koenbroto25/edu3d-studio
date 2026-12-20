@@ -99,3 +99,28 @@ test("manifest rejects divergent learning and learning-experience snapshots", ()
   manifest.learningExperience.learning.lessons[0].title = "Snapshot yang berbeda"
   assert.ok(validateProjectManifest(manifest).some(message => message.includes("snapshot pembelajaran yang konsisten")))
 })
+
+test("G04-M01 CADAS source fixture covers the canonical three-session learning path", () => {
+  const value = g04M01Fixture()
+  assert.equal(value.learning.subject, "Matematika")
+  assert.equal(value.learning.grade, "Kelas 4 SD")
+  assert.equal(value.learning.lessons.length, 3)
+  assert.deepEqual(value.learning.lessons.map(item => item.title), [
+    "Membaca dan menulis bilangan sampai 10.000",
+    "Nilai tempat dan komposisi bilangan",
+    "Membandingkan, mengurutkan, dan mengestimasi"
+  ])
+  assert.deepEqual(value.deliveryPlan.map(item => item.id), ["M01-C1-O1", "M01-C1-O2", "M01-C1-O3"])
+  assert.equal(value.videoPlan.length, 3)
+  assert.equal(value.sourceDossier.sourceRefs.length, 7)
+  assert.deepEqual(validateLearningStoryQuality(value, {
+    hasSourceMaterial: true,
+    validSourceIds: [
+      "cadas-g04-m01-raw", "cadas-g04-m01-references", "cadas-g04-m01-theme",
+      "cadas-g04-shared-delivery", "cadas-g04-o1-script", "cadas-g04-o2-script", "cadas-g04-o3-script"
+    ]
+  }), [])
+  assert.deepEqual(value.releaseGates, { sourceReview: "pending", academicReview: "pending", mediaQA: "pending", teacherApproval: "pending" })
+})
+
+
