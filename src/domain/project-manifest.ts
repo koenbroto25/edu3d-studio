@@ -726,7 +726,7 @@ export function validateProjectManifest(value: unknown): string[] {
               if (questionIds.has(question.id)) errors.push(`learning question ID duplikat: ${question.id}.`)
               questionIds.add(question.id)
             })
-          })
+          }
         })
       })
       if (!learning.assessment.every(validLearningQuestion)) errors.push("learning.assessment berisi soal yang tidak valid.")
