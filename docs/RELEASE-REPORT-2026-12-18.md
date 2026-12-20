@@ -500,7 +500,7 @@ This addendum supersedes the historical opening label **READY WITH EXTERNAL GATE
 - A follow-up review found that the representative fixture had only one lesson despite the STORY-01 contract requiring at least two ordered lessons, and its synthetic curriculum/source basis needed clearer labeling.
 - Commit `80c0d3cd311b54d5c6fadebf81e2285c7b2c6143` corrected the fixture to two ordered lessons and explicitly marks curriculum/source context as synthetic and unverified.
 - CI #1671 / run `50614320957` is the exact-head verification for that correction. At the time this addendum was prepared, `validate` had passed; `browser-e2e` and `video-render` were still running. Do not promote the correction to CI-VERIFIED until the full run completes successfully.
-- CADAS G04-M01 is now the concrete source-backed content baseline for the next implementation pass. The built-in seed and loader are documented in the current roadmap/status addenda. No media render or final production release is claimed.
+- CADAS G04-M01 is now the concrete source-backed content baseline. The built-in seed and loader are documented in the current roadmap/status addenda; a new manual review packet is not part of the app workflow. No media render or final production release is claimed.
 
 ### Release gate posture
 
@@ -525,3 +525,10 @@ Edu3D now includes a built-in editable learning seed based on the G04-M01 dossie
 The M01 scope is preserved: numbers through 10.000, reading/writing, place value, composition/decomposition, comparing/ordering and contextual estimation. Operations and factors/multiples are outside M01. 10.000 is represented with five place-value positions. Nearest-hundred rounding remains contextual, not a core mastery requirement.
 
 This proves a content-import implementation exists in source. It does not yet prove a full browser end-to-end student flow, rendered MP4, real Charon audio, synchronized subtitles, or production readiness. CI #1684 is the exact-head run for the combined code changes and must be inspected before marking the integration CI-VERIFIED.
+
+
+## Current G04 execution correction — 20 December 2026
+
+The previous manual STORY review packet was removed as unnecessary workflow paperwork. The immediate product work is now verification of the built-in G04-M01 learning experience through HTML preview, learner-safe answer projection, Project Manifest save/reopen, and stable O1/O2/O3 checkpoint linkage. The content seed is editable in the real application; automated CI and the existing manifest/learner-safety contracts remain the technical checks.
+
+CI #1688 / run `50615553908` was pending at the time of this update. Do not call the combined G04 integration CI-verified until the final run result and all job details are inspected.
