@@ -13,6 +13,7 @@ test("restores the selected G04 chapter and source summary from persisted source
   const restored = restoreG04ProjectContext(manifest)
   assert.equal(restored.chapterCode, "G04-M05")
   assert.equal(restored.sourceText, chapter.sourceSummary)
+  assert.deepEqual(restored.sourceRecords.map(source => source.id).sort(), chapter.sources.map(source => source.id).sort())
 })
 
 test("restores generic text source material without inheriting a previous G04 chapter", () => {
@@ -21,6 +22,7 @@ test("restores generic text source material without inheriting a previous G04 ch
   const restored = restoreG04ProjectContext(manifest)
   assert.equal(restored.chapterCode, "G04-M01")
   assert.equal(restored.sourceText, "First note.\nSecond note.")
+  assert.deepEqual(restored.sourceRecords, manifest.sources)
 })
 
 test("does not infer a G04 chapter when source identifiers do not match the catalog", () => {
