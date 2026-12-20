@@ -1411,3 +1411,39 @@ Each chapter has three structured lesson units, source links to raw-materials/re
 ### Next step
 
 Inspect the exact-head CI, correct any failure, then test the UI flow for each selected chapter: load → lesson preview → save/reopen manifest → export learner HTML. After that, refine chapter-level question interaction and O1/O2/O3 media/checkpoint linking using the existing renderer and manifest, not a parallel player/content system.
+
+
+## Full CADAS G04 chapter-player contract reconciliation — 20 December 2026
+
+The source master plan and \`g04-shared/G04-HTML-VIDEO-PLAYER.md\` define the target as 9 chapter-level HTML players with 36 separately addressable student online sessions (O1/O2/O3) and 12 manual teacher clinics excluded from student HTML.
+
+### Current Edu3D implementation status
+
+| Capability | Current status | Boundary |
+|---|---|---|
+| G04 M01–M09 content catalog and chapter selector | IMPLEMENTED | Existing LearningExperience shape; editable via HTML Studio; source links mapped to Project Manifest. |
+| 9 chapter scopes/themes/guides and lesson units | IMPLEMENTED | Includes three lesson units per chapter; chapter guardrails preserved. M02–M09 dossiers remain editable working material, not asserted as final official content. |
+| Canonical allocation 36 online + 12 manual | IMPLEMENTED | Delivery plans contain O1/O2/O3 cycle IDs and manual-clinic IDs. Tests assert all expected allocations. |
+| Generic HTML session rendering | IMPLEMENTED | Shows video outline, guided/independent/transfer, hints, feedback and evidence from manifest. Not a separate chapter player container. |
+| Exclude teacher clinics and answer data from student HTML | TEST ADDED | Latest CI pending; do not mark test-verified until exact-head run passes. |
+| Nine chapter-level player outputs | NOT IMPLEMENTED | Need one \`outputs/student-html/index.html\` equivalent per chapter/container or agreed Edu3D package path. |
+| Canonical guided HTML, independent item and transfer IDs | PARTIAL / NOT IMPLEMENTED | Need exact source IDs from the student delivery map, not just O1/O2/O3 session IDs. |
+| Real MP4 playback, exact video asset paths, caption/transcript | NOT IMPLEMENTED | Only video outlines exist; no playable media implied. |
+| Learner response capture, progressive reveal, per-session progress save/resume/reset | NOT IMPLEMENTED | Current session cards are static content/detail blocks. |
+| Full source-sync backtest, nine-player accessibility and browser matrix | NOT IMPLEMENTED | New chapter catalog tests are structural only. |
+
+### Exact-head CI
+
+- Latest code/test SHA before this documentation addendum: \`f527c8320864cb44a8d5a9d9a185c4465ac08f44\`.
+- CI #1712 / run \`50616739561\` had been queued/pending with no job records at the time of inspection. Do not call the G04 integration CI-verified.
+- The new status/roadmap documentation commits trigger another workflow; verify the final exact head before status promotion.
+
+### Next implementation sequence
+
+1. Confirm current \`main\` SHA and exact-head CI for the catalog and learner-render tests. Correct any failures without weakening assertions.
+2. Import canonical IDs and student-safe prompts/hints/feedback from the single CADAS delivery map; synchronize with each chapter's raw-materials/theme source. Avoid retyping paraphrased prompts when canonical session data is available.
+3. Generate nine chapter-level HTML player outputs; only online O1/O2/O3 sessions render in student output.
+4. Add exact MP4 slots/assets, progress handling, learner response capture, hints/feedback and resume/reset behavior to the existing renderer/player architecture. Do not create a second player runtime if the current system can be extended.
+5. Backtest 9 outputs/36 sessions, source synchronization, teacher-data isolation, browser/mobile/accessibility and exact output provenance.
+
+**Overall G04 status: CONTENT CATALOG IMPLEMENTED / CHAPTER-PLAYER CONTRACT PARTIAL / NOT RELEASE-READY.**
