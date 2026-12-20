@@ -123,7 +123,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           if (draft.learningExperience && typeof draft.learningExperience === "object") setLearningExperience(draft.learningExperience as LearningExperience)
           if (typeof draft.learningSubject === "string") setLearningSubject(draft.learningSubject)
           if (typeof draft.learningGrade === "string") setLearningGrade(draft.learningGrade)
-          if (typeof draft.learningCurriculum === "string") setLearningCurriculum(draft.learningCurriculum)\n          if (typeof draft.sourceText === "string") setSourceText(draft.sourceText)
+          if (typeof draft.learningCurriculum === "string") setLearningCurriculum(draft.learningCurriculum)
+          if (typeof draft.sourceText === "string") setSourceText(draft.sourceText)
           setSelectedPageId((draft.pages as ProjectPage[])[0]?.id ?? "")
           if (typeof draft.projectId === "string") setProjectId(draft.projectId)
           if (typeof draft.createdAt === "string") setCreatedAt(draft.createdAt)
@@ -283,6 +284,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     manifest.storyboard.shots = shots
     if (learningArtifact) manifest.learning = learningArtifact
     if (learningExperience) manifest.learningExperience = learningExperience
+    if (sourceText.trim()) manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan sumber pembelajaran", text: sourceText.trim() }]
     const outputPages = [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])]
     manifest.content.pages = outputPages.length ? outputPages : [{
       id: "home",
