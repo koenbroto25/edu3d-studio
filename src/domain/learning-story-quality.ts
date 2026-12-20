@@ -24,7 +24,7 @@ function overlaps(left: string, right: string): boolean {
 /** Deterministic structural and objective-coverage checks; semantic quality remains a teacher decision. */
 export function validateLearningStoryQuality(
   experience: LearningExperience,
-  options: { hasSourceMaterial?: boolean } = {}
+  options: { hasSourceMaterial?: boolean; validSourceIds?: string[] } = {}
 ): LearningStoryIssue[] {
   const issues: LearningStoryIssue[] = []
   const learning: LearningArtifact = experience.learning
@@ -102,7 +102,7 @@ export function validateLearningStoryQuality(
   return issues
 }
 
-export function assertLearningStoryQuality(experience: LearningExperience, options: { hasSourceMaterial?: boolean } = {}): void {
+export function assertLearningStoryQuality(experience: LearningExperience, options: { hasSourceMaterial?: boolean; validSourceIds?: string[] } = {}): void {
   const blocking = validateLearningStoryQuality(experience, options).filter(issue => issue.severity === "blocking")
   if (blocking.length) throw new Error(blocking.map(issue => issue.message).join(" "))
 }
