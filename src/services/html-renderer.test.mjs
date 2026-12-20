@@ -442,8 +442,8 @@ test('exports learner checkpoint identifiers without exposing teacher answer dat
       activities: [{
         id: 'activity-1', checkpointId: 'checkpoint-activity-1', type: 'quiz', title: 'Latihan', content: 'Pilih jawaban.',
         questions: [{
-          id: 'question-1', checkpointId: 'checkpoint-value-1', type: 'multiple-choice',
-          prompt: 'Nilai digit 4 pada 4.321?', options: ['4', '40', '4000'],
+          id: 'question-1', checkpointId: 'checkpoint-value-1', type: 'short-answer',
+          prompt: 'Nilai digit 4 pada 4.321?',
           correctAnswer: '4000', explanation: 'Teacher-only explanation.'
         }]
       }]
