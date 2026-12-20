@@ -603,3 +603,46 @@ Do not treat this roadmap closeout as approval to activate workers, call paid pr
 ### CI #1617 final result correction — 20 December 2026
 
 The final poll confirmed CI #1617 / run `50565765347` on exact SHA `01e9767c12574f622053fd1cb69897ea300d6829` completed **SUCCESS**, including `validate`, `browser-e2e`, and `video-render` (including RV-04 A/V verification and evidence upload). This closes P0 BASELINE CI verification for that SHA only. P0 CONTRACT, P1, P2 AW-01, and RV-05 remain open as detailed in `docs/STATUS-MATRIX.md`. The later documentation commit has a separate CI run and must be verified against its own SHA.
+
+
+---
+
+# P0 CONTRACT CLOSEOUT — 20 DECEMBER 2026 (AUTHORITATIVE)
+
+This addendum supersedes earlier roadmap statements that P0 baseline or P0 contract acceptance is pending. Historical records remain for traceability. The evidence ledger is `docs/STATUS-MATRIX.md`.
+
+## Verified baseline
+
+- Canonical `main` code SHA: `f2b035b8beba2f1448066ebf0afc567fb811ac45`.
+- GitHub Actions CI #1630 / run `50568460650`: **SUCCESS** on the exact code SHA.
+- `validate`: PASS; 161 API/helper tests passed, zero failed/skipped; dependency security gate, typecheck and production build passed.
+- `browser-e2e`: PASS; 10 Playwright tests passed, 2 skipped, zero failed.
+- `video-render`: PASS; renderer tests/typecheck/build, canonical ProjectManifest MP4 render, frame snapshots, RV-03 metadata verification and RV-04 A/V stream verification all passed.
+
+## P0 contract accepted
+
+P0 is accepted at the canonical project data and consumer-interface level:
+
+1. Project updates bind conditional writes to the ETag from the same manifest body snapshot.
+2. Prior committed snapshots are preserved before CAS; history persistence failure blocks the current write.
+3. Revision history reconciles against the authoritative current manifest, filters future/orphan candidates, deduplicates identical older snapshots and fails closed on conflicting history.
+4. HTML and video consumers carry the same project identity and manifest revision.
+5. Learner-facing HTML/video use the learner-safe projection and do not expose teacher answer keys/explanations.
+6. Stable activity/question checkpoint identifiers are preserved in the consumer contract and validated for non-empty uniqueness.
+
+This is a contract acceptance, not an end-to-end learner interaction acceptance. The HTML checkpoint anchors and video checkpoint props establish stable identifiers and revision context; they do not implement the runtime pause → HTML handoff → answer/feedback → remediation → resume state machine.
+
+## Next roadmap gates
+
+- P1 LINKAGE owns the actual learner interaction lifecycle, shared runtime state and end-to-end pause/handoff/feedback/remediation/resume acceptance.
+- P1 STORY/VISUAL/MEDIA/QA remain in their existing order. Require a representative complete multi-scene/multi-cue lesson, pedagogical/source checks, media integrity, learner usability and teacher sign-off.
+- P2 AW-01 remains a separate durable-worker gate: authenticated worker identity, persisted lease/fencing, atomic state transitions, dispatcher, heartbeat, expiry/recovery, cancellation, idempotency, crash/restart and competing-worker tests.
+- P2 RV-05 remains blocked until AW-01 is accepted. Continue using the existing orchestrator and Remotion adapter; do not add a parallel queue or lease store.
+- P3/P4 live provider, device, auth/storage, publishing and release gates remain unchanged.
+
+## Verification caveats and controls
+
+- E2E result is 10 passed / 2 skipped; skipped tests remain visible follow-ups and are not counted as passed.
+- Main JS bundle is 951.31 kB minified (261.71 kB gzip), above Vite's 500 kB advisory threshold. Keep bundle optimization tracked; do not hide the warning by changing the threshold.
+- Exact-head CI does not prove live Gemini/Neon/Blob operations, real-device GPU behavior, production worker activation, publishing or deployment.
+- Continue on `main` only. No deployment, worker activation, paid provider call, production mutation or publishing without explicit authorization.

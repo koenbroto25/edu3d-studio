@@ -154,3 +154,41 @@ Audited against main after dependency correction at `b2b4de16799a45a20e253a15b6e
 - `api/projects.ts` now reads the current Project Manifest body and its ETag from the same private Blob `get()` response via `readProjectSnapshot()`; PATCH passes that exact ETag to `saveCurrent(..., ifMatch)`. The prior separate GET then HEAD pairing has been removed from the project update path.
 - This closes the identified stale-body/new-ETag race in the source path. It remains **IMPLEMENTED, CI PENDING, NOT ACCEPTED** until a deterministic project-handler race test and exact-head CI pass. Revision history is still written before current-pointer replacement; orphan revision reconciliation remains an explicit edge case to test.
 - The Node types dependency was raised to `^22.13.4` with lockfile pinned to `22.13.4`, which satisfies Vite 7.3.8's optional peer range `^20.19.0 || >=22.12.0`. CI #1613 was cancelled when a newer commit triggered; CI #1615 on current main was pending at inspection. No CI pass is claimed.
+
+
+---
+
+## P0 contract implementation — verified closeout (20 December 2026)
+
+This section supersedes the earlier P0 disposition and immediate-correction list above. Those entries are retained as historical audit notes; the following reflects the implementation on canonical `main` at code SHA `f2b035b8beba2f1448066ebf0afc567fb811ac45`, verified by CI #1630 / run `50568460650` (overall SUCCESS).
+
+### Canonical project snapshot and revision history
+
+- Project update reads the manifest body and ETag from the same Blob `get()` snapshot. PATCH uses that exact ETag for the conditional current-manifest write.
+- Before a current-pointer CAS, the previous committed snapshot is persisted to revision history. A history write failure prevents the current write. A CAS conflict does not invalidate the prior snapshot recorded in history.
+- History merge treats the current manifest as authoritative, excludes future/orphan revisions, makes the current snapshot win over same-revision stored candidates, deduplicates identical older snapshots, and fails closed on conflicting older snapshots.
+- Creation persists the current manifest without creating a fictitious prior revision; history reads expose the current authoritative manifest as a revision entry.
+
+### Cross-consumer identity and learner-safe contract
+
+- HTML and video consumers carry the same canonical project ID and manifest revision.
+- Video scene props retain stable checkpoint identifiers; learner text is projected through `projectLearningForStudent()`.
+- HTML learner output uses the same student-safe projection, embeds project/revision metadata, and exposes stable question/activity checkpoint identifiers as data anchors.
+- Manifest validation rejects empty or duplicate checkpoint identifiers across the covered activity/question/assessment contract.
+- Teacher answer keys and explanations remain teacher-side and are not emitted into learner-facing HTML/video payloads.
+
+### Acceptance evidence
+
+CI #1630 on the exact code SHA completed all three jobs successfully:
+
+- `validate`: dependency security, 161/161 API/helper tests, TypeScript and production build passed.
+- `browser-e2e`: 10 passed, 2 skipped, 0 failed.
+- `video-render`: renderer tests/typecheck/build, canonical-manifest MP4 render, frame snapshots, RV-03 metadata checks and RV-04 audio/video stream checks passed.
+
+### Contract scope boundary
+
+P0 is accepted for the project snapshot/revision and HTML/video consumer interface contract. It is not a claim that the learner runtime checkpoint workflow is complete. The following remain P1 LINKAGE work: synchronized player pause, handoff to HTML, learner answer submission, feedback/remediation and resume. Data anchors and props provide identity only; they are not an implemented state machine.
+
+P1 pedagogical/media/teacher acceptance and P2 durable worker lifecycle remain separate gates. AW-01 worker identity, persisted lease/fencing, dispatcher, heartbeat, expiry/recovery, cancellation and crash/competing-worker acceptance are not delivered by this P0 contract. RV-05 remains blocked by AW-01.
+
+No parallel manifest, queue, lease store or renderer was introduced. No Vercel deployment, worker activation, paid provider request, production storage/database mutation or publishing occurred.

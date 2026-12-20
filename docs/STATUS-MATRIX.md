@@ -1050,3 +1050,56 @@ A final poll after the initial audit confirmed run `50565765347` on SHA `01e9767
 The three jobs completed successfully: `validate`, `browser-e2e`, and `video-render`. The video job completed RV-04 audio acceptance render, A/V stream verification, and evidence upload. This closes P0 BASELINE CI verification for SHA `01e9767c`; it does **not** close P0 CONTRACT's project-handler failure-path tests/checkpoint execution, nor P1 learner-flow/teacher-acceptance work, nor P2 AW-01/RV-05 worker integration.
 
 The documentation-only follow-up commit now at main is `835e393a306e06a464acd9e5d7d6d73279c4ee67`; its own exact-head CI run must be checked independently. Do not transfer the #1617 pass to a later SHA.
+
+
+---
+
+## P0 FINALIZATION — authoritative closeout, 20 December 2026
+
+This section supersedes earlier P0 pending/blocked statements in the historical entries above. Historical entries remain for audit traceability and must not be read as current status.
+
+### Exact main baseline and CI evidence
+
+- Canonical branch: `main`; code baseline: `f2b035b8beba2f1448066ebf0afc567fb811ac45`.
+- GitHub Actions CI #1630 / run `50568460650`: **SUCCESS** on that exact SHA: https://github.com/koenbroto25/edu3d-studio/actions/runs/50568460650.
+- `validate`: **SUCCESS** — dependency security gate, API helper tests, TypeScript typecheck and production build passed. API/helper test suite: **161 passed, 0 failed, 0 skipped**.
+- `browser-e2e`: **SUCCESS** — Playwright Chromium: **10 passed, 2 skipped, 0 failed**. The two skips remain explicitly outside the accepted browser evidence; they are not counted as passes.
+- `video-render`: **SUCCESS** — renderer unit tests, renderer typecheck/build validation, canonical-manifest MP4 render, first/middle/last frame snapshots, RV-03 MP4 metadata verification, RV-04 audio acceptance MP4 render, audio/video stream verification, and evidence upload all passed.
+- Dependency security gate: **PASS** in both applicable validate and video-render paths.
+- Build note: Vite reports a 951.31 kB minified main JS chunk (261.71 kB gzip), above its 500 kB advisory threshold. Build succeeds; bundle splitting/performance remains a follow-up and the warning must not be suppressed by raising the threshold.
+- Existing Zod PURE-annotation and Node.js 20 action deprecation warnings are non-blocking warnings, not test failures.
+
+### P0 disposition
+
+| Gate | Current status | Accepted scope |
+|---|---|---|
+| P0 BASELINE | **CI-VERIFIED / PASS** | Exact-head validate, dependency security, 161 unit/API tests, typecheck, build, browser E2E (10 pass / 2 skip), and complete renderer acceptance workflow. |
+| P0 CONTRACT | **ACCEPTED — contract/interface baseline** | Canonical ProjectManifest persistence/revision contract, snapshot-bound project CAS, revision-history integrity behavior, shared project/revision/checkpoint identity across HTML/video projections, and learner-safe data projection are implemented and covered by tests. |
+| P0 DOCUMENTATION | **SYNCHRONIZED** | This matrix, ROADMAP and ARCHITECTURE carry this same disposition and explicit scope boundary. |
+
+### Contract evidence and implementation boundaries
+
+- Project PATCH uses the body and ETag from the same Blob snapshot for conditional update; the conditional write is not paired with a separately fetched HEAD ETag.
+- The previous committed manifest snapshot is persisted before the current pointer CAS. If history persistence fails, the current write is not attempted. A failed CAS may leave the prior snapshot as a valid history entry.
+- Revision history treats the current manifest as authoritative, excludes future/orphan revisions, prefers the current snapshot for the same revision, deduplicates identical older snapshots, and fails closed on conflicting older snapshots.
+- Project creation persists the current manifest without manufacturing a prior revision; history reads include the current authoritative snapshot.
+- HTML and video projection carry the same canonical `projectId` and `manifestRevision`.
+- Learner HTML and video use the student-safe learning projection. Teacher answer keys and explanations are not included in learner-facing output.
+- Activity/question checkpoint identifiers are preserved in learner HTML/video contract metadata and validated as non-empty and unique.
+- Deterministic tests cover project CAS concurrency, history-write failure, revision-history reconciliation, multi-cue identity propagation, learner-safe output, checkpoint identity/uniqueness, and HTML checkpoint anchors.
+
+**Explicit non-claim:** P0 accepts the data/identity/interface contract only. It does not claim a completed learner runtime lifecycle. Actual player pause, HTML handoff, answer submission/feedback, remediation, and resume remain P1 LINKAGE acceptance work. HTML checkpoint anchors are identifiers, not a claim that the interactive handoff state machine is implemented.
+
+### Remaining work — not part of P0 closeout
+
+- P1 STORY, VISUAL, MEDIA, LINKAGE and QA remain open or partial as described in the roadmap. Full multi-scene/multi-cue pedagogical acceptance and teacher sign-off remain required.
+- P2 AW-01 durable worker lifecycle remains not accepted: worker-scoped identity, persisted lease/fencing, dispatcher, heartbeat, expiry/recovery, cancellation fencing, crash/restart and competing-worker acceptance remain outstanding.
+- P2 RV-05 remains blocked by AW-01.
+- P3/P4 live-provider, physical-device, OAuth/publishing, production storage/auth and release gates remain separate acceptance work.
+- The two skipped E2E tests and the large main-bundle advisory remain visible follow-ups; neither is silently reclassified as passed.
+
+### Execution controls
+
+- Work remains on `main` only. No branch creation, PR creation, force-push or history rewrite.
+- No Vercel deployment, production database/storage mutation, paid provider call, worker activation, or external publishing was performed or authorized by this closeout.
+- CI verification is not live-provider verification, production acceptance, or release approval.
