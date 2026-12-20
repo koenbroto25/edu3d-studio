@@ -664,3 +664,59 @@ test("imports a GLB asset through the editor and loads it with the real GLTFLoad
     await rm(root, { recursive: true, force: true })
   }
 })
+
+
+test("exports all nine G04 learner players and persists progress by manifest revision", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await page.goto("/")
+
+  await page.getByLabel("Materi CADAS Matematika Kelas 4").selectOption("G04-M02")
+  await page.getByRole("button", { name: "Muat bab G04 yang dipilih" }).click()
+  await expect(page.getByLabel("Nama proyek")).not.toHaveValue("")
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByRole("button", { name: /Ekspor website ZIP/ }).click()
+  const download = await downloadPromise
+  const archivePath = await download.path()
+  expect(archivePath).toBeTruthy()
+
+  const entries = readStoredZipEntries(await readFile(archivePath!))
+  const playerPaths = Object.keys(entries).filter(path => /^student-players\/G04-M\d\d\/index\.html$/.test(path))
+  expect(playerPaths).toHaveLength(9)
+
+  const playerHtml = playerPaths.map(path => entries[path].toString("utf8"))
+  const sessionIds = playerHtml.flatMap(html =>
+    [...html.matchAll(/class="learning-session" data-session-id="([^"]+)"/g)].map(match => match[1])
+  )
+  expect(sessionIds).toHaveLength(36)
+  expect(new Set(sessionIds).size).toBe(36)
+  for (const html of playerHtml) {
+    expect(html).not.toMatch(/M\d\d-C\d-MANUAL/)
+    expect(html).not.toMatch(/correctAnswer|teacherFollowUp|Kunci jawaban guru/)
+    expect(html).toContain("edu3d:learner-progress:v1:")
+  }
+
+  const root = await mkdtemp(join(tmpdir(), "edu3d-g04-player-"))
+  let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
+  try {
+    for (const path of playerPaths) {
+      const destination = join(root, path)
+      await mkdir(join(destination, ".."), { recursive: true })
+      await writeFile(destination, entries[path])
+    }
+    server = await serveDirectory(root)
+    await page.goto(server.origin + "/student-players/G04-M01/index.html")
+    await expect(page.locator("main h1")).toBeVisible()
+    const guidedAnswer = page.getByRole("textbox", { name: /Latihan terbimbing/ }).first()
+    await guidedAnswer.fill("Jawaban uji lokal")
+    const progressKey = await page.evaluate(() => Object.keys(localStorage).find(key => key.startsWith("edu3d:learner-progress:v1:")) ?? null)
+    expect(progressKey).toMatch(/:r\d+$/)
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key!) || "{}"), progressKey)
+    expect(Object.values(saved)[0]).toMatchObject({ responses: { guided: "Jawaban uji lokal" } })
+    await page.reload()
+    await expect(guidedAnswer).toHaveValue("Jawaban uji lokal")
+  } finally {
+    if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
+    await rm(root, { recursive: true, force: true })
+  }
+})
