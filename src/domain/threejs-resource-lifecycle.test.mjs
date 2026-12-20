@@ -39,3 +39,14 @@ test("disposes shared resources only once when multiple meshes reference them", 
 
   assert.deepEqual(disposed, { geometry: 1, material: 1, texture: 1 })
 })
+
+test("disposes line, points and sprite resources including nested uniform textures",()=>{
+ const root=new THREE.Group(),lineGeometry=new THREE.BufferGeometry(),pointsGeometry=new THREE.BufferGeometry(),lineTexture=new THREE.Texture(),spriteTexture=new THREE.Texture();
+ const lineMaterial=new THREE.LineBasicMaterial(),pointsMaterial=new THREE.PointsMaterial(),spriteMaterial=new THREE.SpriteMaterial({map:spriteTexture});lineMaterial.userData={nested:{uniforms:[lineTexture]}};
+ root.add(new THREE.Line(lineGeometry,lineMaterial));root.add(new THREE.Points(pointsGeometry,pointsMaterial));root.add(new THREE.Sprite(spriteMaterial));
+ const disposed={geometry:0,material:0,texture:0};
+ for(const g of [lineGeometry,pointsGeometry])g.dispose=()=>{disposed.geometry++;};
+ for(const m of [lineMaterial,pointsMaterial,spriteMaterial])m.dispose=()=>{disposed.material++;};
+ for(const t of [lineTexture,spriteTexture])t.dispose=()=>{disposed.texture++;};
+ disposeObjectResources(root);assert.deepEqual(disposed,{geometry:2,material:3,texture:2});
+});
