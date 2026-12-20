@@ -6,39 +6,53 @@
 **Canonical branch:** `main`
 **Product version baseline:** repository reports `0.3.0`. This is not a claim that any roadmap capability below is implemented. Every status in this document must be read against `docs/STATUS-MATRIX.md`, which is the authoritative evidence ledger.
 
-## CURRENT EXECUTION SNAPSHOT — 21 December 2026
+## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (post exact-head CI)
 
-**Current source baseline:** `0412f59bba794981d209d560993a01bca35e9cc1` (latest application-code commit). CI #1797 passed on the prior documentation baseline `6ab21c3`; CI #1798 remains in progress on older source `238e842`; CI #1799 and #1800 were cancelled as newer commits entered the same main-branch concurrency group. The exact-head runs for the current source baseline were cancelled during successive documentation-only synchronizations; no CI pass is claimed for the current source baseline. The next validation must run against the synchronized main tree. The current source baseline includes revision-bound learner progress, a service-level nine-player/36-session contract test, and a browser E2E flow that loads a G04 chapter, exports the ZIP, verifies nine players/36 unique online sessions/no manual clinics or teacher-only data, opens a learner player, and checks local progress survives reload. Do not mark the current source baseline CI-verified until its exact-head run succeeds.
+**Canonical branch:** `main` · **Synchronized main SHA:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` · **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`  
+**Exact-head CI:** #1803 / run `50678698066` — **SUCCESS** on synchronized main.
 
-The previous exact-head CI run #1797 (`50677813205`) completed successfully on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`: validate, browser-e2e and video-render all passed, including the RV-03 canonical-manifest render and RV-04 audio acceptance render/stream verification. This is evidence for that SHA, not for later commits. A fresh exact-head run on the synchronized main tree must finish successfully before the current head is called CI-verified.
+All three jobs passed:
+- `validate`: dependency security gate **0 vulnerabilities**; API helper suite **220 tests / 0 skipped**; TypeScript typecheck and production build PASS.
+- `browser-e2e`: **10 passed / 2 skipped / 0 failed**. The two skips remain explicit exclusions, not acceptance passes.
+- `video-render`: renderer tests/typecheck/build PASS; canonical-manifest MP4 and frame snapshots PASS; RV-03 metadata PASS; RV-04 audio acceptance MP4 and audio/video stream verification PASS (75-second fixture, 15 cues).
+
+The exact-head CI blocker is closed. Human curriculum/UX acceptance, live private-Blob acceptance, production worker authentication, full lesson review, device/accessibility acceptance, pilot and release approval remain open. CI logs include non-blocking Node 20 action-runtime, `punycode` / `url.parse()`, and bundle chunk-size warnings; track these as maintenance without weakening gates.
 
 ### Current workstream disposition
 
 | Lane | Current status | Remaining acceptance gate |
 |---|---|---|
-| W0 CI baseline | CI-VERIFIED on `6ab21c3`; current head pending | The latest exact-head run triggered by this documentation synchronization must pass. |
-| W1 G04 source integrity | IMPLEMENTED / PARTIAL | Nine-chapter catalog and 36 online + 12 manual IDs exist. Source crosswalk status remains chapter-specific; draft-from-mapping content is not approved curriculum. Obtain source-owner/teacher approval. |
-| W2 authoring UX | IMPLEMENTED / HUMAN ACCEPTANCE OPEN | Browser E2E now covers G04 chapter load → ZIP export → nine-player/36-session validation → learner progress save/reload. Human review still required for edit, save/reopen, navigation/context, responsive/accessibility, error/empty/loading recovery. |
-| W3 learner players | IMPLEMENTED / CI PENDING | Nine chapter output paths and revision-scoped local progress are implemented. New service and browser export-contract tests on the current source baseline are pending exact-head CI; learner accessibility/mobile/offline acceptance remains open. |
-| W4 visual/3D assets | PARTIAL FOUNDATIONS | Asset provenance, reusable visual identity, scene consistency and teacher-reviewed representative sequence remain open. |
-| W5 media | CI-VERIFIED PIPELINE ON #1797; HUMAN LESSON ACCEPTANCE OPEN | Isolated canonical-manifest MP4 and audio acceptance render pass; complete teacher-reviewed multi-scene/multi-cue lesson, captions, synchronized HTML checkpoint and human sign-off remain open. |
-| W6 integrated QA | IN PROGRESS | Add/complete browser, keyboard, screen-reader, mobile, offline, privacy and source-to-output regression; resolve all skips. |
-| W7 AW-01 durable worker | NOT ACCEPTED | Lease model/runtime/Blob CAS adapter and fake-port tests pass CI #1797. API route is not wired; worker-only identity, dispatcher, live private-Blob concurrency/restart tests remain absent. |
-| W8 RV-05 worker integration | BLOCKED BY W7 | Integrate only after AW-01 acceptance, through existing orchestrator; no second queue. |
-| W9 pilot/release | NOT STARTED | Teacher-approved immutable lesson, controlled learner trial and explicit owner release decision. |
+| W0 exact-head CI | **CI-VERIFIED** on `d8fea4b58c3c` | Closed for synchronized main; rerun after subsequent code changes. |
+| W1 G04 source integrity | IMPLEMENTED / PARTIAL | 9 chapters, 36 online sessions + 12 manual clinics. 2 chapters crosswalk-verified; 7 remain draft-from-mapping. Source-owner/teacher approval required. |
+| W2 authoring UX | AUTOMATED FLOW PARTIAL / HUMAN ACCEPTANCE OPEN | E2E covers G04 load → ZIP export → 9 players / 36 online IDs → learner progress save/reload. Full Admin/teacher edit-preview-save-reopen-navigation, responsive/accessibility and error/empty/loading recovery review remains open. |
+| W3 learner player | AUTOMATED CONTRACT CI-VERIFIED / HUMAN DEVICE ACCEPTANCE OPEN | Export contract and revision-scoped local progress covered by exact-head CI. Answer-key isolation, keyboard/touch, mobile and offline acceptance remain open. |
+| W4 visual/3D assets | PARTIAL FOUNDATIONS | Asset provenance/rights, reusable character identity, scene consistency, mobile framing and teacher-reviewed sequence remain open. |
+| W5 media | PIPELINE CI-VERIFIED / FULL LESSON ACCEPTANCE OPEN | Deterministic render/audio checks pass. Full teacher-reviewed multi-scene/multi-cue lesson, captions, natural narration and synchronized HTML checkpoints remain open. |
+| W6 integrated QA/security | AUTOMATED BASELINE PASS / ACCEPTANCE OPEN | Resolve or formally justify 2 browser skips; complete keyboard, screen-reader, mobile, offline, privacy and source-to-output regression. |
+| W7 AW-01 durable worker | **NOT ACCEPTED** | Lease model/runtime/Blob CAS adapter exists but is not wired into `api/jobs.ts`. Worker-only server identity, route fencing, dispatcher/heartbeat and live disposable private-Blob race/restart/idempotency acceptance absent. Worker stays disabled. |
+| W8 RV-05 worker integration | BLOCKED BY W7 | Existing orchestrator and immutable manifest revision only after W7 acceptance; no second queue/store. |
+| W9 pilot/release | NOT STARTED | Teacher-approved immutable lesson, controlled learner pilot and explicit owner release decision. |
 
-### Maraton execution order (parallel lanes, serialized integration)
+### Maraton finalisasi — parallel lanes, serialized integration
 
-1. W1 academic/source review and W2 Admin/teacher UX review proceed in parallel; neither may promote draft source material to approved.
-2. W3 player export, progress, answer-key isolation and accessibility tests proceed against the frozen 36-session/12-clinic contract.
-3. W4 asset-system review and W5 multi-cue render QA proceed in isolated fixtures, with no paid provider calls or production writes.
-4. W6 security/privacy/browser/device regression runs across the same immutable manifest fixtures.
-5. W7 route/auth design and implementation is a separate lane. Preserve workflow v1 user actions and HTTP 409 conflict semantics; add server-derived worker identity and lease/fencing enforcement before any route wiring.
-6. W7 live acceptance must use a disposable private Blob store and independently authenticated worker/operator principals. Production worker stays disabled.
-7. W8 can start only after W7 acceptance; use the existing orchestrator and immutable manifest revision.
-8. Run a controlled teacher-reviewed pilot, capture human sign-off, then make a separate release decision.
+**Parallel lanes**
+1. **A — W1 curriculum/source:** freeze the 9-chapter / 36-online / 12-clinic crosswalk; review source mapping, objectives, factual claims, age suitability and answer keys; approve each chapter only with named teacher/source-owner evidence.
+2. **B — W2 authoring UX:** test Admin and teacher journeys end-to-end: open project, load source, edit, preview, save, reopen, switch project context and export; record desktop/mobile, keyboard/focus, empty/loading/error and recovery outcomes.
+3. **C — W3 player + W6 accessibility:** validate all 9 player outputs, 36 online IDs, no manual-clinic or teacher-only leakage, revision-bound progress, reload, answer validation, keyboard/touch/mobile/offline. Investigate both skipped Playwright tests; never count skips as passes.
+4. **D — W4 visual/3D + W5 media:** audit asset provenance and identity consistency alongside a complete multi-scene/multi-cue lesson, audio timing, captions, frame quality and video↔HTML checkpoint synchronization. Use isolated fixtures; no paid provider calls.
+5. **E — W7 AW-01 security/runtime:** define server-derived worker/operator identities and action allowlists; preserve workflow v1 and HTTP 409 user-conflict semantics; integrate lease ID + fencing generation into the canonical job record/ETag CAS only after auth and compatibility tests. Validate with two independent principals and disposable private Blob storage; no production writes or worker activation.
+6. **F — W6 integrated assurance:** threat-model tenant/project boundaries, secret handling, answer-key isolation, authorization, artifact provenance/checksums, retry/cancel/restart and regression against immutable manifest fixtures.
 
-**Release posture: NOT RELEASE-READY.** No Vercel deployment, production Neon/Blob mutation, worker activation, paid provider call or external publishing is authorized by this roadmap update.
+**Serialized gates**
+- G1: freeze source/manifest contract; record W1/W2 findings and resolve blockers.
+- G2: integrate player, media and visual fixes; run exact-head CI after the batch is stable.
+- G3: complete AW-01 identity/route/CAS and disposable private-store acceptance; if credentials/runtime choice are unavailable, keep W7 blocked and worker disabled.
+- G4: only after W7 acceptance, integrate RV-05 through the existing orchestrator in isolation.
+- G5: teacher signs off immutable lesson; run controlled learner pilot; triage defects; owner makes separate release decision.
+
+**No-go rules:** no branch creation, no Vercel deployment, no production Neon/Blob mutation, no paid provider invocation, no worker activation, and no release declaration before the corresponding approvals/evidence.
+
+**Release posture: NOT RELEASE-READY.** Exact-head CI is green; remaining gates are substantive product, security, human and live-environment acceptance.
 
 ---
 
