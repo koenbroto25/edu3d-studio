@@ -13,7 +13,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const body = readBody(req)
   if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.")
   const brief = typeof body.prompt === "string" ? body.prompt.trim() : ""
-  const sourceText = typeof body.sourceText === "string" ? body.sourceText.trim() : ""
+  const sourceText = typeof body.sourceText === "string" ? body.sourceText.trim() : ""\n  const sourceId = sourceText ? (typeof body.sourceId === "string" && /^[a-z0-9-]{1,100}$/i.test(body.sourceId) ? body.sourceId : "source-material-1") : ""
   const language = typeof body.language === "string" && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(body.language) ? body.language : "id"
   const requestedModel = typeof body.model === "string" && body.model.trim() ? body.model.trim() : "gemini-2.5-flash"
   if (!brief || brief.length > 8000) return jsonError(res, 400, "Instruksi produksi wajib diisi dan maksimal 8.000 karakter.")
@@ -34,7 +34,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const schema = {
     learning: { subject:"Matematika", grade:"Kelas 4 SD", curriculum:"Kurikulum Merdeka", language,
       objectives:["Tujuan"], lessons:[{ title:"Pelajaran", content:"Penjelasan", objectives:["Tujuan"], activities:[{ type:"example", title:"Contoh", content:"Langkah contoh" },{ type:"practice", title:"Latihan terbimbing", content:"Aktivitas" },{ type:"question-bank", title:"Latihan", content:"Soal", questions:[{ type:"multiple-choice", prompt:"Pertanyaan?", options:["A","B"], correctAnswer:"A", explanation:"Alasan" }] }] }], assessment:[{ type:"short-answer", prompt:"Transfer?", correctAnswer:"Jawaban", explanation:"Rubrik" }] },
-    sourceDossier:{ scope:"Cakupan dan batas materi", sourceBasis:["Sumber yang benar-benar diberikan"], assumptions:["Asumsi"], verificationNeeded:["Hal yang harus diverifikasi"] },
+    sourceDossier:{ scope:"Cakupan dan batas materi", sourceBasis:["Bahan yang benar-benar diberikan"], sourceRefs:[{ sourceId:"source-material-1", locator:"teks sumber yang diberikan; sebutkan bagian/judul jika tersedia", claim:"Klaim yang benar-benar didukung sumber" }], assumptions:["Asumsi"], verificationNeeded:["Hal yang harus diverifikasi"] },
     thematicConcept:{ title:"Tema", premise:"Premis", learnerRole:"Peran siswa", guideCharacter:"Pemandu", visualDirection:"Arahan visual dan aksesibilitas", mechanics:[{ objective:"Tujuan", interaction:"Mekanik interaktif", feedback:"Umpan balik" }] },
     videoPlan:[{ id:"VIDEO-01", title:"Judul segmen", objective:"Tujuan", narrationOutline:"Alur narasi", durationMinutes:5 }],
     deliveryPlan:[{ id:"SESSION-01", mode:"online", objective:"Tujuan", videoId:"VIDEO-01", guidedActivity:"Aktivitas berbeda dari contoh video", independentPractice:"Latihan mandiri", transferTask:"Transfer konteks/struktur baru", hints:["Petunjuk konsep","Petunjuk langkah","Scaffold sebagian"], feedback:"Penjelasan konseptual", evidence:"Bukti belajar" }]
@@ -60,7 +60,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     let experience
     try {
       experience=normalizeLearningExperience(parsed)
-      assertLearningStoryQuality(experience, { hasSourceMaterial: Boolean(sourceText) })
+      assertLearningStoryQuality(experience, { hasSourceMaterial: Boolean(sourceText), validSourceIds: sourceText ? [sourceId] : [] })
     } catch(error) { return jsonError(res,502,error instanceof Error?error.message:"Blueprint tidak lolos validasi kualitas.") }
     res.setHeader("Cache-Control","no-store")
     return res.status(200).json({ experience, model, status:"draft", releaseGates:experience.releaseGates })
