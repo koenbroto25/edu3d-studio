@@ -440,7 +440,7 @@ test('exports learner checkpoint identifiers without exposing teacher answer dat
     lessons: [{
       id: 'lesson-1', title: 'Nilai tempat', objectives: [], content: 'Materi.',
       activities: [{
-        id: 'activity-1', type: 'quiz', title: 'Latihan', content: 'Pilih jawaban.',
+        id: 'activity-1', checkpointId: 'checkpoint-activity-1', type: 'quiz', title: 'Latihan', content: 'Pilih jawaban.',
         questions: [{
           id: 'question-1', checkpointId: 'checkpoint-value-1', type: 'multiple-choice',
           prompt: 'Nilai digit 4 pada 4.321?', options: ['4', '40', '4000'],
@@ -452,5 +452,6 @@ test('exports learner checkpoint identifiers without exposing teacher answer dat
   }
   const html = renderProjectHtml(manifest)
   assert.match(html, /data-checkpoint-id="checkpoint-value-1"/)
+  assert.match(html, /data-checkpoint-id="checkpoint-activity-1"/)
   assert.doesNotMatch(html, /correctAnswer|explanation|Teacher-only explanation|>4000</)
 })

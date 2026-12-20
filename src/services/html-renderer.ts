@@ -22,11 +22,16 @@ function renderSection(section: ProjectManifest["content"]["pages"][number]["sec
 function renderLearningPractice(manifest: ProjectManifest): string {
   const learning = manifest.learning ? projectLearningForStudent(manifest.learning) : undefined
   if (!learning) return ""
+  const activityCheckpointMarkers = learning.lessons
+    .flatMap(lesson => lesson.activities)
+    .filter(activity => activity.checkpointId)
+    .map(activity => '<span hidden data-checkpoint-id="' + escapeHtml(activity.checkpointId!) + '"></span>')
+    .join("")
   const questions = [
     ...learning.lessons.flatMap(lesson => lesson.activities.flatMap(activity => activity.questions ?? [])),
     ...learning.assessment
   ]
-  if (!questions.length) return ""
+  if (!questions.length && !activityCheckpointMarkers) return ""
   const cards = questions.map((question, index) => {
     const options = question.type === "true-false"
       ? ["Benar", "Salah"]
@@ -37,7 +42,7 @@ function renderLearningPractice(manifest: ProjectManifest): string {
     const checkpoint = question.checkpointId ? ` data-checkpoint-id="${escapeHtml(question.checkpointId)}"` : ""
     return `<article class="practice-question"${checkpoint}><h3>${index + 1}. ${escapeHtml(question.prompt)}</h3>${control}<p class="practice-feedback" aria-live="polite"></p></article>`
   }).join("")
-  return `<section class="practice-module" aria-labelledby="practice-title"><p class="eyebrow">LATIHAN MANDIRI</p><h2 id="practice-title">Periksa pemahamanmu</h2><p>Kerjakan pertanyaan berikut. Kunci jawaban dan pembahasan guru tidak disertakan dalam paket siswa; mintalah guru memeriksa hasil pekerjaanmu.</p><form id="edu3d-practice">${cards}<button type="submit">Selesai mengerjakan</button><p id="edu3d-score" role="status" aria-live="polite"></p></form></section>
+  return `<section class="practice-module" aria-labelledby="practice-title"><p class="eyebrow">LATIHAN MANDIRI</p><h2 id="practice-title">Periksa pemahamanmu</h2><p>Kerjakan pertanyaan berikut. Kunci jawaban dan pembahasan guru tidak disertakan dalam paket siswa; mintalah guru memeriksa hasil pekerjaanmu.</p>${activityCheckpointMarkers}<form id="edu3d-practice">${cards}<button type="submit">Selesai mengerjakan</button><p id="edu3d-score" role="status" aria-live="polite"></p></form></section>
 <script>
 (function(){
   const form=document.getElementById("edu3d-practice");
