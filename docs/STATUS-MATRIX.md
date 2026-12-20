@@ -1287,7 +1287,7 @@ This addendum supersedes older status rows and snapshots above where they confli
 
 A review of `docs/qa/P1-STORY-ACCEPTANCE.md` against `src/domain/learning-story-quality.test.mjs` found that the representative fixture had only one lesson although the acceptance contract requires at least two ordered lessons. The fixture also used wording that could be mistaken for real curriculum/source evidence. Commit `80c0d3c` corrected the fixture to contain two ordered lessons and labels curriculum/source context as synthetic and unverified. This is a fixture/contract alignment correction; it does not prove academic accuracy or curriculum alignment.
 
-Review preparation is recorded in `docs/qa/STORY-HUMAN-REVIEW-PACKET.md`. It defines source requirements, ten human review criteria, severity rules, and a blank sign-off record. No real teacher review has occurred and no approval is granted.
+The CADAS G04-M01 source package has now been imported as an editable built-in learning seed in `src/data/g04-m01-learning.ts`; see the latest G04-M01 integration addendum below. It replaces the synthetic generic fixture as the concrete first learning-content baseline. No media render or final production release is claimed.
 
 ### Current authoritative workstream status
 
@@ -1316,3 +1316,36 @@ Review preparation is recorded in `docs/qa/STORY-HUMAN-REVIEW-PACKET.md`. It def
 - `main` only; no branches or PRs.
 - No Vercel deployment, worker activation, production Neon/Blob mutation, paid provider calls, or external publishing without explicit owner authorization.
 - CI success does not equal LIVE-VERIFIED, ACCEPTED, or RELEASED.
+
+
+---
+
+## CADAS G04-M01 built-in content integration — 20 December 2026
+
+### Implementation
+
+- Added `src/data/g04-m01-learning.ts`: source-backed G04-M01 learning seed with three lessons, Fase B objectives, sourceDossier references, Kota Numeria theme/Nara guide, three video plans, three canonical online delivery IDs (M01-C1-O1/O2/O3), hints, feedback and teacher-side assessment data.
+- Added a built-in **Muat materi CADAS G04-M01 — Bilangan cacah sampai 10.000** action to `src/components/HtmlStudioPanel.tsx`. This loads the local seed into the existing learning experience state, creates lesson pages, sets the three storyboard outlines and makes the package editable without a Gemini call.
+- Saving uses the existing Project Manifest and preserves all seven CADAS source links via `ProjectManifest.sources`; it does not create a parallel lesson manifest.
+- Added contract coverage for G04-M01 source IDs, scope, three lessons, three delivery sessions and manifest source resolution in `src/domain/learning-story-quality.test.mjs`.
+
+### Scope preserved from CADAS
+
+- G04-M01 is Mathematics Regular Grade 4 / Fase B: whole numbers through 10.000, reading/writing, zero placeholders, place value, composition/decomposition, comparison/order, contextual estimation.
+- Do not add addition/subtraction, multiplication/division, factors or multiples to M01; those map to later G04 chapters.
+- Exactly 10.000 is represented with five place-value positions; it is not described as a four-digit number.
+- Nearest-hundred rounding is contextual CADAS estimation, not a formal core-mastery gate.
+- The built-in seed is content and storyboard preparation. It does not claim Charon audio, final MP4, caption synchronization, or completed media QA.
+
+### Verification and status
+
+- Code commits: `48f7ba9ccc6f8cc70c9e97d44223d315ba9b29f5` (G04 data seed), `539488fbe06f6e327071af76de1f589a95b9476c` (G04 contract test restoration), `448abd563f50753d4a12b19fd103a30d333f934e` (HTML Studio loader and manifest source preservation).
+- CI #1684 / run `50615462815` was queued/pending at the time of this update; inspect all jobs on the exact final code SHA before promoting to CI-VERIFIED.
+- P1 STORY status: **IMPLEMENTED; exact-head CI PENDING; media and end-to-end student-flow acceptance remain open**.
+
+### Next action
+
+1. Inspect CI #1684 and correct any failures without weakening tests.
+2. Extend the existing HTML renderer to make the imported three-lesson seed an effective student learning experience, with the learner-safe projection and answer-key isolation intact.
+3. Connect O1/O2/O3 video placeholders to stable cue/checkpoint IDs in the existing manifest; do not claim actual video playback until real media assets exist.
+4. Continue with P1 VISUAL/MEDIA/LINKAGE after the seed is proven through the actual student HTML preview and saved-project round trip.
