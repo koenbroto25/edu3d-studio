@@ -17,15 +17,15 @@ function fixture() {
   }
   let etag = '"etag-1"'
   let counter = 1
-  const paths: string[] = []
+  const paths = []
   const blob = {
-    async get(path: string, options: { access: "private"; useCache: false }) {
+    async get(path, options) {
       paths.push(path)
       assert.equal(options.access, "private")
       assert.equal(options.useCache, false)
       return { statusCode: 200, stream: new Response(JSON.stringify(job)).body, blob: { etag } }
     },
-    async put(path: string, body: string, options: { access: "private"; allowOverwrite: true; ifMatch: string }) {
+    async put(path, body, options) {
       paths.push(path)
       assert.equal(options.access, "private")
       assert.equal(options.allowOverwrite, true)
@@ -42,28 +42,28 @@ function fixture() {
     paths,
     store: createJobBlobLeaseStore(jobId, blob),
     getJob: () => structuredClone(job),
-    mutateJob(mutator: (value: typeof job) => typeof job) { job = mutator(structuredClone(job)); etag = '"etag-' + (++counter) + '"' }
+    mutateJob(mutator) { job = mutator(structuredClone(job)); etag = '"etag-' + (++counter) + '"' }
   }
 }
 
-function runtimeFor(store: ReturnType<typeof createJobBlobLeaseStore>) {
+function runtimeFor(store) {
   let now = t0
   let leaseCounter = 0
   return {
     runtime: createJobLeaseRuntime({
       store,
       authenticator: {
-        async authenticate(credential: string) {
+        async authenticate(credential) {
           if (credential === "worker-token") return { workerId: "worker-a" }
           if (credential === "worker-token-b") return { workerId: "worker-b" }
           throw new Error("Unauthorized worker")
         }
       },
-      operatorAuthenticator: { async authorize(value: string) { return value === "operator-token" } },
+      operatorAuthenticator: { async authorize(value) { return value === "operator-token" } },
       createLeaseId: () => "lease-id-" + String(++leaseCounter).padStart(4, "0"),
       now: () => now
     }),
-    setNow(value: string) { now = value }
+    setNow(value) { now = value }
   }
 }
 
