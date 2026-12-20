@@ -597,6 +597,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           <p>{learningExperience.thematicConcept.premise}</p>
           <p className="muted">Peran siswa: {learningExperience.thematicConcept.learnerRole} · Pemandu: {learningExperience.thematicConcept.guideCharacter}</p>
           <h4>Analisis sumber</h4><p>{learningExperience.sourceDossier.scope}</p>
+          {learningExperience.sourceDossier.sourceRefs?.map((ref,index)=><p key={index} className="muted">Sumber {ref.sourceId} · {ref.locator}: {ref.claim}</p>)}
+          {learningExperience.qualityIssues?.filter(issue=>issue.severity==="review").map(issue=><p key={issue.code} className="feedback">Perlu tinjauan guru: {issue.message}</p>)}
           {learningExperience.sourceDossier.assumptions.length > 0 && <p className="feedback">Asumsi: {learningExperience.sourceDossier.assumptions.join(" · ")}</p>}
           {learningExperience.sourceDossier.verificationNeeded.length > 0 && <p className="feedback">Perlu diverifikasi: {learningExperience.sourceDossier.verificationNeeded.join(" · ")}</p>}
           <h4>Konsep interaktif</h4>{learningExperience.thematicConcept.mechanics.map((item,index)=><p key={index}><b>{item.objective}</b> — {item.interaction}<br/><small>{item.feedback}</small></p>)}
