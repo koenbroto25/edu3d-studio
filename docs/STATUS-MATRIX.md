@@ -1041,3 +1041,12 @@ Audit target: canonical `main`, SHA `01e9767c12574f622053fd1cb69897ea300d6829`; 
 - Next implementation order remains: (1) complete exact-head CI; (2) add project-handler CAS/revision-history failure tests and close learner HTML/video checkpoint contract; (3) implement P1 learner checkpoint lifecycle and representative multi-scene lesson; (4) implement AW-01 worker auth + persisted fencing lifecycle; (5) implement RV-05 only after AW-01 acceptance.
 - Main only. No branch creation, PR, force push, history rewrite, Vercel deployment, production storage/database mutation, paid provider call, worker activation, or publishing was performed.
 - This is the authoritative current status for the end of this session; historical rows above are retained as evidence and superseded where they conflict.
+
+
+### CI #1617 final completion correction — 20 December 2026
+
+A final poll after the initial audit confirmed run `50565765347` on SHA `01e9767c12574f622053fd1cb69897ea300d6829` completed with overall conclusion **SUCCESS** at 2026-12-20T01:41:55Z. This supersedes the earlier observation that `video-render` was still in progress.
+
+The three jobs completed successfully: `validate`, `browser-e2e`, and `video-render`. The video job completed RV-04 audio acceptance render, A/V stream verification, and evidence upload. This closes P0 BASELINE CI verification for SHA `01e9767c`; it does **not** close P0 CONTRACT's project-handler failure-path tests/checkpoint execution, nor P1 learner-flow/teacher-acceptance work, nor P2 AW-01/RV-05 worker integration.
+
+The documentation-only follow-up commit now at main is `835e393a306e06a464acd9e5d7d6d73279c4ee67`; its own exact-head CI run must be checked independently. Do not transfer the #1617 pass to a later SHA.
