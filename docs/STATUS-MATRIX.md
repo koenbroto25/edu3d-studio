@@ -1198,3 +1198,22 @@ This addendum is the latest repository-state note and supersedes any older state
 - `main` only; no branches or PRs.
 - No Vercel deployment, production Neon/Blob mutation, paid provider calls, worker activation, YouTube/external publishing, or history rewriting without explicit owner authorization.
 - Keep the evidence ladder strict: IMPLEMENTED is not TESTED; CI-VERIFIED is not LIVE-VERIFIED; neither alone is ACCEPTED or RELEASED.
+
+
+---
+
+## P1 STORY execution update — 20 December 2026
+
+| Story slice | Status | Current evidence / remaining gate |
+|---|---|---|
+| STORY-01 contract + fixture | `IMPLEMENTED` | `docs/qa/P1-STORY-ACCEPTANCE.md`; deterministic fixture test added |
+| STORY-02 source/curriculum integrity | `IN_PROGRESS` | Structured source refs and canonical text-source persistence added; exact-head tests and broader curriculum evidence remain |
+| STORY-03 pedagogical/story validation | `IMPLEMENTED` | `src/domain/learning-story-quality.ts`; exact-head CI pending |
+| STORY-04 generator integration | `IMPLEMENTED` | Existing authenticated endpoint normalizes and validates; no live provider call |
+| STORY-05 manifest/authoring integration | `IMPLEMENTED` | Source text and learning experience retained in local draft; manifest checks source IDs and learning snapshot consistency |
+| STORY-06 regression/acceptance | `IN_PROGRESS` | Initial fixture tests added; unknown-source/mismatch tests and exact-head CI still required |
+| P1 STORY overall | **`IN_PROGRESS / NOT ACCEPTED`** | Human academic/teacher review is mandatory; no release approval inferred |
+
+Latest documentation commit at this update: `aa16336de0e87ae5c9c6acf6b4c0df24e9e2788a`. Earlier CI #1660 does not cover this commit or later implementation changes. Re-run and inspect CI against the final exact main SHA before promoting any status to CI-VERIFIED.
+
+See `docs/qa/P1-STORY-EXECUTION-LOG.md` for the implementation log and explicit scope boundaries. P1 VISUAL, MEDIA, LINKAGE, QA, P2 AW-01, and P2 RV-05 statuses are unchanged.
