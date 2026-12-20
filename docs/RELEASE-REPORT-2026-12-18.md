@@ -532,3 +532,12 @@ This proves a content-import implementation exists in source. It does not yet pr
 The previous manual STORY review packet was removed as unnecessary workflow paperwork. The immediate product work is now verification of the built-in G04-M01 learning experience through HTML preview, learner-safe answer projection, Project Manifest save/reopen, and stable O1/O2/O3 checkpoint linkage. The content seed is editable in the real application; automated CI and the existing manifest/learner-safety contracts remain the technical checks.
 
 CI #1688 / run `50615553908` was pending at the time of this update. Do not call the combined G04 integration CI-verified until the final run result and all job details are inspected.
+
+
+## G04-M01 learner HTML integration update — 20 December 2026
+
+The existing HTML renderer was extended to display the imported G04-M01 learning experience as three student-facing session cards. Each session displays its learning objective, storyboard/video outline, guided task, independent practice, transfer task, progressive hints, feedback and learning evidence. The renderer consumes the existing Project Manifest learningExperience rather than creating a parallel content object. Assessment and question output continues through the answer-key-stripping learner projection; teacher answer data is not rendered.
+
+The HTML Studio loader was corrected to let the existing page builder generate lesson pages once from the learning artifact, avoiding duplicate page entries. Regression coverage was added to check O1/O2/O3 sessions, source-derived sample numbers, staged hints, feedback, and absence of teacher answer fields.
+
+Latest exact code SHA: `1b8753509d80dacae34e1b5ea7003518593368bd`. CI #1694 / run `50615766929` was pending when inspected and must be checked before calling this implementation CI-verified. This integration still does not include real video playback, Charon audio, or synchronized subtitles; the UI currently presents video outlines until media artifacts exist.
