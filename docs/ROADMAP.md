@@ -598,3 +598,8 @@ The latest exact-head run inspected for this session is CI #1617 / run `50565765
 P0–P2 are **not finalized**. P0 baseline awaits the remaining renderer steps and overall run conclusion; P0 contract still needs project-handler CAS/revision-history failure tests and end-to-end learner checkpoint proof; P1 needs the complete pause/handoff/feedback/remediation/resume learner flow and a representative multi-scene/multi-cue lesson with teacher sign-off; P2 AW-01 needs a worker-scoped identity and persisted lease/fencing/dispatcher/heartbeat/recovery lifecycle with crash and competing-worker acceptance. RV-05 remains sequenced after AW-01 acceptance. See the authoritative end-of-session table in `docs/STATUS-MATRIX.md`.
 
 Do not treat this roadmap closeout as approval to activate workers, call paid providers, mutate production storage/database, publish, or deploy to Vercel. Continue on `main` only; no new branches, force push, or history rewrite.
+
+
+### CI #1617 final result correction — 20 December 2026
+
+The final poll confirmed CI #1617 / run `50565765347` on exact SHA `01e9767c12574f622053fd1cb69897ea300d6829` completed **SUCCESS**, including `validate`, `browser-e2e`, and `video-render` (including RV-04 A/V verification and evidence upload). This closes P0 BASELINE CI verification for that SHA only. P0 CONTRACT, P1, P2 AW-01, and RV-05 remain open as detailed in `docs/STATUS-MATRIX.md`. The later documentation commit has a separate CI run and must be verified against its own SHA.
