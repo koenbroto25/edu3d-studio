@@ -8,8 +8,8 @@
 
 ## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (post exact-head CI)
 
-**Canonical branch:** `main` · **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1` · **CI-verified commit:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` (subsequent commits in this documentation update are docs-only). · **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`  
-**Exact-head CI:** #1803 / run `50678698066` — **SUCCESS** on synchronized main.
+**Canonical branch:** `main` · **Current application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1` · **CI-verified source/CI commit:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` (subsequent commits in this documentation update are docs-only).  
+**Exact-head CI:** #1803 / run `50678698066` — **SUCCESS** on source/CI commit `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3`; later commits in this update change documentation only.
 
 All three jobs passed:
 - `validate`: dependency security gate **0 vulnerabilities**; API helper suite **220 tests / 0 skipped**; TypeScript typecheck and production build PASS.
@@ -22,7 +22,7 @@ The exact-head CI blocker is closed. Human curriculum/UX acceptance, live privat
 
 | Lane | Current status | Remaining acceptance gate |
 |---|---|---|
-| W0 exact-head CI | **CI-VERIFIED** on source/CI commit `d8fea4b58c3c` | Closed for synchronized main; rerun after subsequent code changes. |
+| W0 exact-head CI | **CI-VERIFIED** on source/CI commit `d8fea4b58c3c` | CI-verified for the application-code baseline; documentation-only follow-ups do not change that code. Rerun after subsequent application changes. |
 | W1 G04 source integrity | IMPLEMENTED / PARTIAL | 9 chapters, 36 online sessions + 12 manual clinics. 2 chapters crosswalk-verified; 7 remain draft-from-mapping. Source-owner/teacher approval required. |
 | W2 authoring UX | AUTOMATED FLOW PARTIAL / HUMAN ACCEPTANCE OPEN | E2E covers G04 load → ZIP export → 9 players / 36 online IDs → learner progress save/reload. Full Admin/teacher edit-preview-save-reopen-navigation, responsive/accessibility and error/empty/loading recovery review remains open. |
 | W3 learner player | AUTOMATED CONTRACT CI-VERIFIED / HUMAN DEVICE ACCEPTANCE OPEN | Export contract and revision-scoped local progress covered by exact-head CI. Answer-key isolation, keyboard/touch, mobile and offline acceptance remain open. |
@@ -38,7 +38,7 @@ The exact-head CI blocker is closed. Human curriculum/UX acceptance, live privat
 **Parallel lanes**
 1. **A — W1 curriculum/source:** freeze the 9-chapter / 36-online / 12-clinic crosswalk; review source mapping, objectives, factual claims, age suitability and answer keys; approve each chapter only with named teacher/source-owner evidence.
 2. **B — W2 authoring UX:** test Admin and teacher journeys end-to-end: open project, load source, edit, preview, save, reopen, switch project context and export; record desktop/mobile, keyboard/focus, empty/loading/error and recovery outcomes.
-3. **C — W3 player + W6 accessibility:** validate all 9 player outputs, 36 online IDs, no manual-clinic or teacher-only leakage, revision-bound progress, reload, answer validation, keyboard/touch/mobile/offline. Investigate both skipped Playwright tests; never count skips as passes.
+3. **C — W3 player + W6 accessibility:** validate all 9 player outputs, 36 online IDs, no manual-clinic or teacher-only leakage, revision-bound progress, reload, answer validation, keyboard/touch/mobile/offline. Run both skipped WebGL context-restore scenarios on a real GPU/device and record the result; never count skips as passes.
 4. **D — W4 visual/3D + W5 media:** audit asset provenance and identity consistency alongside a complete multi-scene/multi-cue lesson, audio timing, captions, frame quality and video↔HTML checkpoint synchronization. Use isolated fixtures; no paid provider calls.
 5. **E — W7 AW-01 security/runtime:** define server-derived worker/operator identities and action allowlists; preserve workflow v1 and HTTP 409 user-conflict semantics; integrate lease ID + fencing generation into the canonical job record/ETag CAS only after auth and compatibility tests. Validate with two independent principals and disposable private Blob storage; no production writes or worker activation.
 6. **F — W6 integrated assurance:** threat-model tenant/project boundaries, secret handling, answer-key isolation, authorization, artifact provenance/checksums, retry/cancel/restart and regression against immutable manifest fixtures.
