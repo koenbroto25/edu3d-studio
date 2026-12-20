@@ -123,17 +123,17 @@ test("stale ETag and unknown task fail closed without overwriting the canonical 
 test("expired lease is recovered after runtime restart and fences the old worker generation", async () => {
   const f = fixture()
   const firstRuntime = runtimeFor(f.store)
-  await firstRuntime.runtime.createTask("render-expired")
-  const firstClaim = await firstRuntime.runtime.claimTask("render-expired", "worker-token", 1000)
+  await firstRuntime.runtime.createTask("render")
+  const firstClaim = await firstRuntime.runtime.claimTask("render", "worker-token", 1000)
   firstRuntime.setNow("2026-12-20T00:00:02.000Z")
 
   const restartedRuntime = runtimeFor(f.store)
   restartedRuntime.setNow("2026-12-20T00:00:02.000Z")
-  const recovered = await restartedRuntime.runtime.recoverExpiredTask("render-expired", "operator-token")
+  const recovered = await restartedRuntime.runtime.recoverExpiredTask("render", "operator-token")
   assert.equal(recovered.status, "queued")
   assert.equal(recovered.lease, null)
 
-  const secondClaim = await restartedRuntime.runtime.claimTask("render-expired", "worker-token-b", 10_000)
+  const secondClaim = await restartedRuntime.runtime.claimTask("render", "worker-token-b", 10_000)
   assert.equal(secondClaim.lease.generation, firstClaim.lease.generation + 1)
   await assert.rejects(
     () => restartedRuntime.runtime.completeTask("render-expired", "worker-token", firstClaim.lease.leaseId, firstClaim.lease.generation, { artifactId: "stale-after-restart" }),

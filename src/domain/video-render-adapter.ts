@@ -51,7 +51,8 @@ function validateRenderRequest(request: VideoRenderRequest): void {
 }
 
 function isValidArtifactUri(value: string): boolean {
-  if (value.length > 2048 || !/^(private|https):\\/\\//i.test(value)) return false
+  const normalized = value.toLowerCase()
+  if (value.length > 2048 || (!normalized.startsWith("private://") && !normalized.startsWith("https://"))) return false
   try {
     const parsed = new URL(value)
     const privateUri = parsed.protocol === "private:"
