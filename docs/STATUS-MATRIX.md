@@ -1447,3 +1447,45 @@ The source master plan and \`g04-shared/G04-HTML-VIDEO-PLAYER.md\` define the ta
 5. Backtest 9 outputs/36 sessions, source synchronization, teacher-data isolation, browser/mobile/accessibility and exact output provenance.
 
 **Overall G04 status: CONTENT CATALOG IMPLEMENTED / CHAPTER-PLAYER CONTRACT PARTIAL / NOT RELEASE-READY.**
+
+
+## Finalization marathon baseline — parallel workstreams — 20 December 2026
+
+This section is the operational status companion to the latest \`docs/ROADMAP.md\` "FINALIZATION MARATHON PLAN". It supersedes older immediate-next-task sequencing where they conflict.
+
+### Exact-head CI blocker
+
+- CI #1715 / run \`50616830204\`, SHA \`9769bbd93920e415562ec58808ed2494f9359acf\`: **FAILURE**.
+- \`validate\`: failed in API helper tests; \`browser-e2e\`: failed at application build; \`video-render\`: passed.
+- Root causes from job logs:
+  1. G04 source/lesson types in \`src/data/g04-course.ts\`: hint arrays inferred as \`string[]\` instead of fixed three-stage tuples; activity type widened to \`string\`.
+  2. \`src/components/HtmlStudioPanel.tsx\`: stale \`G04_M01_SOURCE_RECORDS\` reference after the component import switched to the full G04 catalog.
+  3. \`src/domain/learning-story-quality.test.mjs\`: Node loader cannot resolve extensionless import \`../data/g04-m01-learning\`.
+  4. Browser build shares the TypeScript blockers above; do not triage it as an unrelated E2E-only issue.
+- Required correction: use chapter-owned source records for the selected chapter, preserve strict tuple/union types, and resolve the test import using the repository-supported loader convention. Do not suppress or weaken checks.
+- Current status: **W0 CI STABILIZATION — BLOCKED / FAILING** until exact-head CI passes.
+
+### Parallel workstream status
+
+| Lane | Status | Required closure evidence |
+|---|---|---|
+| W0 CI stabilization | BLOCKED / FAILING | Fix CI #1715 root causes; validate + browser-e2e + video-render green on exact SHA. |
+| W1 G04 source/session integrity | PARTIAL | Reconcile all 9 chapters to canonical CADAS sources and student delivery map; prove all 36 online IDs and source links. |
+| W2 shared UX/product journeys | OPEN | Role-based authoring, project context, save/reopen, responsive and error/loading/empty states verified. |
+| W3 G04 chapter player | PARTIAL | 9 chapter HTML containers, 36 addressable online sessions and complete learner runtime behavior. |
+| W4 visual/Three.js/asset system | PARTIAL FOUNDATIONS | Reusable visual contract, asset provenance, scene snapshots and representative human-reviewed sequence. |
+| W5 complete media | PARTIAL | Reproducible multi-scene/multi-cue lesson with audio/video/caption and human review evidence. |
+| W6 integrated QA/security/accessibility | IN PROGRESS | Acceptance matrix, source/manifest/privacy/browser/device/security regression; resolve skips. |
+| W7 AW-01 worker lifecycle | NOT ACCEPTED | Lease/fencing/CAS/recovery/cancellation/idempotency and security tests; worker stays inactive. |
+| W8 RV-05 render-worker integration | BLOCKED BY W7 | Controlled non-production integration after AW-01 acceptance. |
+| W9 pilot/release | NOT STARTED | Teacher-accepted immutable lesson, controlled learner trial, explicit owner authorization. |
+
+### Parallel execution control
+
+- W1, W2, W4, W5, W6 and W7 can progress concurrently after W0 is green, provided they have non-overlapping file ownership and frozen interfaces.
+- W3 can build the player shell while W1 reconciles source data, but must not invent canonical session IDs.
+- W8 implementation cannot begin until W7 is accepted.
+- Shared contracts, manifest, renderer/orchestrator, workflow and lockfiles have one active writer. Integrate commits serially on \`main\`; no simultaneous edits to the same file.
+- No Vercel deployment, worker activation, production Neon/Blob mutation, paid provider call or external publication is authorized.
+
+**Overall application status: IN PROGRESS / NOT RELEASE-READY.** The next gate is W0 CI repair, followed by the parallel workstream plan in the roadmap.
