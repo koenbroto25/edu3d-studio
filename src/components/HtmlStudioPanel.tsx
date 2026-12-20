@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
 import type { LearningExperience } from "../domain/learning-experience"
 import { G04_CHAPTERS, getG04Chapter, type G04ChapterCode } from "../data/g04-course"
+import { demoThreeScene } from "../data/demo-three-scene"
 import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
 import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
@@ -216,7 +217,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       setLearningSubject(manifest.learning?.subject ?? "")
       setLearningGrade(manifest.learning?.grade ?? "")
       setLearningCurriculum(manifest.learning?.curriculum ?? "")
-      if (manifest.threejs.scenes[0]) onSceneChange(manifest.threejs.scenes[0])
+      onSceneChange(manifest.threejs.scenes[0] ?? demoThreeScene)
       setSelectedPageId(manifest.content.pages[0]?.id ?? "")
       setHistory(await listProjectRevisions(id))
       setSavedMessage(`Proyek dibuka · revision ${manifest.revision}`)
@@ -235,6 +236,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setBrief("")
     setAudience("")
     setKind("website")
+    onSceneChange(demoThreeScene)
     setPages([])
     setShots([])
     setLearningArtifact(null)
