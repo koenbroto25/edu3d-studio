@@ -166,6 +166,15 @@ export const G04_M01_LEARNING_EXPERIENCE: LearningExperience = {
       hints: hints("Tentukan dua ratusan berurutan yang mengapit bilangan.", "Bandingkan jarak ke ratusan bawah dan atas.", "Pilih patokan yang lebih dekat dan jelaskan bahwa ini estimasi kontekstual."),
       feedback: "Estimasi harus menyebut patokan dan jarak; tidak menjadi syarat mastery pembulatan formal.",
       evidence: "Urutan benar, alasan nilai tempat dan asumsi estimasi."
+    },
+    {
+      id: "M01-C1-MANUAL", mode: "teacher-clinic", objective: "Membandingkan, mengurutkan dan mengestimasi dengan alasan",
+      guidedActivity: "Klinik guru: siswa menjelaskan strategi membandingkan dua bilangan dan memeriksa estimasi pada konteks baru.",
+      independentPractice: "Bandingkan 6.408 dan 6.480 dengan alasan nilai tempat.",
+      transferTask: "Buat satu contoh estimasi kontekstual dan jelaskan batas penggunaannya.",
+      hints: hints("Bandingkan digit dari posisi paling kiri.", "Lanjutkan ke posisi berikutnya hanya jika digit sebelumnya sama.", "Jelaskan bukti nilai tempat dan patokan estimasi."),
+      feedback: "Klinik memeriksa alasan dan transfer; estimasi tidak diperlakukan sebagai mastery pembulatan formal.",
+      evidence: "Penalaran nilai tempat, komunikasi dan pemeriksaan estimasi."
     }
   ],
   releaseGates: { sourceReview: "pending", academicReview: "pending", mediaQA: "pending", teacherApproval: "pending" }
