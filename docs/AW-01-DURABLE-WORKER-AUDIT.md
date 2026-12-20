@@ -314,3 +314,41 @@ The existing `PATCH /api/jobs` route accepts general authenticated workspace pri
 6. Runtime/trigger choice and activation remain a separate owner approval gate.
 
 No production storage, credential, scheduler, deployment, paid provider or publishing action was performed.
+
+
+---
+
+## Follow-up implementation evidence — lease model/runtime boundary — 20 December 2026
+
+### Code now present on main
+
+The pure lease state machine and injected runtime boundary are now implemented in:
+- `api/_lib/job-lease.ts`
+- `api/_lib/job-lease-runtime.ts`
+- `api/_lib/job-lease.test.mjs`
+- `api/_lib/job-lease-runtime.test.mjs`
+
+The model enforces server-validated worker identity, opaque lease ID shape, lease duration bounds, monotonically increasing fencing generations, expiry/reclaim, attempt ceiling, active-lease-only heartbeat/checkpoint/completion, and operator-only cancellation/recovery. The runtime receives a `LeaseStateStore` whose `compareAndSwap` contract must be atomic and durable, plus separate worker and operator authentication ports. It rejects malformed storage records whose task identity or version token does not match the requested record.
+
+The runtime tests use a deterministic in-memory CAS fake. They cover competing claims, invalid credentials, identity mismatch, checkpoint ownership, heartbeat, expiry/reclaim, stale completion, cancellation, operator authorization and corrupt storage records.
+
+### Explicit boundary — not yet durable integration
+
+This is **not** a concrete Blob/Neon adapter and is **not** integrated into `api/jobs.ts`. It does not alter the existing canonical `edu3d/jobs/{jobId}.json` workflow record, create a second production queue, expose worker routes, dispatch tasks, or activate a worker. The existing `api/jobs.ts` still uses the pre-existing workflow claim/checkpoint/complete actions and must not be represented as worker-lease protected.
+
+The next integration must preserve the architecture decision above: extend the existing job record and its Blob ETag CAS path, not create a second task store. A single atomic revision transition must bind the job revision, task lease, fencing generation and checkpoint. A durable adapter must be proven with private disposable storage and competing writes before any live use.
+
+### Additional guard added
+
+The runtime's storage read boundary now verifies that the returned state has the requested `taskId` and a non-empty version token. A malformed or cross-task storage response fails closed before any transition.
+
+### Gate
+
+**AW-01 status: MODEL + INJECTED RUNTIME IMPLEMENTED / DURABLE CANONICAL JOB INTEGRATION BLOCKED.**
+
+Required next steps:
+1. Design a backward-compatible versioned extension to the existing workflow task record.
+2. Bind claim/checkpoint/heartbeat/complete/fail/cancel/recovery to the existing job Blob ETag CAS and expected job revision.
+3. Ensure authenticated worker/operator identities are derived server-side, never accepted as caller-provided IDs.
+4. Add disposable private-Blob race/crash/restart integration tests, including stale ETag, stale lease, duplicate artifact idempotency and cancellation.
+5. Keep dispatcher and worker inactive until an explicit runtime choice and owner authorization.
