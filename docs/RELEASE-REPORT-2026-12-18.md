@@ -595,3 +595,21 @@ Still missing for full CADAS player acceptance:
 - Full 9-player/36-session source synchronization and browser/mobile/accessibility backtests.
 
 This means the G04 package is **CONTENT CATALOG IMPLEMENTED / PLAYER INTEGRATION PARTIAL / NOT RELEASE-READY**. Current CI for the expanded catalog/player-exclusion tests has not yet been verified on the latest exact main SHA. The app remains usable as an editable learning-content seed; do not represent video outlines as playable videos or static session cards as complete interactive players.
+
+
+---
+
+## Release posture and exact-head evidence — 21 December 2026
+
+The current canonical `main` code baseline is `a32be6a4fc7c0b3780617ec5b196effaf0e845ba`. GitHub Actions CI #1796 / run `50644666608` completed **SUCCESS** on that exact SHA: validate, browser-e2e and video-render all passed. The renderer job produced and checked the canonical-manifest acceptance MP4, frame snapshots, RV-03 metadata and RV-04 audio/video streams.
+
+This is an automated code/CI result only. It does not establish teacher/source-owner academic approval, human Admin/teacher UX acceptance, learner accessibility/device acceptance, full multi-cue lesson approval, live private Blob behavior, worker identity/route authorization, production deployment or release acceptance.
+
+Current workstream disposition:
+- W1: source/catalog integrity implemented; academic review open.
+- W2: authoring context/source persistence implemented; human UX acceptance open.
+- W3: nine-player/36-session implementation present; learner accessibility/device/offline acceptance open.
+- W5: isolated Remotion render/audio CI passes; complete teacher-reviewed lesson and production orchestration remain open.
+- W7: lease model/runtime/canonical Blob ETag adapter pass CI tests; API route integration, worker-only identity and live private-Blob acceptance remain open. `api/jobs.ts` still uses legacy workflow actions and must not be described as lease-protected.
+
+Release decision remains **NOT ACCEPTED FOR PRODUCTION**. No worker activation, Vercel deployment, production Neon/Blob mutation, paid provider call or external publishing is authorized.

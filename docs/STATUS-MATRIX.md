@@ -1707,3 +1707,44 @@ No production API route, worker activation, live Blob write, or data migration w
 The next step is to let CI run against the corrected head, inspect all three jobs and fix any further root cause. This document checkpoint itself will also need exact-head CI.
 
 **Release state remains IN PROGRESS / NOT RELEASE-READY.**
+
+
+---
+
+## Exact-head evidence and synchronized finalization status — 21 December 2026
+
+### Verified baseline
+
+- Canonical branch: `main`; exact code SHA: `a32be6a4fc7c0b3780617ec5b196effaf0e845ba`.
+- GitHub Actions CI #1796 / run `50644666608`: **SUCCESS** on that exact SHA.
+- `validate`: PASS — dependency security gate, API helper tests, typecheck and application build.
+- `browser-e2e`: PASS — Chromium browser smoke tests.
+- `video-render`: PASS — renderer tests/typecheck/build, canonical-manifest MP4, frame snapshots, RV-03 metadata, RV-04 audio/video stream checks and evidence upload.
+- Run URL: https://github.com/koenbroto25/edu3d-studio/actions/runs/50644666608.
+
+### Workstream status (do not infer human acceptance from CI)
+
+| Workstream | Current status | Remaining gate |
+|---|---|---|
+| W1 source integrity | Automated source/catalog boundaries implemented; **academic acceptance open** | Teacher/source-owner review of all nine dossiers and approval of mapping-derived material. |
+| W2 authoring UX | Context restore/source persistence and preview/export alignment implemented; **human UX acceptance open** | Admin/teacher journey, per-source multi-source editing, mobile/accessibility and recovery review. |
+| W3 learner players | Nine-player ZIP generation and 36-session mapping implemented; **learner acceptance open** | Verify all outputs, learner response/progress, answer-key isolation, keyboard/screen reader/mobile/offline. |
+| W5 media | Remotion render and audio acceptance path **CI-verified**; production integration partial | Teacher-reviewed multi-scene/multi-cue media, caption/audio sync, immutable revision and private artifact path. |
+| W7 durable worker | Lease model/runtime and canonical job Blob ETag adapter **CI-verified as code/tests only** | Adapter is not wired into `api/jobs.ts`; production worker/operator identity, route boundary and live private-Blob tests remain open. |
+
+### AW-01 implementation boundary
+
+The lease adapter writes an additive lease state into the existing `edu3d/jobs/{jobId}.json` workflow task and uses the ETag from the exact read for conditional writes. Fake-port tests cover same-ETag competing writers, stale ETag rejection, revision updates, runtime reconstruction, expiry/reclaim and stale-worker fencing.
+
+The adapter is not connected to the API route. The current `api/jobs.ts` still exposes legacy workflow claim/checkpoint/complete/fail/cancel/resume actions to the existing authenticated workspace principal; these actions do not enforce lease ID, fencing generation or worker-only identity. No production worker/operator authenticator, dispatcher or live private-Blob acceptance is present. Therefore AW-01 is **NOT ACCEPTED** and RV-05 remains blocked.
+
+### Next execution order
+
+1. Source-owner/teacher academic acceptance (W1) and Admin/teacher UX review (W2) can proceed in parallel.
+2. Learner-player QA (W3) can proceed against the frozen source/session contract.
+3. Multi-cue media QA (W5) can proceed in isolated CI/test fixtures; production orchestration waits for W7.
+4. AW-01 route/auth design and tests must preserve workflow v1 compatibility and use a least-privilege server-derived worker principal.
+5. Live disposable private-Blob concurrency/restart/idempotency acceptance, then W5 integration through the existing orchestrator.
+6. Controlled pilot and release decision.
+
+**Overall: IMPLEMENTATION ADVANCED / NOT RELEASE-READY.** CI success is not teacher, learner, live-storage, security or production acceptance.
