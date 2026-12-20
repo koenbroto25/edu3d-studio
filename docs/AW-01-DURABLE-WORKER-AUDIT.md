@@ -7,7 +7,7 @@
 
 ## Current implementation reconciliation — 21 December 2026 (post exact-head CI)
 
-**Synchronized main:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3`. **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`.
+**CI-verified commit:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` (later commits are documentation-only). **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`.
 
 CI #1803 / run `50678698066` completed **SUCCESS on synchronized main**:
 - Validate: dependency security gate 0 vulnerabilities; API helper tests 220 passed / 0 skipped; typecheck and build PASS.
