@@ -8,7 +8,7 @@
 
 ## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (post exact-head CI)
 
-**Canonical branch:** `main` · **Synchronized main SHA:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` · **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`  
+**Canonical branch:** `main` · **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1` · **CI-verified commit:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` (subsequent commits in this documentation update are docs-only). · **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`  
 **Exact-head CI:** #1803 / run `50678698066` — **SUCCESS** on synchronized main.
 
 All three jobs passed:
@@ -22,7 +22,7 @@ The exact-head CI blocker is closed. Human curriculum/UX acceptance, live privat
 
 | Lane | Current status | Remaining acceptance gate |
 |---|---|---|
-| W0 exact-head CI | **CI-VERIFIED** on `d8fea4b58c3c` | Closed for synchronized main; rerun after subsequent code changes. |
+| W0 exact-head CI | **CI-VERIFIED** on source/CI commit `d8fea4b58c3c` | Closed for synchronized main; rerun after subsequent code changes. |
 | W1 G04 source integrity | IMPLEMENTED / PARTIAL | 9 chapters, 36 online sessions + 12 manual clinics. 2 chapters crosswalk-verified; 7 remain draft-from-mapping. Source-owner/teacher approval required. |
 | W2 authoring UX | AUTOMATED FLOW PARTIAL / HUMAN ACCEPTANCE OPEN | E2E covers G04 load → ZIP export → 9 players / 36 online IDs → learner progress save/reload. Full Admin/teacher edit-preview-save-reopen-navigation, responsive/accessibility and error/empty/loading recovery review remains open. |
 | W3 learner player | AUTOMATED CONTRACT CI-VERIFIED / HUMAN DEVICE ACCEPTANCE OPEN | Export contract and revision-scoped local progress covered by exact-head CI. Answer-key isolation, keyboard/touch, mobile and offline acceptance remain open. |
