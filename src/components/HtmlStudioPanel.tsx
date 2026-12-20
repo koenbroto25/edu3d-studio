@@ -111,7 +111,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     try {
       const raw = localStorage.getItem("edu3d:html-studio:draft:v1")
       if (raw) {
-        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; learningArtifact?: unknown; learningExperience?: unknown; learningSubject?: unknown; learningGrade?: unknown; learningCurriculum?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
+        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; learningArtifact?: unknown; learningExperience?: unknown; learningSubject?: unknown; learningGrade?: unknown; learningCurriculum?: unknown; sourceText?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
         if (typeof draft.title === "string" && typeof draft.brief === "string" && Array.isArray(draft.pages)) {
           setTitle(draft.title)
           setBrief(draft.brief)
@@ -123,7 +123,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           if (draft.learningExperience && typeof draft.learningExperience === "object") setLearningExperience(draft.learningExperience as LearningExperience)
           if (typeof draft.learningSubject === "string") setLearningSubject(draft.learningSubject)
           if (typeof draft.learningGrade === "string") setLearningGrade(draft.learningGrade)
-          if (typeof draft.learningCurriculum === "string") setLearningCurriculum(draft.learningCurriculum)
+          if (typeof draft.learningCurriculum === "string") setLearningCurriculum(draft.learningCurriculum)\n          if (typeof draft.sourceText === "string") setSourceText(draft.sourceText)
           setSelectedPageId((draft.pages as ProjectPage[])[0]?.id ?? "")
           if (typeof draft.projectId === "string") setProjectId(draft.projectId)
           if (typeof draft.createdAt === "string") setCreatedAt(draft.createdAt)
@@ -143,7 +143,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     const timer = window.setTimeout(() => {
       try {
         localStorage.setItem("edu3d:html-studio:draft:v1", JSON.stringify({
-          title, brief, audience, kind, pages, shots, learningArtifact, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision
+          title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, sourceText, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision
         }))
       } catch {
         setError("Penyimpanan draft lokal gagal. Simpan revisi proyek ke penyimpanan privat.")
@@ -306,7 +306,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setError("")
     setSavedMessage("")
     try {
-      const experience = await generateLearningExperience({ prompt: brief, sourceText, language: "id" })
+      const experience = await generateLearningExperience({ prompt: brief, sourceText, sourceId: sourceText.trim() ? "source-material-1" : undefined, language: "id" })
       checkpointPages()
       setLearningExperience(experience)
       setLearningArtifact(experience.learning)
