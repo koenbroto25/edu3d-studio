@@ -287,7 +287,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     if (learningArtifact) manifest.learning = learningArtifact
     if (learningExperience) manifest.learningExperience = learningExperience
     const sourceRefs = learningExperience?.sourceDossier.sourceRefs ?? []
-    const g04SourceRecords = G04_M01_SOURCE_RECORDS.filter(source => sourceRefs.some(ref => ref.sourceId === source.id))
+    const selectedChapterSources = getG04Chapter(g04ChapterCode).sources
+    const g04SourceRecords = selectedChapterSources.filter(source => sourceRefs.some(ref => ref.sourceId === source.id))
     if (sourceRefs.length > 0 && g04SourceRecords.length === sourceRefs.length) {
       manifest.sources = g04SourceRecords
     } else if (sourceText.trim()) {
