@@ -497,3 +497,20 @@ test("G04 learner HTML exposes canonical IDs, response capture and local progres
  assert.match(html,/localStorage/);assert.match(html,/Tandai sesi selesai/);assert.match(html,/Reset jawaban sesi/);
  assert.doesNotMatch(html,/M02-C1-MANUAL|Klinik guru|correctAnswer/);
 });
+
+test("generic HTML exports never include learner progress runtime",()=>{
+ const manifest=createProjectManifest({title:"Generic page",brief:"A standard HTML export."});
+ const html=renderProjectHtml(manifest);
+ assert.doesNotMatch(html,/edu3d:learner-progress|session-hint-next|data-response=/);
+});
+
+test("G04 learner progress storage is project-scoped and revision-stable",()=>{
+ const chapter=G04_CHAPTERS.find(item=>item.code==="G04-M03");assert.ok(chapter);
+ const manifest=createProjectManifest({title:chapter.title,brief:chapter.scope,kind:"learning"});
+ manifest.sources=chapter.sources;manifest.learning=chapter.experience.learning;manifest.learningExperience=chapter.experience;
+ const html=renderProjectHtml(manifest);
+ assert.match(html,/edu3d:learner-progress:v1:/);
+ assert.doesNotMatch(html,/edu3d:learner-progress:[^"]*manifest-revision/);
+ assert.match(html,/aria-live="polite"/);
+ assert.match(html,/aria-label="Latihan terbimbing/);
+});
