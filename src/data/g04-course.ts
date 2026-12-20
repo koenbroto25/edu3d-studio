@@ -446,6 +446,25 @@ const M09: G04ChapterSeed = (() => {
   ],sourceSummary:`${code} — ${title}. Integrasi dari kompetensi terdahulu, bukan konsep baru. ${boundary}`}
 })()
 
+export const G04_COURSE_METADATA = {
+  title: "Matematika Reguler Kelas 4 — Kota Numeria",
+  grade: "Kelas 4 SD",
+  phase: "Fase B",
+  chapterCount: 9,
+  onlineSessionCount: 36,
+  manualClinicCount: 12,
+  totalSessionCount: 48,
+  playerCount: 9,
+  sessionsPerCycle: ["O1 Explain", "O2 Guided Practice", "O3 Apply & Reason", "Manual Teacher Clinic"],
+  source: {
+    repository: "saintmi/cadas-video-production",
+    masterPlan: `${baseUrl}/G04-MASTER-PLAN-AND-CONTROL.md`,
+    architecture: `${baseUrl}/g04-shared/G04-SESSION-ARCHITECTURE.md`,
+    deliveryMap: `${baseUrl}/g04-shared/G04-SESSION-STUDENT-DELIVERY-MAP.md`,
+    integratedAudit: `${baseUrl}/G04-INTEGRATED-AUDIT.md`
+  }
+} as const
+
 export const G04_CHAPTERS: G04ChapterSeed[] = [
   {
     code: "G04-M01", title: "Bilangan cacah sampai 10.000", studentTitle: G04_M01_TITLE,
