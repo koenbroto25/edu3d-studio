@@ -483,3 +483,17 @@ test("renders G04-M01 O1/O2/O3 sessions with staged hints and learner-safe outpu
   assert.doesNotMatch(html, /correctAnswer|teacherApproval|Teacher-only explanation/)
   assert.doesNotMatch(html, /Tujuh ribu tiga; kedua nol/)
 })
+
+import { G04_CHAPTERS } from "../data/g04-course.ts";
+test("G04 learner HTML exposes canonical IDs, response capture and local progress without clinics",()=>{
+ const chapter=G04_CHAPTERS.find(item=>item.code==="G04-M02");assert.ok(chapter);
+ const manifest=createProjectManifest({title:chapter.title,brief:chapter.scope,kind:"learning"});
+ manifest.sources=chapter.sources;manifest.learning=chapter.experience.learning;manifest.learningExperience=chapter.experience;
+ const html=renderProjectHtml(manifest);
+ for(const session of chapter.experience.deliveryPlan.filter(item=>item.mode==="online"))assert.match(html,new RegExp('data-session-id="'+session.id+'"'));
+ assert.match(html,/data-video-id="V-G04-M02-C1-O1"/);assert.match(html,/data-guided-html-id="H-G04-M02-C1-O1"/);
+ assert.match(html,/data-independent-item-id="G04-M02-C1-O1-IP01"/);assert.match(html,/data-transfer-id="G04-M02-C1-O1-TR01"/);
+ assert.match(html,/data-response="guided"/);assert.match(html,/data-response="independent"/);assert.match(html,/data-response="transfer"/);
+ assert.match(html,/localStorage/);assert.match(html,/Tandai sesi selesai/);assert.match(html,/Reset jawaban sesi/);
+ assert.doesNotMatch(html,/M02-C1-MANUAL|Klinik guru|correctAnswer/);
+});
