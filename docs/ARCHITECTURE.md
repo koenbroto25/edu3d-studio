@@ -115,3 +115,34 @@ The canonical `ProjectManifest` now has an optional, additive `videoProduction` 
 The video-specific `EducationalScene2D` contract is intentionally distinct from `ProjectScene`, which remains the interactive Three.js scene graph. Do not cast or reinterpret 3D nodes as 2D pedagogical components. `manifestToRenderScenes()` maps the typed 2D scene/timeline, linked storyboard narration, and checkpoint text from `projectLearningForStudent()` into immutable render props. Teacher answer keys and explanations must never enter render props.
 
 `VideoRenderAdapter` isolates the render service from the engine. The current `RemotionRenderAdapter` delegates through an injected renderer port; this is an adapter boundary, not proof that the Remotion package is installed or that MP4 encoding works. The adapter must not be wired to the durable job orchestrator until AW-01's worker identity and lease/fencing contract is accepted. No Vercel Function may run sustained media rendering.
+
+
+## P0 contract trace — implementation map (20 December 2026)
+
+Audited against main after dependency correction at `b2b4de16799a45a20e253a15b6e07b069ba288e6`. This is a source-level consumer map, not an acceptance claim.
+
+| Contract boundary | Current source of truth / consumer | Observed guarantee | Remaining proof or gap |
+|---|---|---|---|
+| Manifest schema and revision | `src/domain/project-manifest.ts` | Version 1.1.0 with legacy 1.0.0 accepted; project revision and optional learning, videoProduction, learningExperience, Three.js, storyboard and artifacts are represented. | Validate all producer/consumer compatibility and revision monotonicity across persisted writes. |
+| Manifest validation | `validateProjectManifest()`, `validateVideoProductionArtifact()` in `src/domain/project-manifest.ts` | Validates structural manifest fields, video scene/cue references, learning checkpoint references and storyboard relationships. | Add/confirm edge-case tests for duplicate cue IDs, sequence/timing overlap, missing IDs and unsupported schema evolution. |
+| Creation / persistence / history | `api/projects.ts` | POST validates and stamps server ownership; private Blob stores current manifest and immutable revision records; GET lists, reads and paginates history; PATCH checks expected revision and conditional write. | PATCH currently obtains current content and then separately calls HEAD for the ETag. Audit this snapshot pairing for stale-body/new-ETag races before claiming atomic revision CAS. Revision record is written before current pointer; reconcile orphan revision behavior on failed current write. |
+| Server authorization | `api/_lib/authorization.ts` | Principal is derived from verified Neon identity/membership, legacy admin session, or server API token; ownership is server-stamped and workspace checked. | Current roles collapse to admin/service in a single workspace. No worker-scoped principal exists; do not reuse the general API token as worker identity. |
+| Learning generation / normalization | `src/server/ai/generate-learning.ts`, `src/domain/learning-experience.ts`, `src/domain/ai-project-output.ts` | AI output is normalized into LearningArtifact and LearningExperience structures; source dossier, thematic concept, video plan, delivery plan and pending review gates are represented. | Pedagogical/factual verification is not established by normalization. No automatic approval; teacher review remains mandatory. |
+| Learner-safe projection | `projectLearningForStudent()` in `src/domain/project-manifest.ts` | Explicitly removes correctAnswer and teacher explanation fields from nested activities and assessment before learner projection. | Verify every HTML, video and student API/export path consumes the projection, not raw teacher learning. |
+| HTML generation/export | `src/services/html-renderer.ts`, security/hardening tests, ZIP export service | Existing safe renderer/export and learner-safe test coverage. | Need exact consumer tracing from project persistence to generated HTML and package, plus browser checkpoint interaction acceptance. |
+| Video projection | `src/domain/manifest-to-render-scenes.ts` | Validates manifest, maps videoProduction timeline to Remotion props, resolves scenes and storyboard narration, maps checkpoint IDs to learner-safe checkpoint text. | It currently maps checkpoint to a display object; it does not itself implement learner pause, HTML handoff, answer/feedback, or resume. |
+| Video renderer | `video-render/src/*` | Isolated Remotion renderer, deterministic timeline/audio composition and acceptance scripts. One-scene/one-cue real CADAS WAV acceptance exists. | Full multi-scene/multi-cue lesson and worker-backed render acceptance remain open. |
+| Job state / CAS / leases | `api/jobs.ts`, `api/_lib/job-orchestrator.ts`, `job-blob-cas.ts`, `job-lease.ts` | Private job records, workflow DAG state, snapshot-bound Blob ETag helper, pure lease/fencing transitions. | General job PATCH still uses general admin/service principal. Pure lease model is not persisted/integrated; no worker-only endpoint, autonomous dispatcher, heartbeat scheduler, crash recovery or live competing-worker acceptance. |
+
+### P0 contract disposition
+
+- **Source map: IMPLEMENTED in this document.**
+- **Contract acceptance: NOT ACCEPTED.** The manifest-to-video mapping is present, but end-to-end HTML/video checkpoint execution and persisted worker identity/lease lifecycle are not proven. The project PATCH path's GET/HEAD split also requires a concurrency decision and test.
+- No schema bump, parallel manifest, second queue, lease store, or renderer replacement is justified by this audit. Fix and test consumers before expanding the schema.
+
+### Immediate contract corrections required before P1 integration
+
+1. Bind project update conditional writes to the ETag returned with the exact GET body (same pattern already used by `api/_lib/job-blob-cas.ts`); add a deterministic stale-read interleaving test.
+2. Add consumer-level tests proving student HTML and video paths never receive teacher answer keys.
+3. Define the executable checkpoint contract: shared checkpoint/question IDs + manifest revision, explicit pause/handoff/resume state, and a learner-safe payload; connect HTML runtime and video player only after tests define the contract.
+4. Keep worker auth and lease state out of general user PATCH; define separate service-authenticated worker boundary before any runtime activation.
