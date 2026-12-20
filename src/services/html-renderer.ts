@@ -160,12 +160,13 @@ export function renderG04ChapterPlayerFiles(manifest: ProjectManifest): Record<s
       project: {
         ...manifest.project,
         title: chapter.studentTitle,
-        brief: `${chapter.scope} Batas materi: ${chapter.boundary} Status sumber: ${chapter.sourceStatus}. Bab selain M01/M02 masih merupakan materi kerja berbasis mapping dan memerlukan review akademik sebelum digunakan sebagai materi final.`
+        brief: `${chapter.scope} Batas materi: ${chapter.boundary} Status sumber: ${chapter.sourceStatus}. Status crosswalk bukan persetujuan akademik; semua bab tetap memerlukan review guru/pemilik sumber sebelum rilis. Bab M03–M09 masih materi kerja berbasis mapping.`
       },
       outputs: ["html", "learning"],
       sources: chapter.sources,
       learning: chapter.experience.learning,
       learningExperience: chapter.experience,
+      videoProduction: undefined,
       content: { ...manifest.content, pages: [] },
       storyboard: { ...manifest.storyboard, shots: [] }
     }
