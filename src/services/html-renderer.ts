@@ -1,4 +1,4 @@
-import { validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.ts"
+import { projectLearningForStudent, validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.ts"
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = {
@@ -20,7 +20,7 @@ function renderSection(section: ProjectManifest["content"]["pages"][number]["sec
 }
 
 function renderLearningPractice(manifest: ProjectManifest): string {
-  const learning = manifest.learning
+  const learning = manifest.learning ? projectLearningForStudent(manifest.learning) : undefined
   if (!learning) return ""
   const questions = [
     ...learning.lessons.flatMap(lesson => lesson.activities.flatMap(activity => activity.questions ?? [])),
