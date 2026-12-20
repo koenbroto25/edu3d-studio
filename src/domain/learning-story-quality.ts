@@ -90,6 +90,15 @@ export function validateLearningStoryQuality(
   if (options.hasSourceMaterial && experience.sourceDossier.sourceBasis.length === 0) {
     add("STORY_SOURCE_BASIS_REQUIRED", "Bahan sumber diberikan, tetapi dasar sumber belum dijelaskan.")
   }
+  if (options.hasSourceMaterial) {
+    const refs = experience.sourceDossier.sourceRefs ?? []
+    if (!refs.length) add("STORY_SOURCE_REFERENCE_REQUIRED", "Bahan sumber harus memiliki referensi terstruktur dengan ID sumber dan locator.")
+    for (const ref of refs) {
+      if (!(options.validSourceIds ?? []).includes(ref.sourceId)) {
+        add("STORY_SOURCE_REFERENCE_UNKNOWN", `Referensi sumber "${ref.sourceId}" tidak cocok dengan sumber pada Project Manifest.`)
+      }
+    }
+  }
   if (!options.hasSourceMaterial) {
     add("STORY_SOURCE_REVIEW_REQUIRED", "Tidak ada bahan sumber terpisah; verifikasi fakta dan kurikulum wajib dilakukan guru.", "review")
     if (!experience.sourceDossier.assumptions.length) add("STORY_ASSUMPTIONS_REQUIRED", "Tanpa bahan sumber, asumsi harus dicatat.", "review")
