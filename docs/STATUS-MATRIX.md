@@ -1684,3 +1684,26 @@ CI #1787 / run 50643074147: validate PASS on SHA 2e8c801fe65d2dbe44ad8eb97f0267c
 7. Controlled end-to-end pilot and documented release approval.
 
 **Release state: NOT RELEASE-READY.** No production mutation, worker activation or deployment is authorized by these implementation/test changes.
+
+
+---
+
+# Finalization Marathon 6 — CI root-cause corrections
+**20 December 2026**
+
+## Corrections after CI #1791
+CI #1791 exposed two root causes in the latest hardening increment:
+1. The MP4 URI guard had an over-escaped regular-expression literal that TypeScript rejected. It has been replaced with a clear scheme-prefix check followed by URL parsing and host/credential/fragment/extension validation.
+2. The expired-lease restart test initially referred to a task ID that was not present in its canonical workflow fixture. The fixture assertion now consistently targets the existing render task.
+
+No production API route, worker activation, live Blob write, or data migration was introduced by these corrections.
+
+## Latest exact-head gate
+- Code head: ce8c86ba66cba0ed8f68aaf74973670e87c79221.
+- CI #1794 / run 50644431864 was queued at this checkpoint; no jobs had started yet.
+- CI #1791 remains in progress only because its RV-04 audio acceptance render is still running. Its validate and browser-e2e jobs failed on the two issues corrected above. Its result must not be used as evidence for the corrected head.
+- CI #1787 remains the last fully green exact-head run: all three jobs passed on SHA 2e8c801fe65d2dbe44ad8eb97f0267c81899c96e.
+
+The next step is to let CI run against the corrected head, inspect all three jobs and fix any further root cause. This document checkpoint itself will also need exact-head CI.
+
+**Release state remains IN PROGRESS / NOT RELEASE-READY.**

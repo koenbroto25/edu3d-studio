@@ -383,3 +383,11 @@ The restart test uses a deterministic fake Blob port. It proves adapter state su
 - This exercises persisted recovery state and stale-worker fencing against the same canonical job object, but remains a deterministic fake Blob test rather than live private-store acceptance.
 
 **AW-01 current gate:** MODEL + INJECTED RUNTIME + CANONICAL JOB BLOB CAS + RESTART/EXPIRY FAKE-STORE TESTS IMPLEMENTED / LIVE PRIVATE-STORE, PRODUCTION AUTHENTICATION AND API ROUTE INTEGRATION OPEN.
+
+
+### CI #1791 follow-up corrections
+
+- The TypeScript URI guard syntax was corrected; the guard still rejects malformed schemes, missing hosts, embedded credentials, fragments and non-MP4 paths.
+- The expiry/restart test now uses the render task that exists in the canonical fake job fixture. It continues to test operator recovery, next fencing generation and stale-worker rejection.
+- Corrected code head: ce8c86ba66cba0ed8f68aaf74973670e87c79221. CI #1794 is queued; live private Blob and production identity remain open.
+
