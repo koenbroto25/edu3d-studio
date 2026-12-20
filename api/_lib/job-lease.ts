@@ -112,23 +112,25 @@ export function claimTaskLease(
 
 export function assertActiveTaskLease(
   state: LeaseTaskState,
+  workerId: string,
   leaseId: string,
   generation: number,
   now: string,
   authorized: boolean
 ): TaskLease {
-  if (!authorized) throw new Error("Worker tidak memiliki otorisasi.");
+  validateWorker(workerId, authorized);
   const lease = state.lease;
-  if (state.status !== "running" || !lease || lease.leaseId !== leaseId
+  if (state.status !== "running" || !lease || lease.workerId !== workerId || lease.leaseId !== leaseId
     || lease.generation !== generation || state.fencingGeneration !== generation
     || timestamp(lease.expiresAt, "Expiry lease") <= timestamp(now, "Waktu operasi")) {
-    throw new Error("Lease tidak aktif atau sudah kedaluwarsa; worker stale ditolak.");
+    throw new Error("Lease tidak aktif, identitas worker tidak cocok, atau sudah kedaluwarsa; worker stale ditolak.");
   }
   return lease;
 }
 
 export function heartbeatTaskLease(
   state: LeaseTaskState,
+  workerId: string,
   leaseId: string,
   generation: number,
   now: string,
@@ -136,7 +138,7 @@ export function heartbeatTaskLease(
   authorized: boolean
 ): LeaseTaskState {
   validateLeaseDuration(durationMs);
-  const current = assertActiveTaskLease(state, leaseId, generation, now, authorized);
+  const current = assertActiveTaskLease(state, workerId, leaseId, generation, now, authorized);
   const nowMs = timestamp(now, "Waktu heartbeat");
   const lease = {
     ...current, heartbeatAt: now,
@@ -160,6 +162,7 @@ export function expireTaskLease(state: LeaseTaskState, now: string): LeaseTaskSt
 
 export function completeLeasedTask(
   state: LeaseTaskState,
+  workerId: string,
   leaseId: string,
   generation: number,
   output: unknown,
