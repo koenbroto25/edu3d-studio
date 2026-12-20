@@ -1525,7 +1525,7 @@ This checkpoint supersedes earlier lane summaries where they conflict. Code was 
 
 ## Exact-head CI ledger
 
-- CI #1763 / run `50639398172`, SHA `b29a2f3bec57fe98a0c98ad84f149e38cecee46d1`: validate PASS, browser-e2e PASS, video-render PASS.
+- CI #1763 / run `50639398172`, SHA `b29a2f3bec57fe98a0c98ad84a6bbeea10d98a05`: validate PASS, browser-e2e PASS, video-render PASS.
 - CI #1772 / run `50639752489`, SHA `a4337b1ebc0ae86e092cfeeb4444131de3793ceb`: validate PASS, browser-e2e PASS, video-render PASS. RV-04 audio acceptance: PASS; 75-second audio/video duration with 0.033375-second tolerance; acceptance artifact uploaded.
 - Latest code checkpoint SHA: `b23306c1e3573383ae67e0f4d149e38cecee46d1`. CI #1773 / run `50639996019` was still running when this checkpoint was prepared. Status must remain **CI-PENDING** until all three jobs finish on this exact SHA.
 - Do not infer exact-head CI status from an earlier SHA. CI is not a substitute for human, academic, media, security, live or release acceptance.
