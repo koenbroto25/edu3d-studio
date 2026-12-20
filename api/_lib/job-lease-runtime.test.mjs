@@ -39,6 +39,22 @@ function fixture() {
   return { runtime, store, setNow(value) { clock = value } }
 }
 
+test("runtime rejects storage records with a mismatched task identity or missing version token", async () => {
+  const { runtime, store } = fixture()
+  await runtime.createTask("render-storage-check")
+  const originalRead = store.read
+  store.read = async taskId => {
+    const record = await originalRead(taskId)
+    return record ? { ...record, state: { ...record.state, taskId: "other-task" } } : null
+  }
+  await assert.rejects(() => runtime.claimTask("render-storage-check", "token-a", 10_000), /Record lease tidak valid/)
+  store.read = async taskId => {
+    const record = await originalRead(taskId)
+    return record ? { ...record, versionToken: "" } : null
+  }
+  await assert.rejects(() => runtime.claimTask("render-storage-check", "token-a", 10_000), /Record lease tidak valid/)
+})
+
 test("runtime creates a task and binds claim, checkpoint, heartbeat and completion to authenticated worker identity", async () => {
   const { runtime, store, setNow } = fixture()
   await runtime.createTask("render-task")
