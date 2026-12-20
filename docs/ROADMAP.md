@@ -710,3 +710,30 @@ After STORY's contract and fixture are stable, proceed through VISUAL → MEDIA 
 - `main` only. No branches or PRs.
 - No Vercel deployment, production Neon/Blob mutation, paid provider call, worker activation, or external publishing without explicit owner authorization.
 - A green CI run is not live-provider verification, production acceptance, or release approval.
+
+
+---
+
+## P1 STORY execution update — 20 December 2026
+
+**Disposition: IN_PROGRESS — implementation has started on main; exact-head CI is pending; teacher acceptance remains OPEN.**
+
+The source/contract audit is complete and the acceptance contract is recorded at `docs/qa/P1-STORY-ACCEPTANCE.md`. The implementation log is `docs/qa/P1-STORY-EXECUTION-LOG.md`.
+
+### STORY-01 through STORY-06 progress
+
+1. **STORY-01 — contract/fixture:** acceptance contract and deterministic learning-story fixture tests added.
+2. **STORY-02 — source/curriculum:** optional structured source references (`sourceId`, `locator`, `claim`) added to the existing source dossier; supplied source text is preserved as a canonical Project Manifest text source. No manifest version bump or invented rights metadata.
+3. **STORY-03 — pedagogical/story checks:** deterministic quality validator checks objective coverage, lesson structure, explanation/example, practice, assessment presence, story frame, objective-linked mechanics/video/delivery, source references, and pending release gates. Ambiguous semantic checks are surfaced for teacher review.
+4. **STORY-04 — generator:** existing authenticated experience endpoint now runs normalization and quality validation, fails closed on blocking findings, and returns teacher-review findings. No paid/live generation was run.
+5. **STORY-05 — manifest/UI:** local draft recovery retains source text and learning experience; saved manifest includes the source text; manifest validation checks source IDs and consistency of the two learning snapshots.
+6. **STORY-06 — regression:** representative fixture and initial negative/review cases added. Remaining work: unknown-source and manifest-mismatch negative tests, exact-head CI, failure correction, and full regression verification.
+
+### Evidence and limits
+
+- Baseline SHA: `17870f9d2360a0fd8da7fa2113393e2efeee230c`.
+- Latest implementation SHA at this update: `412a6f536067692356bc125ce82f424000000d97`.
+- CI #1660 / run `50581002929` was triggered on earlier implementation SHA `9900557fe06a83f21a72b70ae640c300d5c2cd76`; it does **not** verify later commits. A fresh exact-head run is required.
+- No claim of teacher approval, live provider validation, production readiness, or release is made.
+
+P1 STORY remains **OPEN / IN_PROGRESS** until exact-head CI, all regression gates, and human academic/teacher review are recorded. P1 VISUAL, P1 MEDIA, P1 LINKAGE, P1 QA, P2 AW-01, and P2 RV-05 remain unchanged and out of scope.
