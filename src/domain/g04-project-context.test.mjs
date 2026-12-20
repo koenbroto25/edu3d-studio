@@ -16,6 +16,19 @@ test("restores the selected G04 chapter and source summary from persisted source
   assert.deepEqual(restored.sourceRecords.map(source => source.id).sort(), chapter.sources.map(source => source.id).sort())
 })
 
+test("preserves edited persisted text when reopening a G04 project", () => {
+  const chapter = G04_CHAPTERS.find(item => item.code === "G04-M05")
+  assert.ok(chapter)
+  const manifest = createProjectManifest({ title: "G04 M05 edited", brief: "Fractions", kind: "learning" })
+  manifest.learningExperience = chapter.experience
+  manifest.sources = chapter.sources.map((source, index) => index === 0
+    ? { ...source, kind: "text", text: "Teacher-edited source text." }
+    : source)
+  const restored = restoreG04ProjectContext(manifest)
+  assert.equal(restored.chapterCode, "G04-M05")
+  assert.equal(restored.sourceText, "Teacher-edited source text.")
+})
+
 test("restores generic text source material without inheriting a previous G04 chapter", () => {
   const manifest = createProjectManifest({ title: "Generic", brief: "Text source", kind: "learning" })
   manifest.sources = [{ id: "generic-source", kind: "text", name: "Teacher notes", text: "First note.\nSecond note." }]
