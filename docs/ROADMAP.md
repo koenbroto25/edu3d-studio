@@ -1162,3 +1162,90 @@ Current status at this plan's baseline:
 - W6: canonical map, learner export, media adapter and resource lifecycle regression tests added.
 - W7: pure lease model binds heartbeat/completion to the worker identity that claimed the lease. No worker endpoint, durable lease integration, dispatcher or activation.
 - All increments reuse existing contracts. Exact-head CI is required before marking W1–W7 verified. Overall app remains IN PROGRESS / NOT RELEASE-READY.
+
+
+---
+
+# W1 / W2 / W3 / W5 / W7 — implementation marathon and finalization plan
+**Checkpoint: 20 December 2026**
+
+This checkpoint supersedes earlier lane estimates where they conflict. Work was integrated directly on `main`; no feature branch or pull request was created.
+
+## 1. Implementation delivered in this marathon
+
+| Lane | Implemented increment | Evidence in repository | Still not accepted |
+|---|---|---|---|
+| **W1 — G04 source/session integrity** | Corrected chapter confidence assertions to match the catalog: M01 and M02 are `crosswalk-verified`; M03–M09 remain `draft-from-mapping`. The canonical map still defines 36 online sessions and 12 teacher clinics. | `src/data/g04-course.ts`, `src/data/g04-session-delivery-map.ts`, `src/domain/g04-session-delivery-map.test.mjs`. | Source-owner/teacher academic review, full raw-source reconciliation and approval of every draft chapter. Crosswalk verification is not academic acceptance. |
+| **W2 — project context and UX integrity** | Added source-context restoration from manifest IDs; preserves source records, source text and selected G04 chapter through open/reopen and local draft recovery. New project clears prior source context. Ambiguous chapter matches do not guess. Preview now renders `buildManifest()`, the same manifest path used by save/export. Missing or mismatched provenance fails closed. | `src/domain/g04-project-context.ts`, its tests, and `src/components/HtmlStudioPanel.tsx`. | Full role-based Admin/teacher journey review, responsive/mobile acceptance, and end-to-end server save/reopen checks against real authenticated accounts. |
+| **W3 — G04 chapter players** | ZIP export adds nine chapter-scoped learner HTML outputs at `student-players/G04-Mxx/index.html`. The outputs collectively expose 36 online sessions; teacher clinics are excluded. Student-safe learning projection removes teacher answer keys. Existing project-scoped local progress supports response save/resume/reset and completion state. | `renderG04ChapterPlayerFiles()` in `src/services/html-renderer.ts`; export integration in `HtmlStudioPanel.tsx`; nine-player/36-session and learner-safety regression tests. | Actual MP4 playback and per-cue video asset mapping, learner account/cloud sync, teacher analytics, full device/accessibility acceptance and human curriculum approval. |
+| **W5 — media adapter and acceptance render** | Render requests are bound to project ID, manifest revision and deterministic idempotency key. Cue IDs/sequence indices and project/revision binding are validated. Returned MP4 artifacts require private/HTTPS URI, SHA-256 checksum, MP4 content type and valid duration. | `src/domain/video-render-adapter.ts` and `.test.mjs`; isolated `video-render/` acceptance pipeline. | Connect the adapter to the existing orchestrator and an accepted worker lifecycle; validate real caption/subtitle synchronization and obtain human media review. The isolated CI renderer is not a production render service. |
+| **W7 — worker lifecycle model** | Added guarded checkpoint and cancellation transitions, worker identity/fencing checks, lease expiry/reclaim and attempt ceiling. Added an injected CAS runtime boundary with worker/operator authentication ports; tests simulate competing claims, stale completion, checkpoint ownership, operator cancellation and recovery authorization. | `api/_lib/job-lease.ts`, `api/_lib/job-lease-runtime.ts` and corresponding tests. | Concrete durable storage/CAS adapter, real worker identity provider, route/dispatcher integration, crash/restart and operational idempotency tests. No worker is activated. |
+
+## 2. CI evidence and current gate
+
+- CI #1763 / run `50639398172`, SHA `b29a2f3bec57fe98a0c98ad84a6bbeea10d98a05`: validate, browser-e2e and video-render all passed.
+- CI #1772 / run `50639752489`, SHA `a4337b1ebc0ae86e092cfeeb4444131de3793ceb`: validate, browser-e2e and video-render all passed. The Remotion acceptance artifact was uploaded; RV-04 audio/video acceptance reported PASS with 75-second video and audio durations and 0.033375-second tolerance.
+- The final small source-text provenance refinement is on code SHA `b23306c1e3573383ae67e0f4d149e38cecee46d1`. CI #1773 / run `50639996019` was in progress when this checkpoint was written; do not mark that exact SHA CI-verified until all three jobs finish.
+- A green CI proves automated checks for that exact SHA only. It does not grant academic, human UX, security, live-system or release acceptance.
+
+## 3. Finalization marathon — remaining waves
+
+### Wave A — exact-head stabilization
+1. Finish CI #1773 for code SHA `b23306c1e3573383ae67e0f4d149e38cecee46d1`.
+2. Resolve any failure at root cause; do not weaken tests or suppress type/build checks.
+3. Update this roadmap and `docs/STATUS-MATRIX.md` together after the implementation checkpoint; verify the resulting documentation head through CI.
+
+**Exit:** validate, browser-e2e and video-render all pass on the exact current `main` SHA.
+
+### Wave B — W1 source acceptance and W2 authoring journeys (parallel)
+- W1 source owner/teacher reviews chapter scopes, source references, confidence labels, canonical session IDs and student-safe prompts. M03–M09 remain draft until reviewed.
+- W2 runs the complete Admin/teacher workflow: new project → load chapter → edit source/material → preview → save → reopen → compare source IDs and revision → export. Include generic projects with non-CADAS source IDs and mixed/ambiguous source records.
+- Exercise loading, empty, error, disabled/busy and recovery states at desktop and mobile breakpoints.
+- Keep one writer for `HtmlStudioPanel.tsx`, source-context helpers and shared manifest contracts; parallel review/testing is safe, concurrent edits to the same file are not.
+
+**Exit:** no stale project/source context, no provenance substitution, and role journeys are human-accepted.
+
+### Wave C — W3 player package acceptance
+- Backtest all nine `student-players/G04-Mxx/index.html` outputs and all 36 canonical online session IDs.
+- Confirm the 12 manual clinics and all teacher-only answers/explanations remain absent from student HTML.
+- Verify guided/independent/transfer response capture, staged hints, completion, local persistence, reset and revision-stable project scope.
+- Test keyboard, screen-reader status announcements, mobile touch/layout, offline ZIP extraction and learner-safe HTML.
+- Link actual MP4s only when exact source assets and manifest cue IDs exist; do not turn video outlines into claims of playable media.
+
+**Exit:** 9/9 chapter outputs and 36/36 online sessions pass the acceptance matrix; human curriculum review remains a separate gate.
+
+### Wave D — W5 media vertical slice
+- Freeze one immutable manifest revision and its scene/cue/audio/checkpoint IDs.
+- Integrate the hardened adapter through the existing orchestrator only after W7 lifecycle acceptance.
+- Verify render request idempotency, private artifact storage, checksum, MP4 metadata, audio/video duration, caption timing and first/middle/last frame evidence.
+- Run a teacher/media reviewer on the same artifact revision; record defects and checksums.
+
+**Exit:** one reproducible lesson render is bound to one immutable manifest revision and human-accepted. No public publishing is implied.
+
+### Wave E — W7 operational lifecycle acceptance
+- Implement a concrete durable store adapter whose compare-and-swap is atomic under competing claims and stale writes.
+- Bind worker authentication to server-verified identities; bind operator-only cancellation/recovery to a separate verified role.
+- Test claim races, lease expiry, fencing generation, heartbeat, checkpoint resume, cancellation, retry ceiling, crash/restart, duplicate completion and idempotency.
+- Add security tests for forged worker IDs, replayed credentials, stale leases, cross-task access and storage conflicts.
+- Keep worker routes/dispatcher disabled until an explicit owner decision; the current runtime is an injected boundary/model, not a running worker.
+
+**Exit:** AW-01 passes durable integration and security acceptance in a controlled non-production environment. Only then may W8/RV-05 integration begin.
+
+### Wave F — integrated pilot and release decision
+- Complete W1 source/academic review, W2 UX acceptance, W3 player acceptance, W5 media acceptance and W7 lifecycle acceptance.
+- Conduct a controlled teacher-led trial using privacy-minimized test accounts and an immutable manifest revision.
+- Resolve all blockers, rerun exact-head CI, verify artifact checksums and complete the release checklist.
+- Release/publish only after explicit owner authorization.
+
+**Exit:** one teacher-accepted end-to-end lesson, a controlled learner trial, green exact-head CI and an explicit release decision.
+
+## 4. Parallel execution and hard constraints
+
+- W1 source review, W2 UX journey review, W3 player acceptance, W5 isolated media work and W7 lifecycle design/tests can progress in parallel when file ownership and contracts do not overlap.
+- W1 owns canonical source/session truth; W3 consumes those IDs and must not invent replacements.
+- W5 may test the isolated Remotion pipeline in parallel, but production orchestration remains gated by W7.
+- W7 durable storage/auth integration is a separate lane; no worker activation.
+- Shared manifest, renderer, orchestrator, HTML Studio and workflow files have one active writer. Integrate sequentially on `main`.
+- No branches or PRs; no Vercel deployment; no production Neon/Blob mutations; no paid provider calls or external publishing without explicit authorization.
+
+**Overall product status: IMPLEMENTATION ADVANCED / HUMAN AND OPERATIONAL ACCEPTANCE OPEN / NOT RELEASE-READY.**
