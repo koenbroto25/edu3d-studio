@@ -45,3 +45,10 @@ test("call sites can swap a fake adapter without changing the render service", a
   assert.equal(invoked, true)
   assert.equal(result.checksum, "fake-checksum")
 })
+
+test("rejects malformed renderer artifacts and unbound render requests",async()=>{
+ const invalid=[{artifactUri:"",checksum:"sha256:x",contentType:"video/mp4",durationMs:1000},{artifactUri:"private://render.mp4",checksum:"",contentType:"video/mp4",durationMs:1000},{artifactUri:"private://render.mp4",checksum:"sha256:x",contentType:"video/webm",durationMs:1000},{artifactUri:"private://render.mp4",checksum:"sha256:x",contentType:"video/mp4",durationMs:0}];
+ for(const result of invalid){const adapter=new RemotionRenderAdapter({async renderMedia(){return result;}});await assert.rejects(()=>adapter.render({projectId:"p",manifestRevision:1,scenes:[{cueId:"cue"}]}));}
+ let called=false;const adapter=new RemotionRenderAdapter({async renderMedia(){called=true;return{artifactUri:"private://x.mp4",checksum:"sha256:x",contentType:"video/mp4",durationMs:1};}});
+ await assert.rejects(()=>adapter.render({projectId:"",manifestRevision:1,scenes:[{cueId:"cue"}]}));assert.equal(called,false);
+});
