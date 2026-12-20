@@ -115,6 +115,7 @@ test("G04-M01 manifest source IDs resolve to the original CADAS source links", (
 })
 
 import { G04_CHAPTERS } from "../data/g04-course.ts"
+import { renderProjectHtml } from "../services/html-renderer.ts"
 
 test("G04 catalog contains nine ordered chapters and consistent session allocations", () => {
   assert.equal(G04_CHAPTERS.length, 9)
@@ -160,5 +161,23 @@ test("G04 chapters expose every canonical O1/O2/O3 cycle and 12 manual clinics",
       }
       assert.ok(manual.some(session => session.id === `${chapter.code.slice(-3)}-C${cycle}-MANUAL`), chapter.code)
     }
+  }
+})
+
+test("G04 chapter HTML exports exclude manual clinics and teacher answer data", () => {
+  for (const chapter of G04_CHAPTERS) {
+    const manifest = createProjectManifest({ title: chapter.studentTitle, brief: chapter.scope, kind: "learning" })
+    manifest.sources = chapter.sources
+    manifest.learning = chapter.experience.learning
+    manifest.learningExperience = chapter.experience
+    const html = renderProjectHtml(manifest)
+    for (const session of chapter.experience.deliveryPlan.filter(item => item.mode === "online")) {
+      assert.ok(html.includes(`data-session-id="${session.id}"`), `${chapter.code} ${session.id}`)
+    }
+    for (const session of chapter.experience.deliveryPlan.filter(item => item.mode === "teacher-clinic")) {
+      assert.ok(!html.includes(`data-session-id="${session.id}"`), `${chapter.code} leaked ${session.id}`)
+    }
+    assert.ok(!html.includes("teacher-clinic"))
+    assert.ok(!html.includes("correctAnswer"))
   }
 })
