@@ -149,7 +149,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     const timer = window.setTimeout(() => {
       try {
         localStorage.setItem("edu3d:html-studio:draft:v1", JSON.stringify({
-          title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, sourceText, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision
+          title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, sourceText, g04ChapterCode, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision
         }))
       } catch {
         setError("Penyimpanan draft lokal gagal. Simpan revisi proyek ke penyimpanan privat.")
