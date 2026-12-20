@@ -1259,7 +1259,7 @@ This section supersedes older status snapshots in this file where they conflict.
 
 ### Immediate next package
 
-**STORY-HUMAN-01 — teacher/academic acceptance.** Review one representative curriculum-grounded learning blueprint and its source dossier; record reviewer, date, manifest/fixture revision, findings, corrections, and acceptance decision. Do not mark STORY accepted from CI alone. If corrections change code, add regression tests and rerun CI on the exact final SHA.
+**Next: HTML student preview and persistence verification for G04-M01.** Load the built-in seed, verify its lesson pages render, check learner-safe answer-key projection, save/reopen the canonical manifest with all seven source links, and connect the O1/O2/O3 placeholders to the existing video cue/checkpoint contract. If corrections change code, add regression tests and rerun CI on the exact final SHA.
 
 ### Execution controls
 
@@ -1283,11 +1283,11 @@ This addendum supersedes older status rows and snapshots above where they confli
 - STORY fixture correction commit `80c0d3cd311b54d5c6fadebf81e2285c7b2c6143` triggered CI #1671 / run `50614320957`. At the time of this update, the run was `IN_PROGRESS`; do not promote this correction to CI-VERIFIED until all jobs and logs are checked.
 - Documentation-only commits do not inherit CI status from a prior SHA. The exact code SHA above remains the code under test; verify the final workflow conclusion before any status promotion.
 
-### STORY-HUMAN-01 audit finding and correction
+### P1 STORY and G04 source integration
 
-A review of `docs/qa/P1-STORY-ACCEPTANCE.md` against `src/domain/learning-story-quality.test.mjs` found that the representative fixture had only one lesson although the acceptance contract requires at least two ordered lessons. The fixture also used wording that could be mistaken for real curriculum/source evidence. Commit `80c0d3c` corrected the fixture to contain two ordered lessons and labels curriculum/source context as synthetic and unverified. This is a fixture/contract alignment correction; it does not prove academic accuracy or curriculum alignment.
+A deterministic fixture correction aligned the generic STORY test with its requirement for at least two ordered lessons. The first concrete curriculum package is now the CADAS G04-M01 source seed in `src/data/g04-m01-learning.ts`; the UI loader lives in `src/components/HtmlStudioPanel.tsx`. It covers three ordered lessons and canonical O1/O2/O3 sessions and links seven original CADAS source documents. The load action does not call Gemini.
 
-The CADAS G04-M01 source package has now been imported as an editable built-in learning seed in `src/data/g04-m01-learning.ts`; see the latest G04-M01 integration addendum below. It replaces the synthetic generic fixture as the concrete first learning-content baseline. No media render or final production release is claimed.
+The seed is editable and saved through the canonical Project Manifest. The content scope is limited to whole numbers through 10.000, place value, composition/decomposition, comparison/order and contextual estimation. M02–M04 competencies are not pulled into M01. This is content preparation, not a rendered media package.
 
 ### Current authoritative workstream status
 
@@ -1306,10 +1306,10 @@ The CADAS G04-M01 source package has now been imported as an editable built-in l
 
 ### Immediate next action
 
-1. Wait for and inspect every job in CI #1671 on exact SHA `80c0d3c...`; correct any failures without weakening tests.
-2. Obtain one real lesson brief and teacher-approved source material; map source locators and curriculum objectives explicitly.
-3. Run STORY-HUMAN-01 using `docs/qa/STORY-HUMAN-REVIEW-PACKET.md`; record findings, corrections, retest evidence, reviewer/date, manifest revision, and explicit decision.
-4. Keep P1 VISUAL implementation behind the human review gate unless a non-conflicting design-only task is separately authorized.
+1. Inspect the latest CI run on the combined G04 integration SHA; fix any failures.
+2. Verify the loaded G04-M01 student HTML preview and answer-key stripping.
+3. Verify save/reopen round-trip and all seven source references.
+4. Add stable video cue/checkpoint IDs to the existing manifest contract; do not claim video playback without actual media.
 
 ### Execution controls
 
@@ -1349,3 +1349,10 @@ The CADAS G04-M01 source package has now been imported as an editable built-in l
 2. Extend the existing HTML renderer to make the imported three-lesson seed an effective student learning experience, with the learner-safe projection and answer-key isolation intact.
 3. Connect O1/O2/O3 video placeholders to stable cue/checkpoint IDs in the existing manifest; do not claim actual video playback until real media assets exist.
 4. Continue with P1 VISUAL/MEDIA/LINKAGE after the seed is proven through the actual student HTML preview and saved-project round trip.
+
+
+## Current G04 integration verification — 20 December 2026
+
+CI #1684 on the earlier loader SHA was cancelled when a subsequent commit triggered a newer run. CI #1688 / run `50615553908` is the latest verification run for the current documentation+integration head; it was pending at inspection. The code status remains IMPLEMENTED / CI-PENDING until all jobs finish.
+
+The temporary manual STORY review packet and references to it have been removed. The app workflow is intended to allow a teacher to load, edit, preview and save G04-M01 directly; do not make a new review form a prerequisite to using the content seed.
