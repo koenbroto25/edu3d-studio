@@ -4,6 +4,7 @@ import {
   heartbeatTaskLease,
   checkpointLeasedTask,
   completeLeasedTask,
+  cancelTask as cancelLeaseTask,
   expireTaskLease,
   type LeaseTaskState,
   type TaskLease
@@ -28,9 +29,14 @@ export interface WorkerAuthenticator {
   authenticate(credential: string): Promise<AuthenticatedWorker>
 }
 
+export interface TaskOperatorAuthenticator {
+  authorize(credential: string): Promise<boolean>
+}
+
 export interface JobLeaseRuntimeOptions {
   store: LeaseStateStore
   authenticator: WorkerAuthenticator
+  operatorAuthenticator: TaskOperatorAuthenticator
   createLeaseId: () => string
   now?: () => string
 }
@@ -56,6 +62,13 @@ export function createJobLeaseRuntime(options: JobLeaseRuntimeOptions) {
       throw new Error("Identitas worker tidak valid.")
     }
     return principal
+  }
+
+  async function operator(credential: string): Promise<void> {
+    if (typeof credential !== "string" || !credential.trim()
+      || !await options.operatorAuthenticator.authorize(credential)) {
+      throw new Error("Otorisasi operator task ditolak.")
+    }
   }
 
   async function read(taskId: string): Promise<LeaseStorageRecord> {
@@ -107,7 +120,18 @@ export function createJobLeaseRuntime(options: JobLeaseRuntimeOptions) {
       return next
     },
 
-    async recoverExpiredTask(taskId: string): Promise<LeaseTaskState> {
+    async cancelTask(taskId: string, operatorCredential: string): Promise<LeaseTaskState> {
+      await operator(operatorCredential)
+      const current = await read(taskId)
+      const next = cancelLeaseTask(current.state, now(), true)
+      if (next !== current.state && !await options.store.compareAndSwap(taskId, current.versionToken, next)) {
+        throw new LeaseStateConflictError()
+      }
+      return next
+    },
+
+    async recoverExpiredTask(taskId: string, operatorCredential: string): Promise<LeaseTaskState> {
+      await operator(operatorCredential)
       const current = await read(taskId)
       const next = expireTaskLease(current.state, now())
       if (next !== current.state && !await options.store.compareAndSwap(taskId, current.versionToken, next)) {
