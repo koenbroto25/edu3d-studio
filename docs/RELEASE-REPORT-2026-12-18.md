@@ -20,7 +20,7 @@ Exact-head automated CI is now green, but the product has not met all acceptance
 - Validate: dependency audit **0 vulnerabilities**; API helper suite **220 tests, 0 skipped**; typecheck and build passed.
 - Browser E2E: **10 passed / 2 skipped / 0 failed**. Skipped tests remain outstanding QA, not passes.
 - Video: canonical-manifest MP4 and frame snapshots verified; RV-03 metadata passed; RV-04 audio acceptance MP4 and audio/video streams verified (75-second fixture, 15 cues).
-- W1 source approval, W2 full human UX acceptance, W3 device/accessibility acceptance, W4 visual asset/scene review, W5 complete teacher-reviewed multi-scene/multi-cue lesson, W6 skipped-test resolution and privacy/device regression, W7 route/auth + live disposable private-Blob acceptance, and W9 pilot remain open.
+- W1 source approval, W2 full human UX acceptance, W3 device/accessibility acceptance, W4 visual asset/scene review, W5 complete teacher-reviewed multi-scene/multi-cue lesson, W6 physical GPU/device verification of the 2 skipped WebGL context-restore tests, plus privacy/device regression, W7 route/auth + live disposable private-Blob acceptance, and W9 pilot remain open.
 - Lease model/runtime/Blob CAS adapter is not wired into `api/jobs.ts`; existing user-facing workflow actions remain legacy. Worker activation remains prohibited until AW-01 is accepted.
 - Non-blocking CI warnings: Node 20 action-runtime deprecation, Node `punycode` / `url.parse()` deprecations and bundle chunk-size warning. Track as maintenance.
 - No Vercel deployment, production Neon/Blob mutation, paid provider call, worker activation or external publishing was performed or authorized.

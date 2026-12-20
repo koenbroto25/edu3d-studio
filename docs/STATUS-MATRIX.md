@@ -20,7 +20,7 @@
 | W3 player | AUTOMATED CONTRACT CI-VERIFIED / HUMAN DEVICE ACCEPTANCE OPEN | 9 player paths; revision-scoped progress; 220 API tests and browser flow; device/offline/accessibility open. |
 | W4 visual/3D | PARTIAL | Provenance, reusable identity, scene consistency and teacher review open. |
 | W5 media | PIPELINE CI-VERIFIED / FULL LESSON ACCEPTANCE OPEN | Manifest MP4, frame snapshots, RV-03 metadata and RV-04 stream verification pass; full lesson/checkpoint sync open. |
-| W6 QA/security | AUTOMATED BASELINE PASS / ACCEPTANCE OPEN | 10 browser tests pass, 2 skipped; resolve skips and finish keyboard/screen-reader/mobile/offline/privacy regression. |
+| W6 QA/security | AUTOMATED BASELINE PASS / ACCEPTANCE OPEN | 10 browser tests pass, 2 skipped. Both skips are WebGL context-restore scenarios under Chromium software rendering (missing WEBGL_lose_context or no restore event); physical GPU/device acceptance is required. Finish keyboard/screen-reader/mobile/offline/privacy regression. |
 | W7 AW-01 | NOT ACCEPTED | Route/auth integration and live disposable private-Blob race/restart/idempotency acceptance absent. Worker disabled. |
 | W8 RV-05 | BLOCKED BY W7 | Existing orchestrator only after W7 accepted. |
 | W9 pilot/release | NOT STARTED | Teacher sign-off, controlled learner trial, explicit owner release decision. |
