@@ -5,7 +5,7 @@ import {
   G04_M01_SOURCE_RECORDS,
   G04_M01_SOURCE_SUMMARY,
   G04_M01_TITLE
-} from "./g04-m01-learning"
+} from "./g04-m01-learning.ts"
 
 export type G04ChapterCode = "G04-M01" | "G04-M02" | "G04-M03" | "G04-M04" | "G04-M05" | "G04-M06" | "G04-M07" | "G04-M08" | "G04-M09"
 
@@ -45,6 +45,13 @@ function delivery(
   return { id, mode: "online" as const, objective, ...(videoId ? { videoId } : {}), guidedActivity, independentPractice, transferTask, hints, feedback, evidence }
 }
 
+function hintStages(values: string[]): [string, string, string] {
+  if (values.length !== 3 || values.some(value => typeof value !== "string" || !value.trim())) {
+    throw new Error("Setiap sesi G04 wajib memiliki tepat tiga hint bertahap.")
+  }
+  return [values[0], values[1], values[2]]
+}
+
 function chapterExperience(input: {
   code: Exclude<G04ChapterCode, "G04-M01">
   title: string
@@ -56,7 +63,7 @@ function chapterExperience(input: {
   objectives: string[]
   lessons: Array<{ title: string; content: string; objective: string; explanation: string; example: string; practice: string }>
   assessments: Array<{ prompt: string; answer: string; explanation: string; objective: string }>
-  sessions: Array<{ id: string; title: string; objective: string; outline: string; duration: number; guided: string; independent: string; transfer: string; hints: [string, string, string]; feedback: string; evidence: string }>
+  sessions: Array<{ id: string; title: string; objective: string; outline: string; duration: number; guided: string; independent: string; transfer: string; hints: string[]; feedback: string; evidence: string }>
   manualSessions?: Array<{ id: string; objective: string; guided: string; hints: [string, string, string]; feedback: string; evidence: string }>
   scope: string
   boundary: string
@@ -67,9 +74,9 @@ function chapterExperience(input: {
     content: lesson.content,
     objectives: [lesson.objective],
     activities: [
-      { id: `${input.code.toLowerCase()}-l${index + 1}-explain`, type: "explanation", title: "Pahami konsep", content: lesson.explanation },
-      { id: `${input.code.toLowerCase()}-l${index + 1}-example`, type: "example", title: "Contoh terarah", content: lesson.example },
-      { id: `${input.code.toLowerCase()}-l${index + 1}-practice`, type: "practice", title: "Latihan misi", content: lesson.practice }
+      { id: `${input.code.toLowerCase()}-l${index + 1}-explain`, type: "explanation" as const, title: "Pahami konsep", content: lesson.explanation },
+      { id: `${input.code.toLowerCase()}-l${index + 1}-example`, type: "example" as const, title: "Contoh terarah", content: lesson.example },
+      { id: `${input.code.toLowerCase()}-l${index + 1}-practice`, type: "practice" as const, title: "Latihan misi", content: lesson.practice }
     ]
   }))
   const videoPlan = input.sessions.map(session => ({
@@ -88,7 +95,7 @@ function chapterExperience(input: {
       guidedActivity: session.guided,
       independentPractice: session.independent,
       transferTask: session.transfer,
-      hints: session.hints,
+      hints: hintStages(session.hints),
       feedback: session.feedback,
       evidence: session.evidence
     })),
