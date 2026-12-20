@@ -2,9 +2,43 @@
 
 **Document status:** Current roadmap with authoritative 20 December 2026 Creative Learning Production Engine addendum
 **Supersedes:** every prior revision of `docs/ROADMAP.md`, including the AI Work & Creative Intelligence phase, the 16 December worker-acceptance addenda, and all P0–P4 status language that lived in the roadmap file itself. `docs/STATUS-MATRIX.md` remains the live execution dashboard and is not replaced by this document; this document replaces the roadmap's *planning* content and resets the P3 video workstream direction specifically.
-**Last revised:** 20 December 2026
+**Last revised:** 21 December 2026
 **Canonical branch:** `main`
 **Product version baseline:** repository reports `0.3.0`. This is not a claim that any roadmap capability below is implemented. Every status in this document must be read against `docs/STATUS-MATRIX.md`, which is the authoritative evidence ledger.
+
+## CURRENT EXECUTION SNAPSHOT — 21 December 2026
+
+**Current main:** `238e84213edff7f34df25b984b11f879aacfd0c6`. The previous exact-head CI run #1797 (`50677813205`) completed successfully on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`: validate, browser-e2e and video-render all passed, including the RV-03 canonical-manifest render and RV-04 audio acceptance render/stream verification. This is evidence for that SHA, not for later commits. CI #1798 (`50677956110`) is queued for current main and must finish before the current head is called CI-verified.
+
+### Current workstream disposition
+
+| Lane | Current status | Remaining acceptance gate |
+|---|---|---|
+| W0 CI baseline | CI-VERIFIED on `6ab21c3`; current head pending | CI #1798 must pass on exact current main SHA. |
+| W1 G04 source integrity | IMPLEMENTED / PARTIAL | Nine-chapter catalog and 36 online + 12 manual IDs exist. Source crosswalk status remains chapter-specific; draft-from-mapping content is not approved curriculum. Obtain source-owner/teacher approval. |
+| W2 authoring UX | IMPLEMENTED / HUMAN ACCEPTANCE OPEN | Admin/teacher end-to-end review: load chapter, edit sources/content, preview, save, reopen, export, navigation/context, responsive/accessibility, error/empty/loading recovery. |
+| W3 learner players | IMPLEMENTED / CI PENDING | Nine chapter output paths and revision-scoped local progress are implemented. New export-contract tests on current main are pending CI #1798; learner accessibility/mobile/offline acceptance remains open. |
+| W4 visual/3D assets | PARTIAL FOUNDATIONS | Asset provenance, reusable visual identity, scene consistency and teacher-reviewed representative sequence remain open. |
+| W5 media | CI-VERIFIED PIPELINE ON #1797; HUMAN LESSON ACCEPTANCE OPEN | Isolated canonical-manifest MP4 and audio acceptance render pass; complete teacher-reviewed multi-scene/multi-cue lesson, captions, synchronized HTML checkpoint and human sign-off remain open. |
+| W6 integrated QA | IN PROGRESS | Add/complete browser, keyboard, screen-reader, mobile, offline, privacy and source-to-output regression; resolve all skips. |
+| W7 AW-01 durable worker | NOT ACCEPTED | Lease model/runtime/Blob CAS adapter and fake-port tests pass CI #1797. API route is not wired; worker-only identity, dispatcher, live private-Blob concurrency/restart tests remain absent. |
+| W8 RV-05 worker integration | BLOCKED BY W7 | Integrate only after AW-01 acceptance, through existing orchestrator; no second queue. |
+| W9 pilot/release | NOT STARTED | Teacher-approved immutable lesson, controlled learner trial and explicit owner release decision. |
+
+### Maraton execution order (parallel lanes, serialized integration)
+
+1. W1 academic/source review and W2 Admin/teacher UX review proceed in parallel; neither may promote draft source material to approved.
+2. W3 player export, progress, answer-key isolation and accessibility tests proceed against the frozen 36-session/12-clinic contract.
+3. W4 asset-system review and W5 multi-cue render QA proceed in isolated fixtures, with no paid provider calls or production writes.
+4. W6 security/privacy/browser/device regression runs across the same immutable manifest fixtures.
+5. W7 route/auth design and implementation is a separate lane. Preserve workflow v1 user actions and HTTP 409 conflict semantics; add server-derived worker identity and lease/fencing enforcement before any route wiring.
+6. W7 live acceptance must use a disposable private Blob store and independently authenticated worker/operator principals. Production worker stays disabled.
+7. W8 can start only after W7 acceptance; use the existing orchestrator and immutable manifest revision.
+8. Run a controlled teacher-reviewed pilot, capture human sign-off, then make a separate release decision.
+
+**Release posture: NOT RELEASE-READY.** No Vercel deployment, production Neon/Blob mutation, worker activation, paid provider call or external publishing is authorized by this roadmap update.
+
+---
 
 > A roadmap item is not an implementation claim. Status only advances on recorded evidence: `NOT_STARTED` → `IN_PROGRESS` → `IMPLEMENTED` (source exists) → `CI-VERIFIED` (typecheck/unit/build pass on an exact SHA) → `LIVE-VERIFIED` (real provider/storage run) → `ACCEPTED` → `RELEASED`.
 

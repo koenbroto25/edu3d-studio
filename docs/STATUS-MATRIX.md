@@ -1,4 +1,31 @@
-# Edu3D Studio — P0–P4 Status Matrix (2026-12-18)
+# Edu3D Studio — P0–P4 Status Matrix (current as of 2026-12-21)
+
+## CURRENT EXECUTION DASHBOARD — 21 December 2026
+
+**Canonical main SHA:** `238e84213edff7f34df25b984b11f879aacfd0c6`
+
+- CI #1797 / run `50677813205` on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`: **SUCCESS**. All three jobs (validate, browser-e2e, video-render) completed successfully. Video job includes canonical-manifest MP4, frame snapshots, RV-03 metadata, RV-04 audio render and audio/video stream verification.
+- CI #1798 / run `50677956110` on current main `238e84213edff7f34df25b984b11f879aacfd0c6`: **QUEUED** at last inspection. Do not call current main CI-verified until this run completes.
+- Current main adds revision-scoped learner progress and a dedicated G04 player export contract test. Those changes are **IMPLEMENTED / CI PENDING**.
+- G04 catalog: 9 chapters, 36 online sessions and 12 manual clinics. Manual clinics and teacher-only follow-up/answer data must not enter learner HTML. Chapters marked `draft-from-mapping` remain draft pending source-owner/teacher approval.
+- AW-01 lease model/runtime and additive private-job-Blob CAS adapter have deterministic fake-port coverage and passed the #1797 validation job. They are **not wired into `api/jobs.ts`**. The existing route still exposes legacy workflow actions to the authenticated workspace principal. Worker-only identity, route-level fencing, dispatcher and live private-Blob acceptance remain blockers.
+
+| Lane | Status | Evidence / next gate |
+|---|---|---|
+| W0 CI | CI-VERIFIED on #1797 SHA; current main pending | Wait for #1798 exact-head conclusion. |
+| W1 source/session | IMPLEMENTED / PARTIAL | 9 chapters; 36 online + 12 manual IDs. Academic approval open. |
+| W2 UX | IMPLEMENTED / HUMAN ACCEPTANCE OPEN | Admin/teacher load-edit-preview-save-reopen-export journey and accessibility/device review. |
+| W3 player | IMPLEMENTED / CI PENDING | 9 chapter player paths; progress key includes project + manifest revision; exact export tests pending #1798. |
+| W4 visual/3D | PARTIAL | Asset provenance, reusable visual identity and human review open. |
+| W5 media | CI-VERIFIED PIPELINE / LESSON ACCEPTANCE OPEN | #1797 MP4/audio acceptance pipeline passes; full multi-scene/multi-cue teacher-approved lesson and checkpoint integration open. |
+| W6 QA/security | IN PROGRESS | Browser, keyboard, screen-reader, mobile/offline, privacy and regression gates. |
+| W7 AW-01 | NOT ACCEPTED | Route/auth integration and live disposable private-Blob race/restart/idempotency acceptance absent. Worker remains disabled. |
+| W8 RV-05 | BLOCKED BY W7 | Existing orchestrator only after W7 accepted. |
+| W9 pilot/release | NOT STARTED | Teacher sign-off, learner trial, explicit owner release decision. |
+
+**Overall: IMPLEMENTATION ADVANCED / NOT RELEASE-READY.** CI success on an earlier SHA does not certify the current head or replace human, live-storage, security, accessibility or production acceptance.
+
+---
 
 ## Update — 2026-12-18 final integration pass (rows below reflect the state BEFORE this pass)
 

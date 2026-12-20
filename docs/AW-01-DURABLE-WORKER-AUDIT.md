@@ -5,6 +5,33 @@
 **Roadmap:** AW-01 / AIW-01 — extend the existing production-job workflow; no second queue or job store.  
 **Evidence level:** source-audited; CI-verified baseline; architecture design only. No worker implementation or live runtime acceptance is claimed.
 
+## Current implementation reconciliation — 21 December 2026
+
+**Current main:** `238e84213edff7f34df25b984b11f879aacfd0c6`. The lease state machine, injected runtime and `api/_lib/job-blob-lease-store.ts` adapter are implemented. The adapter stores lease state additively on the existing `edu3d/jobs/{jobId}.json` workflow task and writes with the ETag paired to the exact private Blob GET. Deterministic fake-port tests cover same-ETag competing writers, stale ETag rejection, restart reconstruction, expiry/reclaim, checkpoint persistence and fencing.
+
+CI #1797 / run `50677813205` passed on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`, including API helper tests, typecheck, build, browser E2E and the isolated renderer/audio acceptance pipeline. This proves the code/test baseline on that SHA; it does not prove live Blob behavior or route integration. CI #1798 for current main `238e84213edff7f34df25b984b11f879aacfd0c6` was queued at last inspection.
+
+### Blocking boundary (still not accepted)
+
+- `api/jobs.ts` does **not** import or invoke `createJobBlobLeaseStore` or `createJobLeaseRuntime`.
+- Existing `claim/checkpoint/complete/fail/cancel/resume` PATCH actions remain on the legacy authenticated workspace-principal path and are not lease-ID/fencing-generation protected.
+- No server-verified worker credential provider, operator identity adapter, dispatcher, heartbeat process or active worker is present.
+- No live disposable private-Blob race/restart/cancellation/idempotency test has been run.
+- Therefore AW-01 is **NOT ACCEPTED**, RV-05 remains blocked, and the worker must remain inactive.
+
+### Required completion sequence
+
+1. Define the worker-only route/action allowlist and server-derived worker principal. Never trust request-body worker IDs, authorization booleans, lease IDs or generations without credential verification and persisted-state checks.
+2. Preserve workflow v1 compatibility for user-facing actions; ordinary user PATCH conflicts remain HTTP 409 and must not be blindly replayed.
+3. Add route tests for unauthorized worker, wrong worker, wrong lease, stale generation, expired lease, cancellation race, malformed state and duplicate artifact idempotency.
+4. Wire the adapter/runtime only after the identity boundary is reviewed; keep legacy user actions separate until compatibility is proven.
+5. Run two-principal race/restart tests against a disposable private Blob store. Do not use production storage.
+6. Only after these gates and explicit owner authorization may a bounded dispatcher/worker be enabled.
+
+**AW-01 status: MODEL + RUNTIME + BLOB CAS ADAPTER IMPLEMENTED AND CI-VERIFIED ON #1797 SHA; ROUTE/AUTH + LIVE PRIVATE-STORE ACCEPTANCE OPEN; NOT ACCEPTED.**
+
+---
+
 ## Pre-work alignment
 
 Read on `main`: `AGENTS.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, `docs/AI_GATEWAY.md`, and `docs/qa/THREEJS_PRODUCTION_ACCEPTANCE.md`.
