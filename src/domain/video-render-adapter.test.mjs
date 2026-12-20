@@ -74,6 +74,10 @@ test("rejects malformed, public-insecure or revision-mismatched render artifacts
   const invalid = [
     { artifactUri: "", checksum, contentType: "video/mp4", durationMs: 1000 },
     { artifactUri: "javascript:alert(1)", checksum, contentType: "video/mp4", durationMs: 1000 },
+    { artifactUri: "https://", checksum, contentType: "video/mp4", durationMs: 1000 },
+    { artifactUri: "https://user:secret@media.example.test/render.mp4", checksum, contentType: "video/mp4", durationMs: 1000 },
+    { artifactUri: "https://media.example.test/render.mp4#preview", checksum, contentType: "video/mp4", durationMs: 1000 },
+    { artifactUri: "https://media.example.test/render.webm", checksum, contentType: "video/mp4", durationMs: 1000 },
     { artifactUri: "private://render.mp4", checksum: "sha256:test", contentType: "video/mp4", durationMs: 1000 },
     { artifactUri: "private://render.mp4", checksum, contentType: "video/webm", durationMs: 1000 },
     { artifactUri: "private://render.mp4", checksum, contentType: "video/mp4", durationMs: 0 },

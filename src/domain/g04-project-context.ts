@@ -22,12 +22,15 @@ export function reconcileReferencedSourceText(
   const textSources = referenced.filter(source => source.kind === "text")
   const editedText = sourceText.trim()
 
-  if (textSources.length === 1 && editedText) {
+  if (textSources.length === 1) {
+    if (!editedText) {
+      throw new Error("Sumber teks tidak boleh dikosongkan dari editor gabungan. Pertahankan isi sumber atau gunakan editor sumber khusus.")
+    }
     const sourceId = textSources[0].id
     return referenced.map(source => source.id === sourceId ? { ...source, text: editedText } : source)
   }
 
-  if (textSources.length > 1 && editedText) {
+  if (textSources.length > 1) {
     const persistedText = textSources
       .map(source => source.text?.trim() ?? "")
       .filter(Boolean)

@@ -50,6 +50,22 @@ function validateRenderRequest(request: VideoRenderRequest): void {
   }
 }
 
+function isValidArtifactUri(value: string): boolean {
+  if (value.length > 2048 || !/^(private|https):\\/\\//i.test(value)) return false
+  try {
+    const parsed = new URL(value)
+    const privateUri = parsed.protocol === "private:"
+    if ((!privateUri && parsed.protocol !== "https:")
+      || !parsed.hostname
+      || parsed.username || parsed.password
+      || parsed.hash
+      || !parsed.pathname.toLowerCase().endsWith(".mp4")) return false
+    return true
+  } catch {
+    return false
+  }
+}
+
 function validateRenderResult(value: VideoRenderResult, request: VideoRenderRequest): VideoRenderResult {
   if (!value || typeof value !== "object"
     || value.projectId !== request.projectId

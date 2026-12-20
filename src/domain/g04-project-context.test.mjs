@@ -45,6 +45,12 @@ test("preserves multiple referenced text sources when the combined editor is unc
   assert.deepEqual(reconcileReferencedSourceText(records, refs, "Bagian A.\n\nBagian B."), records)
 })
 
+test("rejects clearing a single required text source through the combined editor", () => {
+  const refs = [{ sourceId: "notes-a" }]
+  const records = [{ id: "notes-a", kind: "text", name: "Catatan guru", text: "Teks wajib." }]
+  assert.throws(() => reconcileReferencedSourceText(records, refs, "   "), /tidak boleh dikosongkan/)
+})
+
 test("fails closed rather than silently losing edits across multiple text sources", () => {
   const refs = [{ sourceId: "notes-a" }, { sourceId: "notes-b" }]
   const records = [
@@ -55,6 +61,15 @@ test("fails closed rather than silently losing edits across multiple text source
     () => reconcileReferencedSourceText(records, refs, "Teks gabungan yang diubah."),
     /beberapa sumber teks terpisah/
   )
+})
+
+test("rejects clearing multiple source texts through the combined editor", () => {
+  const refs = [{ sourceId: "notes-a" }, { sourceId: "notes-b" }]
+  const records = [
+    { id: "notes-a", kind: "text", name: "Catatan A", text: "Bagian A." },
+    { id: "notes-b", kind: "text", name: "Catatan B", text: "Bagian B." }
+  ]
+  assert.throws(() => reconcileReferencedSourceText(records, refs, ""), /beberapa sumber teks terpisah/)
 })
 
 test("restores generic text source material without inheriting a previous G04 chapter", () => {
