@@ -17,7 +17,7 @@ This section supersedes the historical “READY WITH EXTERNAL GATES” wording b
 
 - Current source baseline SHA: `0412f59bba794981d209d560993a01bca35e9cc1` (latest application-code commit).
 - CI #1797 / run `50677813205` passed on documentation baseline `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`, including validate, browser-e2e and video-render/audio acceptance.
-- CI #1798 / run `50677956110` was still running on older source `238e842`; CI #1799 and #1800 were cancelled as newer commits entered the main-branch concurrency group. The latest exact-head run triggered by this documentation synchronization is queued. Current source baseline is not yet CI-verified.
+- CI #1798 / run `50677956110` was still running on older source `238e842`; CI #1799 and #1800 were cancelled as newer commits entered the main-branch concurrency group. The exact-head runs for the current source baseline were cancelled during successive documentation-only synchronizations; a fresh exact-head run on synchronized main is required. Current source baseline is not yet CI-verified.
 - Current source baseline adds revision-scoped learner progress, service-level G04 player export tests, and browser E2E for G04 ZIP export and learner progress save/reload; those tests require the latest exact-head CI verification.
 - W1 academic source approval, W2 human UX acceptance, W3 learner/device/accessibility acceptance, W5 complete teacher-reviewed multi-scene/multi-cue lesson, W7 route/auth + live private-Blob acceptance, and W9 pilot remain open.
 - The lease model/runtime/Blob CAS adapter is not wired into `api/jobs.ts`; the existing job API still uses legacy workflow actions. Worker activation is prohibited until AW-01 is accepted.
