@@ -1,29 +1,31 @@
 # Edu3D Studio — P0–P4 Status Matrix (current as of 2026-12-21)
 
-## CURRENT EXECUTION DASHBOARD — 21 December 2026
+## CURRENT EXECUTION DASHBOARD — 21 December 2026 (post exact-head CI)
 
-**Current source baseline:** `0412f59bba794981d209d560993a01bca35e9cc1` (latest application-code commit).
+**Canonical branch:** `main` · **Synchronized SHA:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` · **Application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`.
 
-- CI #1797 / run `50677813205` on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`: **SUCCESS**. All three jobs (validate, browser-e2e, video-render) completed successfully. Video job includes canonical-manifest MP4, frame snapshots, RV-03 metadata, RV-04 audio render and audio/video stream verification.
-- CI #1798 / run `50677956110` on older source `238e842`: **IN PROGRESS** at last inspection. CI #1799 and #1800 were cancelled as newer commits entered the main-branch concurrency group. The exact-head runs for the current source baseline were cancelled during successive documentation-only synchronizations. A fresh exact-head run on the synchronized main tree is required; do not call the current source baseline CI-verified before it passes.
-- Current source baseline adds revision-scoped learner progress, service-level G04 player export contract coverage, and browser E2E for G04 chapter load → ZIP export → nine-player/36-session validation → local learner progress save/reload. These changes are **IMPLEMENTED / CI PENDING**.
-- G04 catalog: 9 chapters, 36 online sessions and 12 manual clinics. Manual clinics and teacher-only follow-up/answer data must not enter learner HTML. Chapters marked `draft-from-mapping` remain draft pending source-owner/teacher approval.
-- AW-01 lease model/runtime and additive private-job-Blob CAS adapter have deterministic fake-port coverage and passed the #1797 validation job. They are **not wired into `api/jobs.ts`**. The existing route still exposes legacy workflow actions to the authenticated workspace principal. Worker-only identity, route-level fencing, dispatcher and live private-Blob acceptance remain blockers.
+- **CI #1803 / run `50678698066`: SUCCESS** on synchronized main; all 3 jobs passed.
+- `validate`: dependency security gate **0 vulnerabilities**; API helper tests **220 passed / 0 skipped**; typecheck PASS; build PASS.
+- `browser-e2e`: **10 passed / 2 skipped / 0 failed**. Skips remain open QA exclusions.
+- `video-render`: renderer tests/typecheck/build PASS; canonical-manifest MP4 + frame snapshots PASS; RV-03 metadata PASS; RV-04 audio MP4 and audio/video stream verification PASS (75 seconds, 15 cues).
+- Source includes revision-scoped learner progress, service-level G04 export contract coverage and browser E2E for chapter load → ZIP export → nine player pages / 36 online sessions → local progress save/reload.
+- G04 catalog: 9 chapters, 36 online sessions, 12 manual clinics. Two chapters crosswalk-verified; seven remain draft-from-mapping. CI does not imply teacher/source-owner approval.
+- AW-01 model/runtime/Blob CAS adapter has deterministic fake-port coverage but is **not wired into `api/jobs.ts`**. Worker-only identity, route fencing, dispatcher/heartbeat and live private-Blob acceptance remain blockers. Worker stays disabled.
 
 | Lane | Status | Evidence / next gate |
 |---|---|---|
-| W0 CI | CI-VERIFIED on #1797 SHA; current main pending | A fresh exact-head run on synchronized main must pass. |
-| W1 source/session | IMPLEMENTED / PARTIAL | 9 chapters; 36 online + 12 manual IDs. Academic approval open. |
-| W2 UX | IMPLEMENTED / HUMAN ACCEPTANCE OPEN | Admin/teacher load-edit-preview-save-reopen-export journey and accessibility/device review. |
-| W3 player | IMPLEMENTED / CI PENDING | 9 chapter player paths; progress key includes project + manifest revision; service and browser export tests pending exact-head CI. |
-| W4 visual/3D | PARTIAL | Asset provenance, reusable visual identity and human review open. |
-| W5 media | CI-VERIFIED PIPELINE / LESSON ACCEPTANCE OPEN | #1797 MP4/audio acceptance pipeline passes; full multi-scene/multi-cue teacher-approved lesson and checkpoint integration open. |
-| W6 QA/security | IN PROGRESS | Browser, keyboard, screen-reader, mobile/offline, privacy and regression gates. |
-| W7 AW-01 | NOT ACCEPTED | Route/auth integration and live disposable private-Blob race/restart/idempotency acceptance absent. Worker remains disabled. |
+| W0 CI | **CI-VERIFIED** on synchronized main | #1803 all 3 jobs PASS; rerun after later code changes. |
+| W1 source/session | IMPLEMENTED / PARTIAL | 9 chapters; 36 online + 12 manual IDs; 2 crosswalk-verified, 7 draft-from-mapping; academic approval open. |
+| W2 UX | AUTOMATED FLOW PARTIAL / HUMAN ACCEPTANCE OPEN | G04 export/progress flow in E2E; full Admin/teacher journey and accessibility review open. |
+| W3 player | AUTOMATED CONTRACT CI-VERIFIED / HUMAN DEVICE ACCEPTANCE OPEN | 9 player paths; revision-scoped progress; 220 API tests and browser flow; device/offline/accessibility open. |
+| W4 visual/3D | PARTIAL | Provenance, reusable identity, scene consistency and teacher review open. |
+| W5 media | PIPELINE CI-VERIFIED / FULL LESSON ACCEPTANCE OPEN | Manifest MP4, frame snapshots, RV-03 metadata and RV-04 stream verification pass; full lesson/checkpoint sync open. |
+| W6 QA/security | AUTOMATED BASELINE PASS / ACCEPTANCE OPEN | 10 browser tests pass, 2 skipped; resolve skips and finish keyboard/screen-reader/mobile/offline/privacy regression. |
+| W7 AW-01 | NOT ACCEPTED | Route/auth integration and live disposable private-Blob race/restart/idempotency acceptance absent. Worker disabled. |
 | W8 RV-05 | BLOCKED BY W7 | Existing orchestrator only after W7 accepted. |
-| W9 pilot/release | NOT STARTED | Teacher sign-off, learner trial, explicit owner release decision. |
+| W9 pilot/release | NOT STARTED | Teacher sign-off, controlled learner trial, explicit owner release decision. |
 
-**Overall: IMPLEMENTATION ADVANCED / NOT RELEASE-READY.** CI success on an earlier SHA does not certify the current head or replace human, live-storage, security, accessibility or production acceptance.
+**Overall: EXACT-HEAD CI PASS / NOT RELEASE-READY.** Green CI does not replace source approval, UX/accessibility review, live storage/security acceptance, pilot or owner release approval.
 
 ---
 
@@ -42,7 +44,7 @@ Live companion to `docs/ROADMAP.md` (the historical single source of truth) and 
 
 `NOT_STARTED` → `IN_PROGRESS` → `IMPLEMENTED` (source exists) → `CI-VERIFIED` (automated tests/typecheck/build pass on an exact SHA) → `LIVE-VERIFIED` (real provider/storage run) → `ACCEPTED` → `RELEASED`. A status never skips levels: green CI is not live verification, and live verification is not deployment.
 
-**Evidence policy change (2026-12-18):** GitHub Actions check runs on this repository report physically impossible step durations (npm ci ~3s, Chromium install ~20s, full validate job 28s; same on 17 December runs). Until verifiable logs exist, remote check runs are treated as UNVERIFIED; locally executed test/typecheck/build/e2e runs on exact SHAs are the authoritative evidence.
+**Evidence policy update (2026-12-21):** exact-head Actions run #1803 (`50678698066`) on synchronized main has been inspected at job and step level and is accepted as CI evidence. Earlier concerns about implausible remote durations remain historical and do not override this verified run. Future runs must be checked against the exact head SHA, job conclusions and relevant logs; skipped tests remain skipped.
 
 ## P0 — Foundation (repo, CI, roadmap, acceptance harness)
 
