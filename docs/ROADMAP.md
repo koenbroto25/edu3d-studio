@@ -646,3 +646,21 @@ This is a contract acceptance, not an end-to-end learner interaction acceptance.
 - Main JS bundle is 951.31 kB minified (261.71 kB gzip), above Vite's 500 kB advisory threshold. Keep bundle optimization tracked; do not hide the warning by changing the threshold.
 - Exact-head CI does not prove live Gemini/Neon/Blob operations, real-device GPU behavior, production worker activation, publishing or deployment.
 - Continue on `main` only. No deployment, worker activation, paid provider call, production mutation or publishing without explicit authorization.
+
+
+---
+
+## Latest repository evidence reconciliation — 20 December 2026
+
+The prior evidence snapshot in section D is historical and must not be interpreted as the current CI state. The latest inspected canonical `main` head is `79fb4186421fda3b8ecdd7a7ed8a003cf1bbf6b8`; GitHub Actions CI #1631 (run `50569135920`) completed **SUCCESS** on that exact SHA. The `validate`, `browser-e2e`, and `video-render` jobs all completed successfully, including the RV-04 audio/video acceptance render and stream verification.
+
+The P0 FINALIZATION acceptance recorded in `docs/STATUS-MATRIX.md` remains authoritative: P0 BASELINE is CI-verified and P0 CONTRACT is accepted for the canonical manifest snapshot/revision and HTML/video data-identity interface only. It does **not** mean the learner runtime pause/handoff/answer/feedback/remediation/resume flow is complete.
+
+Current execution status remains:
+
+- **P1 STORY / VISUAL / LINKAGE / QA: OPEN.** Pedagogical validation, visual provenance/teacher approval, the complete learner runtime handoff lifecycle, and teacher sign-off remain required.
+- **P1 MEDIA: PARTIAL.** The real narration + Remotion one-scene/one-cue slice is verified; a representative full multi-scene/multi-cue lesson and human acceptance remain open.
+- **P2 AW-01: NOT ACCEPTED.** Worker-scoped identity, persisted lease/fencing, dispatcher, heartbeat, recovery, cancellation and crash/competing-worker acceptance remain required.
+- **P2 RV-05: BLOCKED BY AW-01.** Use the existing orchestrator and Remotion adapter only after AW-01 acceptance; do not introduce a second queue or lease store.
+
+This note records evidence only; it does not authorize deployment, worker activation, paid provider calls, production mutations or publishing. CI #1631 applies only to `79fb418...`; this documentation commit requires its own exact-head CI verification.
