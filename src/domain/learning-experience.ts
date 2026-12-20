@@ -58,6 +58,7 @@ export function normalizeLearningExperience(value: unknown): LearningExperience 
   const dossier = value.sourceDossier
   const theme = value.thematicConcept
   if (!Array.isArray(theme.mechanics) || theme.mechanics.length > 20) throw new Error("Mekanik tema tidak valid.")
+  if (dossier.sourceRefs !== undefined && (!Array.isArray(dossier.sourceRefs) || dossier.sourceRefs.length > 30)) throw new Error("Daftar referensi sumber tidak valid.")
   const mechanics = theme.mechanics.map(item => {
     if (!record(item)) throw new Error("Mekanik tema tidak valid.")
     return { objective: text(item.objective, 500), interaction: text(item.interaction, 1000), feedback: text(item.feedback, 1000) }
