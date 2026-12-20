@@ -64,7 +64,7 @@ function chapterExperience(input: {
   lessons: Array<{ title: string; content: string; objective: string; explanation: string; example: string; practice: string }>
   assessments: Array<{ prompt: string; answer: string; explanation: string; objective: string }>
   sessions: Array<{ id: string; title: string; objective: string; outline: string; duration: number; guided: string; independent: string; transfer: string; hints: string[]; feedback: string; evidence: string }>
-  manualSessions?: Array<{ id: string; objective: string; guided: string; hints: [string, string, string]; feedback: string; evidence: string }>
+  manualSessions?: Array<{ id: string; objective: string; guided: string; hints: string[]; feedback: string; evidence: string }>
   scope: string
   boundary: string
 }): LearningExperience {
@@ -106,7 +106,7 @@ function chapterExperience(input: {
       guidedActivity: session.guided,
       independentPractice: session.guided,
       transferTask: session.guided,
-      hints: session.hints,
+      hints: hintStages(session.hints),
       feedback: session.feedback,
       evidence: session.evidence
     }))
