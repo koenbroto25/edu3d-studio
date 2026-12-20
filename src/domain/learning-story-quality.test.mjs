@@ -144,3 +144,21 @@ test("G04-M09 integrates prior skills without claiming a new competency", () => 
   assert.match(m09?.boundary ?? "", /bukan kompetensi baru/)
   assert.match(m09?.experience.sourceDossier.scope ?? "", /minimal dua domain/i)
 })
+
+test("G04 chapters expose every canonical O1/O2/O3 cycle and 12 manual clinics", () => {
+  const expectedCycles = { "G04-M01": 1, "G04-M02": 2, "G04-M03": 2, "G04-M04": 1, "G04-M05": 2, "G04-M06": 1, "G04-M07": 1, "G04-M08": 1, "G04-M09": 1 }
+  for (const chapter of G04_CHAPTERS) {
+    const sessions = chapter.experience.deliveryPlan
+    const online = sessions.filter(session => session.mode === "online")
+    const manual = sessions.filter(session => session.mode === "teacher-clinic")
+    const cycles = expectedCycles[chapter.code]
+    assert.equal(online.length, cycles * 3, chapter.code)
+    assert.equal(manual.length, cycles, chapter.code)
+    for (let cycle = 1; cycle <= cycles; cycle += 1) {
+      for (const role of ["O1", "O2", "O3"]) {
+        assert.ok(online.some(session => session.id === `${chapter.code.slice(-3)}-C${cycle}-${role}`), chapter.code)
+      }
+      assert.ok(manual.some(session => session.id === `${chapter.code.slice(-3)}-C${cycle}-MANUAL`), chapter.code)
+    }
+  }
+})
