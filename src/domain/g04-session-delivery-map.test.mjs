@@ -30,3 +30,10 @@ test("manual clinics are teacher-only and never appear in the online delivery ma
  const manual=G04_CHAPTERS.flatMap(chapter=>chapter.experience.deliveryPlan.filter(item=>item.mode==="teacher-clinic").map(item=>item.id));
  assert.equal(manual.length,12);assert.deepEqual(manual.sort(),[...G04_MANUAL_SESSION_IDS].sort());
 });
+
+test("source confidence remains explicit by chapter and never overstates draft mappings",()=>{
+ const statusByCode=Object.fromEntries(G04_CHAPTERS.map(chapter=>[chapter.code,chapter.sourceStatus]));
+ assert.equal(statusByCode["G04-M01"],"crosswalk-verified");
+ for(const code of ["G04-M02","G04-M03","G04-M04","G04-M05","G04-M06","G04-M07","G04-M08"])assert.equal(statusByCode[code],"draft-from-mapping",code);
+ assert.equal(statusByCode["G04-M09"],"crosswalk-verified");
+});
