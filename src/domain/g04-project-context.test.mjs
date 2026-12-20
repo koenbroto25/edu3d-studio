@@ -30,3 +30,15 @@ test("does not infer a G04 chapter when source identifiers do not match the cata
   assert.equal(restored.chapterCode, "G04-M01")
   assert.equal(restored.sourceText, "")
 })
+
+test("does not guess when a manifest contains equally strong source matches for multiple G04 chapters", () => {
+  const manifest = createProjectManifest({ title: "Ambiguous", brief: "Mixed chapter sources", kind: "learning" })
+  const chapterTwo = G04_CHAPTERS.find(item => item.code === "G04-M02")
+  const chapterThree = G04_CHAPTERS.find(item => item.code === "G04-M03")
+  assert.ok(chapterTwo)
+  assert.ok(chapterThree)
+  manifest.sources = [...chapterTwo.sources, ...chapterThree.sources]
+  const restored = restoreG04ProjectContext(manifest)
+  assert.equal(restored.chapterCode, "G04-M01")
+  assert.equal(restored.sourceText, "")
+})
