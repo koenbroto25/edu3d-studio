@@ -7,9 +7,9 @@
 
 ## Current implementation reconciliation — 21 December 2026
 
-**Current main:** `238e84213edff7f34df25b984b11f879aacfd0c6`. The lease state machine, injected runtime and `api/_lib/job-blob-lease-store.ts` adapter are implemented. The adapter stores lease state additively on the existing `edu3d/jobs/{jobId}.json` workflow task and writes with the ETag paired to the exact private Blob GET. Deterministic fake-port tests cover same-ETag competing writers, stale ETag rejection, restart reconstruction, expiry/reclaim, checkpoint persistence and fencing.
+**Current source baseline:** `0412f59bba794981d209d560993a01bca35e9cc1` (latest application-code commit). The lease state machine, injected runtime and `api/_lib/job-blob-lease-store.ts` adapter are implemented. The adapter stores lease state additively on the existing `edu3d/jobs/{jobId}.json` workflow task and writes with the ETag paired to the exact private Blob GET. Deterministic fake-port tests cover same-ETag competing writers, stale ETag rejection, restart reconstruction, expiry/reclaim, checkpoint persistence and fencing.
 
-CI #1797 / run `50677813205` passed on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`, including API helper tests, typecheck, build, browser E2E and the isolated renderer/audio acceptance pipeline. This proves the code/test baseline on that SHA; it does not prove live Blob behavior or route integration. CI #1798 for current main `238e84213edff7f34df25b984b11f879aacfd0c6` was queued at last inspection.
+CI #1797 / run `50677813205` passed on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`, including API helper tests, typecheck, build, browser E2E and the isolated renderer/audio acceptance pipeline. This proves the code/test baseline on that SHA; it does not prove live Blob behavior or route integration. CI #1800 for current source baseline `0412f59` was pending at last inspection. CI #1798 on older source `238e842` was still running; CI #1799 was cancelled by the newer queued run.
 
 ### Blocking boundary (still not accepted)
 

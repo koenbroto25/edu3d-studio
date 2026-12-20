@@ -2,11 +2,11 @@
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026
 
-**Canonical main SHA:** `238e84213edff7f34df25b984b11f879aacfd0c6`
+**Current source baseline:** `0412f59bba794981d209d560993a01bca35e9cc1` (latest application-code commit).
 
 - CI #1797 / run `50677813205` on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`: **SUCCESS**. All three jobs (validate, browser-e2e, video-render) completed successfully. Video job includes canonical-manifest MP4, frame snapshots, RV-03 metadata, RV-04 audio render and audio/video stream verification.
-- CI #1798 / run `50677956110` on current main `238e84213edff7f34df25b984b11f879aacfd0c6`: **QUEUED** at last inspection. Do not call current main CI-verified until this run completes.
-- Current main adds revision-scoped learner progress and a dedicated G04 player export contract test. Those changes are **IMPLEMENTED / CI PENDING**.
+- CI #1798 / run `50677956110` on older source `238e842`: **IN PROGRESS** at last inspection. CI #1799 for the documentation-only intermediate commit was cancelled when a newer run was queued. CI #1800 / run `50678470617` on current source baseline `0412f59`: **PENDING**. Do not call the current source baseline CI-verified until its exact-head run completes.
+- Current source baseline adds revision-scoped learner progress, service-level G04 player export contract coverage, and browser E2E for G04 chapter load → ZIP export → nine-player/36-session validation → local learner progress save/reload. These changes are **IMPLEMENTED / CI PENDING**.
 - G04 catalog: 9 chapters, 36 online sessions and 12 manual clinics. Manual clinics and teacher-only follow-up/answer data must not enter learner HTML. Chapters marked `draft-from-mapping` remain draft pending source-owner/teacher approval.
 - AW-01 lease model/runtime and additive private-job-Blob CAS adapter have deterministic fake-port coverage and passed the #1797 validation job. They are **not wired into `api/jobs.ts`**. The existing route still exposes legacy workflow actions to the authenticated workspace principal. Worker-only identity, route-level fencing, dispatcher and live private-Blob acceptance remain blockers.
 
@@ -15,7 +15,7 @@
 | W0 CI | CI-VERIFIED on #1797 SHA; current main pending | Wait for #1798 exact-head conclusion. |
 | W1 source/session | IMPLEMENTED / PARTIAL | 9 chapters; 36 online + 12 manual IDs. Academic approval open. |
 | W2 UX | IMPLEMENTED / HUMAN ACCEPTANCE OPEN | Admin/teacher load-edit-preview-save-reopen-export journey and accessibility/device review. |
-| W3 player | IMPLEMENTED / CI PENDING | 9 chapter player paths; progress key includes project + manifest revision; exact export tests pending #1798. |
+| W3 player | IMPLEMENTED / CI PENDING | 9 chapter player paths; progress key includes project + manifest revision; service and browser export tests pending #1800. |
 | W4 visual/3D | PARTIAL | Asset provenance, reusable visual identity and human review open. |
 | W5 media | CI-VERIFIED PIPELINE / LESSON ACCEPTANCE OPEN | #1797 MP4/audio acceptance pipeline passes; full multi-scene/multi-cue teacher-approved lesson and checkpoint integration open. |
 | W6 QA/security | IN PROGRESS | Browser, keyboard, screen-reader, mobile/offline, privacy and regression gates. |
