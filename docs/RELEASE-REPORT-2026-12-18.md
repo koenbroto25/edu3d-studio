@@ -9,21 +9,23 @@
 
 All code-quality gates on final main are green with locally reproduced evidence; every open pull request and tracking issue has a final disposition. Remaining items are non-code external gates (staged ROADMAP folds, branch-deletion tooling, live-provider credentials, physical-device WebGL acceptance, deployment approval) and are enumerated with evidence in §10. No gate was faked, no test weakened, no branch deleted without preservation.
 
-## Superseding release decision — 21 December 2026
+## Superseding release decision — 21 December 2026 (post exact-head CI)
 
 # Release Decision: NOT RELEASE-READY
 
-This section supersedes the historical “READY WITH EXTERNAL GATES” wording below. The repository has advanced since the report was first written, but the current product has not met all acceptance gates.
+Exact-head automated CI is now green, but the product has not met all acceptance gates.
 
-- Current source baseline SHA: `0412f59bba794981d209d560993a01bca35e9cc1` (latest application-code commit).
-- CI #1797 / run `50677813205` passed on documentation baseline `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`, including validate, browser-e2e and video-render/audio acceptance.
-- CI #1798 / run `50677956110` was still running on older source `238e842`; CI #1799 and #1800 were cancelled as newer commits entered the main-branch concurrency group. The exact-head runs for the current source baseline were cancelled during successive documentation-only synchronizations; a fresh exact-head run on synchronized main is required. Current source baseline is not yet CI-verified.
-- Current source baseline adds revision-scoped learner progress, service-level G04 player export tests, and browser E2E for G04 ZIP export and learner progress save/reload; those tests require the latest exact-head CI verification.
-- W1 academic source approval, W2 human UX acceptance, W3 learner/device/accessibility acceptance, W5 complete teacher-reviewed multi-scene/multi-cue lesson, W7 route/auth + live private-Blob acceptance, and W9 pilot remain open.
-- The lease model/runtime/Blob CAS adapter is not wired into `api/jobs.ts`; the existing job API still uses legacy workflow actions. Worker activation is prohibited until AW-01 is accepted.
-- No Vercel deployment, production Neon/Blob mutation, paid provider call, worker activation or external publishing is authorized.
+- Synchronized main SHA: `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3`; latest application-code baseline: `0412f59bba794981d209d560993a01bca35e9cc1`.
+- CI #1803 / run `50678698066` completed **SUCCESS on synchronized main**. Validate, browser-e2e and video-render all passed.
+- Validate: dependency audit **0 vulnerabilities**; API helper suite **220 tests, 0 skipped**; typecheck and build passed.
+- Browser E2E: **10 passed / 2 skipped / 0 failed**. Skipped tests remain outstanding QA, not passes.
+- Video: canonical-manifest MP4 and frame snapshots verified; RV-03 metadata passed; RV-04 audio acceptance MP4 and audio/video streams verified (75-second fixture, 15 cues).
+- W1 source approval, W2 full human UX acceptance, W3 device/accessibility acceptance, W4 visual asset/scene review, W5 complete teacher-reviewed multi-scene/multi-cue lesson, W6 skipped-test resolution and privacy/device regression, W7 route/auth + live disposable private-Blob acceptance, and W9 pilot remain open.
+- Lease model/runtime/Blob CAS adapter is not wired into `api/jobs.ts`; existing user-facing workflow actions remain legacy. Worker activation remains prohibited until AW-01 is accepted.
+- Non-blocking CI warnings: Node 20 action-runtime deprecation, Node `punycode` / `url.parse()` deprecations and bundle chunk-size warning. Track as maintenance.
+- No Vercel deployment, production Neon/Blob mutation, paid provider call, worker activation or external publishing was performed or authorized.
 
-The only acceptable next status transition is based on exact-head CI plus the named human/live acceptance evidence. Do not infer release readiness from passing automated jobs.
+The exact-head CI blocker is closed. The next status transition requires named human/live evidence for each remaining gate. Do not infer release readiness from passing automated jobs.
 
 ---
 
