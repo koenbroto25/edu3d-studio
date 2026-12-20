@@ -913,3 +913,14 @@ Only after this package closes should broad P1 VISUAL implementation begin. This
 - Keep the canonical Project Manifest and the existing Remotion/Three.js/HTML boundaries; no duplicate manifest, queue, lease store, or renderer.
 - Every implementation change requires tests and exact-SHA CI evidence. Keep IMPLEMENTED, CI-VERIFIED, LIVE-VERIFIED, ACCEPTED, and RELEASED distinct.
 - This roadmap update is planning/documentation only; it does not authorize implementation with production side effects.
+
+
+---
+
+## P1 STORY human-review preparation correction — 20 December 2026
+
+A focused review of the STORY acceptance contract and its deterministic fixture found that the fixture previously contained only one lesson even though STORY-01 explicitly requires at least two ordered lessons. The fixture also described its curriculum/source basis too strongly for a synthetic test. This has been corrected in code commit `80c0d3cd311b54d5c6fadebf81e2285c7b2c6143`: the synthetic fixture now has two ordered lesson entries and explicitly labels curriculum/source context as unverified synthetic material. This does **not** establish curriculum alignment or teacher acceptance.
+
+A human review packet is now available at `docs/qa/STORY-HUMAN-REVIEW-PACKET.md`. It defines the evidence required, ten review criteria, finding severity, and a blank sign-off record. It deliberately remains **NOT REVIEWED** until a real lesson brief and teacher-approved source documents are supplied and reviewed.
+
+**Next execution gate:** STORY-HUMAN-01 remains open. Do not move to P1 VISUAL implementation on the assumption that the synthetic fixture is curriculum-grounded. Technical preparation may continue only where it does not imply academic acceptance. Code CI for the fixture correction must be checked on its exact SHA before status promotion.
