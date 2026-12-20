@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createLeaseTask, claimTaskLease, assertActiveTaskLease, heartbeatTaskLease,
-  expireTaskLease, completeLeasedTask
+  expireTaskLease, completeLeasedTask, checkpointLeasedTask, cancelTask
 } from "./job-lease.ts";
 
 const t0 = "2026-12-19T00:00:00.000Z";
@@ -81,4 +81,29 @@ test("lease holder identity is required for heartbeat and completion",()=>{
  assert.throws(()=>heartbeatTaskLease(claim.state,"worker-b","lease-id-0001",1,t1,10000,true),/identitas worker tidak cocok/);
  assert.throws(()=>completeLeasedTask(claim.state,"worker-b","lease-id-0001",1,{asset:"spoofed"},t1,true),/identitas worker tidak cocok/);
  assert.equal(completeLeasedTask(claim.state,"worker-a","lease-id-0001",1,{asset:"valid"},t1,true).status,"completed");
+});
+
+test("checkpoint writes require the active lease holder and generation", () => {
+  const claim = claimTaskLease(createLeaseTask("render", 3, t0), "worker-a", "lease-id-0001", t0, 10_000, true);
+  const checkpointed = checkpointLeasedTask(claim.state, "worker-a", "lease-id-0001", 1, { cueIndex: 2 }, t1, true);
+  assert.deepEqual(checkpointed.checkpoint, { cueIndex: 2 });
+  assert.throws(() => checkpointLeasedTask(checkpointed, "worker-b", "lease-id-0001", 1, { cueIndex: 3 }, t2, true), /identitas worker tidak cocok/);
+  assert.throws(() => checkpointLeasedTask(checkpointed, "worker-a", "lease-id-0001", 2, { cueIndex: 3 }, t2, true), /stale ditolak/);
+});
+
+test("cancellation fences off an active worker and cannot be reclaimed", () => {
+  const claim = claimTaskLease(createLeaseTask("render", 3, t0), "worker-a", "lease-id-0001", t0, 10_000, true);
+  assert.throws(() => cancelTask(claim.state, t1, false), /tidak memiliki otorisasi/);
+  const cancelled = cancelTask(claim.state, t1, true);
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(cancelled.lease, null);
+  assert.equal(claimTaskLease(cancelled, "worker-b", "lease-id-0002", t2, 10_000, true).lease, null);
+  assert.throws(() => completeLeasedTask(cancelled, "worker-a", "lease-id-0001", 1, { asset: "late" }, t2, true), /stale ditolak/);
+});
+
+test("completed task rejects duplicate completion attempts", () => {
+  const claim = claimTaskLease(createLeaseTask("render", 3, t0), "worker-a", "lease-id-0001", t0, 10_000, true);
+  const completed = completeLeasedTask(claim.state, "worker-a", "lease-id-0001", 1, { asset: "final" }, t1, true);
+  assert.equal(completed.status, "completed");
+  assert.throws(() => completeLeasedTask(completed, "worker-a", "lease-id-0001", 1, { asset: "duplicate" }, t2, true), /stale ditolak/);
 });
