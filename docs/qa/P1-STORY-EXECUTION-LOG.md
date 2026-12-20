@@ -47,3 +47,21 @@
 
 ## Acceptance boundary
 P1 STORY is not accepted, released, or teacher-approved. Deterministic checks cannot establish factual correctness, curricular alignment, narrative quality, age suitability, or source rights by themselves. Those require a teacher/academic review record. P1 VISUAL, P1 MEDIA, P1 LINKAGE, P1 QA, P2 AW-01 and P2 RV-05 remain outside this workstream.
+
+## CI re-verification — 20 December 2026, 17:27 WITA
+
+**Verified implementation SHA:** `d2c892ebbb77d21332d2f63bceae833ebb294f06`  
+**Workflow:** Edu3D CI #1665 — [run 50581187311](https://github.com/koenbroto25/edu3d-studio/actions/runs/50581187311)  
+**Workflow conclusion:** SUCCESS; all three jobs completed successfully.
+
+- `validate`: 169 tests passed, 0 failed, 0 skipped; dependency security gate, typecheck and build passed.
+- `browser-e2e`: 10 passed, 2 skipped. The skipped checks remain visible follow-ups and are not counted as passes.
+- `video-render`: 14 renderer tests passed, 0 failed; typecheck/build, canonical manifest MP4 render, frame snapshots, RV-03 metadata, RV-04 audio render, audio/video stream verification, and evidence uploads passed.
+
+### Remaining non-failing observations
+- Browser E2E still reports 2 skipped tests.
+- Build reports the existing chunk-size warning.
+- GitHub Actions reports Node.js 20 deprecation warnings for workflow actions.
+- These are warnings/follow-ups, not failures in run #1665.
+
+This run verifies the exact implementation SHA above. It does not constitute teacher/academic acceptance or release approval. P1 STORY remains **CI-VERIFIED / HUMAN ACCEPTANCE OPEN**.
