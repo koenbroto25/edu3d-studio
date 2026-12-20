@@ -5,17 +5,22 @@
 **Roadmap:** AW-01 / AIW-01 — extend the existing production-job workflow; no second queue or job store.  
 **Evidence level:** source-audited; CI-verified baseline; architecture design only. No worker implementation or live runtime acceptance is claimed.
 
-## Current implementation reconciliation — 21 December 2026
+## Current implementation reconciliation — 21 December 2026 (post exact-head CI)
 
-**Current source baseline:** `0412f59bba794981d209d560993a01bca35e9cc1` (latest application-code commit). The lease state machine, injected runtime and `api/_lib/job-blob-lease-store.ts` adapter are implemented. The adapter stores lease state additively on the existing `edu3d/jobs/{jobId}.json` workflow task and writes with the ETag paired to the exact private Blob GET. Deterministic fake-port tests cover same-ETag competing writers, stale ETag rejection, restart reconstruction, expiry/reclaim, checkpoint persistence and fencing.
+**Synchronized main:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3`. **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`.
 
-CI #1797 / run `50677813205` passed on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5`, including API helper tests, typecheck, build, browser E2E and the isolated renderer/audio acceptance pipeline. This proves the code/test baseline on that SHA; it does not prove live Blob behavior or route integration. CI #1798 on older source `238e842` remained in progress; CI #1799 and #1800 were cancelled as newer commits entered the main-branch concurrency group. The exact-head runs for the current source baseline were cancelled during successive documentation-only synchronizations; a fresh exact-head run on synchronized main is required.
+CI #1803 / run `50678698066` completed **SUCCESS on synchronized main**:
+- Validate: dependency security gate 0 vulnerabilities; API helper tests 220 passed / 0 skipped; typecheck and build PASS.
+- Browser E2E: 10 passed / 2 skipped / 0 failed. Skips remain outstanding acceptance exclusions.
+- Video-render: renderer tests/typecheck/build PASS; canonical-manifest MP4, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification PASS.
+
+The lease state machine, injected runtime and `api/_lib/job-blob-lease-store.ts` adapter are implemented. Deterministic fake-port tests cover competing same-ETag writers, stale ETag rejection, restart reconstruction, expiry/reclaim, checkpoint persistence and fencing. This CI verifies repository tests/build on synchronized main; it does not prove a live Blob service or production worker.
 
 ### Blocking boundary (still not accepted)
 
 - `api/jobs.ts` does **not** import or invoke `createJobBlobLeaseStore` or `createJobLeaseRuntime`.
 - Existing `claim/checkpoint/complete/fail/cancel/resume` PATCH actions remain on the legacy authenticated workspace-principal path and are not lease-ID/fencing-generation protected.
-- No server-verified worker credential provider, operator identity adapter, dispatcher, heartbeat process or active worker is present.
+- No production server-verified worker credential provider, operator identity adapter, dispatcher, heartbeat process or active worker is present.
 - No live disposable private-Blob race/restart/cancellation/idempotency test has been run.
 - Therefore AW-01 is **NOT ACCEPTED**, RV-05 remains blocked, and the worker must remain inactive.
 
@@ -28,7 +33,8 @@ CI #1797 / run `50677813205` passed on `6ab21c3fa21e7e653cc84e419a2c68fa6bbc55b5
 5. Run two-principal race/restart tests against a disposable private Blob store. Do not use production storage.
 6. Only after these gates and explicit owner authorization may a bounded dispatcher/worker be enabled.
 
-**AW-01 status: MODEL + RUNTIME + BLOB CAS ADAPTER IMPLEMENTED AND CI-VERIFIED ON #1797 SHA; ROUTE/AUTH + LIVE PRIVATE-STORE ACCEPTANCE OPEN; NOT ACCEPTED.**
+**AW-01 status: MODEL + RUNTIME + BLOB CAS ADAPTER IMPLEMENTED; REPOSITORY CI GREEN ON EXACT MAIN; ROUTE/AUTH + LIVE PRIVATE-STORE ACCEPTANCE OPEN; NOT ACCEPTED.**
+
 
 ---
 
