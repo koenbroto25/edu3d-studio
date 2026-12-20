@@ -304,9 +304,12 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     const sourceRefs = learningExperience?.sourceDossier.sourceRefs ?? []
     const selectedChapterSources = getG04Chapter(g04ChapterCode).sources
     const sourceIds = new Set(sourceRefs.map(ref => ref.sourceId))
+    const referencedTextSourceIds = sourceRecords
+      .filter(source => sourceIds.has(source.id) && source.kind === "text")
+      .map(source => source.id)
     const persistedSourceRecords = sourceRecords
       .filter(source => sourceIds.has(source.id))
-      .map(source => source.kind === "text" && source.id === "source-material-1" && sourceText.trim()
+      .map(source => source.kind === "text" && referencedTextSourceIds.length === 1 && source.id === referencedTextSourceIds[0] && sourceText.trim()
         ? { ...source, text: sourceText.trim() }
         : source)
     const g04SourceRecords = selectedChapterSources.filter(source => sourceIds.has(source.id))
