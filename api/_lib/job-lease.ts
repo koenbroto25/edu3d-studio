@@ -170,6 +170,6 @@ export function completeLeasedTask(
   authorized: boolean
 ): LeaseTaskState {
   if (output === undefined) throw new Error("Output task wajib disediakan.");
-  assertActiveTaskLease(state, leaseId, generation, now, authorized);
+  assertActiveTaskLease(state, workerId, leaseId, generation, now, authorized);
   return { ...state, status: "completed", lease: null, output, error: null, updatedAt: now };
 }
