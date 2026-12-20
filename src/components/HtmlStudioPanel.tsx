@@ -22,6 +22,18 @@ const kinds: Array<{ value: ProjectKind; label: string }> = [
 ]
 
 
+function isProjectSource(value: unknown): value is ProjectSource {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false
+  const source = value as Record<string, unknown>
+  return typeof source.id === "string" && source.id.trim().length > 0
+    && typeof source.name === "string" && source.name.trim().length > 0
+    && ["file", "url", "text"].includes(String(source.kind))
+    && (source.uri === undefined || typeof source.uri === "string")
+    && (source.text === undefined || typeof source.text === "string")
+    && (source.rights === undefined || typeof source.rights === "string")
+    && (source.attribution === undefined || typeof source.attribution === "string")
+}
+
 function learningToPages(artifact: LearningArtifact, existing: ProjectPage[]): ProjectPage[] {
   const usedPaths = new Set(existing.map(page => page.path.replace(/\/$/, "") || "/"))
   const usedIds = new Set(existing.map(page => page.id))
@@ -130,7 +142,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           if (typeof draft.learningGrade === "string") setLearningGrade(draft.learningGrade)
           if (typeof draft.learningCurriculum === "string") setLearningCurriculum(draft.learningCurriculum)
           if (typeof draft.sourceText === "string") setSourceText(draft.sourceText)
-          if (Array.isArray(draft.sourceRecords)) setSourceRecords(draft.sourceRecords as ProjectSource[])
+          if (Array.isArray(draft.sourceRecords) && draft.sourceRecords.every(isProjectSource)) setSourceRecords(draft.sourceRecords)
           if (typeof draft.g04ChapterCode === "string" && G04_CHAPTERS.some(chapter => chapter.code === draft.g04ChapterCode)) setG04ChapterCode(draft.g04ChapterCode as G04ChapterCode)
           setSelectedPageId((draft.pages as ProjectPage[])[0]?.id ?? "")
           if (typeof draft.projectId === "string") setProjectId(draft.projectId)
