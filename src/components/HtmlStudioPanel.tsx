@@ -310,7 +310,6 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     checkpointPages()
     const experience = JSON.parse(JSON.stringify(G04_M01_LEARNING_EXPERIENCE)) as LearningExperience
     const learning = experience.learning
-    const generatedPages = learningToPages(learning, [])
     setTitle(G04_M01_TITLE)
     setBrief("Materi Matematika Reguler Kelas 4 SD — G04-M01: Bilangan cacah sampai 10.000. Ikuti urutan O1 membaca dan menulis, O2 nilai tempat dan komposisi/dekomposisi, O3 membandingkan, mengurutkan dan estimasi kontekstual.")
     setAudience("Siswa SD Kelas 4 — Matematika Reguler — Fase B")
