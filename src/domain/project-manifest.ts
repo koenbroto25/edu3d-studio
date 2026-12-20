@@ -675,6 +675,30 @@ export function validateProjectManifest(value: unknown): string[] {
       || !["sourceReview", "academicReview", "mediaQA", "teacherApproval"].every(key => gates[key] === "pending")) {
       errors.push("learningExperience blueprint tidak valid atau release gate tidak fail-closed.")
     }
+    if (record(experience) && record(experience.sourceDossier) && experience.sourceDossier.sourceRefs !== undefined) {
+      if (!Array.isArray(experience.sourceDossier.sourceRefs)) errors.push("learningExperience.sourceDossier.sourceRefs harus berupa array.")
+      else {
+        const sourceIds = new Set(Array.isArray(value.sources) ? value.sources.filter(record).map(source => source.id).filter(nonEmpty) : [])
+        experience.sourceDossier.sourceRefs.forEach((ref, index) => {
+          if (!record(ref) || !nonEmpty(ref.sourceId) || !nonEmpty(ref.locator) || !nonEmpty(ref.claim)) {
+            errors.push(`learningExperience.sourceDossier.sourceRefs[${index}] tidak valid.`)
+          } else if (!sourceIds.has(ref.sourceId)) {
+            errors.push(`learningExperience.sourceDossier.sourceRefs[${index}] tidak merujuk ProjectManifest.sources.`)
+          }
+        })
+      }
+    }
+    if (record(experience) && record(experience.learning) && record(value.learning)) {
+      const experienceLearning = experience.learning
+      const manifestLearning = value.learning
+      const sameObjectives = JSON.stringify(experienceLearning.objectives) === JSON.stringify(manifestLearning.objectives)
+      const sameLessons = Array.isArray(experienceLearning.lessons) && Array.isArray(manifestLearning.lessons)
+        && experienceLearning.lessons.length === manifestLearning.lessons.length
+        && experienceLearning.lessons.every((lesson, index) => record(lesson) && record(manifestLearning.lessons[index])
+          && lesson.id === manifestLearning.lessons[index].id && lesson.title === manifestLearning.lessons[index].title)
+      if (experienceLearning.subject !== manifestLearning.subject || experienceLearning.grade !== manifestLearning.grade
+        || !sameObjectives || !sameLessons) errors.push("learning dan learningExperience.learning harus menunjuk snapshot pembelajaran yang konsisten.")
+    }
   }
 
   if (value.learning !== undefined) {
