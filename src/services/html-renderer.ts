@@ -1,5 +1,6 @@
 import { projectLearningForStudent, validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.ts"
 import { getG04SessionDelivery } from "../data/g04-session-delivery-map.ts"
+import { G04_CHAPTERS } from "../data/g04-course.ts"
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = {
@@ -140,6 +141,39 @@ function relativeRoute(fromRoute: string, toRoute: string): string {
 }
 
 /** Build a portable static website file map. All routes share the same safe renderer and design tokens. */
+/**
+ * Build one learner-safe chapter player per CADAS G04 chapter.
+ * The export is emitted only when the current manifest is demonstrably linked to G04.
+ */
+export function renderG04ChapterPlayerFiles(manifest: ProjectManifest): Record<string, string> {
+  const persistedSourceIds = new Set([
+    ...manifest.sources.map(source => source.id),
+    ...(manifest.learningExperience?.sourceDossier.sourceRefs ?? []).map(ref => ref.sourceId)
+  ])
+  const isG04Project = G04_CHAPTERS.some(chapter => chapter.sources.some(source => persistedSourceIds.has(source.id)))
+  if (!isG04Project) return {}
+
+  const files: Record<string, string> = {}
+  for (const chapter of G04_CHAPTERS) {
+    const chapterManifest: ProjectManifest = {
+      ...manifest,
+      project: {
+        ...manifest.project,
+        title: chapter.studentTitle,
+        brief: `${chapter.scope} Batas materi: ${chapter.boundary} Status sumber: ${chapter.sourceStatus}. Bab selain M01/M02 masih merupakan materi kerja berbasis mapping dan memerlukan review akademik sebelum digunakan sebagai materi final.`
+      },
+      outputs: ["html", "learning"],
+      sources: chapter.sources,
+      learning: chapter.experience.learning,
+      learningExperience: chapter.experience,
+      content: { ...manifest.content, pages: [] },
+      storyboard: { ...manifest.storyboard, shots: [] }
+    }
+    files[`student-players/${chapter.code}/index.html`] = renderProjectHtml(chapterManifest)
+  }
+  return files
+}
+
 export function renderProjectSiteFiles(manifest: ProjectManifest): Record<string, string> {
   const errors = validateProjectManifest(manifest)
   if (errors.length) throw new Error(`Project Manifest tidak valid: ${errors.join(" ")}`)
