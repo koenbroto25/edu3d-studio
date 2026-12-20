@@ -1550,3 +1550,50 @@ This checkpoint supersedes earlier lane summaries where they conflict. Code was 
 ### Post-checkpoint exact-head result — 20 December 2026
 
 CI #1773 / run `50639996019` passed validate, browser-e2e and video-render on exact code SHA `b23306c1e3573383ae67e0f4d149e38cecee46d1`. This code SHA is **CI-VERIFIED**. The documentation update that follows this checkpoint has its own CI run and must not inherit this code-SHA result by assumption. Human/source/UX/media/worker acceptance remains open.
+
+
+---
+
+# Finalization Marathon 2 — synchronized status and acceptance gates
+**20 December 2026**
+
+This checkpoint supersedes the previous execution estimates where they conflict.
+
+## New code and documentation increments
+
+| Lane | Increment | Current status | Remaining acceptance |
+|---|---|---|---|
+| W1 | 36 online / 12 manual canonical map and explicit confidence labels retained. | **SOURCE REVIEW OPEN** | Teacher/source-owner review of all nine chapters; M03–M09 remain draft. |
+| W2 | Project open/new context restoration; edited text source now survives reopen; regression test added. | **IMPLEMENTED / HUMAN UX OPEN** | Admin/teacher E2E, generic/multi-source/ambiguous contexts, mobile and accessibility. |
+| W3 | ZIP exports nine chapter-scoped learner players for 36 online sessions; teacher clinics/answer keys excluded. | **IMPLEMENTED / PLAYER ACCEPTANCE OPEN** | Human learner safety/accessibility and device/offline checks; no account sync/analytics yet. |
+| W5 | Project/revision-bound adapter, idempotency key, cue identity validation and MP4 artifact validation. | **PARTIAL / PRODUCTION INTEGRATION BLOCKED** | Real orchestrator integration after W7 durable lifecycle; private artifact, caption/audio sync and human media review. |
+| W7 | Pure lease model and injected runtime boundary; storage read validates task identity and version token. | **MODEL IMPLEMENTED / DURABLE INTEGRATION OPEN** | Extend existing canonical job Blob record/CAS, server-verified auth, real concurrent writes, crash/restart and idempotency. Worker stays inactive. |
+
+### Code evidence for this checkpoint
+
+- W2 source restoration: `00614045ce66e468821b7f0929597014cf1b8caa`; regression test: `fef18bc9f2e8563270bab8c290ed3d2ff50ff2a9`.
+- W7 record validation: `d3c050887326f0979e7d4b0bf15bcbf369ec7198`; regression test: `aec63100d2edde2f41da8fd33b28e07b34dd642e`.
+- AW-01 implementation boundary and next gate: `81eeb3a3781725ff4a860c9b390cb840b0212f11`.
+- CI #1773 / run `50639996019` passed all three jobs on SHA `b23306c1e3573383ae67e0f4d149e38cecee46d1`; that is an earlier code checkpoint, not evidence for the new W2/W7 commits.
+- CI #1780 and #1782 were cancelled as later pushes superseded them. CI #1778 had validate/browser-e2e pass while video-render was still running at last inspection.
+- The final integrated docs/code head must pass its own exact-head CI. Current newer code is **NOT YET CI-VERIFIED** until then.
+
+## Active finalization order
+
+1. **Exact-head CI:** validate, browser-e2e and video-render must all pass on the same current SHA; inspect logs and artifacts for any failure.
+2. **W1 + W2 parallel acceptance:** source review of nine chapters and full Admin/teacher create/edit/preview/save/reopen/export flow. Keep M03–M09 as drafts until approved.
+3. **W3 player acceptance:** 9/9 ZIP paths, 36/36 online sessions, 12 manual clinics excluded, answer-key isolation, local progress, mobile, keyboard, screen-reader and offline tests.
+4. **W5 media vertical slice:** immutable manifest revision, scene/cue inventory, MP4 checksum/metadata, audio/video duration, captions and frame evidence; production orchestration waits for W7.
+5. **W7 durable lifecycle:** extend the existing job record and ETag CAS (no second queue); server-derived worker identity, fencing, expiry, heartbeat, checkpoint, cancellation, recovery, retry, idempotency and private-store crash/race tests. Keep worker disabled.
+6. **Controlled pilot:** one teacher-approved lesson through authoring → export → learner player → media → quality checks; privacy-minimized test accounts; all blockers closed; explicit release decision.
+
+## Parallelization rules
+
+- W1 source review, W2 journey review, W3 package checks, W5 isolated rendering and W7 model/security design can progress concurrently.
+- W3 consumes W1 canonical IDs. W5 production integration waits for W7 durable acceptance.
+- Shared component/manifest/renderer/orchestrator/workflow files have one active writer; integrate sequentially on main.
+- No branch/PR, Vercel deployment, worker/scheduler activation, production Blob/Neon mutation, paid provider call or external publishing without explicit authorization.
+
+## Release gate
+
+**NOT RELEASE-READY.** Human source approval, human UX/player/media acceptance, W7 durable integration and exact-head CI are still open. A green CI alone does not authorize production deployment, worker activation or publishing.

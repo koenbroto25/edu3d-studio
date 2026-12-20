@@ -1254,3 +1254,119 @@ This checkpoint supersedes earlier lane estimates where they conflict. Work was 
 ### Post-checkpoint verification — 20 December 2026
 
 CI #1773 / run `50639996019` completed successfully on exact code SHA `b23306c1e3573383ae67e0f4d149e38cecee46d1`: validate PASS, browser-e2e PASS and video-render PASS. The latest code checkpoint is therefore **CI-VERIFIED**; human/source/UX/media/worker acceptance gates remain open as listed above.
+
+
+---
+
+# Finalization Marathon 2 — execution checkpoint and release closure plan
+**20 December 2026**
+
+This section updates the prior W1/W2/W3/W5/W7 plan with the additional implementation and audit performed after CI #1773. It is the active execution plan; earlier checkpoints remain historical evidence.
+
+## A. New implementation since the previous checkpoint
+
+| Lane | Additional change | Evidence | Acceptance still open |
+|---|---|---|---|
+| W2 — source context recovery | Reopening a G04 project now prefers persisted edited text-source content over the chapter's default source summary. | `src/domain/g04-project-context.ts`; regression test in `src/domain/g04-project-context.test.mjs`. | Full Admin/teacher round-trip, generic project, ambiguous source and mobile UX acceptance. |
+| W7 — lease runtime boundary | Runtime now rejects a storage read whose `taskId` differs from the requested task or whose version token is empty. | `api/_lib/job-lease-runtime.ts`; corrupted-record regression in `api/_lib/job-lease-runtime.test.mjs`. | Durable canonical job-record CAS integration, server-verified auth provider and real race/restart acceptance. |
+| AW-01 documentation | Clarified that the lease model/runtime is an injected boundary only; it is not wired to `api/jobs.ts`, not a concrete storage adapter, and does not activate a worker. | `docs/AW-01-DURABLE-WORKER-AUDIT.md`. | Runtime selection, owner approval and private disposable-store integration. |
+
+Relevant code commits:
+- W2 persisted source restoration: `00614045ce66e468821b7f0929597014cf1b8caa`
+- W2 regression test: `fef18bc9f2e8563270bab8c290ed3d2ff50ff2a9`
+- W7 storage-record validation: `d3c050887326f0979e7d4b0bf15bcbf369ec7198`
+- W7 regression test: `aec63100d2edde2f41da8fd33b28e07b34dd642e`
+- AW-01 evidence boundary: `81eeb3a3781725ff4a860c9b390cb840b0212f11`
+
+## B. Current evidence ledger — do not overstate
+
+- CI #1773 / run `50639996019` passed `validate`, `browser-e2e` and `video-render` on SHA `b23306c1e3573383ae67e0f4d149e38cecee46d1`. This verifies the earlier code checkpoint only.
+- The later W2/W7 code changes are after that SHA. CI #1780 and #1782 were cancelled as newer pushes superseded their pending runs. Do not call the new code CI-verified based on #1773.
+- CI #1778 / run `50640711583` had `validate` and `browser-e2e` pass, while `video-render` remained in progress at checkpoint time. It does not test the later W2/W7 changes.
+- The final documentation commit triggers its own exact-head workflow. The latest code/docs SHA is not verified until its complete workflow has all required jobs successful.
+- No human source review, teacher UX sign-off, learner pilot, caption/subtitle review, durable Blob integration or worker operations acceptance is claimed.
+
+## C. Parallel finalization waves
+
+### Wave 0 — exact-head CI stabilization (single integration gate)
+1. Let the current Remotion acceptance render finish; record the actual conclusion and artifact evidence.
+2. Run CI against the final integrated `main` head. Require `validate`, `browser-e2e` and `video-render` to succeed on that exact SHA.
+3. If a job fails, inspect the failing step and logs, fix the root cause, and rerun. Never suppress tests, lower thresholds or mark a cancelled run as a pass.
+
+**Exit:** exact-head CI green; all test artifacts and checksums traceable to the same source revision.
+
+### Wave 1 — parallel W1 source and W2 UX acceptance
+**W1 source lane**
+- Reconcile each of nine G04 chapters against the original source evidence, learning outcomes, grade/phase boundaries, vocabulary, examples and assessment scope.
+- M01/M02 may retain `crosswalk-verified` only for the verified mapping scope; M03–M09 remain `draft-from-mapping` until a source owner/teacher signs off.
+- Verify the 36 online session IDs and 12 teacher-clinic IDs against the approved source map. Review every student-facing prompt and ensure no teacher-only answer key leaks.
+- Capture reviewer, source version, review date and disposition per chapter. No AI-generated inference may be labeled as source-verified.
+
+**W2 authoring UX lane**
+- Execute Admin/teacher workflow: create → select source/chapter → edit → preview → save → reopen → compare source IDs/text/revision → ZIP export.
+- Repeat with generic non-G04 projects, multiple text sources, missing source refs, ambiguous G04 references, and interrupted save/reopen.
+- Verify loading, empty, validation, error, busy/disabled and recovery states at desktop and mobile sizes.
+- Verify project identity and source provenance never cross between two open projects.
+
+These lanes can review in parallel. The shared source/manifest and HTML Studio files have one active code writer; do not edit them concurrently.
+
+**Exit:** all nine chapter source reviews are signed off or explicitly held as draft; Admin/teacher UX journeys pass the agreed acceptance checklist.
+
+### Wave 2 — W3 learner-player acceptance
+- Verify ZIP extraction and all nine paths: `student-players/G04-M01/index.html` through `G04-M09/index.html`.
+- Verify 36/36 online session IDs, guided/independent/transfer IDs, progressive hints, response capture, completion and project-scoped local persistence.
+- Verify all 12 manual clinics, teacher answer keys and teacher-only explanations are absent from learner files.
+- Run keyboard-only, screen-reader announcements, mobile touch/layout, offline extraction and browser compatibility tests.
+- Confirm reset is scoped to the selected project and does not clear another project's learner progress.
+
+**Exit:** 9/9 chapter packages and 36/36 sessions pass automated plus human learner-safety/accessibility acceptance. No account sync or teacher analytics is implied unless separately implemented.
+
+### Wave 3 — W5 media vertical slice (parallel isolated work; production gated)
+- Freeze a manifest revision and produce a cue inventory with unique scene/cue IDs, ordered sequence, narration source, audio duration and caption timing.
+- Keep the isolated Remotion acceptance renderer reproducible; record source SHA, manifest revision, artifact checksum, MP4 metadata, audio/video stream duration and first/middle/last frame evidence.
+- Integrate `VideoRenderAdapter` with the production orchestrator only after W7 durable task lifecycle is accepted. Do not bypass the existing job record or invent a second queue.
+- Test retry with the same idempotency key, private artifact retrieval, duplicate artifact detection and interrupted render recovery.
+- Have a teacher/media reviewer assess the exact rendered artifact revision for narration, timing, caption readability and content correctness.
+
+**Exit:** one reproducible, private, teacher-accepted MP4 bound to one immutable manifest revision. Public publishing remains a separate authorization.
+
+### Wave 4 — W7 canonical durable lifecycle (blocking dependency for W5 integration)
+- Extend the existing `edu3d/jobs/{jobId}.json` workflow record compatibly; preserve the existing single job store.
+- Bind task claim, heartbeat, checkpoint, complete, fail, cancel and recovery to one atomic Blob ETag CAS plus expected job revision.
+- Derive worker identity from a server-verified credential. Never trust caller-supplied worker IDs, lease IDs or fencing generations.
+- Enforce a monotonically increasing fencing generation and reject stale workers after expiry/reclaim.
+- Use private disposable Blob storage to test real competing writes, ETag conflicts, process crash/restart, checkpoint recovery, cancellation, retry ceiling, stale completion and duplicate artifact idempotency.
+- Compare autonomous trigger choices (short-lived scheduled/polling worker vs separately provisioned worker/queue) on identity, secrets, execution limits, retries, observability, cost and operational ownership. Do not choose or enable one implicitly.
+- Keep route/dispatcher/worker inactive until explicit owner approval.
+
+**Exit:** durable CAS and auth acceptance pass in an isolated environment; runtime and trigger are approved. Only then can W5 production orchestration integration proceed.
+
+### Wave 5 — integrated pilot and release decision
+- Run the teacher-approved G04 project through authoring, save/reopen, ZIP export, learner player, media render and quality checks using one immutable revision.
+- Use privacy-minimized test accounts and no real student personal data.
+- Record defects, owners, severity, reproduction steps and retest evidence. All release-blocking defects must be closed.
+- Re-run exact-head CI after the final fix. Verify artifact checksums and release notes.
+- Obtain explicit owner approval for deployment, worker activation, provider spend or external publication; these actions are not pre-authorized by a green CI.
+
+**Exit:** teacher acceptance, controlled learner acceptance, media acceptance, durable lifecycle acceptance, exact-head CI green and explicit release authorization.
+
+## D. Execution topology and hard constraints
+
+| Parallel lane | May run in parallel with | Must wait for |
+|---|---|---|
+| W1 source review | W2 UX review, W3 automated package checks, W5 isolated renderer tests, W7 pure-model tests | Approved source owner/teacher sign-off |
+| W2 UX review | W1 source review, W3 package checks, W5 isolated renderer tests, W7 pure-model tests | Shared component writes serialized; human Admin/teacher acceptance |
+| W3 player checks | W1 source review, W2 UX review, W5 isolated renderer tests, W7 lifecycle design | W1 canonical IDs and source safety |
+| W5 isolated render tests | W1/W2/W3 reviews, W7 model tests | W7 durable integration before production orchestrator hookup |
+| W7 durable lifecycle | W1/W2/W3 reviews, W5 isolated tests | Runtime selection and owner approval before activation |
+
+Hard constraints remain:
+- Work directly on `main`; no branch or PR.
+- No Vercel deployment.
+- No worker activation, scheduler enablement or dispatcher exposure.
+- No production Blob/Neon mutation.
+- No paid provider call or external publishing without explicit authorization.
+- One active writer for shared manifest, renderer, orchestrator, HTML Studio, workflow and roadmap/status files.
+- Keep `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md` and `docs/AW-01-DURABLE-WORKER-AUDIT.md` consistent.
+
+**Overall status: IMPLEMENTATION IN PROGRESS / EXACT-HEAD CI PENDING / HUMAN AND DURABLE ACCEPTANCE OPEN / NOT RELEASE-READY.**
