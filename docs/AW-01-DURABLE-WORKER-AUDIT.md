@@ -374,3 +374,12 @@ Required next steps:
 - Added pure-model, runtime and adapter tests for retry ceiling and runtime reconstruction after checkpoint persistence.
 
 The restart test uses a deterministic fake Blob port. It proves adapter state survives runtime object reconstruction, but does not replace live private Blob crash/restart acceptance.
+
+
+### Expired-lease recovery after runtime reconstruction — added
+
+- Added a fake-private-Blob acceptance test that claims a task, lets its lease expire, reconstructs the runtime, recovers the lease using the operator credential, and reclaims with a new worker.
+- The new claim receives the next fencing generation. Completion from the previous worker/generation is rejected.
+- This exercises persisted recovery state and stale-worker fencing against the same canonical job object, but remains a deterministic fake Blob test rather than live private-store acceptance.
+
+**AW-01 current gate:** MODEL + INJECTED RUNTIME + CANONICAL JOB BLOB CAS + RESTART/EXPIRY FAKE-STORE TESTS IMPLEMENTED / LIVE PRIVATE-STORE, PRODUCTION AUTHENTICATION AND API ROUTE INTEGRATION OPEN.

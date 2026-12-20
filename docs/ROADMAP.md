@@ -1464,3 +1464,77 @@ This is stronger isolated evidence, not live private Blob acceptance. Production
 - CI #1787 / run 50643074147 on SHA 2e8c801fe65d2dbe44ad8eb97f0267c81899c96e: validate PASS; browser-e2e and video-render were still running at the checkpoint. Do not call this complete until both finish.
 - The next integrated code/docs SHA must pass validate, browser-e2e and video-render. If any job fails, fix the root cause and rerun.
 - After exact-head CI: complete teacher/source-owner review, Admin/teacher UX acceptance, learner accessibility/device acceptance, a teacher-reviewed G04 media artifact, and live private Blob race/crash/restart tests before any release decision.
+
+
+---
+
+# Finalization Marathon 5 — hardening pass and controlled closeout plan
+**20 December 2026**
+
+## Code checkpoint on main
+
+Latest implementation checkpoint before this documentation commit: 866de39c02e64fbd6f66336c758ab12363b2615f.
+
+### W1 — source and academic guardrails
+- Nine G04 source dossiers and 27 linked source-file blob SHAs are inventoried in docs/CADAS-SOURCE-AUDIT.md.
+- Chapter-specific academic boundaries are recorded. M03 stays capped at 100 pending written resolution of the CP-versus-guide wording discrepancy; M05/M06 remain draft; M07 solids remain Fase A retrieval and Q07 stays out of learner assessment; M09 is transfer/integration only.
+- Automated tests guard these boundaries. These tests do not replace item-level teacher/source-owner approval.
+
+### W2 — source context and save integrity
+- Reopen restores the G04 chapter/source context from manifest source IDs; new-project flow resets stale context.
+- HTML preview refreshes when source records change.
+- Single-source edits persist against the same source ID. Combined-editor changes to multiple source records fail closed rather than being silently discarded.
+- Emptying a required source is now rejected explicitly, with regression coverage.
+- Remaining: dedicated per-source editing UI and complete Admin/teacher role journeys, including human usability acceptance.
+
+### W3 — learner player
+- Nine chapter player exports, canonical 36 online session IDs, 12 teacher-only clinic IDs, progressive hints, response fields and device-local progress are covered by automated tests.
+- Learner payload strips answer keys; generic HTML exports do not receive learner-only progress runtime.
+- Remaining: keyboard/screen-reader, small-screen, offline and teacher/learner acceptance on supported devices. Device-local progress is not account synchronization.
+
+### W5 — media adapter
+- The project/revision-bound render adapter rejects malformed cue identity, duplicate cue IDs/sequence indexes and malformed artifact metadata.
+- Artifact URI validation now parses the URI and requires a valid private or HTTPS MP4 location, a hostname, no embedded credentials, no fragment, SHA-256 checksum, MP4 content type and bounded duration.
+- The isolated Remotion pipeline has deterministic visual render and RV-04 audio mux/ffprobe acceptance. The CI render artifact is test evidence, not a teacher-approved G04 lesson.
+- Remaining: publish to private artifact storage, integrate with approved job orchestration, and verify captions/narration/media quality with a teacher. No production render worker is enabled.
+
+### W7 — durable lease model and adapter
+- The lease model now covers authenticated worker identity, lease ID/generation fencing, heartbeat, checkpoint, completion, bounded retry, cancellation and expired-lease recovery.
+- The private Blob CAS adapter stores additive lease state in the existing edu3d/jobs/{jobId}.json workflow task, uses the ETag from a fresh private read for conditional write, and updates the same job revision/progress.
+- Fake-Blob tests cover same-ETag race (one winner), stale ETag rejection, preservation of job metadata, checkpoint completion after runtime reconstruction, expired-lease recovery after runtime reconstruction, and rejection of the stale worker generation.
+- Remaining: live private Blob race/crash/restart acceptance, production worker/operator identity provider, route-level authorization and controlled API integration. The adapter remains isolated and no worker/dispatcher is activated.
+
+## CI evidence and exact-head rule
+
+- CI #1787 / run 50643074147 completed successfully on exact SHA 2e8c801fe65d2dbe44ad8eb97f0267c81899c96e: validate, browser-e2e and video-render all PASS.
+- CI #1788 and #1789 exposed one pre-existing academic-boundary test regex escaping error. The assertion was corrected in commit fb009c61fb8c1da5f59c0b0931b154683700df3c; no test was removed or weakened.
+- CI #1791 / run 50643886091 is the workflow for code SHA 866de39c02e64fbd6f66336c758ab12363b2615f. At this checkpoint browser-e2e was in progress; validate and video-render were queued. Therefore this code checkpoint is not yet exact-head CI verified.
+- The documentation commit itself will create another SHA and must also receive a complete exact-head CI run before any verified/release-ready claim.
+
+## Finalization plan — parallel work lanes, serialized integration
+
+**Wave A — automated gates (parallel):**
+1. Exact-head validate, browser-e2e and video-render; resolve failures at root cause without weakening tests.
+2. W1: teacher/source-owner review of all nine chapters and written disposition for unresolved CP/guide and terminology differences.
+3. W2: implement per-source editing UX and complete Admin/teacher journeys using separate test ownership.
+4. W3: run 9/9 chapter ZIP reconciliation, 36/36 online sessions, 12/12 clinic exclusion, learner answer-key isolation, keyboard/screen-reader and mobile/offline acceptance.
+5. W5: complete deterministic Remotion visual/audio checks, then teacher review of a real G04 multi-cue lesson.
+6. W7: test private Blob CAS with disposable storage, production identity integration, route authorization, restart/crash recovery, cancellation, retry ceiling and idempotent artifact publication.
+
+**Wave B — integration (serialized, one writer per shared surface):**
+- Integrate W1 source lock before W2 authoring UX.
+- Integrate W2 manifest/source context before W3 player acceptance.
+- Integrate W7 identity and durable lease before W5 production job orchestration.
+- Keep renderer, project manifest, job API, shared docs and CI workflow to one active integrator at a time. Do not parallel-write shared contracts.
+
+**Wave C — controlled pilot:**
+- One teacher-approved chapter through author → save → reopen → student ZIP/player → learner progress → MP4/audio → teacher/learner review.
+- Capture evidence and resolve every blocker before considering a wider pilot.
+
+**Wave D — release decision:**
+- Exact-head CI green, all human sign-offs recorded, no critical/high security or data-integrity findings, private artifact permissions verified, rollback/recovery rehearsed, and release owner approval.
+- Only then prepare deployment/release steps; deployment remains outside this work session.
+
+**Execution controls remain:** main only; no branches or PRs; no Vercel deployment; no production Neon/Blob mutation; no paid provider calls; no worker activation; no external publishing without explicit authorization.
+
+**Overall status: IN PROGRESS / NOT RELEASE-READY.**

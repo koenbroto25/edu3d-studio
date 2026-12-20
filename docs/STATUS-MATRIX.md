@@ -1651,3 +1651,36 @@ The new adapter does not create a second queue or Blob object and does not chang
 CI #1787 / run 50643074147: validate PASS on SHA 2e8c801fe65d2dbe44ad8eb97f0267c81899c96e; browser-e2e and video-render were still running at this checkpoint. The next integrated head must pass all three jobs.
 
 **Release status remains NOT RELEASE-READY.** No human approval or production worker activation is implied by source tests or a fake Blob adapter.
+
+
+---
+
+# Finalization Marathon 5 — current evidence matrix
+**20 December 2026**
+
+| Workstream | New hardening in current batch | Status |
+|---|---|---|
+| W1 | Nine source dossiers inventoried; chapter academic boundaries recorded and guarded by tests. | Provenance and automated scope guards improved; human academic/source-owner sign-off open. |
+| W2 | Manifest source restore, preview dependency, safe single-source persistence, multi-source fail-closed behavior and empty-source rejection. | Source integrity hardened; per-source editor and Admin/teacher E2E open. |
+| W3 | Nine chapter exports, 36 online sessions, 12 teacher clinics excluded, learner answer-key projection and local progress tests. | Automated core coverage present; accessibility/device/offline and human acceptance open. |
+| W5 | Project/revision-bound render adapter, strict private/HTTPS MP4 URI validation; isolated Remotion visual/audio CI. | Isolated adapter/render acceptance; private artifact publication, job integration and teacher-reviewed G04 media open. |
+| W7 | ETag CAS adapter, worker fencing, checkpoint, bounded retry, runtime restart and expired-lease recovery tests. | Fake-store acceptance improved; live private Blob, production identity, API authorization and integration open. |
+
+## Exact-head CI status
+
+- CI #1787 / 50643074147, SHA 2e8c801fe65d2dbe44ad8eb97f0267c81899c96e: all three jobs PASS.
+- CI #1788/#1789 failed the academic-boundary assertion due to an over-escaped regex. Corrected in fb009c61fb8c1da5f59c0b0931b154683700df3c.
+- CI #1791 / 50643886091, code SHA 866de39c02e64fbd6f66336c758ab12363b2615f: browser-e2e running; validate and video-render queued at checkpoint. Not yet a green exact-head result.
+- This documentation update creates a new SHA; verify that SHA separately.
+
+## Finalization gates
+
+1. Exact-head CI green.
+2. Human review and sign-off for all nine source/academic dossiers.
+3. Per-source editor and complete Admin/teacher UX acceptance.
+4. Learner player keyboard, screen-reader, mobile, offline and device acceptance.
+5. Teacher-reviewed G04 multi-cue MP4 with narration/caption/audio quality approval.
+6. Live private Blob CAS race, crash/restart and recovery tests; production worker/operator identity and route authorization.
+7. Controlled end-to-end pilot and documented release approval.
+
+**Release state: NOT RELEASE-READY.** No production mutation, worker activation or deployment is authorized by these implementation/test changes.
