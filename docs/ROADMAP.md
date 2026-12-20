@@ -933,3 +933,14 @@ The CADAS G04 source repository was read and G04-M01 was selected as the first E
 Edu3D now has `src/data/g04-m01-learning.ts`, containing the structured learning seed, source links, Kota Numeria theme, three learning lessons, three video/session outlines (O1/O2/O3), learning objectives, hints, feedback and teacher-side assessment keys. `HtmlStudioPanel.tsx` provides a built-in **Muat materi CADAS G04-M01** action. Loading this seed is local deterministic content loading; it does not call Gemini. It prepares learning pages and storyboard entries for editing, and uses the canonical Project Manifest/source records when saved.
 
 This is content integration, not final audio/video rendering. The imported source notes that real Charon WAV, final MP4, subtitle synchronization and media QA are separate media-production tasks. See the CADAS source files in the G04-M01 dossier and shared session map.
+
+
+## G04-M01 student HTML integration — 20 December 2026
+
+The built-in CADAS G04-M01 seed now flows through the existing learner HTML renderer. `src/services/html-renderer.ts` renders the three delivery sessions (O1/O2/O3), video outlines, guided practice, independent practice, transfer activity, three staged hints, feedback, and evidence notes from the same canonical `learningExperience` stored on the Project Manifest. The renderer uses escaped text and the existing learner projection for assessment; teacher answer keys/explanations are not emitted into student HTML.
+
+A renderer regression test was added for G04 session IDs, visible learning flow, source-derived examples, and answer-key isolation. The loader now leaves page state empty so the existing builder generates lesson pages once from `learningArtifact`; this avoids duplicate pages during preview/export.
+
+Code work now present on `main` includes the G04 source module, built-in HTML Studio loader, source-link persistence through the existing manifest, session rendering, and regression coverage. Latest code SHA at this update: `1b8753509d80dacae34e1b5ea7003518593368bd`. CI #1694 / run `50615766929` was pending at inspection; inspect all jobs on this exact SHA before promoting the code to CI-VERIFIED. No actual video or audio playback is claimed: the session card shows a video outline until a real media artifact is rendered and attached.
+
+Next: verify the exact-head CI; then add stable scene/cue/checkpoint linkage for O1/O2/O3 in the existing Project Manifest/video-production contract and validate saved-project round-trip. Do not add another player or a parallel content model.
