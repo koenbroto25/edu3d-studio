@@ -486,3 +486,27 @@ The exact-head CI result applies to `37d8c77...`. The follow-up status/roadmap/r
 ### Safety and release boundary
 
 Continue on `main` only. No branches/PRs, Vercel deployment, production Neon/Blob mutation, paid provider calls, worker activation, or external publishing without explicit owner authorization. Production remains **NOT ACCEPTED** until all required gates pass on one immutable SHA and human acceptance is recorded.
+
+
+---
+
+## Authoritative release posture reconciliation — 20 December 2026
+
+This addendum supersedes the historical opening label **READY WITH EXTERNAL GATES**. The current product release decision is **NOT ACCEPTED FOR PRODUCTION**. The opening label and earlier integration evidence remain historical records only.
+
+### Current P1 STORY status
+
+- P1 STORY implementation was CI-verified on exact SHA `d2c892ebbb77d21332d2f63bceae833ebb294f06` by CI #1665 / run `50581187311`.
+- A follow-up review found that the representative fixture had only one lesson despite the STORY-01 contract requiring at least two ordered lessons, and its synthetic curriculum/source basis needed clearer labeling.
+- Commit `80c0d3cd311b54d5c6fadebf81e2285c7b2c6143` corrected the fixture to two ordered lessons and explicitly marks curriculum/source context as synthetic and unverified.
+- CI #1671 / run `50614320957` is the exact-head verification for that correction. At the time this addendum was prepared, `validate` had passed; `browser-e2e` and `video-render` were still running. Do not promote the correction to CI-VERIFIED until the full run completes successfully.
+- `docs/qa/STORY-HUMAN-REVIEW-PACKET.md` defines the human acceptance requirements. No real teacher/academic review has occurred; STORY remains **HUMAN ACCEPTANCE OPEN**.
+
+### Release gate posture
+
+- CI evidence on an exact SHA is not live-provider, production-storage, physical-device, or learner acceptance.
+- P1 VISUAL, P1 MEDIA full-lesson acceptance, P1 LINKAGE, and P1 QA remain open or partial as recorded in `docs/STATUS-MATRIX.md`.
+- P2 AW-01 remains not accepted; P2 RV-05 remains blocked by AW-01.
+- No deployment, worker activation, production Neon/Blob mutation, paid provider call, or external publishing is authorized by this report.
+
+The next release-related action is not deployment. It is completion of STORY-HUMAN-01 against a real source-backed lesson, followed by roadmap-ordered P1 production and QA acceptance.
