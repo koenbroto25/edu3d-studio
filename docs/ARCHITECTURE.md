@@ -192,3 +192,14 @@ P0 is accepted for the project snapshot/revision and HTML/video consumer interfa
 P1 pedagogical/media/teacher acceptance and P2 durable worker lifecycle remain separate gates. AW-01 worker identity, persisted lease/fencing, dispatcher, heartbeat, expiry/recovery, cancellation and crash/competing-worker acceptance are not delivered by this P0 contract. RV-05 remains blocked by AW-01.
 
 No parallel manifest, queue, lease store or renderer was introduced. No Vercel deployment, worker activation, paid provider request, production storage/database mutation or publishing occurred.
+
+
+## Exact-head CI and contract-scope reconciliation — 20 December 2026
+
+The latest inspected `main` head before this documentation synchronization was `79fb4186421fda3b8ecdd7a7ed8a003cf1bbf6b8`. CI #1631 / run `50569135920` completed SUCCESS on that exact SHA for `validate`, `browser-e2e`, and `video-render`, including the RV-04 audio/video stream verification. This confirms the repository CI baseline at that commit; it does not establish live production worker operation or complete learner-flow acceptance.
+
+P0 CONTRACT is accepted only for the canonical Project Manifest snapshot/revision and shared HTML/video data-identity interface, including learner-safe projection. The following remain outside P0 and must not be inferred from checkpoint IDs or HTML anchors: player pause, HTML handoff, answer submission, feedback, remediation, persisted learner progress and resume at the correct scene/cue. Those are P1 LINKAGE acceptance requirements.
+
+P1 pedagogical/visual/full-lesson/teacher acceptance remains open or partial. P2 AW-01 remains not accepted; RV-05 remains blocked by AW-01. The existing manifest, Remotion adapter and job orchestrator remain the only intended contracts/subsystems. No parallel manifest, renderer, queue or lease store is authorized.
+
+CI #1631 applies only to `79fb418...`; the documentation synchronization commit requires independent exact-head CI verification.
