@@ -424,3 +424,18 @@ This is a release blocker for autonomous worker execution. Do not enable a dispa
 4. Fencing on every worker mutation plus competing-worker, stale-worker, expiry/reclaim and cancellation-race tests.
 5. Process crash/restart and idempotent artifact integration against a disposable private Blob store.
 6. Explicit owner decision on runtime/trigger and separate approval for deployment.
+
+
+---
+
+## Subsequent repository-state correction — 20 December 2026
+
+This report's release decision and external-gate inventory describe the 18 December 2026 integration pass. They are retained as historical evidence and must not be treated as the latest repository status.
+
+The latest inspected canonical `main` head for this reconciliation is `79fb4186421fda3b8ecdd7a7ed8a003cf1bbf6b8`. GitHub Actions CI #1631 / run `50569135920` completed SUCCESS on that exact SHA: `validate`, `browser-e2e`, and `video-render` all completed successfully, including RV-04 audio/video stream verification. This is CI evidence, not deployment or production acceptance.
+
+The authoritative current P0 scope is recorded in `docs/STATUS-MATRIX.md`: P0 BASELINE is CI-verified; P0 CONTRACT is accepted for manifest snapshot/revision and shared HTML/video identity/data projection only. The learner runtime pause/handoff/answer/feedback/remediation/resume lifecycle remains P1 LINKAGE work.
+
+P1 STORY, VISUAL, LINKAGE and QA remain open; P1 MEDIA remains partial pending full multi-scene/multi-cue lesson and human teacher/video sign-off. P2 AW-01 remains not accepted, and P2 RV-05 remains blocked by AW-01. Existing production-safety restrictions remain in force: no worker activation, production Blob/Neon mutation, paid provider call, external publishing or Vercel deployment without explicit authorization.
+
+CI #1631 proves only `79fb418...`. This documentation update advances `main`; its resulting SHA and CI must be verified separately before claiming synchronized documentation is CI-verified.
