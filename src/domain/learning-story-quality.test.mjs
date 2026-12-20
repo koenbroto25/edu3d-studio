@@ -102,7 +102,9 @@ test("G04-M01 imported learning seed follows CADAS grade, scope and three online
   assert.deepEqual(experience.deliveryPlan.map(session => session.id), ["M01-C1-O1", "M01-C1-O2", "M01-C1-O3"])
   assert.equal(experience.videoPlan.length, 3)
   assert.equal(experience.sourceDossier.sourceRefs?.length, 7)
-  assert.deepEqual(validateLearningStoryQuality(experience, { hasSourceMaterial: true, validSourceIds }), [])
+  const qualityIssues = validateLearningStoryQuality(experience, { hasSourceMaterial: true, validSourceIds })
+  assert.deepEqual(qualityIssues.filter(issue => issue.severity === "blocking"), [])
+  assert.ok(qualityIssues.some(issue => issue.code === "STORY_ASSESSMENT_ALIGNMENT_REVIEW" && issue.severity === "review"))
   assert.deepEqual(experience.releaseGates, { sourceReview: "pending", academicReview: "pending", mediaQA: "pending", teacherApproval: "pending" })
 })
 
