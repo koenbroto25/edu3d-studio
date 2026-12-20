@@ -1135,3 +1135,66 @@ This addendum is the latest repository-state note and supersedes any older state
 **Important SHA rule:** CI #1631 proves only SHA `79fb418...`. This documentation update creates a new commit; its CI must be checked independently. Do not transfer #1631's SUCCESS to the documentation commit.
 
 **Safety boundary:** no branch/PR creation, Vercel deployment, worker activation, paid provider request, production Blob/Neon mutation, external publishing or history rewrite was performed or authorized by this documentation reconciliation.
+
+
+---
+
+## Exact-head documentation CI confirmation — 20 December 2026 (CI #1635)
+
+- Canonical `main` SHA: `37d8c77bbe916e763609cdb9c73e19803fd47839`.
+- GitHub Actions CI #1635 / run `50576732921`: **SUCCESS** on this exact SHA.
+- `validate`, `browser-e2e`, and `video-render`: all completed successfully.
+- Validation included dependency security gate, API helper tests, TypeScript typecheck, and application build.
+- Browser E2E included Chromium installation, application build, and browser smoke tests.
+- Video render included renderer tests/typecheck/build, canonical-manifest MP4 render, frame snapshots, RV-03 metadata, RV-04 audio render, A/V stream verification, and evidence upload.
+- This verifies the documentation commit only at the CI level; it does not promote P1/P2 workstreams to accepted or prove live provider/storage/worker operation.
+
+### Current gate status after this run
+
+| Gate | Status | Next acceptance evidence |
+|---|---|---|
+| P0 BASELINE | **CI-VERIFIED / PASS** | Latest exact-head CI #1635 passed; retain two previously documented E2E skips as open follow-ups. |
+| P0 CONTRACT | **ACCEPTED — data/identity/interface only** | No further P0 scope expansion without new audit evidence. |
+| P1 STORY | **OPEN** | Versioned learning/story quality contract, source traceability, representative fixture, academic and teacher review. |
+| P1 VISUAL | **OPEN** | Reusable identity, asset provenance, scene conventions, representative visual snapshots and teacher approval. |
+| P1 MEDIA | **PARTIAL** | Full representative multi-scene/multi-cue lesson, narration/caption sync, media integrity and human sign-off. |
+| P1 LINKAGE | **OPEN** | Tested pause → HTML handoff → answer/feedback/remediation → persisted progress → resume lifecycle. |
+| P1 QA | **OPEN** | Integrated curriculum, learner, accessibility/mobile, media, and teacher acceptance. |
+| P2 AW-01 | **NOT ACCEPTED** | Worker identity/auth, persisted lease/fencing, dispatcher/heartbeat/recovery, cancellation, idempotency, crash/restart and competing-worker acceptance. |
+| P2 RV-05 | **BLOCKED BY AW-01** | Existing Remotion adapter integration only after AW-01 acceptance. |
+| P3 PILOT | **NOT STARTED / NOT ACCEPTED** | One end-to-end teacher-approved lesson and learner trial on one manifest revision. |
+
+
+
+---
+
+## Exact-head documentation CI confirmation — 20 December 2026
+
+- Canonical branch: `main`.
+- Exact documentation commit: `37d8c77bbe916e763609cdb9c73e19803fd47839`.
+- GitHub Actions CI #1635 / run `50576732921`: **SUCCESS** on this exact SHA.
+- Jobs: `validate`, `browser-e2e`, and `video-render` — all completed successfully.
+- `validate`: dependency security gate, API helper tests, TypeScript typecheck, and application build — SUCCESS.
+- `browser-e2e`: Chromium installation, application build, and browser smoke tests — SUCCESS.
+- `video-render`: renderer unit tests, typecheck/build, canonical-manifest MP4 render, first/middle/last frame snapshots, RV-03 metadata verification, RV-04 audio acceptance render, A/V stream verification, and evidence upload — SUCCESS.
+- This is exact-head CI evidence. It does not establish live provider/storage acceptance, production worker operation, physical-device GPU acceptance, deployment, or release readiness.
+- Historical CI #1631 on `79fb418...` remains valid only for that earlier SHA; CI #1635 independently verifies this documentation commit.
+
+## Forward execution plan — authoritative after CI #1635
+
+1. **P1 STORY — learning blueprint acceptance.** Audit the existing generator/normalization path and define a versioned, testable lesson-quality contract: objective-to-story progression, concept teaching, student decisions, practice, resolution, source traceability, age suitability, and teacher review. Build one representative curriculum-grounded fixture; do not add a parallel lesson manifest.
+2. **P1 VISUAL — reusable visual system.** Extend existing manifest/scene/asset contracts with character and visual identity, asset provenance, scene conventions, safe areas, and representative snapshot tests. Keep Canva, Three.js, and Remotion in their established roles.
+3. **P1 MEDIA — complete lesson render.** Expand the verified one-scene/one-cue slice into one representative multi-scene/multi-cue lesson using the canonical manifest and existing Remotion renderer. Verify exact text/numbers, narration/caption timing, transitions, MP4 streams/metadata, frame evidence, checksums, and human teacher/video review.
+4. **P1 LINKAGE — learner runtime lifecycle.** Implement and test the complete shared-ID/revision flow: video pause, HTML handoff, learner answer, validation/feedback, hint/remediation, persisted progress, and resume at the correct scene/cue. Checkpoint IDs/anchors alone do not satisfy this gate.
+5. **P1 QA — integrated acceptance.** Run content/curriculum, learner-safe export, accessibility/mobile, media integrity, and end-to-end learner-flow gates; record teacher sign-off. Keep all skips and warnings visible.
+6. **P2 AW-01 — durable worker acceptance.** In a separate dependency-controlled workstream, close worker-only authentication, persisted lease/fencing, atomic CAS mutation, bounded dispatcher/heartbeat, expiry/recovery, cancellation, idempotency, crash/restart, and competing-worker tests. No runtime activation until all tests pass and the owner approves the runtime.
+7. **P2 RV-05 — render worker integration.** Only after AW-01 is accepted, connect Remotion to the existing orchestrator; do not add another queue, lease store, or renderer.
+8. **P3 PILOT — release candidate.** Produce one teacher-approved lesson from one immutable manifest revision through story, assets, MP4, learner HTML, and learner trial. Release only after all required gates pass on one immutable SHA with artifacts and human acceptance.
+
+**Immediate next task:** P1 STORY source/contract audit, followed by a concrete acceptance fixture and tests. Do not begin broad implementation before mapping the current generator, manifest, HTML export, renderer, and teacher/student data boundaries.
+
+## Execution controls
+
+- `main` only; no branches or PRs.
+- No Vercel deployment, production Neon/Blob mutation, paid provider calls, worker activation, YouTube/external publishing, or history rewriting without explicit owner authorization.
+- Keep the evidence ladder strict: IMPLEMENTED is not TESTED; CI-VERIFIED is not LIVE-VERIFIED; neither alone is ACCEPTED or RELEASED.
