@@ -439,3 +439,50 @@ The authoritative current P0 scope is recorded in `docs/STATUS-MATRIX.md`: P0 BA
 P1 STORY, VISUAL, LINKAGE and QA remain open; P1 MEDIA remains partial pending full multi-scene/multi-cue lesson and human teacher/video sign-off. P2 AW-01 remains not accepted, and P2 RV-05 remains blocked by AW-01. Existing production-safety restrictions remain in force: no worker activation, production Blob/Neon mutation, paid provider call, external publishing or Vercel deployment without explicit authorization.
 
 CI #1631 proves only `79fb418...`. This documentation update advances `main`; its resulting SHA and CI must be verified separately before claiming synchronized documentation is CI-verified.
+
+
+---
+
+## Current roadmap and CI reconciliation — 20 December 2026
+
+### Exact-head verification
+
+- Documentation baseline before this reconciliation: `37d8c77bbe916e763609cdb9c73e19803fd47839`.
+- GitHub Actions CI #1635 / run `50576732921`: **SUCCESS** on that exact SHA.
+- `validate`, `browser-e2e`, and `video-render` all completed successfully.
+- Validate covered dependency security, API helper tests, TypeScript typecheck, and application build.
+- Browser E2E covered Chromium installation, application build, and browser smoke tests.
+- Video render covered renderer tests/typecheck/build, canonical-manifest MP4 render, frame snapshots, RV-03 metadata, RV-04 audio render, A/V stream verification, and evidence upload.
+- This is CI verification, not production/live-provider acceptance.
+
+### Authoritative current disposition
+
+| Workstream | Status |
+|---|---|
+| P0 BASELINE | **CI-VERIFIED / PASS** |
+| P0 CONTRACT | **ACCEPTED — canonical manifest snapshot/revision and HTML/video identity/data contract only** |
+| P1 STORY | **OPEN** |
+| P1 VISUAL | **OPEN** |
+| P1 MEDIA | **PARTIAL** |
+| P1 LINKAGE | **OPEN** |
+| P1 QA | **OPEN** |
+| P2 AW-01 | **NOT ACCEPTED** |
+| P2 RV-05 | **BLOCKED BY AW-01** |
+| P3 PILOT | **NOT STARTED / NOT ACCEPTED** |
+
+### Next execution plan
+
+1. Begin with P1 STORY source/contract audit. Map generator and normalization, curriculum/source provenance, canonical manifest, learner-safe projection, HTML export, and Remotion mapping. Define the quality rubric and one representative fixture before implementation.
+2. Complete P1 VISUAL reusable identity, asset provenance, scene conventions, safe areas, and snapshot acceptance.
+3. Expand P1 MEDIA from the verified one-scene/one-cue slice to a complete representative multi-scene/multi-cue lesson with exact text/numbers, narration/caption sync, MP4/frame/metadata checks, and human review.
+4. Implement P1 LINKAGE as a real learner lifecycle: pause, HTML handoff, answer, feedback/remediation, persisted progress, and correct resume against one manifest revision.
+5. Close P1 QA with curriculum, learner-safe export, accessibility/mobile, media integrity, end-to-end tests, and teacher sign-off.
+6. Complete P2 AW-01 worker-only identity, persisted lease/fencing, CAS, dispatcher/heartbeat, recovery, cancellation, idempotency, crash/restart, and competing-worker acceptance.
+7. Only then implement P2 RV-05 through the existing orchestrator and Remotion adapter; no parallel queue or lease store.
+8. Run a P3 end-to-end teacher-approved lesson pilot before release consideration.
+
+The exact-head CI result applies to `37d8c77...`. The follow-up status/roadmap/release-report commits created during this reconciliation require a separate exact-head CI run. Do not transfer CI #1635 to those later commits.
+
+### Safety and release boundary
+
+Continue on `main` only. No branches/PRs, Vercel deployment, production Neon/Blob mutation, paid provider calls, worker activation, or external publishing without explicit owner authorization. Production remains **NOT ACCEPTED** until all required gates pass on one immutable SHA and human acceptance is recorded.
