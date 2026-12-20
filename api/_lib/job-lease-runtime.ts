@@ -74,6 +74,10 @@ export function createJobLeaseRuntime(options: JobLeaseRuntimeOptions) {
   async function read(taskId: string): Promise<LeaseStorageRecord> {
     const record = await options.store.read(taskId)
     if (!record) throw new Error("Task tidak ditemukan.")
+    if (!record.state || record.state.taskId !== taskId
+      || typeof record.versionToken !== "string" || !record.versionToken.trim()) {
+      throw new Error("Record lease tidak valid atau tidak terikat pada task yang diminta.")
+    }
     return record
   }
 
