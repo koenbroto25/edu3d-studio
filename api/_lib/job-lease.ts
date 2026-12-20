@@ -147,6 +147,38 @@ export function heartbeatTaskLease(
   return { ...state, lease, updatedAt: now };
 }
 
+/** Persist a worker checkpoint only while the exact lease generation is active. */
+export function checkpointLeasedTask(
+  state: LeaseTaskState,
+  workerId: string,
+  leaseId: string,
+  generation: number,
+  checkpoint: unknown,
+  now: string,
+  authorized: boolean
+): LeaseTaskState {
+  if (checkpoint === undefined) throw new Error("Checkpoint task wajib disediakan.");
+  assertActiveTaskLease(state, workerId, leaseId, generation, now, authorized);
+  return { ...state, checkpoint, updatedAt: now };
+}
+
+/**
+ * Pure cancellation transition. Production callers must enforce operator authorization
+ * and persist this state with durable compare-and-swap; this helper does neither.
+ */
+export function cancelTask(state: LeaseTaskState, now: string, authorized: boolean): LeaseTaskState {
+  if (!authorized) throw new Error("Pembatalan task tidak memiliki otorisasi.");
+  timestamp(now, "Waktu pembatalan");
+  if (state.status === "completed" || state.status === "failed" || state.status === "cancelled") return state;
+  return {
+    ...state,
+    status: "cancelled",
+    lease: null,
+    error: "Task dibatalkan oleh operator.",
+    updatedAt: now
+  };
+}
+
 export function expireTaskLease(state: LeaseTaskState, now: string): LeaseTaskState {
   const nowMs = timestamp(now, "Waktu recovery");
   if (state.status !== "running" || !state.lease || timestamp(state.lease.expiresAt, "Expiry lease") > nowMs) {
