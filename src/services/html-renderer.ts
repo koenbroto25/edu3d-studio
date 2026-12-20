@@ -19,6 +19,37 @@ function renderSection(section: ProjectManifest["content"]["pages"][number]["sec
   return `<section class="content-section">${title}${body}</section>`
 }
 
+function renderLearningExperienceSessions(manifest: ProjectManifest): string {
+  const experience = manifest.learningExperience
+  if (!experience || !experience.deliveryPlan.length) return ""
+  const sessions = experience.deliveryPlan.map((session, index) => {
+    const video = session.videoId ? experience.videoPlan.find(item => item.id === session.videoId) : undefined
+    const hints = session.hints.map((hint, hintIndex) =>
+      `<li><span>Hint ${hintIndex + 1}</span><p>${escapeHtml(hint)}</p></li>`
+    ).join("")
+    return `<article class="learning-session" data-session-id="${escapeHtml(session.id)}">
+      <header class="learning-session-header">
+        <p class="eyebrow">SESI ${index + 1} · ${escapeHtml(session.mode === "online" ? "ONLINE" : "KLINIK GURU")}</p>
+        <h2>${escapeHtml(video?.title ?? session.id)}</h2>
+        <p>${escapeHtml(session.objective)}</p>
+        ${video ? `<p class="session-video-outline"><strong>Rencana video · ${video.durationMinutes} menit</strong><br>${escapeHtml(video.narrationOutline)}</p>` : ""}
+      </header>
+      <section class="session-activity"><h3>Latihan terbimbing</h3><p>${escapeHtml(session.guidedActivity)}</p></section>
+      <section class="session-activity"><h3>Latihan mandiri</h3><p>${escapeHtml(session.independentPractice)}</p></section>
+      <section class="session-activity"><h3>Tantangan transfer</h3><p>${escapeHtml(session.transferTask)}</p></section>
+      <details class="session-hints"><summary>Lihat petunjuk bertahap</summary><ol>${hints}</ol></details>
+      <details class="session-feedback"><summary>Lihat penjelasan dan umpan balik</summary><p>${escapeHtml(session.feedback)}</p></details>
+      <p class="session-evidence"><strong>Yang dilatih:</strong> ${escapeHtml(session.evidence)}</p>
+    </article>`
+  }).join("")
+  return `<section class="learning-session-module" aria-labelledby="learning-session-title">
+    <p class="eyebrow">JALUR BELAJAR</p><h2 id="learning-session-title">Misi belajar Kota Numeria</h2>
+    <p class="learning-story-intro">${escapeHtml(experience.thematicConcept.premise)}</p>
+    <p class="learning-story-guide">Pemandu: ${escapeHtml(experience.thematicConcept.guideCharacter)} · Peranmu: ${escapeHtml(experience.thematicConcept.learnerRole)}</p>
+    ${sessions}
+  </section>`
+}
+
 function renderLearningPractice(manifest: ProjectManifest): string {
   const learning = manifest.learning ? projectLearningForStudent(manifest.learning) : undefined
   if (!learning) return ""
@@ -65,6 +96,7 @@ export function renderProjectHtml(manifest: ProjectManifest, options: { includeS
     ? `<nav class="page-nav" aria-label="Navigasi halaman">${manifest.content.pages.map(page => `<a href="#${escapeHtml(page.id)}">${escapeHtml(page.title)}</a>`).join("")}</nav>`
     : ""
   const practice = renderLearningPractice(manifest)
+  const learningSessions = renderLearningExperienceSessions(manifest)
   const sceneViewerLink = options.includeSceneViewer && manifest.threejs.enabled && manifest.threejs.scenes.length
     ? '<aside class="scene-viewer-link"><strong>Visualisasi 3D</strong><p>Buka scene interaktif yang ikut dikemas bersama proyek ini.</p><a href="scene/viewer.html">Buka visualisasi 3D ↗</a></aside>'
     : ""
@@ -86,11 +118,11 @@ export function renderProjectHtml(manifest: ProjectManifest, options: { includeS
 <style>
 :root{color-scheme:${theme};--accent:${color};font-family:Inter,ui-sans-serif,system-ui,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:${theme === "dark" ? "#101827" : "#f5f7fb"};color:${theme === "dark" ? "#f8fafc" : "#172033"};line-height:1.65}
-main{width:min(920px,calc(100% - 32px));margin:48px auto}.page-nav{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}.page-nav a{display:inline-block;padding:9px 14px;border:1px solid ${theme === "dark" ? "#475569" : "#dbe3ef"};border-radius:999px;text-decoration:none;font-size:.9rem}.page-nav a:hover{background:var(--accent);color:#fff}.scene-viewer-link{padding:22px;margin:0 0 20px;border:1px solid var(--accent);border-radius:18px;background:${theme === "dark" ? "#1e293b" : "#fff"}}.practice-module,.practice-question{padding:clamp(18px,4vw,32px);margin:0 0 18px;border-radius:18px;background:${theme === "dark" ? "#1e293b" : "#fff"}}.practice-option{display:flex;gap:10px;align-items:center;padding:8px 0}.practice-answer input{display:block;width:100%;max-width:480px;padding:12px;margin-top:6px}.practice-question fieldset{border:0;padding:0;margin:12px 0}.practice-question button,.practice-module button{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:white;font-weight:700}.practice-feedback{font-weight:600}.practice-question[data-result="correct"]{outline:2px solid #16a34a}.practice-question[data-result="incorrect"]{outline:2px solid #d97706}.hero,.content-section,.callout{padding:clamp(22px,5vw,44px);margin:0 0 20px;border-radius:22px;background:${theme === "dark" ? "#1e293b" : "#fff"};box-shadow:0 8px 32px #0f172a0d}
+main{width:min(920px,calc(100% - 32px));margin:48px auto}.page-nav{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}.page-nav a{display:inline-block;padding:9px 14px;border:1px solid ${theme === "dark" ? "#475569" : "#dbe3ef"};border-radius:999px;text-decoration:none;font-size:.9rem}.page-nav a:hover{background:var(--accent);color:#fff}.scene-viewer-link{padding:22px;margin:0 0 20px;border:1px solid var(--accent);border-radius:18px;background:${theme === "dark" ? "#1e293b" : "#fff"}}.practice-module,.practice-question,.learning-session,.learning-story-intro{padding:clamp(18px,4vw,32px);margin:0 0 18px;border-radius:18px;background:${theme === "dark" ? "#1e293b" : "#fff"}}.learning-session{border:1px solid ${theme === "dark" ? "#475569" : "#dbe3ef"}}.learning-session-header{border-bottom:1px solid ${theme === "dark" ? "#475569" : "#dbe3ef"};padding-bottom:12px;margin-bottom:16px}.learning-session-header h2{margin:.2em 0}.session-activity{padding:12px 0}.session-activity h3{margin:0 0 4px}.session-hints,.session-feedback{margin:12px 0;padding:12px 16px;border-radius:12px;background:${theme === "dark" ? "#111c30" : "#eef3fb"}}.session-hints summary,.session-feedback summary{cursor:pointer;font-weight:700}.session-hints li{margin:8px 0}.session-hints li span{font-weight:700;color:var(--accent)}.session-hints li p{margin:2px 0}.session-evidence,.session-video-outline,.learning-story-guide{font-size:.95rem;opacity:.85}.practice-option{display:flex;gap:10px;align-items:center;padding:8px 0}.practice-answer input{display:block;width:100%;max-width:480px;padding:12px;margin-top:6px}.practice-question fieldset{border:0;padding:0;margin:12px 0}.practice-question button,.practice-module button{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:white;font-weight:700}.practice-feedback{font-weight:600}.practice-question[data-result="correct"]{outline:2px solid #16a34a}.practice-question[data-result="incorrect"]{outline:2px solid #d97706}.hero,.content-section,.callout{padding:clamp(22px,5vw,44px);margin:0 0 20px;border-radius:22px;background:${theme === "dark" ? "#1e293b" : "#fff"};box-shadow:0 8px 32px #0f172a0d}
 .hero{border-top:5px solid var(--accent)}h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.1;margin:.2em 0 .45em}h2{font-size:1.35rem;margin-top:0}.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase}a{color:var(--accent)}footer{opacity:.65;text-align:center;padding:24px;font-size:.85rem}
 </style>
 </head>
-<body><main>${navigation}${pages}${sceneViewerLink}${practice}</main><footer>Created with Edu3D Studio</footer></body>
+<body><main>${navigation}${pages}${learningSessions}${sceneViewerLink}${practice}</main><footer>Created with Edu3D Studio</footer></body>
 </html>`
 }
 
