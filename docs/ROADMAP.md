@@ -944,3 +944,36 @@ A renderer regression test was added for G04 session IDs, visible learning flow,
 Code work now present on `main` includes the G04 source module, built-in HTML Studio loader, source-link persistence through the existing manifest, session rendering, and regression coverage. Latest code SHA at this update: `1b8753509d80dacae34e1b5ea7003518593368bd`. CI #1694 / run `50615766929` was pending at inspection; inspect all jobs on this exact SHA before promoting the code to CI-VERIFIED. No actual video or audio playback is claimed: the session card shows a video outline until a real media artifact is rendered and attached.
 
 Next: verify the exact-head CI; then add stable scene/cue/checkpoint linkage for O1/O2/O3 in the existing Project Manifest/video-production contract and validate saved-project round-trip. Do not add another player or a parallel content model.
+
+
+## Full CADAS G04 (M01–M09) built-in course integration — 20 December 2026
+
+The prior M01-only addendum is expanded: the first-class built-in course catalog now covers all nine CADAS Grade 4 Mathematics chapters, using the existing LearningExperience and Project Manifest contracts. Code is in `src/data/g04-course.ts`; the HTML Studio selector in `src/components/HtmlStudioPanel.tsx` loads a selected G04 chapter directly, creates lesson pages through the existing page builder, prepares O1/O2/O3 storyboards, and saves the chapter's three CADAS source links in the canonical manifest. No Gemini request is required to load a chapter.
+
+### Catalog and canonical scope
+
+| Code | Academic title | Student theme | Online | Manual | Key boundary |
+|---|---|---|---:|---:|---|
+| G04-M01 | Bilangan cacah sampai 10.000 | Operasi Arsip Rahasia: Kota Numeria | 3 | 1 | 10.000 uses five place-value positions; estimation rounding is contextual. |
+| G04-M02 | Penjumlahan dan pengurangan sampai 1.000 | Misi Gudang Numeria | 6 | 2 | Compensation is a candidate strategy, not a certified shortcut. |
+| G04-M03 | Perkalian dan pembagian sampai 100 | Pabrik Paket Numeria | 6 | 2 | Keep the limit at 100; distinguish partitive/quotitive division and interpret remainder. |
+| G04-M04 | Faktor, kelipatan, pola, nilai belum diketahui | Festival Pola dan Mesin Kelipatan | 3 | 1 | No formal prime factorization, KPK/FPB, powers, algebra or negative numbers. |
+| G04-M05 | Pecahan awal, desimal, persen | Studio Rasa Numeria | 6 | 2 | Same whole; same denominator; concrete equivalent fractions and selected decimal/percent links; no unlike-denominator algorithm. |
+| G04-M06 | Pengukuran baku dan estimasi | Ekspedisi Kota Presisi | 3 | 1 | cm/m, g/kg; concrete area/volume only; no formal area/perimeter formulas. |
+| G04-M07 | Geometri datar dan ruang awal | Studio Desain Numeria | 3 | 1 | Solids are Phase A visual retrieval only; excludes formal 3D properties and held Q07. |
+| G04-M08 | Data dan representasi | Detektif Data Numeria | 3 | 1 | Tables, pictographs, one-unit bar chart; no average/median/mode or unsupported inference. |
+| G04-M09 | Pemecahan masalah terpadu | Misi Besar Numeria | 3 | 1 | Integrates at least two previously taught domains; adds no new competency. |
+| **Total** |  |  | **36** | **12** | **48 allocated sessions** |
+
+Each chapter has three structured lesson units, source links to raw-materials/references/thematic-concept dossiers, objective-linked examples/activities/assessments, a student theme/guide, and the canonical O1/O2/O3 session plan. Chapters that CADAS labels as draft from mapping remain editable working material, rather than being mislabeled as official or final textbook content. The application does not make loading or editing depend on a manual sign-off form.
+
+### Verification scope
+
+- Course catalog tests assert all nine chapter IDs, three lessons per chapter, chapter boundaries, source links, and the 36 online + 12 manual session allocation.
+- Learner HTML renderer renders the shared delivery plan and staged hints/feedback from the same Project Manifest. Teacher answers remain outside the learner projection.
+- Session outlines are not playable MP4s. Actual audio/video files, subtitle sync, and final media artifacts remain separate media-production work.
+- The code implementation has a new CI run pending after the complete M01–M09 catalog and tests were added. Do not promote to CI-VERIFIED until validate, browser-e2e, and video-render jobs on the latest exact SHA complete successfully.
+
+### Next step
+
+Inspect the exact-head CI, correct any failure, then test the UI flow for each selected chapter: load → lesson preview → save/reopen manifest → export learner HTML. After that, refine chapter-level question interaction and O1/O2/O3 media/checkpoint linking using the existing renderer and manifest, not a parallel player/content system.
