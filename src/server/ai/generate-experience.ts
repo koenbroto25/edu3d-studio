@@ -13,7 +13,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const body = readBody(req)
   if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.")
   const brief = typeof body.prompt === "string" ? body.prompt.trim() : ""
-  const sourceText = typeof body.sourceText === "string" ? body.sourceText.trim() : ""\n  const sourceId = sourceText ? (typeof body.sourceId === "string" && /^[a-z0-9-]{1,100}$/i.test(body.sourceId) ? body.sourceId : "source-material-1") : ""
+  const sourceText = typeof body.sourceText === "string" ? body.sourceText.trim() : ""
+  const sourceId = sourceText ? (typeof body.sourceId === "string" && /^[a-z0-9-]{1,100}$/i.test(body.sourceId) ? body.sourceId : "source-material-1") : ""
   const language = typeof body.language === "string" && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(body.language) ? body.language : "id"
   const requestedModel = typeof body.model === "string" && body.model.trim() ? body.model.trim() : "gemini-2.5-flash"
   if (!brief || brief.length > 8000) return jsonError(res, 400, "Instruksi produksi wajib diisi dan maksimal 8.000 karakter.")
