@@ -977,3 +977,31 @@ Each chapter has three structured lesson units, source links to raw-materials/re
 ### Next step
 
 Inspect the exact-head CI, correct any failure, then test the UI flow for each selected chapter: load → lesson preview → save/reopen manifest → export learner HTML. After that, refine chapter-level question interaction and O1/O2/O3 media/checkpoint linking using the existing renderer and manifest, not a parallel player/content system.
+
+
+## CADAS G04 implementation target — align with chapter-player contract — 20 December 2026
+
+The full source master plan and `G04-HTML-VIDEO-PLAYER.md` have been read. The canonical deliverable is **9 chapter-level HTML player containers** (one per M01–M09) exposing **36 separately addressable online sessions** (O1/O2/O3 per cycle). The 12 manual clinics are teacher-facing and must not appear in student HTML. A session is not complete merely because its title/outline renders: the contract requires the matching MP4 ID, guided task and response capture, independent task, distinct transfer task, staged hint ladder, explanatory feedback, local progress/resume, learner-safe data and source/output provenance. No playable MP4/Charon audio/caption sync is available from the imported content seed by itself.
+
+### Implemented on Edu3D main
+
+- `src/data/g04-m01-learning.ts` and `src/data/g04-course.ts`: structured learning experiences for G04-M01–M09, with chapter boundaries, theme/guide, source dossier links, lesson content, assessment data, O1/O2/O3 session plans and manual-clinic allocations.
+- `src/components/HtmlStudioPanel.tsx`: chapter selector to load one of nine G04 chapters into the existing Learning Experience Factory; the page builder generates lesson pages from the learning artifact; source links are persisted with the canonical Project Manifest.
+- `src/services/html-renderer.ts`: renders online session cards with objectives, video outlines, guided/independent/transfer tasks, staged hints and feedback. Learner assessment remains behind the existing learner projection.
+- Tests validate nine chapter order, 36 online + 12 manual counts, session IDs/cycles, chapter guardrails, source links, learner rendering and manual/answer-key exclusion.
+
+### Not yet implemented — required to meet CADAS player contract
+
+1. Generate one chapter-level HTML player output path per G04-MXX, each containing only its three online sessions for each cycle. Current export is the existing generic project HTML/site export, not nine CADAS-compatible chapter-player containers.
+2. Add exact stable IDs for chapter/cycle/session, video ID, guided HTML ID, independent item ID and transfer ID from the canonical CADAS student delivery map. Do not invent equivalent IDs when a canonical source ID exists.
+3. Add the actual HTML5 video element and exact relative MP4 asset path `outputs/student-html/media/V-G04-MXX-CY-OZ.mp4`, captions/transcript fields, video-unavailable behavior, and a clear distinction between preview and student delivery. No video is playable until a real asset exists.
+4. Capture learner responses to guided, independent and transfer tasks; reveal staged hints and explanatory feedback according to the session contract; preserve distinct prompts and not merely duplicate the video demonstration.
+5. Add local progress save/resume keyed by chapter/session/learner context, scoped reset, clear completion semantics and embedded-app progress event behavior where supported. Do not falsely mark completion from opening/watching a video alone.
+6. Ensure manual clinic instructions stay teacher-facing and never enter learner HTML, while teacher answer/rubric data remains private.
+7. Add deterministic generation, output manifests/checksums/provenance, chapter-level backtests against raw-material and student delivery map, accessibility and browser tests. Build 9 chapter outputs and assert all 36 online session IDs are addressable.
+
+### Source control / priority
+
+For content corrections, CADAS raw-materials/references/thematic-concept and the single student-safe delivery map remain the source authorities. In Edu3D, keep one canonical Project Manifest and reuse the existing HTML renderer/editor; do not create a second lesson or player state system without an explicit compatibility design. G04 imported content is editable working material. It is not a claim that all CADAS dossiers or all items have final external academic sign-off.
+
+**Current status:** nine-chapter content catalog and chapter loader implemented; generic student HTML session rendering implemented; CADAS chapter-player integration **PARTIAL / NOT RELEASE-READY**. Next priority is exact-head CI, then source/session-map reconciliation and stable IDs, then per-chapter output generation and student runtime behavior. Do not promote the overall G04 package to complete until all nine player containers and all 36 online session flows pass the contract.
