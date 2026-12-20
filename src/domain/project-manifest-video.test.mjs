@@ -80,3 +80,14 @@ test("rejects a cue linked to a missing storyboard shot", () => {
   manifest.videoProduction.timeline[0].shotId = "missing-shot"
   assert.ok(validateProjectManifest(manifest).some(error => error.includes("videoProduction.timeline[0].shotId")))
 })
+
+
+test("rejects duplicate and malformed checkpoint IDs across activities and questions", () => {
+  const manifest = makeVideoManifest()
+  manifest.learning.assessment[0].checkpointId = "checkpoint-question-1"
+  assert.ok(validateProjectManifest(manifest).some(error => error.includes("learning checkpoint ID duplikat: checkpoint-question-1")))
+
+  const malformed = makeVideoManifest()
+  malformed.learning.lessons[0].activities[0].checkpointId = "   "
+  assert.ok(validateProjectManifest(malformed).some(error => error.includes("activities[0].checkpointId tidak valid")))
+})

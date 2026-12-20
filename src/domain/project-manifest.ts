@@ -689,6 +689,16 @@ export function validateProjectManifest(value: unknown): string[] {
       const lessonIds = new Set<string>()
       const activityIds = new Set<string>()
       const questionIds = new Set<string>()
+      const checkpointIds = new Set<string>()
+      const registerCheckpointId = (checkpointId: unknown, path: string) => {
+        if (checkpointId === undefined) return
+        if (!nonEmpty(checkpointId)) {
+          errors.push(path + ".checkpointId tidak valid.")
+          return
+        }
+        if (checkpointIds.has(checkpointId)) errors.push("learning checkpoint ID duplikat: " + checkpointId + ".")
+        checkpointIds.add(checkpointId)
+      }
       learning.lessons.forEach((lesson, index) => {
         if (!record(lesson) || !nonEmpty(lesson.id) || !nonEmpty(lesson.title) || typeof lesson.content !== "string"
           || !stringArray(lesson.objectives) || !Array.isArray(lesson.activities) || lesson.activities.length > 30) {
@@ -707,16 +717,23 @@ export function validateProjectManifest(value: unknown): string[] {
             || (activity.questions !== undefined && (!Array.isArray(activity.questions) || activity.questions.length > 30 || !activity.questions.every(validLearningQuestion)))) {
             errors.push(`learning.lessons[${index}].activities[${activityIndex}] tidak valid.`)
           }
-          if (record(activity) && Array.isArray(activity.questions)) activity.questions.forEach(question => {
-            if (!record(question) || !nonEmpty(question.id)) return
-            if (questionIds.has(question.id)) errors.push(`learning question ID duplikat: ${question.id}.`)
-            questionIds.add(question.id)
+          if (record(activity)) {
+            registerCheckpointId(activity.checkpointId, "learning.lessons[" + index + "].activities[" + activityIndex + "]")
+            if (Array.isArray(activity.questions)) activity.questions.forEach((question, questionIndex) => {
+              if (!record(question)) return
+              registerCheckpointId(question.checkpointId, "learning.lessons[" + index + "].activities[" + activityIndex + "].questions[" + questionIndex + "]")
+              if (!nonEmpty(question.id)) return
+              if (questionIds.has(question.id)) errors.push(`learning question ID duplikat: ${question.id}.`)
+              questionIds.add(question.id)
+            })
           })
         })
       })
       if (!learning.assessment.every(validLearningQuestion)) errors.push("learning.assessment berisi soal yang tidak valid.")
-      learning.assessment.forEach(question => {
-        if (!record(question) || !nonEmpty(question.id)) return
+      learning.assessment.forEach((question, questionIndex) => {
+        if (!record(question)) return
+        registerCheckpointId(question.checkpointId, "learning.assessment[" + questionIndex + "]")
+        if (!nonEmpty(question.id)) return
         if (questionIds.has(question.id)) errors.push(`learning question ID duplikat: ${question.id}.`)
         questionIds.add(question.id)
       })
