@@ -1266,3 +1266,53 @@ This section supersedes older status snapshots in this file where they conflict.
 - `main` only; no branch or PR creation.
 - No Vercel deployment, worker activation, production Neon/Blob mutation, paid provider call, or external publishing without explicit owner authorization.
 - Keep CI-VERIFIED separate from LIVE-VERIFIED, ACCEPTED, and RELEASED.
+
+
+---
+
+## Authoritative P1 STORY and CI reconciliation — 20 December 2026
+
+This addendum supersedes older status rows and snapshots above where they conflict. Historical records remain for audit traceability.
+
+### Current baseline and CI evidence
+
+- Latest pre-addendum `main` SHA: `8735e598ce87b56877baa3893529b4f8a310901a` (roadmap/review-gate documentation update).
+- CI #1668 / run `50607678120` passed on exact code/documentation baseline `2c20a4ba3ef66dd38991e8cae9b7ba82630e9a4c`: `validate`, `browser-e2e`, and `video-render` all succeeded.
+- Roadmap documentation commit `a604e774b48a9c3d9799cca525bd2c5fb6f83e4c` was verified by CI #1669 / run `50608780148`; all three jobs succeeded.
+- Status-matrix documentation commit `04f0467b74a46862a59606fb388c9120c47b4b5e` was verified by CI #1670 / run `50608788301`; all three jobs succeeded.
+- STORY fixture correction commit `80c0d3cd311b54d5c6fadebf81e2285c7b2c6143` triggered CI #1671 / run `50614320957`. At the time of this update, the run was `IN_PROGRESS`; do not promote this correction to CI-VERIFIED until all jobs and logs are checked.
+- Documentation-only commits do not inherit CI status from a prior SHA. The exact code SHA above remains the code under test; verify the final workflow conclusion before any status promotion.
+
+### STORY-HUMAN-01 audit finding and correction
+
+A review of `docs/qa/P1-STORY-ACCEPTANCE.md` against `src/domain/learning-story-quality.test.mjs` found that the representative fixture had only one lesson although the acceptance contract requires at least two ordered lessons. The fixture also used wording that could be mistaken for real curriculum/source evidence. Commit `80c0d3c` corrected the fixture to contain two ordered lessons and labels curriculum/source context as synthetic and unverified. This is a fixture/contract alignment correction; it does not prove academic accuracy or curriculum alignment.
+
+Review preparation is recorded in `docs/qa/STORY-HUMAN-REVIEW-PACKET.md`. It defines source requirements, ten human review criteria, severity rules, and a blank sign-off record. No real teacher review has occurred and no approval is granted.
+
+### Current authoritative workstream status
+
+| Workstream | Status | Next required evidence |
+|---|---|---|
+| P0 BASELINE | `CI-VERIFIED` on exact CI #1668 SHA | Keep exact-SHA discipline; inspect any new code run before promotion. |
+| P0 CONTRACT | `ACCEPTED — DATA/IDENTITY ONLY` | Runtime pause/handoff/answer/feedback/remediation/resume remains outside this acceptance. |
+| P1 STORY | `CI-VERIFIED / HUMAN ACCEPTANCE OPEN` for prior implementation; fixture correction awaits CI #1671 | Complete teacher/academic review against a real source-backed lesson and exact manifest revision. Synthetic fixture is not an academic review target. |
+| P1 VISUAL | `OPEN` | Define and test reusable visual identity, asset provenance, scene conventions, safe areas, and snapshots after STORY review gate is resolved. |
+| P1 MEDIA | `PARTIAL` | Representative multi-scene/multi-cue full lesson and human media review. Existing renderer CI is not full lesson acceptance. |
+| P1 LINKAGE | `OPEN` | E2E pause → HTML handoff → answer → feedback/hints/remediation → persisted progress → resume. |
+| P1 QA | `OPEN` | Integrated content, learner-safety, accessibility/mobile, media and teacher acceptance. |
+| P2 AW-01 | `NOT ACCEPTED` | Worker identity/auth, leases/fencing, CAS, dispatcher/heartbeat, recovery, cancellation, idempotency and crash/competing-worker acceptance. |
+| P2 RV-05 | `BLOCKED BY AW-01` | Integrate Remotion with the existing orchestrator only after AW-01 acceptance. |
+| P3 PILOT | `NOT STARTED` | One source-backed, teacher-approved end-to-end lesson and learner trial on one immutable manifest revision. |
+
+### Immediate next action
+
+1. Wait for and inspect every job in CI #1671 on exact SHA `80c0d3c...`; correct any failures without weakening tests.
+2. Obtain one real lesson brief and teacher-approved source material; map source locators and curriculum objectives explicitly.
+3. Run STORY-HUMAN-01 using `docs/qa/STORY-HUMAN-REVIEW-PACKET.md`; record findings, corrections, retest evidence, reviewer/date, manifest revision, and explicit decision.
+4. Keep P1 VISUAL implementation behind the human review gate unless a non-conflicting design-only task is separately authorized.
+
+### Execution controls
+
+- `main` only; no branches or PRs.
+- No Vercel deployment, worker activation, production Neon/Blob mutation, paid provider calls, or external publishing without explicit owner authorization.
+- CI success does not equal LIVE-VERIFIED, ACCEPTED, or RELEASED.
