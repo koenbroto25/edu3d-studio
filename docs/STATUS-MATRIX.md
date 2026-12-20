@@ -1007,3 +1007,37 @@ This addendum supersedes stale status rows above where they conflict. Historical
 - P0 CONTRACT source map is recorded in `docs/ARCHITECTURE.md`; contract is **NOT ACCEPTED** until student-safe HTML/video consumer tests and checkpoint execution contract are demonstrated.
 - P2 AW-01 remains **NOT ACCEPTED**: worker-scoped authentication, persisted lease/fencing, dispatcher, heartbeat, expiry/recovery, cancellation fencing, crash/restart, competing-worker and artifact idempotency acceptance remain open. RV-05 remains blocked by AW-01.
 - No runtime worker was activated, no production Blob/Neon mutation, no paid provider call, no Vercel deployment, and no branch was created.
+
+
+## End-of-session audit — 20 December 2026 (CI #1617)
+
+Audit target: canonical `main`, SHA `01e9767c12574f622053fd1cb69897ea300d6829`; GitHub Actions run `50565765347` / CI #1617.
+
+### Exact-head verification observed
+
+| Job / gate | Result at audit time | Evidence / boundary |
+|---|---|---|
+| `validate` | **SUCCESS** | Dependency security gate, API helper tests, TypeScript typecheck, and application build all completed successfully. |
+| `browser-e2e` | **SUCCESS** | Chromium install, application build, and browser smoke tests completed successfully. |
+| `video-render` | **IN PROGRESS** | Renderer unit tests, typecheck, build validation, canonical-manifest MP4 render, frame snapshots, FFmpeg install, and RV-03 metadata verification completed successfully. RV-04 audio acceptance MP4 render was still running; A/V verification and evidence upload were pending. Overall CI is not yet green. |
+
+### Gate reconciliation
+
+| Gate | Status | Remaining acceptance evidence |
+|---|---|---|
+| P0 BASELINE | **PARTIAL / CI IN PROGRESS** | Wait for all `video-render` steps and overall run conclusion on this exact SHA. |
+| P0 CONTRACT | **PARTIAL / NOT ACCEPTED** | Canonical manifest consumer map exists; learner projection and video-projection tests cover answer-key stripping. Project PATCH uses body+ETag from one GET snapshot, but there is no project-handler deterministic race test; revision-history orphan behavior also needs a failure-path test. HTML checkpoint execution and cross-consumer revision binding remain unproven. |
+| P1 STORY | **OPEN** | Source dossier and learning blueprint normalization exist; source/academic verification and teacher review evidence are not complete. |
+| P1 VISUAL | **OPEN** | Typed deterministic scene elements exist; reusable visual identity, asset provenance, and representative teacher-approved scene acceptance remain open. |
+| P1 MEDIA | **PARTIAL** | Canonical-manifest Remotion rendering and one-scene/cue narration acceptance exist; complete representative multi-scene/multi-cue lesson acceptance remains open. |
+| P1 LINKAGE | **OPEN** | Video props carry cue/checkpoint IDs and learner-safe text, but player pause, HTML handoff, answer feedback, remediation, and resume are not implemented/accepted as one learner flow. |
+| P1 QA | **OPEN** | Technical checks exist; end-to-end pedagogical QA, learner acceptance, and teacher sign-off remain required. |
+| P2 AW-01 | **NOT ACCEPTED** | Existing job API still uses general admin/service authorization and workflow v1; pure lease transitions are not persisted or integrated. Worker-scoped identity, persisted lease/fencing, dispatcher, heartbeat, expiry/recovery, cancellation fencing, crash/restart and competing-worker acceptance remain outstanding. |
+| P2 RV-05 | **BLOCKED BY AW-01** | Remotion-to-orchestrator durable worker integration, revision-bound idempotency, bounded retries, private artifact integrity, and cancellation acceptance remain outstanding. |
+
+### Execution decision and safety boundary
+
+- Do not mark P0–P2 finalized from partial CI or source-level coverage. The current run's two primary jobs passed, but the renderer job was still active at audit time.
+- Next implementation order remains: (1) complete exact-head CI; (2) add project-handler CAS/revision-history failure tests and close learner HTML/video checkpoint contract; (3) implement P1 learner checkpoint lifecycle and representative multi-scene lesson; (4) implement AW-01 worker auth + persisted fencing lifecycle; (5) implement RV-05 only after AW-01 acceptance.
+- Main only. No branch creation, PR, force push, history rewrite, Vercel deployment, production storage/database mutation, paid provider call, worker activation, or publishing was performed.
+- This is the authoritative current status for the end of this session; historical rows above are retained as evidence and superseded where they conflict.
