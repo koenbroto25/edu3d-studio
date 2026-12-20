@@ -22,7 +22,8 @@ function renderSection(section: ProjectManifest["content"]["pages"][number]["sec
 function renderLearningExperienceSessions(manifest: ProjectManifest): string {
   const experience = manifest.learningExperience
   if (!experience || !experience.deliveryPlan.length) return ""
-  const sessions = experience.deliveryPlan.map((session, index) => {
+  const onlineSessions = experience.deliveryPlan.filter(session => session.mode === "online")
+  const sessions = onlineSessions.map((session, index) => {
     const video = session.videoId ? experience.videoPlan.find(item => item.id === session.videoId) : undefined
     const hints = session.hints.map((hint, hintIndex) =>
       `<li><span>Hint ${hintIndex + 1}</span><p>${escapeHtml(hint)}</p></li>`
