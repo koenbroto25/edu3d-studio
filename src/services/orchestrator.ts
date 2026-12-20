@@ -244,6 +244,7 @@ export async function generateLearningDraft(input: {
 }
 
 export interface GeneratedLearningExperience {
+  qualityIssues?: Array<{ code: string; message: string; severity: "blocking" | "review" }>
   learning: NonNullable<ProjectManifest["learning"]>
   sourceDossier: { scope: string; sourceBasis: string[]; sourceRefs?: Array<{ sourceId: string; locator: string; claim: string }>; assumptions: string[]; verificationNeeded: string[] }
   thematicConcept: { title: string; premise: string; learnerRole: string; guideCharacter: string; visualDirection: string; mechanics: Array<{ objective: string; interaction: string; feedback: string }> }
