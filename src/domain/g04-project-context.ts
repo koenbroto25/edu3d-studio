@@ -14,14 +14,18 @@ export function restoreG04ProjectContext(manifest: ProjectManifest): RestoredG04
   ])
   let matchedChapter: (typeof G04_CHAPTERS)[number] | undefined
   let matchedCount = 0
+  let ambiguousMatch = false
   for (const chapter of G04_CHAPTERS) {
     const count = chapter.sources.filter(source => sourceIds.has(source.id)).length
     if (count > matchedCount) {
       matchedChapter = chapter
       matchedCount = count
+      ambiguousMatch = false
+    } else if (count > 0 && count === matchedCount) {
+      ambiguousMatch = true
     }
   }
-  if (matchedChapter) {
+  if (matchedChapter && !ambiguousMatch) {
     return { chapterCode: matchedChapter.code, sourceText: matchedChapter.sourceSummary }
   }
   return {
