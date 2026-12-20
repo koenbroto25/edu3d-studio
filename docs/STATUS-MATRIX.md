@@ -959,3 +959,41 @@ The owner confirmed the generated cue and composed WAVs are valid. The earlier a
 - Commits: package manifest `f13d185a3ef512676a52073863a948e5e5a17c43`; lockfile `dbc069edd8d17c852258f0b581ea716972dcb57b`.
 - Exact-head CI run #1608 / run `50564738236` was created for the lockfile commit. At documentation time it was still pending; do not mark the fix CI-VERIFIED until all applicable jobs finish successfully.
 - No branch was created, no PR was opened, no force-push/rebase/reset was performed, and no Vercel deployment, paid provider call, worker activation, or production storage/database write occurred.
+
+
+---
+
+## Authoritative reconciliation — 20 December 2026
+
+This addendum supersedes stale status rows above where they conflict. Historical evidence is retained for traceability.
+
+### Current main / CI evidence
+
+- Last inspected main SHA before this reconciliation: `b1524a68fc4658532b3082b1c1ff49fd0a4c63d3`.
+- CI #1609: [GitHub Actions run](https://github.com/koenbroto25/edu3d-studio/actions/runs/50564769185).
+- `validate` and `browser-e2e` both **FAILED at Install dependencies**. Logs identify `npm ci` ERESOLVE because root `@types/node@22.10.2` is below Vite 7.3.8's peer requirement `^20.19.0 || >=22.12.0`.
+- `video-render` was still in progress at the last inspection; no overall workflow pass may be claimed.
+- Corrective action: update `@types/node` to a compatible version (minimum 22.12.0), regenerate lockfile normally, and rerun CI without `--force` or `--legacy-peer-deps`.
+
+### Roadmap-aligned gate status
+
+| Gate | Status | Required exit evidence |
+|---|---|---|
+| P0 BASELINE | **BLOCKED** | npm ci, unit/integration tests, typecheck, build, browser E2E, renderer and security gates pass on one exact SHA. |
+| P0 CONTRACT | **NOT ACCEPTED** | Complete manifest producer/consumer/revision/authorization map; compatibility tests; no parallel manifest/queue. |
+| P1 STORY | **OPEN** | Blueprint contract, pedagogical validation, teacher review evidence. |
+| P1 VISUAL | **OPEN** | Reusable asset/character identity and provenance acceptance. |
+| P1 MEDIA | **PARTIAL** | One-scene/one-cue integration exists; complete representative multi-scene/multi-cue lesson not accepted. |
+| P1 LINKAGE | **OPEN** | Same manifest revision and shared cue/checkpoint IDs; tested pause, HTML handoff, feedback/remediation and resume. |
+| P1 QA | **OPEN** | Pre-production, pre-render, post-render, learner QA and teacher sign-off gates. |
+| P2 AW-01 | **BLOCKED / NOT ACCEPTED** | Worker identity, lease/fencing, CAS, dispatcher, heartbeat, expiry/recovery, cancellation and competing-worker/crash tests. |
+| P2 RV-05 | **BLOCKED BY AW-01** | Remotion worker acceptance through existing orchestrator; revision-bound idempotency, retries, private artifact integrity. |
+
+### Execution constraints
+
+- Complete P0 BASELINE, then P0 CONTRACT before broad P1 implementation.
+- P1 work must use the existing canonical ProjectManifest, existing Remotion renderer, and existing job orchestrator. Do not add a parallel manifest, queue, lease store, or voice runtime.
+- P2 RV-05 cannot be marked started for production integration until AW-01 is accepted.
+- Teacher approval remains mandatory. No paid provider calls, production writes, worker activation, publishing, or Vercel deployment without explicit approval.
+- Main only; no branch creation, force-push, or history rewrite.
+
