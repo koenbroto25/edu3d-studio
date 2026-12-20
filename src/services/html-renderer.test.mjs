@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
 import { createProjectManifest } from '../domain/project-manifest.ts'
-import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from './html-renderer.ts'
+import { buildSceneAssetPackage, renderG04ChapterPlayerFiles, renderProjectHtml, renderProjectSiteFiles } from './html-renderer.ts'
 import { validateProjectManifest as validateProjectManifestForTest } from '../domain/project-manifest.ts'
 
 function createGlb(jsonValue = { asset: { version: '2.0' } }, totalBytes) {
@@ -514,3 +514,31 @@ test("G04 learner progress storage is project-scoped and revision-stable",()=>{
  assert.match(html,/aria-live="polite"/);
  assert.match(html,/aria-label="Latihan terbimbing/);
 });
+
+test("exports nine chapter-scoped G04 learner players with all 36 online sessions and no manual clinics", () => {
+  const firstChapter = G04_CHAPTERS.find(item => item.code === "G04-M01")
+  assert.ok(firstChapter)
+  const manifest = createProjectManifest({ title: firstChapter.studentTitle, brief: firstChapter.scope, kind: "learning" })
+  manifest.sources = firstChapter.sources
+  manifest.learning = firstChapter.experience.learning
+  manifest.learningExperience = firstChapter.experience
+  const players = renderG04ChapterPlayerFiles(manifest)
+  assert.equal(Object.keys(players).length, 9)
+  let onlineCount = 0
+  for (const chapter of G04_CHAPTERS) {
+    const path = "student-players/" + chapter.code + "/index.html"
+    const html = players[path]
+    assert.ok(html, path)
+    const sessions = chapter.experience.deliveryPlan.filter(item => item.mode === "online")
+    onlineCount += sessions.length
+    for (const session of sessions) assert.match(html, new RegExp('data-session-id="' + session.id + '"'))
+    assert.doesNotMatch(html, /-MANUAL|teacher-clinic|correctAnswer|Teacher-only explanation/)
+    assert.match(html, new RegExp("Status sumber: " + chapter.sourceStatus))
+  }
+  assert.equal(onlineCount, 36)
+})
+
+test("does not generate G04 chapter players for unrelated projects", () => {
+  const manifest = createProjectManifest({ title: "Generic", brief: "Unrelated project" })
+  assert.deepEqual(renderG04ChapterPlayerFiles(manifest), {})
+})
