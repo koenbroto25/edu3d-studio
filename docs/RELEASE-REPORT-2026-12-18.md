@@ -15,8 +15,8 @@ All code-quality gates on final main are green with locally reproduced evidence;
 
 Exact-head automated CI is now green, but the product has not met all acceptance gates.
 
-- Synchronized main SHA: `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3`; latest application-code baseline: `0412f59bba794981d209d560993a01bca35e9cc1`.
-- CI #1803 / run `50678698066` completed **SUCCESS on synchronized main**. Validate, browser-e2e and video-render all passed.
+- CI-verified commit: `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3`; later commits update documentation only; latest application-code baseline: `0412f59bba794981d209d560993a01bca35e9cc1`.
+- CI #1803 / run `50678698066` completed **SUCCESS on exact commit `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3`**; subsequent commits are documentation-only. Validate, browser-e2e and video-render all passed.
 - Validate: dependency audit **0 vulnerabilities**; API helper suite **220 tests, 0 skipped**; typecheck and build passed.
 - Browser E2E: **10 passed / 2 skipped / 0 failed**. Skipped tests remain outstanding QA, not passes.
 - Video: canonical-manifest MP4 and frame snapshots verified; RV-03 metadata passed; RV-04 audio acceptance MP4 and audio/video streams verified (75-second fixture, 15 cues).
