@@ -4,6 +4,7 @@ import {
   heartbeatTaskLease,
   checkpointLeasedTask,
   completeLeasedTask,
+  failLeasedTask,
   cancelTask as cancelLeaseTask,
   expireTaskLease,
   type LeaseTaskState,
@@ -120,6 +121,21 @@ export function createJobLeaseRuntime(options: JobLeaseRuntimeOptions) {
       const principal = await worker(credential)
       const current = await read(taskId)
       const next = completeLeasedTask(current.state, principal.workerId, leaseId, generation, output, now(), true)
+      if (!await options.store.compareAndSwap(taskId, current.versionToken, next)) throw new LeaseStateConflictError()
+      return next
+    },
+
+    async failTask(
+      taskId: string,
+      credential: string,
+      leaseId: string,
+      generation: number,
+      failureMessage: string,
+      retryable = true
+    ): Promise<LeaseTaskState> {
+      const principal = await worker(credential)
+      const current = await read(taskId)
+      const next = failLeasedTask(current.state, principal.workerId, leaseId, generation, failureMessage, retryable, now(), true)
       if (!await options.store.compareAndSwap(taskId, current.versionToken, next)) throw new LeaseStateConflictError()
       return next
     },

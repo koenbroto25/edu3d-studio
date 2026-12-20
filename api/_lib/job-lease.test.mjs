@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createLeaseTask, claimTaskLease, assertActiveTaskLease, heartbeatTaskLease,
-  expireTaskLease, completeLeasedTask, checkpointLeasedTask, cancelTask
+  expireTaskLease, completeLeasedTask, failLeasedTask, checkpointLeasedTask, cancelTask
 } from "./job-lease.ts";
 
 const t0 = "2026-12-19T00:00:00.000Z";
@@ -107,3 +107,18 @@ test("completed task rejects duplicate completion attempts", () => {
   assert.equal(completed.status, "completed");
   assert.throws(() => completeLeasedTask(completed, "worker-a", "lease-id-0001", 1, { asset: "duplicate" }, t2, true), /stale ditolak/);
 });
+
+
+test("worker failure releases the lease for bounded retry and dead-letters at the attempt ceiling", () => {
+  const first = claimTaskLease(createLeaseTask("render", 2, t0), "worker-a", "lease-id-0001", t0, 10_000, true)
+  const retry = failLeasedTask(first.state, "worker-a", "lease-id-0001", 1, "temporary render fault", true, t1, true)
+  assert.equal(retry.status, "queued")
+  assert.equal(retry.lease, null)
+  assert.equal(retry.attempt, 1)
+  assert.equal(retry.error, "temporary render fault")
+  const second = claimTaskLease(retry, "worker-b", "lease-id-0002", t1, 10_000, true)
+  const failed = failLeasedTask(second.state, "worker-b", "lease-id-0002", 2, "retry ceiling reached", true, t2, true)
+  assert.equal(failed.status, "failed")
+  assert.equal(failed.lease, null)
+  assert.throws(() => failLeasedTask(second.state, "worker-a", "lease-id-0002", 2, "spoof", false, t2, true), /identitas worker tidak cocok/)
+})

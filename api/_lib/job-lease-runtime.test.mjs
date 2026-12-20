@@ -125,3 +125,19 @@ test("lease recovery requires operator authorization", async () => {
   await runtime.createTask("render-auth-recovery")
   await assert.rejects(() => runtime.recoverExpiredTask("render-auth-recovery", ""), /Otorisasi operator/)
 })
+
+
+test("worker failure is persisted and retries are bounded by the task attempt limit", async () => {
+  const { runtime, setNow, store } = fixture()
+  await runtime.createTask("render-failure", 2)
+  const first = await runtime.claimTask("render-failure", "token-a", 10_000)
+  setNow("2026-12-20T00:00:02.000Z")
+  const retry = await runtime.failTask("render-failure", "token-a", first.lease.leaseId, first.lease.generation, "temporary failure", true)
+  assert.equal(retry.status, "queued")
+  assert.equal(retry.attempt, 1)
+  const second = await runtime.claimTask("render-failure", "token-b", 10_000)
+  setNow("2026-12-20T00:00:04.000Z")
+  const failed = await runtime.failTask("render-failure", "token-b", second.lease.leaseId, second.lease.generation, "permanent failure", true)
+  assert.equal(failed.status, "failed")
+  assert.equal((await store.read("render-failure")).state.status, "failed")
+})

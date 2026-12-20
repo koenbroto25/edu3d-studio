@@ -45,6 +45,7 @@ function workflowStatus(tasks: LeaseAwareTask[], cancelledAt: string | null): st
   if (cancelledAt) return "cancelled"
   if (tasks.length > 0 && tasks.every(task => task.status === "completed")) return "completed"
   if (tasks.some(task => task.status === "failed")) return "failed"
+  if (tasks.some(task => task.status === "cancelled")) return "cancelled"
   if (tasks.some(task => task.status === "running" || task.status === "completed")) return "running"
   return "queued"
 }

@@ -205,3 +205,30 @@ export function completeLeasedTask(
   assertActiveTaskLease(state, workerId, leaseId, generation, now, authorized);
   return { ...state, status: "completed", lease: null, output, error: null, updatedAt: now };
 }
+
+/** Record a worker failure only while the exact lease generation is active. */
+export function failLeasedTask(
+  state: LeaseTaskState,
+  workerId: string,
+  leaseId: string,
+  generation: number,
+  failureMessage: string,
+  retryable: boolean,
+  now: string,
+  authorized: boolean
+): LeaseTaskState {
+  assertActiveTaskLease(state, workerId, leaseId, generation, now, authorized);
+  if (typeof retryable !== "boolean") throw new Error("Flag retryable harus boolean.");
+  if (typeof failureMessage !== "string" || !failureMessage.trim()) {
+    throw new Error("Alasan kegagalan task wajib diisi.");
+  }
+  const canRetry = retryable && state.attempt < state.maxAttempts;
+  return {
+    ...state,
+    status: canRetry ? "queued" : "failed",
+    lease: null,
+    output: null,
+    error: failureMessage.trim().slice(0, 500),
+    updatedAt: now
+  };
+}

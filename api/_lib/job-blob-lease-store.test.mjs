@@ -118,3 +118,19 @@ test("stale ETag and unknown task fail closed without overwriting the canonical 
   assert.equal(await f.store.read("not-a-workflow-task"), null)
   assert.deepEqual(f.getJob().notes, ["preserve this note", "another writer"])
 })
+
+
+test("lease checkpoint survives runtime reconstruction and can be completed after restart", async () => {
+  const f = fixture()
+  const firstRuntime = runtimeFor(f.store)
+  await firstRuntime.runtime.createTask("render")
+  const claim = await firstRuntime.runtime.claimTask("render", "worker-token", 10_000)
+  firstRuntime.setNow("2026-12-20T00:00:02.000Z")
+  await firstRuntime.runtime.checkpointTask("render", "worker-token", claim.lease.leaseId, claim.lease.generation, { cueIndex: 4 })
+  const restartedRuntime = runtimeFor(f.store)
+  restartedRuntime.setNow("2026-12-20T00:00:03.000Z")
+  const completed = await restartedRuntime.runtime.completeTask("render", "worker-token", claim.lease.leaseId, claim.lease.generation, { artifactId: "resumed-render" })
+  assert.equal(completed.status, "completed")
+  assert.deepEqual(f.getJob().workflow.tasks[0].leaseState.checkpoint, { cueIndex: 4 })
+  assert.equal(f.getJob().workflow.tasks[0].output.artifactId, "resumed-render")
+})
