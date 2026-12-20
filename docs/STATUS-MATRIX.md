@@ -1217,3 +1217,12 @@ This addendum is the latest repository-state note and supersedes any older state
 Latest documentation commit at this update: `aa16336de0e87ae5c9c6acf6b4c0df24e9e2788a`. Earlier CI #1660 does not cover this commit or later implementation changes. Re-run and inspect CI against the final exact main SHA before promoting any status to CI-VERIFIED.
 
 See `docs/qa/P1-STORY-EXECUTION-LOG.md` for the implementation log and explicit scope boundaries. P1 VISUAL, MEDIA, LINKAGE, QA, P2 AW-01, and P2 RV-05 statuses are unchanged.
+
+
+---
+
+## P1 STORY exact-head CI verification — 20 December 2026
+
+Implementation SHA `d2c892ebbb77d21332d2f63bceae833ebb294f06` passed Edu3D CI #1665 / run `50581187311`: validate 169 passed / 0 failed / 0 skipped; browser E2E 10 passed / 2 skipped; renderer 14 passed / 0 failed / 0 skipped. RV-03 and RV-04 render/metadata/audio-video checks passed.
+
+P1 STORY is **CI-VERIFIED / HUMAN ACADEMIC-TEACHER ACCEPTANCE OPEN**. Two skipped browser tests and existing build/runner warnings remain follow-ups. See `docs/qa/P1-STORY-EXECUTION-LOG.md`.
