@@ -949,3 +949,13 @@ The owner confirmed the generated cue and composed WAVs are valid. The earlier a
 | RV-08 learner HTML cue linkage | NOT STARTED | Follow RV-05/06/07 as specified by roadmap. |
 
 **Evidence clarification:** The earlier audio-only MP4 was a codec/mux smoke test. Run 50515586449 is a distinct genuine Remotion render with a visible deterministic place-value scene and the owner's already reviewed spoken WAV. RV-04's single-scene integration slice is verified; the parent workstream remains open pending full multi-cue lesson acceptance.
+
+
+## CI recovery — 20 December 2026
+
+- Current recovery base: `dbc069edd8d17c852258f0b581ea716972dcb57b` on canonical `main`.
+- Reproduced blocker from CI run #1606 / run `50530600604`: unit tests and dependency audit passed; TypeScript failed at `src/server/audio/cadas-generator.ts` because `node:crypto` declarations were unavailable. Browser build failed on the same typecheck error; the isolated `video-render` job passed all stages, including MP4 render and audio/video verification.
+- Corrective change: added `@types/node@^22.10.2` to root devDependencies and synchronized root `package-lock.json`, including the pinned `undici-types@6.20.0` dependency. No application runtime code or production data was changed.
+- Commits: package manifest `f13d185a3ef512676a52073863a948e5e5a17c43`; lockfile `dbc069edd8d17c852258f0b581ea716972dcb57b`.
+- Exact-head CI run #1608 / run `50564738236` was created for the lockfile commit. At documentation time it was still pending; do not mark the fix CI-VERIFIED until all applicable jobs finish successfully.
+- No branch was created, no PR was opened, no force-push/rebase/reset was performed, and no Vercel deployment, paid provider call, worker activation, or production storage/database write occurred.
