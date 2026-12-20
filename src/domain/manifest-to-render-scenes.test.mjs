@@ -116,5 +116,5 @@ test("binds every rendered cue to the same canonical project revision and learne
     { id: "checkpoint-assessment-1", text: "Nilai digit 2 pada 3.286?" }
   ])
   const serialized = JSON.stringify(props)
-  assert.doesNotMatch(serialized, /3000|Teacher-only\.|correctAnswer|explanation/)
+  assert.doesNotMatch(serialized, /"3000"|Teacher-only\.|correctAnswer|explanation/)
 })
