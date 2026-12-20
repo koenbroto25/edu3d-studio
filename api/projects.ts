@@ -14,13 +14,17 @@ function revisionPath(id: string, revision: number): string {
   return PREFIX + id + "/revisions/" + String(revision).padStart(8, "0") + "-" + crypto.randomUUID() + ".json";
 }
 
-async function readJsonBlob(path: string): Promise<ProjectManifest | null> {
+async function readProjectSnapshot(path: string): Promise<{ manifest: ProjectManifest; etag: string } | null> {
   const result = await get(path, { access: "private", useCache: false });
-  if (!result || result.statusCode !== 200) return null;
+  if (!result || result.statusCode !== 200 || !result.stream || typeof result.blob?.etag !== "string" || !result.blob.etag) return null;
   const parsed: unknown = JSON.parse(await new Response(result.stream).text());
   const errors = validateProjectManifest(parsed);
   if (errors.length) throw new Error("Stored Project Manifest failed validation.");
-  return parsed as ProjectManifest;
+  return { manifest: parsed as ProjectManifest, etag: result.blob.etag };
+}
+
+async function readJsonBlob(path: string): Promise<ProjectManifest | null> {
+  return (await readProjectSnapshot(path))?.manifest ?? null;
 }
 
 function validateIncoming(value: unknown): { manifest: ProjectManifest | null; errors: string[] } {
@@ -138,17 +142,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
     try {
       const path = currentPath(body.id);
-      const current = await readJsonBlob(path);
-      if (!current || !belongsToWorkspace(current.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
+      const snapshot = await readProjectSnapshot(path);
+      const current = snapshot?.manifest;
+      if (!current || !snapshot || !belongsToWorkspace(current.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
       manifest.project.ownerId = current.project.ownerId ?? principal.id;
       manifest.project.workspaceId = current.project.workspaceId ?? principal.workspaceId;
       if (current.revision !== body.expectedRevision) {
         return jsonError(res, 409, "Project memiliki revision lebih baru. Muat ulang sebelum menyimpan.");
       }
-      const currentHead = await head(path);
-      if (!currentHead) return jsonError(res, 404, "Project tidak ditemukan.");
       await saveRevision(manifest);
-      await saveCurrent(manifest, currentHead.etag);
+      await saveCurrent(manifest, snapshot.etag);
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ manifest });
     } catch (error) {
