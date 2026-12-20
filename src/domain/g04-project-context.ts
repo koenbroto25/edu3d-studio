@@ -7,6 +7,39 @@ export interface RestoredG04ProjectContext {
   sourceRecords: ProjectSource[]
 }
 
+/**
+ * Keep the combined source editor from silently discarding edits when multiple
+ * independently referenced text sources are present. A single source can be
+ * updated in place; multi-source edits require a future per-source editor.
+ */
+export function reconcileReferencedSourceText(
+  sourceRecords: ProjectSource[],
+  sourceRefs: ReadonlyArray<{ sourceId: string }>,
+  sourceText: string
+): ProjectSource[] {
+  const sourceIds = new Set(sourceRefs.map(ref => ref.sourceId))
+  const referenced = sourceRecords.filter(source => sourceIds.has(source.id))
+  const textSources = referenced.filter(source => source.kind === "text")
+  const editedText = sourceText.trim()
+
+  if (textSources.length === 1 && editedText) {
+    const sourceId = textSources[0].id
+    return referenced.map(source => source.id === sourceId ? { ...source, text: editedText } : source)
+  }
+
+  if (textSources.length > 1 && editedText) {
+    const persistedText = textSources
+      .map(source => source.text?.trim() ?? "")
+      .filter(Boolean)
+      .join("\n\n")
+    if (editedText !== persistedText) {
+      throw new Error("Proyek memakai beberapa sumber teks terpisah. Perubahan pada editor gabungan belum dapat disimpan dengan aman; pulihkan teks sumber asli atau edit sumber satu per satu setelah fitur editor multi-sumber tersedia.")
+    }
+  }
+
+  return referenced
+}
+
 /** Rebuild the editor source context from the persisted manifest without stale UI state. */
 export function restoreG04ProjectContext(manifest: ProjectManifest): RestoredG04ProjectContext {
   const sourceIds = new Set([

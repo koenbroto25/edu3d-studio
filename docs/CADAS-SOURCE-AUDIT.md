@@ -40,3 +40,26 @@ The one-shot workflow has been added but has not been dispatched from this sessi
 - Local mux smoke test: generated a six-second H.264 640x360 30fps + AAC mono 24 kHz MP4 using the exact `narration.wav`; ffprobe confirms both streams and duration 6.000 s. This is a local FFmpeg mux check, **not** a full Remotion manifest render acceptance.
 - **Acceptance remains OPEN for human playback.** The QA manifest records `reviewedByHuman: false`. No claim is made about pronunciation, naturalness, or transcript fidelity until a person listens to the audio.
 - No Vercel deployment, production Blob/Neon write, durable worker dispatch, or external publishing occurred.
+
+
+---
+
+## G04 source inventory verification — 20 December 2026
+
+The public source repository saintmi/cadas-video-production, path production/chapters/mathematics/sd, was inspected through its GitHub Contents API. All nine chapter directories exist. Each directory contains chapter.json, raw-materials.md, references.md, and thematic-concept.md. The 27 files referenced by the Edu3D chapter seed are present on the source repository main branch at the time of inspection.
+
+The SHA values below pin the exact three source files referenced by each Edu3D chapter record. This is **file-presence and provenance verification**, not a declaration that every lesson statement has passed an independent teacher/curriculum review.
+
+| Chapter | raw-materials.md | references.md | thematic-concept.md |
+|---|---|---|---|
+| G04-M01 | fb151efb5d95a5df71c811ce445f7c2c59fe9c1d | b08b510f00f5d7df3ae901f10631e019ed2a8a3b | 92320abd57837ab85ac01ad89ddc651620106df6 |
+| G04-M02 | d9e2219f6a1d6de44fcd18aeaf7db6c416d21cfd | 434f09a2ff8a0fa4d4127ab3ff35f2f633e69289 | e2f37dfb2a9601f0ff188f7d38c6597c824d9283 |
+| G04-M03 | 3d8ac2ff6ce9c7b63b136ff0a3949dc2ead78101 | eefcba4f1d497b49e4a186686a736b24ecd9fa64 | 2d1ea0e420ef999b10a65257195de117388c9a6d |
+| G04-M04 | af4a0aac471c20529aaa6188c9d7e5b95341376a | 00f77f3e5b42cb1812ad772415d0a099e026989e | b23ee300c043380c7c47b4dbc96e3c48760308b7 |
+| G04-M05 | f54788747ac204f9fc976a4ccb1dc1b6b30e03c1 | 9d116a32d889e4f9ffc7d4520464f4d03d7bea95 | 7c33ffa2012abd54cb84a7d806d6604ca7bb7d44 |
+| G04-M06 | f45638c0e107138c600edd88dcddcc7ba8204029 | 88a637070d59ff3a1464d696ce4a731a3c9ef394 | d8af1e37bdd7655725b05f3254f043e886631002 |
+| G04-M07 | 5c529bc5466b1ccde046cf9c226b8a8599ac8bd4 | 40ee80a1c8b5edccc0a039f0b806e4772ddcf642 | a25cf98e1ba1af61c5b07d2a970a25fc62867de1 |
+| G04-M08 | c6033507ad96ffedca02b1b0bed9154ba482c721 | 1f7761887a9d62d860b4497e694b448d3c6e0e2e | af6c70393ab39c3e4c327f0340806678a425605f |
+| G04-M09 | 25fad29421b7abfc00317eabc3b9a7a2402a1c2b | 5c9e00e5f9596bc018ee6eafff6774d396033ec9 | 8ae729d52d296c6f352c24313f20109f84a197b0 |
+
+Edu3D source confidence remains conservative: G04-M01 and G04-M02 retain crosswalk-verified for their mapping scope; G04-M03 through G04-M09 remain draft-from-mapping. All nine chapter release gates still require source review, academic review, media QA and teacher approval. Source-file presence is not a substitute for those sign-offs.

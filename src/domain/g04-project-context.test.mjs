@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { G04_CHAPTERS } from "../data/g04-course.ts"
 import { createProjectManifest } from "./project-manifest.ts"
-import { restoreG04ProjectContext } from "./g04-project-context.ts"
+import { reconcileReferencedSourceText, restoreG04ProjectContext } from "./g04-project-context.ts"
 
 test("restores the selected G04 chapter and source summary from persisted source IDs", () => {
   const chapter = G04_CHAPTERS.find(item => item.code === "G04-M05")
@@ -27,6 +27,34 @@ test("preserves edited persisted text when reopening a G04 project", () => {
   const restored = restoreG04ProjectContext(manifest)
   assert.equal(restored.chapterCode, "G04-M05")
   assert.equal(restored.sourceText, "Teacher-edited source text.")
+})
+
+test("updates the single referenced text source without losing its identity", () => {
+  const refs = [{ sourceId: "notes-a" }]
+  const records = [{ id: "notes-a", kind: "text", name: "Catatan guru", text: "Teks lama." }]
+  const updated = reconcileReferencedSourceText(records, refs, "Teks revisi.")
+  assert.deepEqual(updated, [{ ...records[0], text: "Teks revisi." }])
+})
+
+test("preserves multiple referenced text sources when the combined editor is unchanged", () => {
+  const refs = [{ sourceId: "notes-a" }, { sourceId: "notes-b" }]
+  const records = [
+    { id: "notes-a", kind: "text", name: "Catatan A", text: "Bagian A." },
+    { id: "notes-b", kind: "text", name: "Catatan B", text: "Bagian B." }
+  ]
+  assert.deepEqual(reconcileReferencedSourceText(records, refs, "Bagian A.\n\nBagian B."), records)
+})
+
+test("fails closed rather than silently losing edits across multiple text sources", () => {
+  const refs = [{ sourceId: "notes-a" }, { sourceId: "notes-b" }]
+  const records = [
+    { id: "notes-a", kind: "text", name: "Catatan A", text: "Bagian A." },
+    { id: "notes-b", kind: "text", name: "Catatan B", text: "Bagian B." }
+  ]
+  assert.throws(
+    () => reconcileReferencedSourceText(records, refs, "Teks gabungan yang diubah."),
+    /beberapa sumber teks terpisah/
+  )
 })
 
 test("restores generic text source material without inheriting a previous G04 chapter", () => {

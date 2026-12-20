@@ -1370,3 +1370,60 @@ Hard constraints remain:
 - Keep `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md` and `docs/AW-01-DURABLE-WORKER-AUDIT.md` consistent.
 
 **Overall status: IMPLEMENTATION IN PROGRESS / EXACT-HEAD CI PENDING / HUMAN AND DURABLE ACCEPTANCE OPEN / NOT RELEASE-READY.**
+
+
+---
+
+# Finalization Marathon 3 — canonical CAS and source-provenance checkpoint
+**20 December 2026**
+
+## Verified starting point
+
+Before this batch, CI #1784 / run 50641465501 completed successfully on exact main SHA b15f4559e08934a5b67e6e1826abe675c9f2fbb2:
+- validate: PASS
+- browser-e2e: PASS
+- video-render: PASS
+
+CI #1783 / run 50641301588 also completed all three jobs successfully on SHA 81eeb3a3781725ff4a860c9b390cb840b0212f11. These runs verify their respective SHAs only; the new changes in this section require their own exact-head CI.
+
+## New W1 source-provenance work
+
+The source repository saintmi/cadas-video-production was checked directly. All nine G04 chapter directories contain the four expected source files: chapter.json, raw-materials.md, references.md, and thematic-concept.md. The three Edu3D-linked source file SHAs per chapter are recorded in docs/CADAS-SOURCE-AUDIT.md.
+
+This closes the **source-file existence/provenance** check only. It does not sign off mathematical correctness, Kurikulum Merdeka scope, phase/grade alignment, story quality or assessment quality. G04-M01/M02 retain their existing crosswalk confidence; M03-M09 remain drafts until a teacher/source owner reviews them.
+
+## New W2 source integrity work
+
+- The preview memo now depends on sourceRecords, so source record changes trigger a fresh HTML preview.
+- Single referenced text sources can be edited and persisted without changing their source ID.
+- If a project references multiple separate text sources, the combined editor now fails closed when its contents have changed. It no longer silently saves the original source records while implying that the edits were persisted.
+- Added regression tests for one-source edits, unchanged multi-source material and rejected lossy multi-source edits.
+
+The multi-source authoring UI still needs a per-source editor before edits to multiple text sources can be accepted. This is an explicit limitation, not a completed UX requirement.
+
+## New W7 canonical-store adapter work
+
+- Added api/_lib/job-blob-lease-store.ts, which stores lease state within the existing edu3d/jobs/{jobId}.json workflow task.
+- The adapter uses the ETag from a fresh private-Blob read as the conditional-write token and advances the same canonical job revision.
+- No second queue, Blob object, route, dispatcher or active worker is created.
+- Added adapter tests for one-winner CAS races, stale ETag rejection, unknown task handling, revision/progress updates and preservation of existing job metadata.
+- Live private-Blob race/crash/restart acceptance and a production worker/operator authenticator remain open. The adapter is not wired into api/jobs.ts.
+
+## Updated finalization waves
+
+1. **Exact-head CI:** require validate, browser-e2e and video-render PASS on the final integrated SHA.
+2. **W1/W2:** complete human source/academic sign-off and Admin/teacher journeys. Build a per-source editor before enabling multi-source edits.
+3. **W3:** run 9/9 chapter ZIP, 36/36 session, 12/12 clinic exclusion, answer-key isolation, keyboard, screen reader, mobile and offline acceptance.
+4. **W5:** freeze a real teacher-reviewed G04 manifest revision; render multi-scene/multi-cue media with private artifact, checksum, captions and audio sync evidence.
+5. **W7:** run the new adapter against disposable private Blob storage; add server-verified worker/operator identities, route-level authorization, crash/restart, cancellation, stale lease and idempotent artifact tests. Integrate with existing API only after these pass; keep worker disabled.
+6. **Pilot:** execute one approved lesson through authoring → save/reopen → ZIP → student player → MP4 → teacher/learner acceptance; close all release blockers and re-run exact-head CI.
+
+## Parallel execution topology
+
+- W1 source audit and W2 UX acceptance can run alongside W3 static/package QA, W5 isolated Remotion tests and W7 isolated CAS/auth tests.
+- W3 depends on W1 canonical IDs and source-safe projection.
+- W5 production orchestration depends on W7 durable lifecycle acceptance.
+- Shared manifest, HTML Studio, renderer, orchestrator, job API and docs have one active writer; merge each integration batch sequentially on main.
+- No branch/PR, Vercel deploy, production Blob/Neon mutation, paid provider call, worker activation or external publishing without explicit owner authorization.
+
+**Current release state: IN PROGRESS / NOT RELEASE-READY.** Source provenance is improved; human academic/UX/media acceptance, live Blob CAS/auth, W5 production integration and final exact-head CI remain gates.

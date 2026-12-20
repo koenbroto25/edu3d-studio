@@ -334,7 +334,9 @@ The runtime tests use a deterministic in-memory CAS fake. They cover competing c
 
 ### Explicit boundary — not yet durable integration
 
-This is **not** a concrete Blob/Neon adapter and is **not** integrated into `api/jobs.ts`. It does not alter the existing canonical `edu3d/jobs/{jobId}.json` workflow record, create a second production queue, expose worker routes, dispatch tasks, or activate a worker. The existing `api/jobs.ts` still uses the pre-existing workflow claim/checkpoint/complete actions and must not be represented as worker-lease protected.
+A concrete **injected Blob ETag CAS adapter** is now implemented in api/_lib/job-blob-lease-store.ts. It stores lease state as an additive field on the existing workflow.tasks[] item in the canonical edu3d/jobs/{jobId}.json object, updates the job revision/progress in the same conditional write, and never creates a second Blob object or queue. Deterministic tests exercise the adapter against a fake private Blob port, including competing writers using the same ETag, stale ETag rejection, revision increments and preservation of job ownership/metadata.
+
+This adapter is **not wired into api/jobs.ts**, does not provide production worker/operator authentication, does not expose worker routes or a dispatcher, and has not been tested against a live private Blob store in this session. The existing api/jobs.ts still uses the pre-existing workflow claim/checkpoint/complete actions and must not be represented as worker-lease protected. No worker is activated.
 
 The next integration must preserve the architecture decision above: extend the existing job record and its Blob ETag CAS path, not create a second task store. A single atomic revision transition must bind the job revision, task lease, fencing generation and checkpoint. A durable adapter must be proven with private disposable storage and competing writes before any live use.
 
@@ -352,3 +354,13 @@ Required next steps:
 3. Ensure authenticated worker/operator identities are derived server-side, never accepted as caller-provided IDs.
 4. Add disposable private-Blob race/crash/restart integration tests, including stale ETag, stale lease, duplicate artifact idempotency and cancellation.
 5. Keep dispatcher and worker inactive until an explicit runtime choice and owner authorization.
+
+
+### Canonical job Blob CAS adapter — implemented, isolated verification pending
+
+- Added api/_lib/job-blob-lease-store.ts as an adapter over the existing private job path. Lease state is an additive task field in the existing job JSON; the adapter performs a fresh read and conditional write using the ETag paired with that read.
+- The same CAS transition advances the canonical job revision, updates task status/checkpoint/output/error and recalculates workflow status/progress.
+- Added api/_lib/job-blob-lease-store.test.mjs with a deterministic Blob-port fake. The suite checks that only edu3d/jobs/{jobId}.json is touched, job ownership/notes survive, one of two same-ETag writers wins, and stale ETag/unknown-task writes fail closed.
+- This does not yet constitute a live Blob acceptance test. The injected adapter is not connected to API routes, and the worker/operator authenticators remain injected interfaces without a production identity provider.
+
+**Updated AW-01 gate:** MODEL + INJECTED RUNTIME + CANONICAL JOB BLOB CAS ADAPTER IMPLEMENTED / LIVE PRIVATE-STORE, AUTH PROVIDER AND ROUTE INTEGRATION OPEN.

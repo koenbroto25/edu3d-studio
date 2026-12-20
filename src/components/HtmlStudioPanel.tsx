@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene, type ProjectSource } from "../domain/project-manifest"
 import type { LearningExperience } from "../domain/learning-experience"
 import { G04_CHAPTERS, getG04Chapter, type G04ChapterCode } from "../data/g04-course"
-import { restoreG04ProjectContext } from "../domain/g04-project-context"
+import { reconcileReferencedSourceText, restoreG04ProjectContext } from "../domain/g04-project-context"
 import { demoThreeScene } from "../data/demo-three-scene"
 import { buildSceneAssetPackage, renderG04ChapterPlayerFiles, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
@@ -286,7 +286,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     } catch {
       return ""
     }
-  }, [title, brief, kind, audience, pages, sceneSpec, learningArtifact, learningExperience, g04ChapterCode, sourceText, projectId, createdAt, revision, shots])
+  }, [title, brief, kind, audience, pages, sceneSpec, learningArtifact, learningExperience, g04ChapterCode, sourceText, sourceRecords, projectId, createdAt, revision, shots])
 
   function buildManifest() {
     const now = new Date().toISOString()
@@ -304,14 +304,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     const sourceRefs = learningExperience?.sourceDossier.sourceRefs ?? []
     const selectedChapterSources = getG04Chapter(g04ChapterCode).sources
     const sourceIds = new Set(sourceRefs.map(ref => ref.sourceId))
-    const referencedTextSourceIds = sourceRecords
-      .filter(source => sourceIds.has(source.id) && source.kind === "text")
-      .map(source => source.id)
-    const persistedSourceRecords = sourceRecords
-      .filter(source => sourceIds.has(source.id))
-      .map(source => source.kind === "text" && referencedTextSourceIds.length === 1 && source.id === referencedTextSourceIds[0] && sourceText.trim()
-        ? { ...source, text: sourceText.trim() }
-        : source)
+    const persistedSourceRecords = reconcileReferencedSourceText(sourceRecords, sourceRefs, sourceText)
     const g04SourceRecords = selectedChapterSources.filter(source => sourceIds.has(source.id))
     if (sourceRefs.length > 0 && persistedSourceRecords.length === sourceRefs.length) {
       manifest.sources = persistedSourceRecords

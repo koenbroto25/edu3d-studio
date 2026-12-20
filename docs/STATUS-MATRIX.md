@@ -1597,3 +1597,39 @@ This checkpoint supersedes the previous execution estimates where they conflict.
 ## Release gate
 
 **NOT RELEASE-READY.** Human source approval, human UX/player/media acceptance, W7 durable integration and exact-head CI are still open. A green CI alone does not authorize production deployment, worker activation or publishing.
+
+
+---
+
+# Finalization Marathon 3 — evidence and blockers
+**20 December 2026**
+
+## Exact-head CI before this batch
+
+CI #1784 / run 50641465501 passed validate, browser-e2e, and video-render on SHA b15f4559e08934a5b67e6e1826abe675c9f2fbb2. CI #1783 / run 50641301588 also passed all three jobs on SHA 81eeb3a3781725ff4a860c9b390cb840b0212f11. These results do not verify the changes recorded below.
+
+## New increments
+
+| Lane | Evidence added | Status after this batch |
+|---|---|---|
+| W1 | All nine external G04 chapter directories and 27 linked source files enumerated; per-file Git blob SHAs recorded in CADAS source audit. | **PROVENANCE CHECK PASS / ACADEMIC REVIEW OPEN** |
+| W2 | Preview now refreshes when source records change; safe single-source edits persist; edited multi-source combined text fails closed instead of silently losing edits. | **SOURCE INTEGRITY HARDENED / MULTI-SOURCE EDITOR + HUMAN UX OPEN** |
+| W7 | Blob CAS adapter writes lease state into existing job workflow task in edu3d/jobs/{jobId}.json; deterministic fake-Blob tests cover ETag race and stale writer. | **CANONICAL ADAPTER IMPLEMENTED / LIVE BLOB + AUTH + ROUTE INTEGRATION OPEN** |
+| W3 | Existing 9-player ZIP generator and 36-session mapping retained. | **AUTOMATED TESTS PRESENT / HUMAN ACCESSIBILITY & DEVICE ACCEPTANCE OPEN** |
+| W5 | Existing project/revision-bound adapter and Remotion acceptance render retained. | **ISOLATED RENDER EVIDENCE / PRODUCTION ORCHESTRATION OPEN** |
+
+### W7 implementation boundary
+
+The new adapter does not create a second queue or Blob object and does not change production storage in this batch. It is not connected to api/jobs.ts, no production worker/operator identity provider is configured, and no worker or dispatcher is enabled. Live private Blob concurrency/crash/restart acceptance remains required.
+
+### Current blockers
+
+1. Human source/academic review of nine chapters.
+2. Full Admin/teacher UX acceptance and a proper per-source multi-source editor.
+3. Student accessibility/device/offline acceptance.
+4. Real teacher-approved multi-cue G04 MP4 with captions/audio sync review.
+5. Live private Blob CAS acceptance and server-verified worker/operator auth.
+6. W5 integration with existing orchestrator only after W7 is accepted.
+7. New exact-head CI for the integrated code/docs SHA.
+
+**Overall: IMPLEMENTATION IN PROGRESS / NOT RELEASE-READY.**
