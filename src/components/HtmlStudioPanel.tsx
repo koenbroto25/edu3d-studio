@@ -315,7 +315,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setBrief("Materi Matematika Reguler Kelas 4 SD — G04-M01: Bilangan cacah sampai 10.000. Ikuti urutan O1 membaca dan menulis, O2 nilai tempat dan komposisi/dekomposisi, O3 membandingkan, mengurutkan dan estimasi kontekstual.")
     setAudience("Siswa SD Kelas 4 — Matematika Reguler — Fase B")
     setKind("learning")
-    setPages(generatedPages)
+    // Lesson pages are derived from learningArtifact by the existing manifest/preview builder.
+    setPages([])
     setLearningExperience(experience)
     setLearningArtifact(learning)
     setLearningSubject(learning.subject)
@@ -326,7 +327,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       id: video.id, title: video.title, durationMs: video.durationMinutes * 60_000,
       narration: video.narrationOutline
     })))
-    setSelectedPageId(generatedPages[0]?.id ?? "")
+    setSelectedPageId("")
     setSavedMessage("Materi CADAS G04-M01 dimuat. Tiga pelajaran dan tiga sesi video siap diedit; belum ada pemanggilan AI atau pembuatan media.")
     setError("")
   }
