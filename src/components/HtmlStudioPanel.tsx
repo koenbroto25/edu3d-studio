@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene } from "../domain/project-manifest"
+import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene, type ProjectSource } from "../domain/project-manifest"
 import type { LearningExperience } from "../domain/learning-experience"
 import { G04_CHAPTERS, getG04Chapter, type G04ChapterCode } from "../data/g04-course"
 import { restoreG04ProjectContext } from "../domain/g04-project-context"
@@ -84,6 +84,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [learningArtifact, setLearningArtifact] = useState<LearningArtifact | null>(null)
   const [learningExperience, setLearningExperience] = useState<Awaited<ReturnType<typeof generateLearningExperience>> | null>(null)
   const [sourceText, setSourceText] = useState("")
+  const [sourceRecords, setSourceRecords] = useState<ProjectSource[]>([])
   const [g04ChapterCode, setG04ChapterCode] = useState<G04ChapterCode>("G04-M01")
   const [generatingExperience, setGeneratingExperience] = useState(false)
   const [learningSubject, setLearningSubject] = useState("")
@@ -115,7 +116,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     try {
       const raw = localStorage.getItem("edu3d:html-studio:draft:v1")
       if (raw) {
-        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; learningArtifact?: unknown; learningExperience?: unknown; learningSubject?: unknown; learningGrade?: unknown; learningCurriculum?: unknown; sourceText?: unknown; g04ChapterCode?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
+        const draft = JSON.parse(raw) as { title?: unknown; brief?: unknown; audience?: unknown; kind?: unknown; pages?: unknown; shots?: unknown; learningArtifact?: unknown; learningExperience?: unknown; learningSubject?: unknown; learningGrade?: unknown; learningCurriculum?: unknown; sourceText?: unknown; sourceRecords?: unknown; g04ChapterCode?: unknown; projectId?: unknown; createdAt?: unknown; revision?: unknown }
         if (typeof draft.title === "string" && typeof draft.brief === "string" && Array.isArray(draft.pages)) {
           setTitle(draft.title)
           setBrief(draft.brief)
@@ -129,6 +130,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           if (typeof draft.learningGrade === "string") setLearningGrade(draft.learningGrade)
           if (typeof draft.learningCurriculum === "string") setLearningCurriculum(draft.learningCurriculum)
           if (typeof draft.sourceText === "string") setSourceText(draft.sourceText)
+          if (Array.isArray(draft.sourceRecords)) setSourceRecords(draft.sourceRecords as ProjectSource[])
           if (typeof draft.g04ChapterCode === "string" && G04_CHAPTERS.some(chapter => chapter.code === draft.g04ChapterCode)) setG04ChapterCode(draft.g04ChapterCode as G04ChapterCode)
           setSelectedPageId((draft.pages as ProjectPage[])[0]?.id ?? "")
           if (typeof draft.projectId === "string") setProjectId(draft.projectId)
@@ -149,14 +151,14 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     const timer = window.setTimeout(() => {
       try {
         localStorage.setItem("edu3d:html-studio:draft:v1", JSON.stringify({
-          title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, sourceText, g04ChapterCode, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision
+          title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, sourceText, sourceRecords, g04ChapterCode, learningSubject, learningGrade, learningCurriculum, projectId, createdAt, revision
         }))
       } catch {
         setError("Penyimpanan draft lokal gagal. Simpan revisi proyek ke penyimpanan privat.")
       }
     }, 650)
     return () => window.clearTimeout(timer)
-  }, [draftReady, title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, learningSubject, learningGrade, learningCurriculum, sourceText, g04ChapterCode, projectId, createdAt, revision])
+  }, [draftReady, title, brief, audience, kind, pages, shots, learningArtifact, learningExperience, learningSubject, learningGrade, learningCurriculum, sourceText, sourceRecords, g04ChapterCode, projectId, createdAt, revision])
 
   async function refreshProjects() {
     setLoadingProjects(true)
@@ -223,6 +225,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       const restoredContext = restoreG04ProjectContext(manifest)
       setG04ChapterCode(restoredContext.chapterCode)
       setSourceText(restoredContext.sourceText)
+      setSourceRecords(restoredContext.sourceRecords)
       onSceneChange(manifest.threejs.scenes[0] ?? demoThreeScene)
       setSelectedPageId(manifest.content.pages[0]?.id ?? "")
       setHistory(await listProjectRevisions(id))
@@ -252,6 +255,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setLearningGrade("")
     setLearningCurriculum("")
     setSourceText("")
+    setSourceRecords([])
     setG04ChapterCode("G04-M01")
     undoStack.current = []
     setUndoCount(0)
@@ -287,11 +291,25 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     if (learningExperience) manifest.learningExperience = learningExperience
     const sourceRefs = learningExperience?.sourceDossier.sourceRefs ?? []
     const selectedChapterSources = getG04Chapter(g04ChapterCode).sources
-    const g04SourceRecords = selectedChapterSources.filter(source => sourceRefs.some(ref => ref.sourceId === source.id))
-    if (sourceRefs.length > 0 && g04SourceRecords.length === sourceRefs.length) {
+    const sourceIds = new Set(sourceRefs.map(ref => ref.sourceId))
+    const persistedSourceRecords = sourceRecords
+      .filter(source => sourceIds.has(source.id))
+      .map(source => source.kind === "text" && source.id === "source-material-1" && sourceText.trim()
+        ? { ...source, text: sourceText.trim() }
+        : source)
+    const g04SourceRecords = selectedChapterSources.filter(source => sourceIds.has(source.id))
+    if (sourceRefs.length > 0 && persistedSourceRecords.length === sourceRefs.length) {
+      manifest.sources = persistedSourceRecords
+    } else if (sourceRefs.length > 0 && g04SourceRecords.length === sourceRefs.length) {
       manifest.sources = g04SourceRecords
     } else if (sourceRefs.some(ref => ref.sourceId.startsWith("cadas-g04-"))) {
       throw new Error("Referensi sumber CADAS tidak cocok dengan bab G04 yang aktif. Buka ulang bab yang benar sebelum menyimpan atau mengekspor.")
+    } else if (sourceRefs.length > 0 && sourceRefs.every(ref => ref.sourceId === "source-material-1") && sourceText.trim()) {
+      manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan sumber pembelajaran", text: sourceText.trim() }]
+    } else if (sourceRefs.length > 0) {
+      throw new Error("Referensi sumber pembelajaran tidak lengkap. Pulihkan sumber aslinya sebelum menyimpan atau mengekspor.")
+    } else if (sourceRecords.length > 0) {
+      manifest.sources = sourceRecords
     } else if (sourceText.trim()) {
       manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan sumber pembelajaran", text: sourceText.trim() }]
     }
@@ -326,6 +344,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setLearningGrade(learning.grade)
     setLearningCurriculum(learning.curriculum)
     setSourceText(chapter.sourceSummary)
+    setSourceRecords(chapter.sources)
     setShots(experience.videoPlan.map(video => ({
       id: video.id, title: video.title, durationMs: video.durationMinutes * 60_000,
       narration: video.narrationOutline
@@ -350,6 +369,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setSavedMessage("")
     try {
       const experience = await generateLearningExperience({ prompt: brief, sourceText, sourceId: sourceText.trim() ? "source-material-1" : undefined, language: "id" })
+      if (sourceText.trim()) setSourceRecords(current => [...current.filter(source => source.id !== "source-material-1"), { id: "source-material-1", kind: "text", name: "Bahan sumber pembelajaran", text: sourceText.trim() }])
       checkpointPages()
       setLearningExperience(experience)
       setLearningArtifact(experience.learning)
