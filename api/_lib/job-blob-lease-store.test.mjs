@@ -136,7 +136,7 @@ test("expired lease is recovered after runtime restart and fences the old worker
   const secondClaim = await restartedRuntime.runtime.claimTask("render", "worker-token-b", 10_000)
   assert.equal(secondClaim.lease.generation, firstClaim.lease.generation + 1)
   await assert.rejects(
-    () => restartedRuntime.runtime.completeTask("render-expired", "worker-token", firstClaim.lease.leaseId, firstClaim.lease.generation, { artifactId: "stale-after-restart" }),
+    () => restartedRuntime.runtime.completeTask("render", "worker-token", firstClaim.lease.leaseId, firstClaim.lease.generation, { artifactId: "stale-after-restart" }),
     /stale ditolak/
   )
   assert.equal(f.getJob().workflow.tasks[0].leaseState.lease.workerId, "worker-b")
