@@ -2,6 +2,8 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { normalizeLearningExperience } from "./learning-experience.ts"
 import { validateLearningStoryQuality, assertLearningStoryQuality } from "./learning-story-quality.ts"
+import { createProjectManifest, validateProjectManifest } from "./project-manifest.ts"
+import { normalizeLearningExperience as normalizeExperience } from "./learning-experience.ts"
 
 function fixture() {
   return normalizeLearningExperience({
@@ -66,4 +68,28 @@ test("blocks a model-attempted approval", () => {
   const value = fixture()
   // The normalizer is the trust boundary and always resets these values to pending.
   assert.deepEqual(value.releaseGates, { sourceReview: "pending", academicReview: "pending", mediaQA: "pending", teacherApproval: "pending" })
+})
+
+test("rejects source references that do not resolve to a supplied manifest source", () => {
+  const value = fixture()
+  const issues = validateLearningStoryQuality(value, { hasSourceMaterial: true, validSourceIds: ["different-source"] })
+  assert.ok(issues.some(issue => issue.code === "STORY_SOURCE_REFERENCE_UNKNOWN"))
+})
+
+test("rejects malformed source reference collections during normalization", () => {
+  const value = fixture()
+  assert.throws(() => normalizeExperience({
+    ...value,
+    sourceDossier: { ...value.sourceDossier, sourceRefs: "not-an-array" }
+  }), /Daftar referensi sumber tidak valid/)
+})
+
+test("manifest rejects divergent learning and learning-experience snapshots", () => {
+  const experience = fixture()
+  const manifest = createProjectManifest({ title: "Misi Angka", brief: "Pembelajaran nilai tempat", kind: "learning" })
+  manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan ajar", text: "Nilai tempat." }]
+  manifest.learning = experience.learning
+  manifest.learningExperience = structuredClone(experience)
+  manifest.learningExperience.learning.lessons[0].title = "Snapshot yang berbeda"
+  assert.ok(validateProjectManifest(manifest).some(message => message.includes("snapshot pembelajaran yang konsisten")))
 })
