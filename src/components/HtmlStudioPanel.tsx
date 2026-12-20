@@ -608,10 +608,11 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   }
 
   return (
-    <section className="panel html-studio">
+    <section className="panel html-studio" aria-busy={saving || generating || generatingExperience || generatingLearning || exportingZip}>
       <div className="panel-heading"><span>HTML STUDIO / UNIVERSAL GENERATOR</span><span className="tag">MVP</span></div>
       <h2>Buat halaman HTML pertama</h2>
       <p className="muted">Buat struktur halaman dari brief menggunakan AI, tinjau hasilnya, simpan revision proyek, lalu ekspor HTML konten mandiri atau ZIP lengkap. ZIP menyertakan runtime Three.js lokal dan aset GLB; jalankan melalui server lokal agar modul browser dapat dimuat tanpa internet. Renderer tidak mengeksekusi skrip hasil AI.</p>
+      <p className="muted active-project-context" role="status">Proyek aktif: <strong>{title.trim() || "Belum diberi judul"}</strong> · ID {projectId.slice(0, 8)} · revision {revision || "draft baru"}. Perubahan berlaku pada proyek ini.</p>
       <div className="project-library">
         <div className="panel-heading"><span>PROYEK PRIVAT TERSIMPAN</span><div className="project-library-actions"><button className="text-button" onClick={refreshProjects}>{loadingProjects ? "Memuat…" : "Muat ulang"}</button><button className="text-button" onClick={migrateLegacyJobs} disabled={migratingLegacy}>{migratingLegacy ? "Migrasi…" : "Migrasi job lama"}</button></div></div>
         {migrationMessage && <p className="feedback good" role="status">{migrationMessage}</p>}
@@ -774,8 +775,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         <button className="primary" onClick={saveProject} disabled={saving || !title.trim() || !brief.trim()}>{saving ? "Menyimpan…" : revision ? "Simpan revisi proyek" : "Simpan proyek privat"} ↗</button>
         <button className="secondary" onClick={downloadHtml} disabled={!html}>Ekspor HTML konten mandiri ↗</button>
         <button className="secondary" onClick={() => void downloadSiteZip()} disabled={exportingZip || !title.trim() || !brief.trim()}>{exportingZip ? "Menyiapkan ZIP…" : "Ekspor website ZIP ↗"}</button>
-        {savedMessage && <span className="feedback good" role="status">{savedMessage}</span>}
-        {error && <span className="auth-error" role="alert">{error}</span>}
+        {savedMessage && <span className="feedback good" role="status" aria-live="polite">{savedMessage}</span>}
+        {error && <span className="auth-error" role="alert" aria-live="assertive">{error}</span>}
       </div>
       {history.length > 0 && <div className="project-history"><div className="panel-heading"><span>RIWAYAT REVISION</span><span className="tag">{history.length} snapshot</span></div>{history.slice(0, 5).map(item => <div className="project-history-item" key={item.revision}><b>Revision {item.revision}</b><small>{new Date(item.project.updatedAt).toLocaleString("id-ID")} · {item.project.title}</small></div>)}</div>}
       {html && <div className="html-preview"><div className="panel-heading"><span>PREVIEW TERISOLASI</span><span className="tag">SANDBOXED</span></div><iframe title="Pratinjau HTML hasil generator" sandbox="" srcDoc={html} /></div>}
