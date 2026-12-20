@@ -1149,3 +1149,16 @@ Current status at this plan's baseline:
 - Reuse the existing Project Manifest, orchestrator, HTML renderer, Three.js scene contracts and Remotion pipeline. Extend existing contracts; do not build parallel competing systems.
 - Keep the master roadmap and status matrix synchronized after each workstream checkpoint.
 - A green CI is necessary but does not replace academic, teacher, media, security or owner acceptance.
+
+
+# MARATHON EXECUTION CHECKPOINT — W0 GREEN / W1–W7 INTEGRATION — 20 DECEMBER 2026
+
+- W0: CI #1724 / run `50619141332` passed on exact SHA `ee0b53fd48816c19892b4e07e0b98a33bdc7969c`; validate, browser-e2e and video-render all SUCCESS.
+- W1: typed canonical crosswalk from the sole CADAS delivery map; 36 online and 12 manual IDs, exact video/guided/independent/transfer identifiers and normalized chapter video IDs. Academic/source/teacher approval remains pending.
+- W2: active project ID/revision and accessible busy/save/error status surfaced in HTML Studio. Full Admin/teacher journeys remain open.
+- W3: learner HTML adds guided/independent/transfer response capture, staged hint reveal, explicit completion and browser-local save/resume/reset. No account sync or teacher analytics; MP4 playback requires actual media assets.
+- W4: Three.js cleanup covers mesh/line/points/sprite geometries, materials and nested textures.
+- W5: Remotion adapter validates project/revision/cue binding and MP4 result metadata.
+- W6: canonical map, learner export, media adapter and resource lifecycle regression tests added.
+- W7: pure lease model binds heartbeat/completion to the worker identity that claimed the lease. No worker endpoint, durable lease integration, dispatcher or activation.
+- All increments reuse existing contracts. Exact-head CI is required before marking W1–W7 verified. Overall app remains IN PROGRESS / NOT RELEASE-READY.
