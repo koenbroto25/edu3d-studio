@@ -1545,3 +1545,8 @@ This checkpoint supersedes earlier lane summaries where they conflict. Code was 
 - W3 consumes W1 canonical IDs; W5 production integration waits for W7 acceptance.
 - No branch/PR, Vercel deployment, worker activation, production Neon/Blob mutation, paid provider calls or external publishing without explicit authorization.
 - Overall product remains **IN PROGRESS / NOT RELEASE-READY**. Implementation is not the same as human acceptance or release authorization.
+
+
+### Post-checkpoint exact-head result — 20 December 2026
+
+CI #1773 / run `50639996019` passed validate, browser-e2e and video-render on exact code SHA `b23306c1e3573383ae67e0f4d149e38cecee46d1`. This code SHA is **CI-VERIFIED**. The documentation update that follows this checkpoint has its own CI run and must not inherit this code-SHA result by assumption. Human/source/UX/media/worker acceptance remains open.
