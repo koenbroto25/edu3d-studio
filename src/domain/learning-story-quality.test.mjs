@@ -8,20 +8,31 @@ import { normalizeLearningExperience as normalizeExperience } from "./learning-e
 function fixture() {
   return normalizeLearningExperience({
     learning: {
-      subject: "Matematika", grade: "Kelas 4", curriculum: "Kurikulum Merdeka", language: "id",
+      subject: "Matematika", grade: "Kelas 4", curriculum: "Belum diverifikasi (fixture sintetis)", language: "id",
       objectives: ["Menjelaskan nilai tempat pada bilangan cacah"],
-      lessons: [{
-        title: "Mengenal nilai tempat", content: "Nilai tempat menunjukkan nilai digit.",
-        objectives: ["Menjelaskan nilai tempat digit"],
-        activities: [
-          { type: "explanation", title: "Penjelasan", content: "Amati posisi digit." },
-          { type: "example", title: "Contoh", content: "Uraikan 234." },
-          { type: "practice", title: "Latihan", content: "Uraikan bilangan lain." }
-        ]
-      }],
+      lessons: [
+        {
+          title: "Mengenal nilai tempat", content: "Nilai tempat menunjukkan nilai digit berdasarkan posisinya.",
+          objectives: ["Menjelaskan nilai tempat digit"],
+          activities: [
+            { type: "explanation", title: "Penjelasan", content: "Amati posisi digit." },
+            { type: "example", title: "Contoh", content: "Uraikan 234." },
+            { type: "practice", title: "Latihan", content: "Uraikan bilangan lain." }
+          ]
+        },
+        {
+          title: "Menerapkan nilai tempat", content: "Gunakan posisi digit untuk menjelaskan nilai pada bilangan yang berbeda.",
+          objectives: ["Menjelaskan nilai tempat digit pada bilangan berbeda"],
+          activities: [
+            { type: "explanation", title: "Penguatan konsep", content: "Bandingkan posisi digit pada dua bilangan." },
+            { type: "example", title: "Contoh penerapan", content: "Jelaskan nilai digit 5 pada 352 dan 518." },
+            { type: "practice", title: "Latihan mandiri", content: "Tentukan nilai digit yang ditanyakan pada bilangan baru." }
+          ]
+        }
+      ],
       assessment: [{ type: "short-answer", prompt: "Jelaskan nilai tempat digit 3.", correctAnswer: "Puluhan", explanation: "Digit 3 berada pada posisi puluhan." }]
     },
-    sourceDossier: { scope: "Nilai tempat", sourceBasis: ["Bahan ajar yang disediakan"], sourceRefs: [{ sourceId: "source-material-1", locator: "bagian nilai tempat", claim: "Penjelasan nilai tempat" }], assumptions: [], verificationNeeded: [] },
+    sourceDossier: { scope: "Nilai tempat", sourceBasis: ["Teks ilustrasi sintetis untuk pengujian kontrak; bukan dokumen kurikulum resmi"], sourceRefs: [{ sourceId: "source-material-1", locator: "bagian nilai tempat", claim: "Ilustrasi konsep nilai tempat dalam fixture sintetis" }], assumptions: [], verificationNeeded: [] },
     thematicConcept: {
       title: "Misi Angka", premise: "Siswa membantu kota membaca kode angka.",
       learnerRole: "Pemecah kode", guideCharacter: "Nara", visualDirection: "Peta kota",
@@ -36,6 +47,13 @@ function fixture() {
     releaseGates: { sourceReview: "approved", academicReview: "approved", mediaQA: "approved", teacherApproval: "approved" }
   })
 }
+
+test("uses at least two ordered lessons in the representative synthetic blueprint", () => {
+  const value = fixture()
+  assert.equal(value.learning.lessons.length >= 2, true)
+  assert.equal(value.learning.lessons[0].title, "Mengenal nilai tempat")
+  assert.equal(value.learning.lessons[1].title, "Menerapkan nilai tempat")
+})
 
 test("accepts a complete representative blueprint while keeping all release gates pending", () => {
   const value = fixture()
@@ -87,7 +105,7 @@ test("rejects malformed source reference collections during normalization", () =
 test("manifest rejects divergent learning and learning-experience snapshots", () => {
   const experience = fixture()
   const manifest = createProjectManifest({ title: "Misi Angka", brief: "Pembelajaran nilai tempat", kind: "learning" })
-  manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan ajar", text: "Nilai tempat." }]
+  manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan ajar", text: "Teks ilustrasi sintetis: nilai tempat adalah nilai digit berdasarkan posisinya." }]
   manifest.learning = experience.learning
   manifest.learningExperience = structuredClone(experience)
   manifest.learningExperience.learning.lessons[0].title = "Snapshot yang berbeda"
