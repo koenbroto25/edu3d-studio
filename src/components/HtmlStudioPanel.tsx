@@ -4,7 +4,7 @@ import type { LearningExperience } from "../domain/learning-experience"
 import { G04_CHAPTERS, getG04Chapter, type G04ChapterCode } from "../data/g04-course"
 import { restoreG04ProjectContext } from "../domain/g04-project-context"
 import { demoThreeScene } from "../data/demo-three-scene"
-import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
+import { buildSceneAssetPackage, renderG04ChapterPlayerFiles, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
 import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
 
@@ -574,7 +574,9 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setExportingZip(true)
     setError("")
     try {
-      const files: Record<string, string | Uint8Array> = renderProjectSiteFiles(buildManifest())
+      const manifest = buildManifest()
+      const files: Record<string, string | Uint8Array> = renderProjectSiteFiles(manifest)
+      Object.assign(files, renderG04ChapterPlayerFiles(manifest))
       const scenePackage = await buildSceneAssetPackage(sceneSpec)
       Object.assign(files, scenePackage.files)
       const archive = createStoredZip(files)
