@@ -87,11 +87,11 @@ export const G04_M01_LEARNING_EXPERIENCE: LearningExperience = {
       }
     ],
     assessment: [
-      { id: "g04-m01-assess-01", type: "short-answer", prompt: "Bagaimana membaca 7.003? Jelaskan fungsi dua angka nol.", correctAnswer: "Tujuh ribu tiga; kedua nol menjaga posisi ratusan dan puluhan.", explanation: "Rak kosong tidak diucapkan sebagai angka, tetapi nol tetap wajib ditulis." },
-      { id: "g04-m01-assess-02", type: "short-answer", prompt: "Berapa nilai digit 5 pada 2.150? Jelaskan berdasarkan posisinya.", correctAnswer: "50, karena digit 5 berada di posisi puluhan.", explanation: "Nilai digit ditentukan oleh tempatnya." },
-      { id: "g04-m01-assess-03", type: "short-answer", prompt: "Bandingkan 4.582 dan 4.528. Posisi apa yang menentukan?", correctAnswer: "4.582 lebih besar; posisi pertama yang berbeda adalah puluhan, 8 > 2.", explanation: "Ribuan dan ratusan sama, sehingga perbandingan berhenti pada puluhan." },
-      { id: "g04-m01-assess-04", type: "short-answer", prompt: "Mengapa 10.000 memerlukan lima posisi nilai tempat?", correctAnswer: "Digit 1 berada pada puluh ribuan dan empat nol menjaga posisi ribuan, ratusan, puluhan, dan satuan.", explanation: "10.000 bukan bilangan empat angka." },
-      { id: "g04-m01-assess-05", type: "short-answer", prompt: "Dalam estimasi kontekstual, mengapa 4.860 lebih dekat ke 4.900 daripada 4.800?", correctAnswer: "Jaraknya 40 ke 4.900 dan 60 ke 4.800.", explanation: "Ini penerapan estimasi kontekstual dan bukan syarat mastery pembulatan formal." }
+      { id: "g04-m01-assess-01", type: "short-answer", prompt: "Apa yang ditunjukkan oleh 7.003 pada rak nilai tempat?", correctAnswer: "Tujuh ribu tiga; kedua nol menjaga posisi ratusan dan puluhan.", explanation: "Rak kosong tidak diucapkan sebagai angka, tetapi nol tetap wajib ditulis." },
+      { id: "g04-m01-assess-02", type: "short-answer", prompt: "Digit mana yang menempati posisi puluhan pada 2.150?", correctAnswer: "50, karena digit 5 berada di posisi puluhan.", explanation: "Nilai digit ditentukan oleh tempatnya." },
+      { id: "g04-m01-assess-03", type: "short-answer", prompt: "Saat membandingkan 4.582 dan 4.528, posisi mana yang pertama kali berbeda?", correctAnswer: "4.582 lebih besar; posisi pertama yang berbeda adalah puluhan, 8 > 2.", explanation: "Ribuan dan ratusan sama, sehingga perbandingan berhenti pada puluhan." },
+      { id: "g04-m01-assess-04", type: "short-answer", prompt: "Bagaimana menempatkan digit 1 pada bilangan 10.000 di rak nilai tempat?", correctAnswer: "Digit 1 berada pada puluh ribuan dan empat nol menjaga posisi ribuan, ratusan, puluhan, dan satuan.", explanation: "10.000 bukan bilangan empat angka." },
+      { id: "g04-m01-assess-05", type: "short-answer", prompt: "Berapa jarak 4.860 ke 4.900 dan ke 4.800?", correctAnswer: "Jaraknya 40 ke 4.900 dan 60 ke 4.800.", explanation: "Ini penerapan estimasi kontekstual dan bukan syarat mastery pembulatan formal." }
     ]
   },
   sourceDossier: {
