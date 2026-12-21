@@ -2035,3 +2035,26 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 - CI #1895 / run `50805572895` is queued for corrected code SHA `662d814e6f339f98652e22393e28c46547ddc4e3`. Await all three jobs before calling the new audit CI-verified.
 
 **Current W1 status:** audit implementation and correction committed; exact-head verification pending. Seven chapters M03–M09 remain explicitly draft-from-mapping. No claim of source-content validation.
+
+
+## MARATHON 20 — content and authoring acceptance added (21 December 2026)
+
+**Code baseline:** `38428968125778e234aabdbd8f0b6bbe230da7fa` on `main`.
+
+### Implemented in this marathon
+
+1. `src/domain/g04-academic-audit.test.mjs`: all-nine-chapter structural audit using the canonical learning-story validator; validates source IDs and locators, explicit verification-needed statements, no automated self-approval, linked online-video records, guided/independent/transfer sequence and three staged hints. The test was corrected to respect G04-M01's distinct granularity between top-level, video and session objectives; the validator remains the authority for objective overlap.
+2. `e2e/editor-smoke.spec.ts`: keyboard-focus, visible-button accessible-name and 375px narrow-viewport horizontal-overflow acceptance.
+
+### Evidence and limits
+
+- CI #1891 / run `50804560377`: SUCCESS 3/3 on parent `9ee6947f3e86465510a13d5be1e94dd076b421b2` (validate, browser-e2e, video-render). This proves the prior baseline only.
+- CI #1892 on the first W1 audit revision: browser-e2e SUCCESS; validate FAILURE (245/246 tests) due an over-strict new audit assertion; video-render remained in progress. The failing assumption was corrected in later commits. Do not mark the new test passed from #1892.
+- Latest code SHA `38428968125778e234aabdbd8f0b6bbe230da7fa`; CI #1900 / run `50805940606` was pending/queued at last inspection. Its final job results must be checked before claiming the new W1/W2 checks are verified.
+- Existing worker suites cover deterministic Blob-like CAS races, ETag fencing, restart/reclaim, competing worker identities, workspace authorization, cancellation and bounded retries. These are simulated storage/runtime tests; no live private Blob was accessed.
+- Existing learner export tests cover nine chapter players, 36 online sessions, exclusion of 12 manual clinics, answer-key stripping and revision-scoped progress. A full browser-engine, offline and assistive-technology matrix is still not established.
+- #1891 browser E2E reported 11 passed and 2 skipped. Treat the skips as limitations; no physical-device or physical-GPU claim.
+
+**Marathon 20 next sequence:** exact-head CI on the new W1/W2 tests → resolve failures → finish W2 save/reopen/failure and accessibility coverage → W3 browser/offline/progress matrix → W4 lifecycle/restore matrix → W5 rerun on integrated SHA → W7 local simulation report → W8 existing-orchestrator integration → W9 evidence scorecard.
+
+**Release remains NOT RELEASE-READY.** No external approval prerequisite, but all unverified evidence stays explicitly open.

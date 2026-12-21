@@ -17,7 +17,31 @@ This section is authoritative for current and future execution. It supersedes ac
 
 ---
 
-## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 18)
+## CURRENT EXECUTION DASHBOARD — Marathon 20 (21 December 2026)
+
+**Code baseline under validation:** `38428968125778e234aabdbd8f0b6bbe230da7fa` on `main`.  
+**Last completed exact-head CI:** #1891 / run `50804560377`, SUCCESS 3/3 on parent `9ee6947f3e86465510a13d5be1e94dd076b421b2`.  
+**Current code-change CI:** #1900 / run `50805940606`, pending/queued at last check; no jobs reported yet.  
+**Historical audit run:** #1892 had browser-e2e SUCCESS, validate FAILURE (245/246 tests; one new W1 assertion was too strict), and video-render still in progress. Do not count #1892 as green.
+
+| Lane | Current disposition | Evidence / remaining work |
+|---|---|---|
+| W0 CI | PARENT GREEN; CURRENT CODE CI PENDING | #1891 passed 3/3 on parent; #1900 awaits execution on code SHA 3842896. |
+| W1 content | AUTOMATED STRUCTURAL AUDIT ADDED; CI PENDING | New `g04-academic-audit.test.mjs` covers all nine chapters, source-reference resolution, explicit uncertainty, no self-approval, and objective/session structure. Source confidence: 2/9 crosswalk-verified (M01/M02), 7/9 draft-from-mapping (M03–M09). No independent remote source-content verification is claimed. |
+| W2 authoring UX | KEYBOARD/NARROW-VIEWPORT E2E ADDED; CI PENDING | New editor test checks keyboard focus, accessible names on visible buttons, and 375px horizontal overflow. Full save/failure/reopen and automated accessibility-tree/axe matrix remains open. |
+| W3 learner | EXISTING EXPORT SAFETY TESTS | Nine player packages, 36 online sessions, 12 manual clinics excluded, answer-key stripping and revision-scoped progress are covered by existing tests. Full browser-engine/offline/accessibility matrix remains open. |
+| W4 visual/3D | NESTED TEXTURE FIX + LIFECYCLE TESTS | Source-level tests and software-WebGL CI smoke exist. #1891 E2E had 11 passed / 2 skipped; do not interpret as physical GPU certification or full restore coverage. |
+| W5 media | PARENT RENDER PIPELINE GREEN | #1891 video-render passed, including MP4, frame snapshots, metadata and audio/video stream verification. Current code SHA rerun pending. |
+| W6 integrated QA | PARTIAL | Parent CI green; latest code suite pending. Security/privacy/offline/recovery evidence must be aggregated. |
+| W7 durable worker | LOCAL SIMULATION TEST COVERAGE EXISTS; FLAGS OFF | Existing suites cover Blob-like CAS races, stale ETags, lease fencing/restart, competing workers, workspace auth, cancellation/recovery and bounded retry. These are deterministic mocks/simulations, not live private Blob acceptance. |
+| W8 RV-05 | NOT CLOSED | Integrate only after W7 evidence and exact-head CI; use existing orchestrator, no second queue/store. |
+| W9 scorecard | NOT RUN | Generate only after W1–W8 have exact-SHA evidence and no unresolved critical/high defects. |
+
+**Current release decision: NOT RELEASE-READY.** No external approval is a technical gate, but source confidence, current CI, full W2/W3 matrices, W8 integration and W9 scorecard remain incomplete. No Vercel deploy, production Neon/Blob write, paid provider call, worker activation or external publishing.
+
+---
+
+## HISTORICAL EXECUTION DASHBOARD — Marathon 18 (superseded by Marathon 20)
 
 **Canonical branch:** `main` · **Current exact head:** this dashboard's parent commit · **Exact-head CI: NOT YET REPORTED**.
 
