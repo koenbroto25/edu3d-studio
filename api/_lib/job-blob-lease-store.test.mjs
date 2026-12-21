@@ -213,6 +213,6 @@ test("CAS preserves the workflow-v1 default concurrency of two when the field is
   for (const taskId of ["one", "two", "three"]) await runtime.createTask(taskId)
   assert.ok((await runtime.claimTask("one", "worker-token", 10_000)).lease)
   assert.ok((await runtime.claimTask("two", "worker-token-b", 10_000)).lease)
-  await assert.rejects(() => runtime.claimTask("three", "worker-token-c", 10_000), /Lease state berubah bersamaan/)
+  await assert.rejects(() => runtime.claimTask("three", "worker-token-b", 10_000), /Lease state berubah bersamaan/)
   assert.equal(f.getJob().workflow.tasks.filter(task => task.status === "running").length, 2)
 })
