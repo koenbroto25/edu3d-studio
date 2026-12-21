@@ -21,6 +21,7 @@ function fixture(overrides = {}) {
   }
   let etag = '"etag-1"'
   let counter = 1
+  let successfulWrites = 0
   const blob = {
     async get(path, options) {
       assert.equal(path, "edu3d/jobs/" + jobId + ".json")
@@ -37,6 +38,7 @@ function fixture(overrides = {}) {
       }
       job = JSON.parse(body)
       etag = '"etag-' + (++counter) + '"'
+      successfulWrites += 1
     }
   }
   let clock = t0
@@ -53,7 +55,7 @@ function fixture(overrides = {}) {
     ...handlerOverrides
   })
   const state = () => structuredClone(job)
-  return { handler, state, setNow(value) { clock = value } }
+  return { handler, state, getSuccessfulWrites() { return successfulWrites }, setNow(value) { clock = value } }
 }
 
 function response() {
@@ -206,4 +208,20 @@ test("worker route rejects unsupported methods and unknown actions", async () =>
   const { handler } = fixture()
   assert.equal((await call(handler, {}, "worker-secret", "GET")).statusCode, 405)
   assert.equal((await call(handler, { jobId, taskId: "render", action: "delete" })).statusCode, 400)
+})
+
+test("completed worker task rejects duplicate completion without a second storage side effect", async () => {
+  const { handler, state, getSuccessfulWrites } = fixture()
+  const claimed = await call(handler, { jobId, taskId: "render", action: "claim" })
+  const lease = claimed.body.result.lease
+  const writesAfterClaim = getSuccessfulWrites()
+  const output = { artifact: "private://render-once.mp4", checksum: "sha256:fixture" }
+  const first = await call(handler, { jobId, taskId: "render", action: "complete", leaseId: lease.leaseId, generation: lease.generation, output })
+  assert.equal(first.statusCode, 200)
+  assert.equal(getSuccessfulWrites(), writesAfterClaim + 1)
+  assert.deepEqual(state().workflow.tasks[0].output, output)
+  const duplicate = await call(handler, { jobId, taskId: "render", action: "complete", leaseId: lease.leaseId, generation: lease.generation, output })
+  assert.equal(duplicate.statusCode, 409)
+  assert.equal(getSuccessfulWrites(), writesAfterClaim + 1)
+  assert.deepEqual(state().workflow.tasks[0].output, output)
 })

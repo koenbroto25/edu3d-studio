@@ -53,7 +53,7 @@ async function serveDirectory(root: string) {
   return { server, origin: `http://127.0.0.1:${address.port}` }
 }
 
-async function mockWorkspaceAndProjectApi(page: import("@playwright/test").Page) {
+async function mockWorkspaceAndProjectApi(page: import("@playwright/test").Page, options: { failProjectWrites?: boolean } = {}) {
   const savedManifests = new Map<string, Record<string, any>>()
   await page.route("**/api/**", async route => {
     const request = route.request()
@@ -64,6 +64,10 @@ async function mockWorkspaceAndProjectApi(page: import("@playwright/test").Page)
     }
     if (url.pathname === "/api/projects") {
       if (request.method() === "POST" || request.method() === "PATCH") {
+        if (options.failProjectWrites) {
+          await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Simulated private storage unavailable" }) })
+          return
+        }
         const payload = await request.postDataJSON() as { manifest?: Record<string, any> }
         if (!payload.manifest) {
           await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "manifest missing" }) })
@@ -232,4 +236,16 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
     if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test("shows a recoverable save error and does not add a phantom project when private storage is unavailable", async ({ page }) => {
+  await mockWorkspaceAndProjectApi(page, { failProjectWrites: true })
+  await page.goto("/")
+  await page.locator("#g04-chapter-select").selectOption("G04-M03")
+  await page.getByRole("button", { name: "Muat bab G04 yang dipilih" }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Materi G04-M03 dimuat dari katalog CADAS" })).toBeVisible()
+  await page.getByRole("button", { name: /Simpan proyek privat/ }).click()
+  await expect(page.getByRole("alert")).toContainText("Simulated private storage unavailable")
+  await expect(page.locator(".project-library-item")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: /Simpan proyek privat/ })).toBeEnabled()
 })

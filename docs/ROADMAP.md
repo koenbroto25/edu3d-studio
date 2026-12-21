@@ -2103,3 +2103,4 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 | W9 | Evaluator implemented / scorecard NOT RUN | Run only after W1-W8 evidence and zero critical/high defects. |
 
 **Release posture: NOT RELEASE-READY.** W0 is green on the exact SHA above; W1 content confidence, full W2/W3 acceptance, W4 edge cases, W7 acceptance, W8 integration and W9 evidence bundle remain open. No deployment or production mutation is authorized.
+- W2 additional E2E: added a simulated private-storage 503 journey; verifies the editor surfaces a recoverable alert, creates no phantom project, and re-enables save. Exact-main CI pending.

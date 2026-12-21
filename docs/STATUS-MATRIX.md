@@ -2100,3 +2100,4 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 Added W9 guardrail: `src/domain/release-readiness-scorecard.mjs`, test file, and `npm run scorecard:release`. It rejects CI from a different SHA, missing W1-W8 evidence, missing immutable references, or unresolved critical/high defects. The evaluator test awaits CI.
 
 **Decision: NOT RELEASE-READY.** No Vercel deployment, production Neon/Blob write, paid provider call, worker activation or external publishing.
+- W2 additional E2E: simulated private-storage 503 journey verifies accessible error feedback, no phantom project, and retry-ready save control; test committed, CI pending.

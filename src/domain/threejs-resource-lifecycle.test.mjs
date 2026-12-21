@@ -50,3 +50,21 @@ test("disposes line, points and sprite resources including nested uniform textur
  for(const t of [lineTexture,spriteTexture])t.dispose=()=>{disposed.texture++;};
  disposeObjectResources(root);assert.deepEqual(disposed,{geometry:2,material:3,texture:2});
 });
+
+test("disposes shader-uniform textures once across shared and cyclic metadata", () => {
+  const root = new THREE.Group()
+  const texture = new THREE.Texture()
+  const material = new THREE.ShaderMaterial({ uniforms: { uDiffuse: { value: texture }, uArray: { value: [texture] } } })
+  const cyclic = { nested: { texture } }
+  cyclic.nested.parent = cyclic
+  material.userData = cyclic
+  root.add(new THREE.Mesh(new THREE.BufferGeometry(), material))
+  root.add(new THREE.Mesh(new THREE.BufferGeometry(), material))
+  let textureDisposals = 0
+  let materialDisposals = 0
+  texture.dispose = () => { textureDisposals += 1 }
+  material.dispose = () => { materialDisposals += 1 }
+  disposeObjectResources(root)
+  assert.equal(materialDisposals, 1)
+  assert.equal(textureDisposals, 1)
+})
