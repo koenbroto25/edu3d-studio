@@ -632,3 +632,14 @@ Current remaining gates: W1 teacher/source-owner approval of all nine chapter do
 After the lesson-preview UI was corrected, CI #1851 exposed a second inaccurate test assumption: G04-M03 has six online sessions, while the test hard-coded three. The actual player correctly emitted six sessions. The test now derives the expected count from the canonical `deliveryPlan` online entries in commit `ee52d916ba36e3e1fb1397de4cb3810193b551cd`. The earlier 241/241 validate result remains valid for its own SHA, but does not establish full CI for this later test correction. A fresh exact-head run must pass all three jobs.
 
 **Release status remains NOT RELEASE-READY.** W1/W2/W3/W4/W5/W7 human and live acceptance gaps remain; W8 waits for W7 and W9 pilot is not started. Worker remains disabled and no production mutation or deployment is authorized.
+
+
+# Superseding status — 21 December 2026 (Marathon 9)
+
+CI #1855 on SHA `3074e2d8df2ee115d14cc1ad9b40a75fd51fecae` completed with validate PASS (241 API/helper tests, dependency audit, typecheck/build), video-render PASS (RV-03 metadata and RV-04 audio/video verification), and browser E2E 10 PASS / 2 SKIP / 1 FAIL. The remaining E2E assertion incorrectly hard-coded exported manifest revision 1. The export code creates the next revision (`revision + 1`), so a saved revision 1 correctly produces an exported snapshot revision 2. The player and local progress key correctly use that snapshot revision.
+
+E2E correction commit `e0633b3a3c3d1de3d9b97c2d00878fb08c96a990` now reads the exported root index revision, asserts the chapter player embeds the same revision, and verifies the loaded player and local progress use it. A fresh exact-head CI run is required; earlier validate/video results do not verify this correction.
+
+W1 teacher/source approval, W2 full authoring journeys, W3 accessibility/mobile/offline acceptance, W4 visual/asset review, W5 teacher media/caption/sync approval, W7 live private Blob and worker acceptance remain open. W8 waits for W7; W9 pilot not started. Worker remains disabled.
+
+**Release decision: NOT RELEASE-READY.** No Vercel deployment, production storage mutation, paid provider call or external publication.

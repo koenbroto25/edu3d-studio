@@ -1756,3 +1756,14 @@ The next step is to let CI run against the corrected head, inspect all three job
 CI #1851 / run `50726929076` confirmed validate PASS (241/241 API/helper tests, 0 vulnerabilities, typecheck/build PASS). Browser E2E then exposed a second test-only assumption: G04-M03 contains six online sessions, not three. The player output was correct; the test count was wrong. Commit `ee52d916ba36e3e1fb1397de4cb3810193b551cd` changes the assertion to derive the expected count from the canonical chapter delivery plan filtered to online mode. The 36-online / 12-manual exclusion checks remain unchanged. Video-render was still processing RV-04 audio at that checkpoint. The latest integrated code/docs head must receive its own all-green three-job CI run.
 
 All human acceptance gates remain open as listed in Marathon 7. **Release status: NOT RELEASE-READY; worker disabled.**
+
+
+## 21 December 2026 — Marathon 9
+
+- CI #1855 / run `50727351617`, SHA `3074e2d8df2ee115d14cc1ad9b40a75fd51fecae`: validate PASS (241 API/helper tests, dependency gate, typecheck, build); video-render PASS (RV-03 and RV-04); browser E2E 10 PASS / 2 SKIP / 1 FAIL.
+- Browser failure was a test assumption, not player failure: the exported ZIP is generated from `buildManifest()`, which intentionally creates the next revision (`revision + 1`). The player snapshot correctly reported revision 2 after a persisted revision 1. The progress namespace must use the exported snapshot revision.
+- Commit `e0633b3a3c3d1de3d9b97c2d00878fb08c96a990` changes E2E to read the revision from exported root index, assert the G04-M03 player carries the same value, and verify the running player/local progress key uses it. No product code changed in this correction.
+- Final combined code+docs head requires all three CI jobs to pass. A code-only run triggered before the documentation update is not the final acceptance run.
+- W1 teacher approval open; W2 per-source editor and full Admin/teacher journeys open; W3 accessibility/mobile/offline acceptance open; W4 asset review open; W5 teacher media/caption/sync approval open; W7 live private Blob/worker acceptance open and flags OFF; W8 waits for W7; W9 pilot not started.
+
+**Release state: NOT RELEASE-READY.** Main only; no branches/PRs, Vercel deploy, production mutation, paid calls, worker activation or external publication.

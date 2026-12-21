@@ -1695,3 +1695,47 @@ W1 source-owner/teacher approval remains open (M03–M09 are draft-from-mapping)
 ### CI trigger / exact-head checkpoint — 21 December 2026
 
 The latest code and documentation checkpoint is committed to `main`. Validate, browser E2E and video-render must all pass against the same resulting SHA; prior run results are historical evidence only.
+
+
+# Finalization Marathon 9 — exported revision contract and exact-head rerun
+**21 December 2026**
+
+## CI #1855 findings
+
+- Exact head `3074e2d8df2ee115d14cc1ad9b40a75fd51fecae`, run `50727351617`: validate PASS (dependency gate, 241 API/helper tests, typecheck and production build); video-render PASS (RV-03 MP4 metadata and RV-04 audio/video stream verification); browser E2E 10 PASS / 2 SKIP / 1 FAIL.
+- The remaining browser failure expected the exported learner player's manifest revision to equal `1`. Source inspection confirmed this expectation was wrong for the export flow: `buildManifest()` creates the next revision (`revision + 1`) for a new export snapshot. After save/reopen at revision 1, the generated ZIP correctly carries revision 2. The player progress key is scoped to that exported snapshot revision.
+- Test fix in `e0633b3a3c3d1de3d9b97c2d00878fb08c96a990`: read the revision from the exported root `index.html`, assert the G04-M03 player embeds the same revision, then assert the loaded player and local progress key use that revision. No production code was changed and no expected revision number was weakened to an arbitrary constant.
+- A new CI run was triggered for the code commit. The roadmap/status/report update below changes the exact main head again, so only the subsequent all-green run on the final combined code+docs SHA can establish CI verification.
+
+## Workstream status and parallel plan
+
+| Lane | Implemented evidence | Remaining acceptance / next action |
+|---|---|---|
+| W0 — CI | #1855 validate and video-render PASS. | Browser test fix must pass on final combined SHA; resolve any actual product/test defect, not suppress assertions. |
+| W1 — source integrity | Nine G04 chapter dossiers, 36 online session IDs, 12 manual clinic IDs excluded. | Teacher/source owner to approve all nine dossiers; M03–M09 remain draft-from-mapping until signed off. |
+| W2 — authoring UX | Project context isolation, save/reopen, G04 lesson preview now renders canonical lesson content. | Finish per-source metadata/content editing and Admin/teacher create → edit → preview → save → reopen → export journey; perform mobile and accessibility review. |
+| W3 — learner experience | Nine chapter player files, online session mapping, answer-key-safe student projection, revision-scoped local progress. | Verify keyboard/screen reader, mobile widths, offline behavior, progress reset/resume and teacher-facing review; account sync and analytics remain unimplemented. |
+| W4 — assets | Source/provenance and local asset validation paths retained. | Complete actual visual review, consistency and teacher approval for lesson assets. |
+| W5 — media | CI renders MP4 and verifies RV-03 metadata and RV-04 audio/video streams. | Teacher-approved multi-cue lesson, captions/transcript, sync and artifact lifecycle. CI render success is not pedagogical/media acceptance. |
+| W6 — regression/security | 241 API/helper tests, dependency audit, typecheck/build pass on #1855. | Final exact-head CI; audit skipped tests and run broader device/accessibility/security review. |
+| W7 — durable worker | Dedicated route, separated workspace-scoped credentials, fencing/CAS implementation; feature flags OFF. | Disposable private Blob concurrency, stale writer, crash/restart, operator auth, dispatcher/heartbeat and idempotency acceptance. |
+| W8 — orchestration | Contract/design only. | Wait for W7 acceptance before production orchestration. |
+| W9 — pilot/release | Not started. | One teacher-approved chapter through complete author → learner → media → review cycle, then release-owner decision. |
+
+## Execution order — parallel without conflicting writes
+
+1. **CI lane:** wait for final exact-head validate/browser/video jobs; browser E2E remains the immediate automated blocker.
+2. **Academic lane (parallel):** W1 source-owner review and terminology/crosswalk sign-off for all nine chapters.
+3. **UX lane (parallel):** W2 Admin/teacher journey and W3 learner mobile/accessibility review. Keep UI and E2E test changes in separate commits when possible; one owner per shared file.
+4. **Media lane (parallel preparation):** W4 asset audit and W5 teacher review/caption/sync. Do not call render outlines completed videos.
+5. **Runtime lane (isolated):** W7 live acceptance only in a disposable private test workspace with explicit credentials and no production mutation. Worker remains disabled.
+6. **Integration lane (serialized):** W8 only after W7 acceptance; then run one chapter end-to-end before scaling to all nine.
+7. **Release gate:** all CI green on same SHA, teacher/source sign-offs, device/accessibility evidence, private artifact controls, recovery/rollback drill, no unresolved critical/high issues and explicit release-owner approval.
+
+## Guardrails and decision
+
+- Main only; no branches or PRs.
+- No Vercel deployment, production Neon/Blob changes, paid provider calls, worker activation, external publication or secret sharing in chat.
+- Keep implementation evidence separate from human approval and live operational acceptance.
+
+**Release: NOT RELEASE-READY.**
