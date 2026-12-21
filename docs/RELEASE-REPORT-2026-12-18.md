@@ -1,5 +1,21 @@
 # Edu3D Studio — Final Integration & Release Readiness Report
 
+## Superseding release decision — 21 December 2026 (Marathon 18)
+
+# Release Decision: NOT RELEASE-READY
+
+- Last completed exact-head CI remains #1876 / run `50750303579`, SUCCESS 3/3 on `ddd3516610535e9284207a6526e3af506c3b0b27`.
+- Marathon 18 added W4 recursive, cycle-safe texture invalidation after WebGL context restoration (`46324cf`) and regression coverage for nested shader-uniform textures/shared references/cyclic metadata (`7b3324b`).
+- Exact-head CI #1881 / run `50803054238` on `7b3324bea880d1a6cbe44f4b5b6fc3b59f478d21` is pending. CI #1880 was cancelled by the follow-on test commit. No current-head pass is claimed.
+- This fix is source/test-level only; no physical GPU, real-device WebGL, touch, screen-reader or offline acceptance is claimed.
+- W1 academic approval, W2 human UX, W3 device/accessibility, W4 physical GPU/provenance, W5 teacher-reviewed lesson, W7 live private-Blob acceptance, W8 RV-05 and W9 pilot remain open.
+- No branch/PR, Vercel deploy, production Neon/Blob write, paid provider call, worker activation or external publishing was performed.
+
+The next transition requires exact-head CI and named human/live evidence. Automated tests do not close external acceptance gates.
+
+---
+
+
 **Mandate:** MASTER EXECUTION PROMPT — FINAL INTEGRATION, RELEASE READINESS & BRANCH CLEANUP
 **Report date:** 18 December 2026
 **Repository:** `koenbroto25/edu3d-studio`
