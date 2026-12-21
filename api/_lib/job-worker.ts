@@ -153,7 +153,8 @@ export function createJobWorkerHandler(options: JobWorkerHandlerOptions) {
         }
         case "fail": {
           const lease = leaseInput(body)
-          if (!lease || typeof body.error !== "string") return jsonError(res, 400, "leaseId, generation, dan error wajib diisi.")
+          if (!lease || typeof body.error !== "string" || !body.error.trim()) return jsonError(res, 400, "leaseId, generation, dan alasan kegagalan wajib diisi.")
+          if (body.retryable !== undefined && typeof body.retryable !== "boolean") return jsonError(res, 400, "retryable harus berupa boolean.")
           result = await runtime.failTask(taskId, credential, lease.leaseId, lease.generation, body.error.slice(0, 500), body.retryable !== false)
           break
         }
