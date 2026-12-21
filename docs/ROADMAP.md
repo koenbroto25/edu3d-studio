@@ -1673,3 +1673,20 @@ The next step is to let CI run against the corrected head, inspect all three job
 - Never represent storyboard/session outlines as playable MP4, fake-store tests as live Blob acceptance, or CI as human acceptance.
 
 **Overall: IMPLEMENTATION IN PROGRESS / NOT RELEASE-READY.**
+
+
+# Finalization Marathon 8 — chapter-specific E2E contract correction
+**21 December 2026**
+
+## CI #1851 root cause and correction
+
+- CI #1851 / run `50726929076`, code SHA `30e26fcc07adfb7e04752cb5c7d24adaf5aebce9`: validate PASS (241/241 API/helper tests, 0 vulnerabilities, typecheck/build PASS); video-render was progressing through RV-04 audio acceptance; browser-e2e failed after the lesson-preview assertion was corrected.
+- The second failure was an incorrect test assumption: G04-M03 has **six** online sessions, not three. The exported chapter player correctly contained six `.learning-session` entries. The test now derives the expected count from `chapterM03.experience.deliveryPlan` filtered to `mode === "online"`, rather than hard-coding a count. This keeps the test tied to the canonical source of truth and preserves all 36-session / 12-manual-clinic assertions.
+- Test correction commit: `ee52d916ba36e3e1fb1397de4cb3810193b551cd` on `main`.
+- The next docs+code exact head must complete validate, browser-e2e and video-render successfully before CI-VERIFIED is claimed. The current run on the previous code SHA is not evidence for the new test correction.
+
+## Remaining gates — no status inflation
+
+W1 source-owner/teacher approval remains open (M03–M09 are draft-from-mapping). W2 per-source editor and full Admin/teacher journeys remain open. W3 keyboard/screen-reader/mobile/offline/device acceptance remains open; account sync and teacher analytics are not implemented. W4 visual/asset review remains open. W5 requires teacher-approved G04 multi-cue media and caption/audio synchronization; production orchestration waits for W7. W7 live private Blob CAS, worker/operator identity, dispatcher/heartbeat, crash/restart and idempotency acceptance remain open; worker flags remain OFF. W8 waits for W7; W9 pilot has not started.
+
+**Release remains NOT RELEASE-READY.**

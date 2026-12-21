@@ -1749,3 +1749,10 @@ The next step is to let CI run against the corrected head, inspect all three job
 - W8 waits for W7. W9 pilot not started.
 
 **Release status: NOT RELEASE-READY.** Main only; no branches/PRs, Vercel deploy, production storage mutation, paid provider calls, worker activation or external publishing.
+
+
+## 21 December 2026 — Marathon 8 correction
+
+CI #1851 / run `50726929076` confirmed validate PASS (241/241 API/helper tests, 0 vulnerabilities, typecheck/build PASS). Browser E2E then exposed a second test-only assumption: G04-M03 contains six online sessions, not three. The player output was correct; the test count was wrong. Commit `ee52d916ba36e3e1fb1397de4cb3810193b551cd` changes the assertion to derive the expected count from the canonical chapter delivery plan filtered to online mode. The 36-online / 12-manual exclusion checks remain unchanged. Video-render was still processing RV-04 audio at that checkpoint. The latest integrated code/docs head must receive its own all-green three-job CI run.
+
+All human acceptance gates remain open as listed in Marathon 7. **Release status: NOT RELEASE-READY; worker disabled.**

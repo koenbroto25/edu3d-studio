@@ -625,3 +625,10 @@ The latest G04 preview gap was corrected on `main` in `30e26fcc07adfb7e04752cb5c
 Current remaining gates: W1 teacher/source-owner approval of all nine chapter dossiers (M03–M09 remain draft-from-mapping); W2 per-source editor and complete Admin/teacher journey acceptance; W3 learner accessibility/mobile/offline/device acceptance plus future account sync/teacher analytics; W4 visual and asset review; W5 teacher-approved G04 multi-cue media and caption/audio sync; W7 live private Blob CAS, production worker/operator identity, crash/restart and idempotency acceptance. W8 waits for W7; W9 controlled pilot has not started.
 
 **Release decision: NOT RELEASE-READY.** Worker remains disabled. No production storage mutation, Vercel deployment, paid provider call or external publishing is authorized by this checkpoint.
+
+
+# Superseding CI correction — 21 December 2026
+
+After the lesson-preview UI was corrected, CI #1851 exposed a second inaccurate test assumption: G04-M03 has six online sessions, while the test hard-coded three. The actual player correctly emitted six sessions. The test now derives the expected count from the canonical `deliveryPlan` online entries in commit `ee52d916ba36e3e1fb1397de4cb3810193b551cd`. The earlier 241/241 validate result remains valid for its own SHA, but does not establish full CI for this later test correction. A fresh exact-head run must pass all three jobs.
+
+**Release status remains NOT RELEASE-READY.** W1/W2/W3/W4/W5/W7 human and live acceptance gaps remain; W8 waits for W7 and W9 pilot is not started. Worker remains disabled and no production mutation or deployment is authorized.
