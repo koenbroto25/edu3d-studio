@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { G04_CHAPTERS } from "../data/g04-course.ts"
 import { createProjectManifest } from "./project-manifest.ts"
-import { reconcileReferencedSourceText, restoreG04ProjectContext, updateReferencedSourceRecord } from "./g04-project-context.ts"
+import { reconcileReferencedSourceText, restoreG04ProjectContext, updateReferencedSourceRecord, validateProjectSourceRecords } from "./g04-project-context.ts"
 
 test("restores the selected G04 chapter and source summary from persisted source IDs", () => {
   const chapter = G04_CHAPTERS.find(item => item.code === "G04-M05")
@@ -122,12 +122,16 @@ test("edits source metadata and preserves the original source kind and identity"
     updateReferencedSourceRecord(records, "ref-a", { name: "Referensi utama", rights: "CC BY 4.0", attribution: "Penerbit" }),
     [{ ...records[0], name: "Referensi utama", rights: "CC BY 4.0", attribution: "Penerbit" }]
   )
-  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { name: "" }), /Nama sumber wajib diisi/)
-  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { uri: "javascript:alert(1)" }), /HTTP atau HTTPS/)
+  assert.deepEqual(updateReferencedSourceRecord(records, "ref-a", { name: "" }), [{ ...records[0], name: "" }])
+  assert.deepEqual(updateReferencedSourceRecord(records, "ref-a", { uri: "" }), [{ ...records[0], uri: "" }])
+  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { uri: "javascript:alert(1)" }), /tidak dapat diubah/)
   assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { text: "Tidak sesuai jenis sumber." }), /hanya boleh diubah pada sumber teks/)
   assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { id: "other" }), /tidak dapat diubah/)
   assert.throws(() => updateReferencedSourceRecord(records, "missing", { name: "Nope" }), /tidak ditemukan/)
-  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { uri: "   " }), /URI hanya boleh diubah/)
   assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { name: "x".repeat(201) }), /maksimal 200/)
   assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { rights: 42 }), /Metadata hak dan atribusi/)
+  assert.match(validateProjectSourceRecords([{ ...records[0], name: "" }]).join(" "), /nama sumber wajib diisi/)
+  assert.match(validateProjectSourceRecords([{ ...records[0], uri: "javascript:alert(1)" }]).join(" "), /HTTP atau HTTPS/)
+  assert.match(validateProjectSourceRecords([{ ...records[0], uri: "" }]).join(" "), /URI sumber wajib diisi/)
+  assert.deepEqual(validateProjectSourceRecords([{ id: "notes", kind: "text", name: "Catatan", text: "Isi sumber." }]), [])
 })

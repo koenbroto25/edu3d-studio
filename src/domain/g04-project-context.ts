@@ -58,32 +58,54 @@ export function updateReferencedSourceRecord(
     throw new Error("Sumber yang akan diedit tidak ditemukan pada proyek aktif.")
   }
   if (Object.hasOwn(patch, "name")
-    && (typeof patch.name !== "string" || !patch.name.trim() || patch.name.length > 200)) {
-    throw new Error("Nama sumber wajib diisi dan maksimal 200 karakter.")
+    && (typeof patch.name !== "string" || patch.name.length > 200)) {
+    throw new Error("Nama sumber harus berupa teks maksimal 200 karakter.")
   }
-  if (Object.hasOwn(patch, "uri")) {
-    if ((current.kind !== "url" && current.kind !== "file")
-      || typeof patch.uri !== "string" || !patch.uri.trim() || patch.uri.length > 2048) {
-      throw new Error("URI hanya boleh diubah pada sumber URL/file dan tidak boleh kosong.")
-    }
-    if (current.kind === "url") {
-      let parsed: URL
-      try { parsed = new URL(patch.uri) } catch { throw new Error("URL sumber tidak valid.") }
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-        throw new Error("URL sumber harus menggunakan HTTP atau HTTPS.")
-      }
-    }
+  if (Object.hasOwn(patch, "uri")
+    && ((current.kind !== "url" && current.kind !== "file")
+      || typeof patch.uri !== "string" || patch.uri.length > 2048)) {
+    throw new Error("URI hanya boleh diubah pada sumber URL/file dan maksimal 2048 karakter.")
   }
   if (Object.hasOwn(patch, "text")
-    && (current.kind !== "text" || typeof patch.text !== "string" || !patch.text.trim())) {
-    throw new Error("Isi hanya boleh diubah pada sumber teks dan tidak boleh kosong.")
+    && (current.kind !== "text" || typeof patch.text !== "string" || patch.text.length > 30000)) {
+    throw new Error("Isi hanya boleh diubah pada sumber teks dan maksimal 30000 karakter.")
   }
   for (const key of ["rights", "attribution"] as const) {
-    if (Object.hasOwn(patch, key) && typeof patch[key] !== "string") {
-      throw new Error("Metadata hak dan atribusi harus berupa teks.")
+    if (Object.hasOwn(patch, key) && (typeof patch[key] !== "string" || patch[key]!.length > 500)) {
+      throw new Error("Metadata hak dan atribusi harus berupa teks maksimal 500 karakter.")
     }
   }
   return sourceRecords.map(source => source.id === sourceId ? { ...source, ...patch } : source)
+}
+
+/** Validate complete source records at save/export boundaries, not on each keystroke. */
+export function validateProjectSourceRecords(sourceRecords: ProjectSource[]): string[] {
+  const errors: string[] = []
+  for (const [index, source] of sourceRecords.entries()) {
+    const label = source.name?.trim() || `Sumber ${index + 1}`
+    if (typeof source.name !== "string" || !source.name.trim()) errors.push(`${label}: nama sumber wajib diisi.`)
+    else if (source.name.length > 200) errors.push(`${label}: nama sumber maksimal 200 karakter.`)
+    if (source.kind === "text") {
+      if (typeof source.text !== "string" || !source.text.trim()) errors.push(`${label}: isi sumber teks wajib diisi.`)
+      else if (source.text.length > 30000) errors.push(`${label}: isi sumber maksimal 30000 karakter.`)
+    } else {
+      if (typeof source.uri !== "string" || !source.uri.trim()) errors.push(`${label}: URI sumber wajib diisi.`)
+      else if (source.uri.length > 2048) errors.push(`${label}: URI sumber maksimal 2048 karakter.`)
+      else if (source.kind === "url") {
+        try {
+          const parsed = new URL(source.uri)
+          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") errors.push(`${label}: URL harus menggunakan HTTP atau HTTPS.`)
+        } catch { errors.push(`${label}: URL sumber tidak valid.`) }
+      }
+    }
+    for (const key of ["rights", "attribution"] as const) {
+      const value = source[key]
+      if (value !== undefined && (typeof value !== "string" || value.length > 500)) {
+        errors.push(`${label}: metadata hak/atribusi maksimal 500 karakter dan harus berupa teks.`)
+      }
+    }
+  }
+  return errors
 }
 
 /** Rebuild the editor source context from the persisted manifest without stale UI state. */

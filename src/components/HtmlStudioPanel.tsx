@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene, type ProjectSource } from "../domain/project-manifest"
 import type { LearningExperience } from "../domain/learning-experience"
 import { G04_CHAPTERS, getG04Chapter, type G04ChapterCode } from "../data/g04-course"
-import { reconcileReferencedSourceText, restoreG04ProjectContext, updateReferencedSourceRecord } from "../domain/g04-project-context"
+import { reconcileReferencedSourceText, restoreG04ProjectContext, updateReferencedSourceRecord, validateProjectSourceRecords } from "../domain/g04-project-context"
 import { demoThreeScene } from "../data/demo-three-scene"
 import { buildSceneAssetPackage, renderG04ChapterPlayerFiles, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
@@ -340,6 +340,8 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     } else if (sourceText.trim()) {
       manifest.sources = [{ id: "source-material-1", kind: "text", name: "Bahan sumber pembelajaran", text: sourceText.trim() }]
     }
+    const sourceErrors = validateProjectSourceRecords(manifest.sources)
+    if (sourceErrors.length > 0) throw new Error("Periksa metadata sumber sebelum menyimpan atau mengekspor: " + sourceErrors.join(" "))
     const outputPages = [...pages, ...(learningArtifact ? learningToPages(learningArtifact, pages) : [])]
     manifest.content.pages = outputPages.length ? outputPages : [{
       id: "home",
@@ -700,7 +702,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
               <article className="source-editor-card" key={source.id}>
                 <div className="source-editor-heading"><b>{source.kind.toUpperCase()}</b><small>{source.id}</small></div>
                 <div className="source-editor-fields">
-                  <label>Nama sumber<input value={source.name} maxLength={240} onChange={event => updateSourceRecord(source.id, { name: event.target.value })} /></label>
+                  <label>Nama sumber<input value={source.name} maxLength={200} onChange={event => updateSourceRecord(source.id, { name: event.target.value })} /></label>
                   {source.kind === "text" ? (
                     <label className="wide">Isi sumber<textarea value={source.text ?? ""} rows={7} maxLength={30000} onChange={event => updateSourceRecord(source.id, { text: event.target.value })} /></label>
                   ) : (
