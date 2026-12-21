@@ -5,36 +5,56 @@
 **Roadmap:** AW-01 / AIW-01 — extend the existing production-job workflow; no second queue or job store.  
 **Evidence level:** source-audited; CI-verified baseline; architecture design only. No worker implementation or live runtime acceptance is claimed.
 
-## Current implementation reconciliation — 21 December 2026 (post exact-head CI)
+## Current implementation reconciliation — 21 December 2026 (worker route + operator lifecycle)
 
-**CI-verified commit:** `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3` (later commits are documentation-only). **Latest application-code baseline:** `0412f59bba794981d209d560993a01bca35e9cc1`.
+**Current application-code baseline:** `461734959fa97b1db49402326aeea6196fd81276`. Exact-head CI for this baseline is pending.
 
-CI #1803 / run `50678698066` completed **SUCCESS on synchronized main**:
-- Validate: dependency security gate 0 vulnerabilities; API helper tests 220 passed / 0 skipped; typecheck and build PASS.
-- Browser E2E: 10 passed / 2 skipped / 0 failed. Skips remain outstanding acceptance exclusions.
-- Video-render: renderer tests/typecheck/build PASS; canonical-manifest MP4, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification PASS.
+### Implemented route boundary
 
-The lease state machine, injected runtime and `api/_lib/job-blob-lease-store.ts` adapter are implemented. Deterministic fake-port tests cover competing same-ETag writers, stale ETag rejection, restart reconstruction, expiry/reclaim, checkpoint persistence and fencing. This CI verifies repository tests/build on synchronized main; it does not prove a live Blob service or production worker.
+- Added `api/job-worker.ts` as a separate route; `api/jobs.ts` remains the legacy user-facing workflow API and is not repurposed as a worker credential endpoint.
+- Added `api/_lib/job-worker.ts` handler with worker actions `claim`, `heartbeat`, `checkpoint`, `complete`, `fail`; operator-only actions `cancel`, `recover-expired`.
+- Worker requests use `x-edu3d-worker-token`; operator requests use `x-edu3d-operator-token`. Each identity is re-authenticated by the runtime before the state transition. No worker/operator ID or workspace ID is accepted as request-body authority.
+- `api/_lib/worker-auth.ts` derives identities and workspace scope from server environment configuration. Worker and operator credential registries are separate, each supports up to 20 distinct identities, rejects weak/duplicate/malformed entries, and requires its own explicit feature flag. Feature flags are off unless explicitly enabled.
+- Worker route only initializes lease state for untouched queued tasks (`attempt === 0`); it refuses automatic takeover of legacy running/retrying tasks without a lease record.
+- All lease transitions persist an additive `leaseState` inside the existing private `edu3d/jobs/{jobId}.json` workflow task using ETag conditional writes. No second queue, job record or storage namespace is created.
+- The Blob CAS adapter enforces task prerequisites and `maxConcurrent` using the same fresh canonical job snapshot and ETag as the conditional write. This prevents two racing claim requests from bypassing dependency/concurrency gates.
+- Stale lease ID/generation/worker combinations are rejected. Operator cancellation invalidates the active lease; operator expiry recovery requeues only an expired lease within attempt bounds and preserves the incrementing fencing generation.
 
-### Blocking boundary (still not accepted)
+### Automated evidence and current blocker
 
-- `api/jobs.ts` does **not** import or invoke `createJobBlobLeaseStore` or `createJobLeaseRuntime`.
-- Existing `claim/checkpoint/complete/fail/cancel/resume` PATCH actions remain on the legacy authenticated workspace-principal path and are not lease-ID/fencing-generation protected.
-- No production server-verified worker credential provider, operator identity adapter, dispatcher, heartbeat process or active worker is present.
-- No live disposable private-Blob race/restart/cancellation/idempotency test has been run.
-- Therefore AW-01 is **NOT ACCEPTED**, RV-05 remains blocked, and the worker must remain inactive.
+CI #1835 / run `50712226987` executed **239 API helper tests: 239 passed, 0 failed, 0 skipped**. Typecheck then failed because the adapter's persisted `maxConcurrent` field was inferred as unknown; browser build stopped on the same type error before Playwright ran. The current baseline `461734959fa97b1db49402326aeea6196fd81276` adds the explicit optional numeric field and safe numeric narrowing. Exact-head validate/browser/video rerun is pending.
 
-### Required completion sequence
+### Not yet accepted / still missing
 
-1. Define the worker-only route/action allowlist and server-derived worker principal. Never trust request-body worker IDs, authorization booleans, lease IDs or generations without credential verification and persisted-state checks.
-2. Preserve workflow v1 compatibility for user-facing actions; ordinary user PATCH conflicts remain HTTP 409 and must not be blindly replayed.
-3. Add route tests for unauthorized worker, wrong worker, wrong lease, stale generation, expired lease, cancellation race, malformed state and duplicate artifact idempotency.
-4. Wire the adapter/runtime only after the identity boundary is reviewed; keep legacy user actions separate until compatibility is proven.
-5. Run two-principal race/restart tests against a disposable private Blob store. Do not use production storage.
-6. Only after these gates and explicit owner authorization may a bounded dispatcher/worker be enabled.
+- No autonomous dispatcher or task execution loop exists. The heartbeat operation is an authenticated API action, not a background heartbeat process.
+- No downstream artifact adapter proves idempotency for external side effects; persisted idempotency keys alone do not make an external render exactly-once.
+- No live disposable private-Blob two-worker race/restart/cancellation/reclaim test has been run. Fake-port tests are not live-storage evidence.
+- No production worker/operator credentials are claimed as configured; both feature flags remain off.
+- RV-05 remains blocked until live AW-01 acceptance and explicit owner authorization.
 
-**AW-01 status: MODEL + RUNTIME + BLOB CAS ADAPTER IMPLEMENTED; REPOSITORY CI GREEN ON EXACT MAIN; ROUTE/AUTH + LIVE PRIVATE-STORE ACCEPTANCE OPEN; NOT ACCEPTED.**
+### Disposable test-environment configuration contract
 
+Never commit real secrets. Example only:
+
+```text
+EDU3D_WORKER_ENABLED=true
+EDU3D_WORKER_CREDENTIALS_JSON=[{"token":"<worker-secret-32+-chars>","workerId":"worker-a","workspaceId":"<workspace-id>"},{"token":"<different-secret-32+-chars>","workerId":"worker-b","workspaceId":"<workspace-id>"}]
+EDU3D_TASK_OPERATOR_ENABLED=true
+EDU3D_TASK_OPERATOR_CREDENTIALS_JSON=[{"token":"<operator-secret-32+-chars>","operatorId":"ops-a","workspaceId":"<workspace-id>"}]
+```
+
+Single-identity fallback environment variables are supported. Keep both feature flags disabled outside an explicitly authorized disposable acceptance environment.
+
+### Required live acceptance sequence
+
+1. Provision two independently generated worker credentials and one separate operator credential in a disposable test environment; verify cross-workspace denial.
+2. Create a disposable job with dependent tasks and a constrained concurrency limit. Race both workers for one task; prove only one lease generation is committed.
+3. Verify heartbeat, checkpoint persistence, worker restart, expired-lease recovery, generation increment, stale worker rejection and operator cancellation.
+4. Verify retry ceiling, duplicate completion and artifact idempotency with an isolated fake or test provider before any paid/external provider integration.
+5. Capture immutable job JSON/ETag transitions and sanitized logs; do not use production Blob or production credentials.
+6. Only after the above evidence and owner approval may a bounded dispatcher be implemented/enabled. Keep RV-05 blocked until then.
+
+**AW-01 status: ROUTE + WORKER/OPERATOR AUTH + LEASE/CAS + DEPENDENCY/CONCURRENCY GATES IMPLEMENTED; API TESTS PASS; EXACT-HEAD TYPECHECK/BROWSER/VIDEO PENDING; LIVE PRIVATE-STORE ACCEPTANCE + DISPATCHER NOT ACCEPTED.**
 
 ---
 

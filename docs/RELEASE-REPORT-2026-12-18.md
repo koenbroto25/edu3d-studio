@@ -9,23 +9,23 @@
 
 All code-quality gates on final main are green with locally reproduced evidence; every open pull request and tracking issue has a final disposition. Remaining items are non-code external gates (staged ROADMAP folds, branch-deletion tooling, live-provider credentials, physical-device WebGL acceptance, deployment approval) and are enumerated with evidence in §10. No gate was faked, no test weakened, no branch deleted without preservation.
 
-## Superseding release decision — 21 December 2026 (post exact-head CI)
+## Superseding release decision — 21 December 2026 (worker route + G04 E2E expansion)
 
 # Release Decision: NOT RELEASE-READY
 
-Exact-head automated CI is now green, but the product has not met all acceptance gates.
+The worker route and expanded G04 browser acceptance have been added, but the corrected application baseline has not yet completed exact-head CI.
 
-- CI-verified commit: `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3`; later commits update documentation only; latest application-code baseline: `0412f59bba794981d209d560993a01bca35e9cc1`.
-- CI #1803 / run `50678698066` completed **SUCCESS on exact commit `d8fea4b58c3cd3a4dd178872b93067c5fed72ea3`**; subsequent commits are documentation-only. Validate, browser-e2e and video-render all passed.
-- Validate: dependency audit **0 vulnerabilities**; API helper suite **220 tests, 0 skipped**; typecheck and build passed.
-- Browser E2E: **10 passed / 2 skipped / 0 failed**. Skipped tests remain outstanding QA, not passes.
-- Video: canonical-manifest MP4 and frame snapshots verified; RV-03 metadata passed; RV-04 audio acceptance MP4 and audio/video streams verified (75-second fixture, 15 cues).
-- W1 source approval, W2 full human UX acceptance, W3 device/accessibility acceptance, W4 visual asset/scene review, W5 complete teacher-reviewed multi-scene/multi-cue lesson, W6 physical GPU/device verification of the 2 skipped WebGL context-restore tests, plus privacy/device regression, W7 route/auth + live disposable private-Blob acceptance, and W9 pilot remain open.
-- Lease model/runtime/Blob CAS adapter is not wired into `api/jobs.ts`; existing user-facing workflow actions remain legacy. Worker activation remains prohibited until AW-01 is accepted.
-- Non-blocking CI warnings: Node 20 action-runtime deprecation, Node `punycode` / `url.parse()` deprecations and bundle chunk-size warning. Track as maintenance.
-- No Vercel deployment, production Neon/Blob mutation, paid provider call, worker activation or external publishing was performed or authorized.
+- Current application-code baseline: `461734959fa97b1db49402326aeea6196fd81276`.
+- CI #1835 / run `50712226987`: **239 API helper tests passed / 0 failed / 0 skipped**. Typecheck failed because persisted `maxConcurrent` was typed as unknown. The type is explicitly declared and narrowed in the current baseline; exact-head CI is pending.
+- The browser build in #1835 stopped on that same type error; Playwright did not execute. The new G04 browser test is added but not yet CI-verified.
+- Earlier exact-head CI #1813 / run `50688171768` passed all jobs before the latest worker route and G04 E2E changes.
+- The dedicated `/api/job-worker` endpoint now separates worker and operator authentication, scopes identities to server-derived workspace IDs, and exposes worker claim/heartbeat/checkpoint/complete/fail plus operator cancel/recover-expired actions. Worker and operator feature flags default off.
+- The canonical Blob CAS adapter now enforces dependency and concurrency limits against the same persisted job snapshot. Legacy user-facing `api/jobs.ts` actions remain separate.
+- AW-01 remains **NOT ACCEPTED**: no live disposable private-Blob race/restart/cancel/reclaim acceptance, autonomous dispatcher, background heartbeat process, or downstream artifact idempotency adapter has been proven. No production credentials are claimed as configured; worker/operator flags remain off.
+- W1 source-owner/teacher approval, W2 full human UX acceptance, W3 device/accessibility acceptance, W4 visual asset/scene review, W5 complete teacher-reviewed lesson, W6 physical GPU WebGL recovery and privacy/device regression, and W9 pilot remain open.
+- No Vercel deployment, production Neon/Blob mutation, paid provider call, worker activation or external publishing was performed.
 
-The exact-head CI blocker is closed. The next status transition requires named human/live evidence for each remaining gate. Do not infer release readiness from passing automated jobs.
+The next status transition requires exact-head CI success and named human/live evidence for each remaining gate. Green API tests alone do not establish release readiness.
 
 ---
 
