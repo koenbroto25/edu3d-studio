@@ -689,6 +689,27 @@ test("editor remains keyboard-reachable and horizontally contained at a narrow v
   )
   expect(unnamedButtons, "visible icon-only buttons need an accessible name").toEqual([])
 
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    "the editor must not introduce horizontal overflow at 375px").toBe(true)
+  const overflow = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    offenders: [...document.querySelectorAll("body *")]
+      .map(element => {
+        const rect = element.getBoundingClientRect()
+        return {
+          tag: element.tagName.toLowerCase(),
+          className: typeof element.className === "string" ? element.className : "",
+          text: (element.textContent || "").trim().slice(0, 70),
+          left: Math.round(rect.left),
+          right: Math.round(rect.right),
+          width: Math.round(rect.width),
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth
+        }
+      })
+      .filter(item => item.right > window.innerWidth + 1 || item.left < -1)
+      .sort((a, b) => b.right - a.right)
+      .slice(0, 12)
+  }))
+  expect(overflow.documentWidth <= overflow.viewport,
+    `the editor must not introduce horizontal overflow at 375px: ${JSON.stringify(overflow)}`).toBe(true)
 })
