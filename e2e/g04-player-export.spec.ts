@@ -106,6 +106,10 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
   await page.locator("#g04-chapter-select").selectOption("G04-M03")
   await page.getByRole("button", { name: "Muat bab G04 yang dipilih" }).click()
   await expect(page.getByRole("status").filter({ hasText: "Materi G04-M03 dimuat dari katalog CADAS" })).toBeVisible()
+  const firstSourceCard = page.locator(".source-editor-card").first()
+  await expect(firstSourceCard).toBeVisible()
+  await firstSourceCard.getByLabel("Nama sumber").fill("CADAS M03 — Raw Materials (reviewed)")
+  await firstSourceCard.getByLabel("URI / lokasi sumber").fill("https://example.com/cadas/m03/raw-materials")
   for (const lesson of chapterM03.experience.learning.lessons) {
     await expect(page.getByText(lesson.title, { exact: true }).first()).toBeVisible()
   }
@@ -129,6 +133,9 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
   await m03Project.getByRole("button", { name: "Buka" }).click()
   await expect(page.getByRole("status").filter({ hasText: "Proyek dibuka · revision 1" })).toBeVisible()
   await expect(page.getByLabel("Materi CADAS Matematika Kelas 4")).toHaveValue("G04-M03")
+  const reopenedSourceCard = page.locator(".source-editor-card").first()
+  await expect(reopenedSourceCard.getByLabel("Nama sumber")).toHaveValue("CADAS M03 — Raw Materials (reviewed)")
+  await expect(reopenedSourceCard.getByLabel("URI / lokasi sumber")).toHaveValue("https://example.com/cadas/m03/raw-materials")
   await m05Project.getByRole("button", { name: "Buka" }).click()
   await expect(page.getByLabel("Materi CADAS Matematika Kelas 4")).toHaveValue("G04-M05")
   await m03Project.getByRole("button", { name: "Buka" }).click()

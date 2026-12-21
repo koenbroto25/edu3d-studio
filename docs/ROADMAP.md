@@ -1831,3 +1831,11 @@ The latest code and documentation checkpoint is committed to `main`. Validate, b
 Main only; no branches or PRs; no Vercel deploy; no production Neon/Blob mutation; no paid provider calls; worker flags remain OFF; no external publishing or secrets in chat.
 
 **Release status: NOT RELEASE-READY.**
+
+
+## 21 December 2026 — Marathon 11 follow-up: source summary preservation and browser journey
+
+- Hardened the source editor so metadata edits to URL/file-only projects do not clear the existing learning source summary. The combined-text compatibility projection is recalculated only when the active project actually has text sources.
+- Extended G04 browser E2E to edit a source name and URI, save the project, switch project context, reopen the original project and verify the edited metadata is restored.
+- This is automated journey coverage only; teacher/admin acceptance and real-browser/device accessibility remain open.
+- Commit for this follow-up triggers a new exact-head CI run. Do not carry forward CI #1860 as evidence for this changed head.

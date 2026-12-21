@@ -1788,3 +1788,12 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 - W1 teacher/source-owner sign-off remains open; W2 full Admin/teacher journey and accessibility acceptance remain open; W3 device/offline acceptance remains open; W4/W5 human asset/media approvals remain open; W7 live private Blob acceptance remains open and worker flags OFF; W8 waits for W7; W9 pilot not started.
 
 **Release status: NOT RELEASE-READY.**
+
+
+## 21 December 2026 — Finalization Marathon 11 follow-up
+
+- Source editor preserves the learning source summary when a project contains only URL/file references and their metadata is edited.
+- G04 E2E now edits a source name and URI, saves, changes project context, reopens the original project and verifies persistence.
+- Exact-head CI must pass after this follow-up. Human Admin/teacher, device and accessibility acceptance remain open.
+
+**Release status: NOT RELEASE-READY.**

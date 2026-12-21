@@ -294,11 +294,13 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       setSourceRecords(updated)
       const sourceIds = new Set((learningExperience?.sourceDossier.sourceRefs ?? []).map(ref => ref.sourceId))
       const activeSources = learningExperience ? updated.filter(source => sourceIds.has(source.id)) : updated
-      setSourceText(activeSources
-        .filter(source => source.kind === "text")
-        .map(source => source.text?.trim() ?? "")
-        .filter(Boolean)
-        .join("\n\n"))
+      const textSources = activeSources.filter(source => source.kind === "text")
+      if (textSources.length > 0) {
+        setSourceText(textSources
+          .map(source => source.text?.trim() ?? "")
+          .filter(Boolean)
+          .join("\n\n"))
+      }
       setError("")
     } catch (sourceError) {
       setError(sourceError instanceof Error ? sourceError.message : "Sumber gagal diperbarui.")
