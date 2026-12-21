@@ -23,12 +23,12 @@ This section is authoritative for current and future execution. It supersedes ac
 
 - W4 code fix `46324cf`: WebGL restoration now recursively flags nested material-uniform textures with cycle protection.
 - W4 regression `7b3324b`: covers nested uniform arrays, shared texture references and cyclic material metadata.
-- CI #1880–#1885 were either cancelled/superseded or ran on prior SHAs; none is a successful run for current main `f1ed6d3...`. Require a fresh exact-head CI run.
+- CI #1880–#1886 were cancelled/superseded or ran on prior SHAs. CI #1887 is running on the previous docs parent `40d26cb...`, not this current main commit; require a fresh exact-head CI run.
 - CI #1876 remains the last completed 3/3 SUCCESS baseline, on SHA `ddd35166...`; it does not include Marathon 18 code.
 
 | Lane | Marathon 18 disposition | Remaining acceptance |
 |---|---|---|
-| W0 CI | **EXACT-HEAD CI NOT YET REPORTED** | Require all three jobs on SHA `f1ed6d3...`. |
+| W0 CI | **EXACT-HEAD CI NOT YET REPORTED** | Require all three jobs on the current `main` commit. |
 | W1 academic/source | **AUTOMATED CONTENT AUDIT REQUIRED — 9/9 chapters** | Source/objective traceability, item-level schema/coverage/scope lint, answer-key isolation; ambiguous claims marked UNVERIFIED. |
 | W2 authoring UX | **CODE + PRIOR CI VERIFIED; AUTOMATED JOURNEY SUITE REQUIRED** | Scripted save/reopen/failure, keyboard/focus, accessibility-tree/axe and responsive viewport matrix. |
 | W3 learner player | **AUTOMATED SAFETY GUARDS; EMULATION MATRIX REQUIRED** | Browser engines, touch/viewport emulation, offline/network simulation, accessibility-tree, privacy/progress isolation. |
