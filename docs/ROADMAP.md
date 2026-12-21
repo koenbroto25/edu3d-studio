@@ -2,6 +2,17 @@
 
 **Document status:** Current roadmap with authoritative 20 December 2026 Creative Learning Production Engine addendum
 **Supersedes:** every prior revision of `docs/ROADMAP.md`, including the AI Work & Creative Intelligence phase, the 16 December worker-acceptance addenda, and all P0–P4 status language that lived in the roadmap file itself. `docs/STATUS-MATRIX.md` remains the live execution dashboard and is not replaced by this document; this document replaces the roadmap's *planning* content and resets the P3 video workstream direction specifically.
+**Last revised:** 21 December 2026 (Marathon 17)
+
+## MARATHON 17 — exact-head CI confirmation and finalization control (21 December 2026)
+
+- **Exact main SHA verified:** `ddd3516610535e9284207a6526e3af506c3b0b27`.
+- **CI #1876 / run `50750303579`: SUCCESS on that exact SHA.** All three required jobs completed successfully: `validate` (dependency security, API helper tests, typecheck, build), `browser-e2e` (Chromium install, app build, browser smoke tests), and `video-render` (Remotion unit tests/typecheck/build, canonical-manifest acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video stream verification, evidence upload).
+- This confirms the Marathon 16 source-editor validation implementation is CI-verified on the exact main SHA. It does **not** satisfy teacher/academic approval, physical device/GPU, screen-reader/offline, live private Blob, or pilot acceptance.
+- **Next implementation priority:** continue the W1/W3/W4/W7 lanes only where repository-contained work can be proven with tests; do not fabricate external acceptance. W1 remains academic HOLD, W7 remains not live-accepted, W8 remains blocked by W7, W9 remains not started.
+- **Parallel execution contract:** independent audit/test lanes may proceed in parallel; changes to shared manifest, orchestrator, renderer, or roadmap files must be integrated serially on `main`. Re-read `AGENTS.md` and all canonical documents before each resumed workstream.
+- **No-go controls unchanged:** no branch/PR, Vercel deploy, production Neon/Blob write, paid provider call, worker activation, or external publishing.
+
 **Last revised:** 21 December 2026 (Marathon 16)
 **Canonical branch:** `main`
 **Product version baseline:** repository reports `0.3.0`. This is not a claim that any roadmap capability below is implemented. Every status in this document must be read against `docs/STATUS-MATRIX.md`, which is the authoritative evidence ledger.
