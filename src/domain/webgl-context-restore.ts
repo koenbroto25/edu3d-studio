@@ -53,12 +53,29 @@ function flagMaterialAndTextures(material: unknown): boolean {
   if (!material || typeof material !== "object") return false
   const record = material as Record<string, unknown> & MaterialRecord
   if (!("needsUpdate" in record)) return false
-  record.needsUpdate = true
-  for (const value of Object.values(record)) {
-    if (!value || typeof value !== "object" || !("isTexture" in value)) continue
-    if ((value as { isTexture?: unknown }).isTexture !== true) continue
-    ;(value as unknown as { needsUpdate: boolean }).needsUpdate = true
+
+  // Shader uniforms and custom material metadata may nest textures in arrays,
+  // structs, or cyclic objects. Traverse the complete material value graph,
+  // while treating Texture objects as leaves to avoid walking GPU internals.
+  const visited = new Set<object>()
+  const markTextures = (value: unknown): void => {
+    if (!value || typeof value !== "object") return
+    const candidate = value as { isTexture?: unknown; needsUpdate?: boolean }
+    if (candidate.isTexture === true) {
+      candidate.needsUpdate = true
+      return
+    }
+    if (visited.has(value)) return
+    visited.add(value)
+    if (Array.isArray(value)) {
+      for (const entry of value) markTextures(entry)
+      return
+    }
+    for (const nested of Object.values(value)) markTextures(nested)
   }
+
+  record.needsUpdate = true
+  for (const value of Object.values(record)) markTextures(value)
   return true
 }
 
