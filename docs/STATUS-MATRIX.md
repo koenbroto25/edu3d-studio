@@ -1999,3 +1999,24 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 | Independent source-content/crosswalk correctness | NOT ESTABLISHED by automation; unresolved claims remain UNVERIFIED/draft. |
 
 **No promotion of draft content.** Structural PASS is not academic/source-content approval.
+
+
+## MARATHON 20 — W1 audit correction and CI follow-up (21 December 2026)
+
+- W1 all-nine-chapter structural test passed on run #1892, but a second test initially failed because it assumed G04-M01 session objectives must exactly equal top-level objectives. The canonical model resolves each session through its linked video and lesson objective mapping.
+- Corrected that assertion in `src/domain/g04-academic-audit.test.mjs`, commit `662d814e6f339f98652e22393e28c46547ddc4e3`; it now checks linked video existence, video/session objective equality and lesson-map resolution.
+- Run #1891: **SUCCESS 3/3** on parent `9ee6947f3e86465510a13d5be1e94dd076b421b2` (validate, browser-e2e, video-render). This does not include the new audit test.
+- Run #1892: `validate` failed on the initial audit assertion (245/246 tests); not a product-code failure and not a passing run. The earlier audit test did pass.
+- Run #1895 / `50805572895`: queued for corrected SHA `662d814e6f339f98652e22393e28c46547ddc4e3`; exact-head result pending.
+
+| Lane | Updated disposition |
+|---|---|
+| W0 | Parent SHA #1891 green 3/3; corrected latest SHA #1895 pending. |
+| W1 | All-nine structural audit added; initial test assumption corrected; current exact-head CI pending. Source confidence remains 2/9 crosswalk-verified, 7/9 draft-from-mapping. |
+| W2 | Browser E2E job passed on #1891; complete authoring UX/accessibility/responsive matrix remains incomplete. |
+| W3 | Existing player export checks remain; full accessibility/offline/browser matrix not evidenced. |
+| W4 | Nested texture fix and lifecycle tests exist; physical GPU testing is not claimed. |
+| W5 | Render and media checks passed on #1891; new exact-head rerun pending. |
+| W7/W8/W9 | Local worker simulation, orchestrator integration and scorecard remain open. |
+
+**Decision remains NOT RELEASE-READY.**
