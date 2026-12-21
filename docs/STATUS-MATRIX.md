@@ -2073,3 +2073,30 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 | W9 scorecard | NOT RUN | Run only after W1–W8 evidence is consolidated and no critical/high defects remain. |
 
 **No-go controls:** no branch/PR, Vercel deploy, production Neon/Blob write, paid provider call, worker activation or external publishing. **Release posture: NOT RELEASE-READY.**
+
+## MARATHON 22 — parallel lane checkpoint (22 December 2026)
+
+**Exact tested main SHA:** `fb6c2f945b1d7b4c68bbea3200c7a09f2b62838f`. **CI #1903 / run `50864225785`: SUCCESS 3/3.**
+
+| Job | Result | Scope |
+|---|---|---|
+| validate | PASS | Dependency security, API/domain/service/audio tests, typecheck and build. |
+| browser-e2e | PASS | Editor/workspace smoke, G04 save/reopen/export/learner journey, 375px overflow, keyboard focus and accessible visible-button names. |
+| video-render | PASS | Renderer tests/typecheck/build, canonical MP4, frame snapshots, RV-03 metadata and RV-04 audio/video acceptance. |
+
+| Lane | State | Remaining work |
+|---|---|---|
+| W0 | **AUTOMATED-PASS** | Exact SHA above only; rerun after each later code integration. |
+| W1 | Structural pass / content partial | 2/9 source-confidence crosswalk verified; 7/9 draft-from-mapping. Item-level source and objective audit remains. |
+| W2 | Responsive smoke pass / matrix partial | Save/reopen/failure recovery and deeper accessibility-tree/axe matrix. |
+| W3 | Player/export baseline pass / matrix partial | Nine players, 36 online sessions, answer-key exclusion, progress, hints/reset and offline/no-external-request coverage; expand failure/quota/isolation matrix. |
+| W4 | Synthetic lifecycle baseline / matrix partial | Nested/shared resource disposal and context restoration covered. Late GLTF completion/unmount and physical GPU remain open/unverified. |
+| W5 | **AUTOMATED-PASS** | Exact #1903 media evidence; rerun after renderer/manifest changes. |
+| W6 | Integrated CI pass / aggregate partial | Consolidate privacy/security/recovery and all lane evidence on final SHA. |
+| W7 | Simulated baseline / acceptance partial | CAS/lease/worker race/retry/cancel/recovery tests; artifact-side-effect idempotency trace remains. Flags OFF. |
+| W8 | NOT CLOSED | RV-05 existing-orchestrator integration; depends on W7. |
+| W9 | Evaluator implemented / NOT RUN | Requires completed W1-W8 evidence and zero critical/high defects. |
+
+Added W9 guardrail: `src/domain/release-readiness-scorecard.mjs`, test file, and `npm run scorecard:release`. It rejects CI from a different SHA, missing W1-W8 evidence, missing immutable references, or unresolved critical/high defects. The evaluator test awaits CI.
+
+**Decision: NOT RELEASE-READY.** No Vercel deployment, production Neon/Blob write, paid provider call, worker activation or external publishing.

@@ -2069,3 +2069,37 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 - W5 render pipeline is CI-verified on the same diagnostic SHA. W2 remains OPEN until the selector fix passes browser E2E on the exact new main SHA.
 - **Next:** run exact-main CI after this fix; then close remaining W3 accessibility/offline/browser matrix, W4 expanded lifecycle/restore matrix, W8 RV-05 local integration, and W9 automated release scorecard. Keep worker flags OFF and all no-deploy/no-production-write/no-paid-provider controls.
 - **Current release posture: NOT RELEASE-READY.** CI #1902 is not green overall; the W2 responsive defect is being fixed and exact-head confirmation is pending.
+
+## MARATHON 22 — parallel lane checkpoint (22 December 2026)
+
+### W0 exact-head CI
+- Main SHA `fb6c2f945b1d7b4c68bbea3200c7a09f2b62838f` passed CI #1903 / run `50864225785`: **SUCCESS 3/3**.
+- validate PASS; browser-e2e PASS including strict 375px overflow; video-render PASS including canonical MP4, frame snapshots, RV-03 metadata and RV-04 audio/video verification.
+- This closes W0 only for that exact SHA. Any subsequent code commit requires fresh exact-head CI.
+
+### Parallel execution model
+- Run independent W1/W2/W3/W4/W5/W7 evidence collection concurrently against one immutable main SHA.
+- Serialize integration for shared authoring, manifest, renderer, orchestrator and workflow files on main; do not parallel-write the same file.
+- W8 depends on W7 acceptance evidence. W9 depends on W1-W8 evidence. Parallel scheduling does not remove these dependency edges.
+
+### W9 evaluator added
+- Added `src/domain/release-readiness-scorecard.mjs`, its test suite, and `npm run scorecard:release`.
+- Requires all three exact-head CI jobs, W1-W8 evidence tied to the same SHA, immutable evidence references, and zero unresolved critical/high defects.
+- Accepts explicit `SIMULATED-PASS` as simulation only; it does not claim live storage or physical hardware proof.
+- Evaluator implementation is committed; its CI test is pending the next run. W9 scorecard has not been run and must remain NOT-READY until W1-W8 are closed.
+
+### Current lane status
+| Lane | Disposition | Remaining work |
+|---|---|---|
+| W0 | **AUTOMATED-PASS** on #1903 exact SHA | Re-run after later code integrations. |
+| W1 | Structural automated pass / content partial | M01-M02 crosswalk-verified; M03-M09 draft-from-mapping. Complete item-level source/objective audit; do not promote unverified content. |
+| W2 | Responsive smoke pass / UX matrix partial | Expand save/reopen/failure recovery, accessibility-tree/axe and viewport coverage. |
+| W3 | Player/export baseline pass / matrix partial | Existing nine-player, 36-online-session, answer-key exclusion, revision progress, hint/reset and offline/no-external-request tests; expand failure/quota/isolation matrix. |
+| W4 | Synthetic lifecycle baseline pass / matrix partial | Nested/shared resource disposal and WebGL loss/restore covered; expand late GLTF completion/unmount. Physical GPU remains unverified. |
+| W5 | **AUTOMATED-PASS** on #1903 exact SHA | Preserve manifest/render/audio evidence after subsequent integrations; RV-05 remains W8. |
+| W6 | Integrated CI pass / aggregate partial | Consolidate lane evidence and privacy/security/recovery inventory on final SHA. |
+| W7 | Simulated test baseline / acceptance partial | CAS/lease/worker race/retry/cancel/recovery tests exist; expand artifact-side-effect idempotency trace. Flags OFF; no live Blob claim. |
+| W8 | NOT CLOSED | RV-05 integration through existing orchestrator after W7; no second queue or worker activation. |
+| W9 | Evaluator implemented / scorecard NOT RUN | Run only after W1-W8 evidence and zero critical/high defects. |
+
+**Release posture: NOT RELEASE-READY.** W0 is green on the exact SHA above; W1 content confidence, full W2/W3 acceptance, W4 edge cases, W7 acceptance, W8 integration and W9 evidence bundle remain open. No deployment or production mutation is authorized.
