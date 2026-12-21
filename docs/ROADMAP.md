@@ -8,13 +8,13 @@
 
 ## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (worker route + G04 E2E expansion)
 
-**Canonical branch:** `main` · **Current application-code baseline:** `461734959fa97b1db49402326aeea6196fd81276` · **Latest exact-head CI:** pending re-run after the typecheck correction in this baseline.
+**Canonical branch:** `main` · **Current application-code baseline:** `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d` · **Latest exact-head CI:** pending re-run after the typecheck correction in this baseline.
 
 ### Latest evidence and honest CI boundary
 
 - Prior exact-head baseline CI #1813 / run `50688171768` passed all 3 jobs, but predates the worker route and G04 browser E2E additions.
 - CI #1835 / run `50712226987` ran the expanded API helper suite: **239 passed / 0 failed / 0 skipped**. Its TypeScript typecheck then failed because the Blob lease adapter treated persisted `maxConcurrent` as `unknown`; the dependent browser build stopped on the same type error before Playwright tests ran.
-- The type boundary is corrected in application commit `461734959fa97b1db49402326aeea6196fd81276` by declaring the persisted concurrency field and narrowing it to a positive number. The exact-head validation, browser E2E and video-render rerun for this corrected commit is pending. Do not call the new E2E test passed until that run completes.
+- The type boundary is corrected in application commit `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d` by declaring the persisted concurrency field and narrowing it to a positive number. The exact-head validation, browser E2E and video-render rerun for current code commit `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d` is pending. One additional fail-closed malformed-dependency test was added after the 239-test run and has not yet been executed by CI. Do not call the new E2E test passed until that run completes.
 - Existing Chromium software-WebGL context-restore tests remain skipped when the runner lacks `WEBGL_lose_context` or does not emit the restoration event. Physical GPU/device acceptance remains open.
 
 ### Current workstream disposition

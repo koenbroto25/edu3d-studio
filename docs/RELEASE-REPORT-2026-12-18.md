@@ -15,7 +15,7 @@ All code-quality gates on final main are green with locally reproduced evidence;
 
 The worker route and expanded G04 browser acceptance have been added, but the corrected application baseline has not yet completed exact-head CI.
 
-- Current application-code baseline: `461734959fa97b1db49402326aeea6196fd81276`.
+- Current application-code baseline: `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d`.
 - CI #1835 / run `50712226987`: **239 API helper tests passed / 0 failed / 0 skipped**. Typecheck failed because persisted `maxConcurrent` was typed as unknown. The type is explicitly declared and narrowed in the current baseline; exact-head CI is pending.
 - The browser build in #1835 stopped on that same type error; Playwright did not execute. The new G04 browser test is added but not yet CI-verified.
 - Earlier exact-head CI #1813 / run `50688171768` passed all jobs before the latest worker route and G04 E2E changes.

@@ -2,10 +2,10 @@
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (worker route + G04 E2E expansion)
 
-**Canonical branch:** `main` · **Application-code baseline:** `461734959fa97b1db49402326aeea6196fd81276` · **Exact-head CI for this baseline:** pending.
+**Canonical branch:** `main` · **Application-code baseline:** `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d` · **Exact-head CI for this baseline:** pending.
 
-- CI #1835 / run `50712226987`: API helper tests **239 passed / 0 failed / 0 skipped**. Typecheck failed on an `unknown` type for persisted `maxConcurrent`; fixed in `461734959fa97b1db49402326aeea6196fd81276`. Browser build stopped on the same type error before Playwright executed.
-- The exact-head rerun must verify the type correction, the dedicated worker/operator route and the new G04 browser acceptance. Do not infer E2E success from the API test result.
+- CI #1835 / run `50712226987`: API helper tests **239 passed / 0 failed / 0 skipped**. Typecheck failed on an `unknown` type for persisted `maxConcurrent`; fixed in `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d`. Browser build stopped on the same type error before Playwright executed.
+- The exact-head rerun must verify the type correction, the dedicated worker/operator route and the new G04 browser acceptance. One additional malformed-dependency fail-closed test was added after the 239-test run and awaits CI. Do not infer E2E success from the API test result.
 - Earlier baseline CI #1813 / run `50688171768` passed validate, browser-e2e and video-render before the latest worker/G04 browser changes.
 - G04 catalog: 9 chapters, 36 online sessions, 12 manual clinics. Two chapters crosswalk-verified; seven remain draft-from-mapping. CI does not imply teacher/source-owner approval.
 

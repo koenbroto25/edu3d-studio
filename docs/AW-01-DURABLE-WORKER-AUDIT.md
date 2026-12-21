@@ -2,13 +2,13 @@
 
 **Date:** 19 December 2026  
 **Initial audit baseline main (19 December):** `c16b9340814d35ecbffe5748c7512e4506c59368`  
-**Current application baseline:** `461734959fa97b1db49402326aeea6196fd81276` (documentation sync follows).  
+**Current application baseline:** `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d` (documentation sync follows).  
 **Roadmap:** AW-01 / AIW-01 — extend the existing production-job workflow; no second queue or job store.  
 **Evidence level:** worker/operator route, auth and Blob-CAS lease integration implemented; API helper suite passed 239/239 on the pre-type-correction commit; exact-head typecheck/browser/video rerun pending; live worker runtime acceptance not claimed.
 
 ## Current implementation reconciliation — 21 December 2026 (worker route + operator lifecycle)
 
-**Current application-code baseline:** `461734959fa97b1db49402326aeea6196fd81276`. Exact-head CI for this baseline is pending.
+**Current application-code baseline:** `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d`. Exact-head CI for this baseline is pending.
 
 ### Implemented route boundary
 
@@ -23,7 +23,7 @@
 
 ### Automated evidence and current blocker
 
-CI #1835 / run `50712226987` executed **239 API helper tests: 239 passed, 0 failed, 0 skipped**. Typecheck then failed because the adapter's persisted `maxConcurrent` field was inferred as unknown; browser build stopped on the same type error before Playwright ran. The current baseline `461734959fa97b1db49402326aeea6196fd81276` adds the explicit optional numeric field and safe numeric narrowing. Exact-head validate/browser/video rerun is pending.
+CI #1835 / run `50712226987` executed **239 API helper tests: 239 passed, 0 failed, 0 skipped**. Typecheck then failed because the adapter's persisted `maxConcurrent` field was inferred as unknown; browser build stopped on the same type error before Playwright ran. The current baseline `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d` adds the explicit optional numeric field, safe numeric narrowing, and a fail-closed malformed-dependency regression test. The extra test was added after the 239-test run; exact-head validate/browser/video rerun is pending.
 
 ### Not yet accepted / still missing
 
