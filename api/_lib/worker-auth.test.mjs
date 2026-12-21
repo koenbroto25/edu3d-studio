@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createEnvironmentWorkerAuthenticator } from "./worker-auth.ts"
+import { createEnvironmentWorkerAuthenticator, createEnvironmentTaskOperatorAuthenticator } from "./worker-auth.ts"
 
 const tokenA = "worker-a-secret-with-at-least-32-characters"
 const tokenB = "worker-b-secret-with-at-least-32-characters"
@@ -42,5 +42,42 @@ test("malformed, duplicate or weak worker credential registries fail closed", as
   ]) {
     const auth = createEnvironmentWorkerAuthenticator({ EDU3D_WORKER_ENABLED: "true", EDU3D_WORKER_CREDENTIALS_JSON: registry })
     assert.equal(await auth(tokenA), null)
+  }
+})
+
+const operatorToken = "operator-secret-with-at-least-32-characters"
+
+test("task operator authentication has a separate explicit feature flag and workspace scope", async () => {
+  const auth = createEnvironmentTaskOperatorAuthenticator({
+    EDU3D_TASK_OPERATOR_ENABLED: "true",
+    EDU3D_TASK_OPERATOR_TOKEN: operatorToken,
+    EDU3D_TASK_OPERATOR_ID: "operator-a",
+    EDU3D_TASK_OPERATOR_WORKSPACE_ID: "workspace:a"
+  })
+  assert.deepEqual(await auth(operatorToken), { operatorId: "operator-a", workspaceId: "workspace:a" })
+  assert.equal(await auth(tokenA), null)
+  const disabled = createEnvironmentTaskOperatorAuthenticator({
+    EDU3D_TASK_OPERATOR_TOKEN: operatorToken,
+    EDU3D_TASK_OPERATOR_ID: "operator-a",
+    EDU3D_TASK_OPERATOR_WORKSPACE_ID: "workspace:a"
+  })
+  assert.equal(await disabled(operatorToken), null)
+})
+
+test("operator registry rejects duplicate identities and malformed entries", async () => {
+  const registries = [
+    "{bad-json",
+    JSON.stringify([
+      { token: operatorToken, operatorId: "operator-a", workspaceId: "workspace:a" },
+      { token: tokenB, operatorId: "operator-a", workspaceId: "workspace:b" }
+    ]),
+    JSON.stringify([{ token: "short", operatorId: "operator-a", workspaceId: "workspace:a" }])
+  ]
+  for (const registry of registries) {
+    const auth = createEnvironmentTaskOperatorAuthenticator({
+      EDU3D_TASK_OPERATOR_ENABLED: "true",
+      EDU3D_TASK_OPERATOR_CREDENTIALS_JSON: registry
+    })
+    assert.equal(await auth(operatorToken), null)
   }
 })
