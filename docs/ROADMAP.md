@@ -2013,3 +2013,14 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 6. Run W9 scorecard only after W1–W8 have recorded results. Missing evidence remains `NOT-RUN`; source ambiguity remains `UNVERIFIED`.
 
 **Release posture at checkpoint: NOT RELEASE-READY.** The exact-head run is pending and W1–W3/W5/W7/W8/W9 acceptance evidence remains incomplete. No external approval is a gate; no production/deployment action is authorized by a technical scorecard.
+
+
+## MARATHON 20 — W1 automated audit added; exact-head CI evidence (21 December 2026)
+
+- Added `src/domain/g04-academic-audit.test.mjs` on main commit `8b340a28be3b17f5e6d6b7897d375f5425606653`.
+- The new test iterates all nine G04 chapters and checks blocking learning-story quality issues, unique source IDs, source-reference resolution/locators/claims, explicit verification-needed notes, non-self-approval of release gates, objective-linked session sequence and three non-empty staged hints.
+- Source-confidence inventory from `src/data/g04-course.ts`: G04-M01 and G04-M02 are `crosswalk-verified`; G04-M03 through G04-M09 remain `draft-from-mapping` (2/9 verified, 7/9 draft). This is an inventory of declared confidence, not independent validation of remote source contents.
+- Exact-head CI #1891 / run `50804560377` passed all 3 jobs on parent SHA `9ee6947f3e86465510a13d5be1e94dd076b421b2` (validate, browser-e2e, video-render). It predates the new W1 audit test and is a valid green baseline only for that parent.
+- CI for commit `8b340a2...` must be checked separately. Until it passes, the new test is committed but not CI-verified.
+
+**W1 closeout boundary:** structural validation is automated; it does not establish the correctness of the seven draft chapters' source claims, textbook crosswalk, or all academic decisions. Keep those seven marked draft and do not export them as approved authoritative content.
