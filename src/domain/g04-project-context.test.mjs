@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { G04_CHAPTERS } from "../data/g04-course.ts"
 import { createProjectManifest } from "./project-manifest.ts"
-import { reconcileReferencedSourceText, restoreG04ProjectContext } from "./g04-project-context.ts"
+import { reconcileReferencedSourceText, restoreG04ProjectContext, updateReferencedSourceRecord } from "./g04-project-context.ts"
 
 test("restores the selected G04 chapter and source summary from persisted source IDs", () => {
   const chapter = G04_CHAPTERS.find(item => item.code === "G04-M05")
@@ -99,4 +99,30 @@ test("does not guess when a manifest contains equally strong source matches for 
   const restored = restoreG04ProjectContext(manifest)
   assert.equal(restored.chapterCode, "G04-M01")
   assert.equal(restored.sourceText, "")
+})
+
+
+test("edits each referenced text source independently while preserving source identity", () => {
+  const records = [
+    { id: "notes-a", kind: "text", name: "Catatan A", text: "Bagian A." },
+    { id: "notes-b", kind: "text", name: "Catatan B", text: "Bagian B." }
+  ]
+  const updated = updateReferencedSourceRecord(records, "notes-b", { text: "Bagian B revisi." })
+  assert.deepEqual(updated, [
+    records[0],
+    { ...records[1], text: "Bagian B revisi." }
+  ])
+  assert.equal(updated[1].id, "notes-b")
+  assert.equal(updated[1].kind, "text")
+})
+
+test("edits source metadata and preserves the original source kind and identity", () => {
+  const records = [{ id: "ref-a", kind: "url", name: "Referensi", uri: "https://example.com" }]
+  assert.deepEqual(
+    updateReferencedSourceRecord(records, "ref-a", { name: "Referensi utama", rights: "CC BY 4.0", attribution: "Penerbit" }),
+    [{ ...records[0], name: "Referensi utama", rights: "CC BY 4.0", attribution: "Penerbit" }]
+  )
+  assert.deepEqual(updateReferencedSourceRecord(records, "ref-a", { name: "" }), [{ ...records[0], name: "" }])
+  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { id: "other" }), /tidak dapat diubah/)
+  assert.throws(() => updateReferencedSourceRecord(records, "missing", { name: "Nope" }), /tidak ditemukan/)
 })

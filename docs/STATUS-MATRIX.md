@@ -1778,3 +1778,13 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 - W1 teacher/source approval remains open; W2 per-source editing and Admin/teacher journey review open; W3 real device/accessibility/offline acceptance open; W4 asset approval open; W5 teacher media/caption/sync approval open; W7 live private Blob/worker acceptance open with flags OFF; W8 waits for W7; W9 pilot not started.
 
 **Release state: NOT RELEASE-READY.** No branch creation, Vercel deployment, production storage mutation, paid provider calls, worker activation or external publishing.
+
+
+## 21 December 2026 — Finalization Marathon 11
+
+- W0 exact combined-head CI #1860 / run \`50731139710\`: validate, browser-e2e and video-render all PASS. RV-03 metadata and RV-04 audio/video verification completed.
+- W2 implementation: per-source editor added for text, URL and file references; editable fields are source name, text content or URI/location, usage rights and attribution. Source ID and kind remain stable.
+- Domain updater rejects unknown source IDs and prevents identity/kind mutation. Tests cover independent multi-source text edits and metadata edits.
+- W1 teacher/source-owner sign-off remains open; W2 full Admin/teacher journey and accessibility acceptance remain open; W3 device/offline acceptance remains open; W4/W5 human asset/media approvals remain open; W7 live private Blob acceptance remains open and worker flags OFF; W8 waits for W7; W9 pilot not started.
+
+**Release status: NOT RELEASE-READY.**

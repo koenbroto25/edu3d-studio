@@ -43,6 +43,22 @@ export function reconcileReferencedSourceText(
   return referenced
 }
 
+/** Update one persisted source while preserving its stable identity and kind. */
+export function updateReferencedSourceRecord(
+  sourceRecords: ProjectSource[],
+  sourceId: string,
+  patch: Partial<Pick<ProjectSource, "name" | "uri" | "text" | "rights" | "attribution">>
+): ProjectSource[] {
+  const allowed = new Set(["name", "uri", "text", "rights", "attribution"])
+  for (const key of Object.keys(patch)) {
+    if (!allowed.has(key)) throw new Error(\`Field sumber tidak dapat diubah: \${key}.\`)
+  }
+  if (!sourceRecords.some(source => source.id === sourceId)) {
+    throw new Error("Sumber yang akan diedit tidak ditemukan pada proyek aktif.")
+  }
+  return sourceRecords.map(source => source.id === sourceId ? { ...source, ...patch } : source)
+}
+
 /** Rebuild the editor source context from the persisted manifest without stale UI state. */
 export function restoreG04ProjectContext(manifest: ProjectManifest): RestoredG04ProjectContext {
   const sourceIds = new Set([

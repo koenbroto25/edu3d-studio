@@ -1780,3 +1780,54 @@ The latest code and documentation checkpoint is committed to `main`. Validate, b
 **Controls:** main only; no branches/PRs; no Vercel deploy; no production Neon/Blob mutation; no paid provider calls; worker remains disabled; no external publishing or secret sharing in chat.
 
 **Release status: NOT RELEASE-READY.**
+
+
+# Finalization Marathon 11 — independent source editor and final-head CI
+**21 December 2026**
+
+## W0 — exact-head CI closeout
+
+- CI #1859 / run \`50730854046\` on code SHA \`ea9f2e757c82f14031d82b28cbc740db56060697\`: validate PASS, browser E2E PASS, video-render PASS including RV-03 metadata and RV-04 audio/video verification.
+- CI #1860 / run \`50731139710\` on the combined code+documentation head: validate PASS, browser E2E PASS, video-render PASS. This closes W0 for this checkpoint.
+- E2E verifies exported revision consistency, revision-scoped learner progress, progressive hint persistence and reset behavior.
+
+## W2 — per-source authoring UX implementation
+
+- Audit confirmed the combined source textarea could not safely persist independent edits to multiple text sources; the domain layer deliberately failed closed rather than silently merging them.
+- Added a source-by-source editor for text, URL and file references. Teachers can edit source name, text content or URI/location, usage rights and attribution independently.
+- Source ID and source kind are immutable in the editor; the updater rejects unknown source IDs and unsupported identity/kind mutation.
+- The compatibility combined-text projection is synchronized from individually edited text sources so manifest reconciliation continues to validate source identity and content.
+- Added domain tests for independent text-source edits, metadata edits and fail-closed identity validation.
+- This closes the implementation slice for per-source editing, not full Admin/teacher UX acceptance. Save/reopen/export journeys, role-based visibility, keyboard navigation, screen reader and real mobile review remain open.
+
+## Updated workstream status
+
+| Lane | Status at this checkpoint | Remaining |
+|---|---|---|
+| W0 CI | **PASS — exact combined head** | Re-run after any subsequent commit. |
+| W1 source integrity | Partial | Teacher/source-owner sign-off for all nine dossiers; M03–M09 remain draft-from-mapping. |
+| W2 authoring UX | Per-source editor implemented | Full role journeys, save/reopen/export regression and human UX acceptance. |
+| W3 learner | Automated G04 export/progress/hint/reset coverage | Device, keyboard, screen-reader, offline and teacher acceptance. |
+| W4 assets | Provenance safeguards exist | Visual consistency and teacher asset approval. |
+| W5 media | RV-03/RV-04 CI evidence | Teacher-approved content, captions/transcript, audio sync and lifecycle. |
+| W6 regression/security | W0 exact-head CI PASS | Skipped-test review, broader security/accessibility/device matrix. |
+| W7 worker | Route and fencing/CAS implementation; flags OFF | Disposable private Blob race, stale writer, crash/restart, operator identity, dispatcher/heartbeat and idempotency acceptance. |
+| W8 orchestration | Design only | Wait for W7 acceptance. |
+| W9 pilot/release | Not started | Controlled one-chapter pilot and explicit release-owner approval. |
+
+## Parallel closeout plan
+
+1. **Academic W1:** review nine chapter dossiers against source documents; record reviewer, version, date, mapping and unresolved claims. Do not promote drafts to approved without sign-off.
+2. **Authoring W2:** test Admin and teacher journeys independently: create → choose source → edit each source → save → reopen → compare exact source IDs/text/rights → preview → export. Verify context isolation across projects.
+3. **Learner W3:** run 375px and tablet layouts, keyboard-only, screen reader, reload/reset, storage-disabled and offline scenarios on real browsers/devices.
+4. **Assets W4:** verify every image/audio/video asset has provenance, permission, attribution, stable local reference and correct chapter placement.
+5. **Media W5:** teacher reviews narration, captions/transcript, pronunciation, timing, audio/video synchronization and final MP4; render success alone is not approval.
+6. **Runtime W7:** isolated disposable private Blob workspace only; test concurrent claim/CAS, stale writer fencing, crash/restart, lease expiry/recovery, operator authorization and duplicate artifact behavior. Keep flags OFF.
+7. **Integration W8/W9:** activate no orchestration until W7 passes; run one approved chapter end-to-end before a controlled pilot.
+8. **Release gate:** exact-head CI green, W1 sign-offs, W2/W3 UX acceptance, W4/W5 asset/media approval, W7 live acceptance, rollback/recovery evidence, no unresolved critical/high defects and release-owner approval.
+
+## Guardrails
+
+Main only; no branches or PRs; no Vercel deploy; no production Neon/Blob mutation; no paid provider calls; worker flags remain OFF; no external publishing or secrets in chat.
+
+**Release status: NOT RELEASE-READY.**

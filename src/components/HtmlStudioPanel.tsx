@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createProjectManifest, type LearningArtifact, type ProjectKind, type ProjectPage, type ProjectScene, type ProjectSource } from "../domain/project-manifest"
 import type { LearningExperience } from "../domain/learning-experience"
 import { G04_CHAPTERS, getG04Chapter, type G04ChapterCode } from "../data/g04-course"
-import { reconcileReferencedSourceText, restoreG04ProjectContext } from "../domain/g04-project-context"
+import { reconcileReferencedSourceText, restoreG04ProjectContext, updateReferencedSourceRecord } from "../domain/g04-project-context"
 import { demoThreeScene } from "../data/demo-three-scene"
 import { buildSceneAssetPackage, renderG04ChapterPlayerFiles, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
@@ -287,6 +287,23 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       return ""
     }
   }, [title, brief, kind, audience, pages, sceneSpec, learningArtifact, learningExperience, g04ChapterCode, sourceText, sourceRecords, projectId, createdAt, revision, shots])
+
+  function updateSourceRecord(sourceId: string, patch: Partial<Pick<ProjectSource, "name" | "uri" | "text" | "rights" | "attribution">>) {
+    try {
+      const updated = updateReferencedSourceRecord(sourceRecords, sourceId, patch)
+      setSourceRecords(updated)
+      const sourceIds = new Set((learningExperience?.sourceDossier.sourceRefs ?? []).map(ref => ref.sourceId))
+      const activeSources = learningExperience ? updated.filter(source => sourceIds.has(source.id)) : updated
+      setSourceText(activeSources
+        .filter(source => source.kind === "text")
+        .map(source => source.text?.trim() ?? "")
+        .filter(Boolean)
+        .join("\n\n"))
+      setError("")
+    } catch (sourceError) {
+      setError(sourceError instanceof Error ? sourceError.message : "Sumber gagal diperbarui.")
+    }
+  }
 
   function buildManifest() {
     const now = new Date().toISOString()
@@ -671,7 +688,29 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         <button className="secondary" type="button" onClick={() => loadG04Chapter(g04ChapterCode)}>Muat bab G04 yang dipilih</button>
         <p className="muted">Tersedia sembilan bab G04. Materi dimuat sebagai draft yang bisa diedit; sesi video berisi outline, bukan file video yang sudah dirender.</p>
         <label className="brief-field">Instruksi produksi / bahan mentah<textarea value={brief} onChange={event => setBrief(event.target.value)} rows={6} maxLength={8000} placeholder="Contoh: Ubah materi bilangan cacah kelas 4 SD menjadi pengalaman belajar bertema petualangan. Sertakan video singkat, simulasi nilai tempat, latihan interaktif, hint bertahap, asesmen dan panduan guru. Tempel materi sumber di sini…" /></label>
-        <label className="brief-field">Raw material / referensi (opsional)<textarea value={sourceText} onChange={event => setSourceText(event.target.value)} rows={8} maxLength={30000} placeholder="Tempel isi buku, catatan guru, mapping kurikulum, referensi, atau bahan mentah di sini. AI akan memisahkan sumber, asumsi, dan hal yang perlu diverifikasi." /></label>
+        {sourceRecords.length === 0 ? (
+          <label className="brief-field">Raw material / referensi (opsional)<textarea value={sourceText} onChange={event => setSourceText(event.target.value)} rows={8} maxLength={30000} placeholder="Tempel isi buku, catatan guru, mapping kurikulum, referensi, atau bahan mentah di sini. AI akan memisahkan sumber, asumsi, dan hal yang perlu diverifikasi." /></label>
+        ) : (
+          <div className="source-editor" aria-label="Editor sumber proyek">
+            <div className="panel-heading"><span>SUMBER PROYEK · EDIT PER SUMBER</span><span className="tag">{sourceRecords.length} SUMBER</span></div>
+            <p className="muted">Setiap sumber disunting terpisah. ID dan jenis sumber dipertahankan agar referensi materi tidak tertukar saat disimpan atau diekspor.</p>
+            {sourceRecords.map(source => (
+              <article className="source-editor-card" key={source.id}>
+                <div className="source-editor-heading"><b>{source.kind.toUpperCase()}</b><small>{source.id}</small></div>
+                <div className="source-editor-fields">
+                  <label>Nama sumber<input value={source.name} maxLength={240} onChange={event => updateSourceRecord(source.id, { name: event.target.value })} /></label>
+                  {source.kind === "text" ? (
+                    <label className="wide">Isi sumber<textarea value={source.text ?? ""} rows={7} maxLength={30000} onChange={event => updateSourceRecord(source.id, { text: event.target.value })} /></label>
+                  ) : (
+                    <label className="wide">URI / lokasi sumber<input value={source.uri ?? ""} maxLength={2000} onChange={event => updateSourceRecord(source.id, { uri: event.target.value })} placeholder="https://… atau lokasi file" /></label>
+                  )}
+                  <label>Hak penggunaan<input value={source.rights ?? ""} maxLength={500} onChange={event => updateSourceRecord(source.id, { rights: event.target.value })} placeholder="Contoh: izin internal / CC BY 4.0" /></label>
+                  <label>Atribusi<input value={source.attribution ?? ""} maxLength={500} onChange={event => updateSourceRecord(source.id, { attribution: event.target.value })} placeholder="Penulis / penerbit / pemilik" /></label>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
         <button className="primary" type="button" onClick={generateCompleteExperience} disabled={generatingExperience || !brief.trim()}>{generatingExperience ? "AI sedang merancang seluruh pengalaman…" : "Buat pengalaman belajar lengkap ✦"}</button>
         {learningExperience && <div className="learning-artifact">
           <div className="panel-heading"><span>{learningExperience.thematicConcept.title}</span><span className="tag">DRAFT · HOLD</span></div>

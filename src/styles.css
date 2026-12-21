@@ -146,3 +146,16 @@ footer{display:flex;justify-content:space-between;padding:28px 0 34px;margin-top
 .auth-link{display:block;width:100%;border:0;background:transparent;color:#d6f36a;padding:12px 4px 4px;cursor:pointer;font-size:12px}
 .auth-link:hover{text-decoration:underline}
 .auth-notice{margin:14px 0 0;padding:11px 12px;border:1px solid #46563b;border-radius:7px;background:#141e1b;color:#d4e6b1;font-size:12px;line-height:1.55}
+
+
+.source-editor{display:grid;gap:12px;margin:16px 0}
+.source-editor-card{border:1px solid #29384d;border-radius:8px;background:#0b1523;padding:12px}
+.source-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.source-editor-heading b{font:10px 'DM Mono';letter-spacing:1px;color:#d6f36a}
+.source-editor-heading small{font:10px 'DM Mono';color:#8795a9;overflow-wrap:anywhere}
+.source-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.source-editor-fields label{display:flex;flex-direction:column;gap:6px;color:#a9b7c9;font-size:11px}
+.source-editor-fields input,.source-editor-fields textarea{width:100%;min-width:0;border:1px solid #34445b;border-radius:7px;background:#08111e;color:#e5edf7;padding:10px;font:inherit;font-size:12px}
+.source-editor-fields textarea{resize:vertical;line-height:1.5}
+.source-editor-fields .wide{grid-column:1/-1}
+@media(max-width:600px){.source-editor-fields{grid-template-columns:1fr}}
