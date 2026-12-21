@@ -170,7 +170,7 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
     })
     await page.goto(`${server.origin}/student-players/G04-M03/index.html`)
     const firstSession = page.locator(".learning-session").first()
-    await expect(page.locator(".learning-session")).toHaveCount(3)
+    await expect(page.locator(".learning-session")).toHaveCount(chapterM03.experience.deliveryPlan.filter(session => session.mode === "online").length)
     const answer = firstSession.locator('[data-response="guided"]')
     await answer.fill("Saya membandingkan nilai tempat terlebih dahulu.")
     await firstSession.locator('[data-response="independent"]').fill("Saya menguji dengan contoh kedua.")
