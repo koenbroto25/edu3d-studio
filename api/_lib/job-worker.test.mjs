@@ -30,7 +30,11 @@ function fixture(overrides = {}) {
     async put(path, body, options) {
       assert.equal(path, "edu3d/jobs/" + jobId + ".json")
       assert.equal(options.access, "private")
-      assert.equal(options.ifMatch, etag)
+      if (options.ifMatch !== etag) {
+        const error = new Error("Blob ETag precondition failed")
+        error.name = "BlobPreconditionFailedError"
+        throw error
+      }
       job = JSON.parse(body)
       etag = '"etag-' + (++counter) + '"'
     }
@@ -142,6 +146,24 @@ test("worker route validates failure messages and retry policy before touching l
   assert.equal(invalidRetry.statusCode, 400)
 })
 
+
+test("two independently authenticated workers cannot acquire the same task lease", async () => {
+  const { handler, state } = fixture({
+    authenticateWorker: async credential => credential === "worker-secret"
+      ? { workerId: "worker-a", workspaceId }
+      : credential === "worker-b-secret"
+        ? { workerId: "worker-b", workspaceId }
+        : null
+  })
+  const [first, second] = await Promise.all([
+    call(handler, { jobId, taskId: "render", action: "claim" }, "worker-secret"),
+    call(handler, { jobId, taskId: "render", action: "claim" }, "worker-b-secret")
+  ])
+  const leases = [first, second].filter(result => result.statusCode === 200 && result.body.result.lease)
+  assert.equal(leases.length, 1)
+  assert.ok(["worker-a", "worker-b"].includes(leases[0].body.result.lease.workerId))
+  assert.equal(state().workflow.tasks[0].status, "running")
+})
 
 test("operator-only cancel uses a separate credential and fences the active worker", async () => {
   const { handler, state } = fixture()
