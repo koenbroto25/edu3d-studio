@@ -27,9 +27,9 @@ All gates are owned by repository automation and evidence. No external person, d
 - Implemented recursive, cycle-safe material-value traversal; textures are treated as leaves, shared references are visited once, and material update state is reasserted.
 - Added regression coverage for nested uniform textures, shared texture references and cyclic metadata.
 - Code commit: `46324cf9f9b5d9ab063f94c7cbb6cd303563e079`; test commit: `7b3324bea880d1a6cbe44f4b5b6fc3b59f478d21`.
-- Exact-head CI #1881 / run `50803054238` on `7b3324b...` is **PENDING**. CI #1880 was cancelled by the subsequent test commit; it is not evidence. Do not mark W4 CI-verified until #1881 completes.
-- This is synthetic/unit-level hardening only. Physical GPU/WebGL restoration, responsive/touch, asset provenance, and real-device checks remain open.
-- **Parallel next lanes:** W1 item-level academic backtest; W2 Admin/teacher UX journey; W3 learner export/privacy and accessibility; W5 teacher-reviewed media; W7 worker contract audit. Shared-file changes remain serialized on `main`.
+- CI #1881 was cancelled; #1885 was pending on the prior docs SHA `5a06b5d...`. Current policy commit `f1ed6d3...` has no exact-head CI result yet. Do not claim a current-main CI pass.
+- This is synthetic/unit-level hardening only. Close W4 with injected WebGL context-loss/restore, resource lifecycle tests, texture/shader assertions and responsive viewport automation. Physical GPU testing is no longer a prerequisite and must not be claimed.
+- **Parallel next lanes:** W1 source/objective traceability and content lint; W2 scripted authoring UX; W3 emulated device/accessibility/privacy matrix; W5 deterministic media/caption/checkpoint parity; W7 local Blob/CAS and worker-process simulation. No external review, hardware, credentials or sign-off prerequisites. Shared-file changes remain serialized on `main`.
 
 **Release posture remains NOT RELEASE-READY.**
 
@@ -39,7 +39,7 @@ All gates are owned by repository automation and evidence. No external person, d
 
 **Document status:** Current roadmap with authoritative 20 December 2026 Creative Learning Production Engine addendum
 **Supersedes:** every prior revision of `docs/ROADMAP.md`, including the AI Work & Creative Intelligence phase, the 16 December worker-acceptance addenda, and all P0–P4 status language that lived in the roadmap file itself. `docs/STATUS-MATRIX.md` remains the live execution dashboard and is not replaced by this document; this document replaces the roadmap's *planning* content and resets the P3 video workstream direction specifically.
-**Last revised:** 21 December 2026 (Marathon 17)
+**Last revised:** 21 December 2026 (Marathon 18 — external approval-free policy)
 
 ## MARATHON 17 — exact-head CI confirmation and finalization control (21 December 2026)
 

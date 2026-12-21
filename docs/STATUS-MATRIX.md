@@ -19,37 +19,37 @@ This section is authoritative for current and future execution. It supersedes ac
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 18)
 
-**Canonical branch:** `main` · **Current exact head:** `7b3324bea880d1a6cbe44f4b5b6fc3b59f478d21` · **CI #1881 / run `50803054238`: PENDING**.
+**Canonical branch:** `main` · **Current exact head:** `f1ed6d3552360c2088d06155d0196e40e792ef93` · **Exact-head CI: NOT YET REPORTED**.
 
 - W4 code fix `46324cf`: WebGL restoration now recursively flags nested material-uniform textures with cycle protection.
 - W4 regression `7b3324b`: covers nested uniform arrays, shared texture references and cyclic material metadata.
-- CI #1880 on the code-only commit was cancelled when the test commit landed. CI #1881 is the only current exact-head acceptance run; do not count it as green until all required jobs complete.
+- CI #1880–#1885 were either cancelled/superseded or ran on prior SHAs; none is a successful run for current main `f1ed6d3...`. Require a fresh exact-head CI run.
 - CI #1876 remains the last completed 3/3 SUCCESS baseline, on SHA `ddd35166...`; it does not include Marathon 18 code.
 
 | Lane | Marathon 18 disposition | Remaining acceptance |
 |---|---|---|
-| W0 CI | **PENDING exact-head #1881** | Require all three jobs on SHA `7b3324b...`. |
-| W1 academic/source | **ACADEMIC HOLD — 9/9 chapters** | Item-level source/CP/backtest evidence and named teacher/source-owner approval. |
-| W2 authoring UX | **CODE + PRIOR CI VERIFIED; HUMAN ACCEPTANCE OPEN** | Admin/teacher journey, save failure/reopen, keyboard/focus, screen-reader and responsive review. |
-| W3 learner player | **AUTOMATED SAFETY GUARDS; DEVICE ACCEPTANCE OPEN** | Real assistive tech, mobile/touch, offline and progress/analytics checks. |
-| W4 visual/3D | **NESTED TEXTURE RESTORE FIX IMPLEMENTED; CI PENDING** | #1881, lifecycle/asset tests, physical GPU/WebGL recovery, touch and provenance. |
-| W5 media | **REMOTION/RV-03/RV-04 PRIOR CI VERIFIED** | Teacher-approved full multi-scene lesson, captions/narration and checkpoint parity. |
-| W6 integrated QA | **PRIOR AUTOMATED BASELINE PASS; CURRENT HEAD PENDING** | Exact-head CI then privacy, physical device and recovery regression. |
-| W7 durable worker | **ROUTE/AUTH/CAS IMPLEMENTED; NOT LIVE-ACCEPTED; FLAGS OFF** | Disposable private Blob race/restart/reclaim/idempotency and operator acceptance. No dispatcher/heartbeat process. |
-| W8 RV-05 | **BLOCKED BY W7** | Existing orchestrator only after W7 live acceptance and owner approval. |
-| W9 pilot/release | **NOT STARTED** | Teacher sign-off, controlled pilot, defect closure and owner release decision. |
+| W0 CI | **EXACT-HEAD CI NOT YET REPORTED** | Require all three jobs on SHA `f1ed6d3...`. |
+| W1 academic/source | **AUTOMATED CONTENT AUDIT REQUIRED — 9/9 chapters** | Source/objective traceability, item-level schema/coverage/scope lint, answer-key isolation; ambiguous claims marked UNVERIFIED. |
+| W2 authoring UX | **CODE + PRIOR CI VERIFIED; AUTOMATED JOURNEY SUITE REQUIRED** | Scripted save/reopen/failure, keyboard/focus, accessibility-tree/axe and responsive viewport matrix. |
+| W3 learner player | **AUTOMATED SAFETY GUARDS; EMULATION MATRIX REQUIRED** | Browser engines, touch/viewport emulation, offline/network simulation, accessibility-tree, privacy/progress isolation. |
+| W4 visual/3D | **NESTED TEXTURE RESTORE FIX IMPLEMENTED; CI PENDING** | Injected WebGL context loss/restore, lifecycle/asset/shader tests, viewport matrix and provenance checks. |
+| W5 media | **REMOTION/RV-03/RV-04 PRIOR CI VERIFIED** | Deterministic multi-scene render, captions/audio-video metadata, cue/checkpoint parity and rubric lint. |
+| W6 integrated QA | **PRIOR AUTOMATED BASELINE PASS; CURRENT HEAD PENDING** | Exact-head CI then privacy, emulated viewport/offline and recovery regression. |
+| W7 durable worker | **ROUTE/AUTH/CAS IMPLEMENTED; LOCAL SIMULATION REQUIRED; FLAGS OFF** | Deterministic Blob/CAS emulator, competing workers, fencing, restart/reclaim, cancellation/retry/idempotency. |
+| W8 RV-05 | **BLOCKED BY W7 AUTOMATED SIMULATION** | Existing orchestrator only after local worker simulation and exact-head CI pass. |
+| W9 pilot/release | **AUTOMATED SCORECARD NOT RUN** | Exact-main CI, all suites, no critical/high defects, security/privacy and immutable evidence bundle. No external approval gate. |
 
 ### Marathon 18 parallel closeout
 
-1. W1: run nine chapter item-level source/learning-objective audits; preserve HOLD where evidence or reviewer sign-off is absent.
+1. W1: run nine chapter item-level source/learning-objective audits; label unsupported or ambiguous claims UNVERIFIED rather than waiting for reviewer sign-off.
 2. W2: execute Admin/teacher create-edit-preview-save-context-switch-reopen-export matrix; fix only reproducible defects.
-3. W3: verify nine player packages, 36 online sessions, manual clinic exclusion, answer-key separation and progress isolation; prepare physical accessibility/device checklist.
-4. W4: validate nested material texture restoration, lifecycle cleanup, late GLTF completion/error behavior, responsive viewport and asset provenance. Synthetic tests never substitute for real GPU acceptance.
-5. W5: reconcile manifest cue timeline, audio/video synchronization, captions and learner checkpoint parity; obtain teacher review.
-6. W7: inspect worker identity/workspace boundaries, lease fencing, CAS, retries and cancellation; no live storage test without disposable private credentials.
+3. W3: verify nine player packages, 36 online sessions, manual clinic exclusion, answer-key separation and progress isolation; run browser/device emulation and automated accessibility checks.
+4. W4: validate nested material texture restoration, lifecycle cleanup, late GLTF completion/error behavior, responsive viewport and asset provenance with deterministic WebGL injection. Report simulation honestly.
+5. W5: reconcile manifest cue timeline, audio/video synchronization, captions and learner checkpoint parity; run objective-based rubric lint.
+6. W7: inspect worker identity/workspace boundaries, lease fencing, CAS, retries and cancellation using local deterministic Blob/CAS and competing-worker simulations; no external credentials.
 7. W6: serialize integration after lane findings; run exact-head CI and retain job-level evidence.
 
-**Gate sequence:** G1 source/manifest freeze → G2 W2/W3/W4/W5 acceptance + exact-head CI → G3 W7 disposable private-store live acceptance → G4 RV-05 through existing orchestrator → G5 teacher sign-off/pilot → G6 owner release decision.
+**Gate sequence:** G1 source/manifest traceability freeze → G2 automated W2/W3/W4/W5 suites + exact-head CI → G3 W7 local Blob/CAS and worker simulation → G4 RV-05 local orchestrator integration → G5 automated release scorecard. No external approvals or physical/hosted resources are gates.
 
 **No-go controls:** no branches/PRs, no Vercel deployment, no production Neon/Blob writes, no paid provider calls, no worker activation, no external publishing.
 
