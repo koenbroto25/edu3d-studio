@@ -89,6 +89,22 @@ export function createJobBlobLeaseStore(jobId: string, blob: JobBlobLeasePort): 
       const index = workflow.tasks.findIndex(item => item.id === taskId)
       if (index < 0) return false
       const task = workflow.tasks[index]
+      const wasRunningUnderLease = task.status === "running" && task.leaseState?.status === "running"
+
+      // Enforce dependency and max-concurrency gates against the same fresh
+      // canonical job snapshot that supplies the ETag for this CAS write.
+      // Route-level checks alone would be vulnerable to concurrent claim races.
+      if (nextState.status === "running" && !wasRunningUnderLease) {
+        const dependencies = Array.isArray(task.dependsOn) ? task.dependsOn : []
+        if (dependencies.some(dependency =>
+          !workflow.tasks.some(candidate => candidate.id === dependency && candidate.status === "completed")
+        )) return false
+
+        const configuredLimit = workflow.maxConcurrent
+        const concurrencyLimit = Number.isInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 1
+        const runningCount = workflow.tasks.filter(candidate => candidate.status === "running").length
+        if (runningCount >= concurrencyLimit) return false
+      }
 
       if (expectedVersionToken === null) {
         if (task.leaseState || task.status !== "queued" || task.attempt !== 0) return false
