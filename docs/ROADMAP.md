@@ -1839,3 +1839,10 @@ Main only; no branches or PRs; no Vercel deploy; no production Neon/Blob mutatio
 - Extended G04 browser E2E to edit a source name and URI, save the project, switch project context, reopen the original project and verify the edited metadata is restored.
 - This is automated journey coverage only; teacher/admin acceptance and real-browser/device accessibility remain open.
 - Commit for this follow-up triggers a new exact-head CI run. Do not carry forward CI #1860 as evidence for this changed head.
+
+
+## 21 December 2026 — Marathon 11 correction: helper syntax
+
+- CI #1861 / run \`50732466101\` on commit \`49a6858f5ad73b0a4dc6ed85cc25722405f935b6\`: validate and browser-e2e failed; video-render was still running. The common cause in validate/build was an incorrectly escaped template-literal delimiter in the new source helper; the domain test file consequently failed to load. This is an implementation defect, not an environment-only failure.
+- Corrected the error construction to ordinary string concatenation to remove the invalid escape. The source-summary preservation and source-edit save/reopen E2E remain in the next combined head.
+- CI #1862 was queued for the pre-correction head and must not be used to accept the fix. Require all three jobs on the subsequent corrected head.

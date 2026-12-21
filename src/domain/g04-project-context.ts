@@ -51,7 +51,7 @@ export function updateReferencedSourceRecord(
 ): ProjectSource[] {
   const allowed = new Set(["name", "uri", "text", "rights", "attribution"])
   for (const key of Object.keys(patch)) {
-    if (!allowed.has(key)) throw new Error(\`Field sumber tidak dapat diubah: \${key}.\`)
+    if (!allowed.has(key)) throw new Error("Field sumber tidak dapat diubah: " + key + ".")
   }
   if (!sourceRecords.some(source => source.id === sourceId)) {
     throw new Error("Sumber yang akan diedit tidak ditemukan pada proyek aktif.")

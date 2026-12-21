@@ -1797,3 +1797,11 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 - Exact-head CI must pass after this follow-up. Human Admin/teacher, device and accessibility acceptance remain open.
 
 **Release status: NOT RELEASE-READY.**
+
+
+## 21 December 2026 — Finalization Marathon 11 correction
+
+- CI #1861 found an invalid escaped template literal in the source-edit helper; validate reported TypeScript syntax errors and the domain test module failed to load. Corrected to ordinary string concatenation.
+- The corrected source helper, source-summary preservation and source metadata save/reopen browser E2E require a fresh exact-head CI run. Previous green CI #1860 applies only to its earlier SHA.
+
+**Release status: NOT RELEASE-READY.**
