@@ -1,9 +1,10 @@
 # AW-01 Durable Worker — Architecture Audit & Implementation Gate
 
 **Date:** 19 December 2026  
-**Baseline main:** `c16b9340814d35ecbffe5748c7512e4506c59368`  
+**Initial audit baseline main (19 December):** `c16b9340814d35ecbffe5748c7512e4506c59368`  
+**Current application baseline:** `461734959fa97b1db49402326aeea6196fd81276` (documentation sync follows).  
 **Roadmap:** AW-01 / AIW-01 — extend the existing production-job workflow; no second queue or job store.  
-**Evidence level:** source-audited; CI-verified baseline; architecture design only. No worker implementation or live runtime acceptance is claimed.
+**Evidence level:** worker/operator route, auth and Blob-CAS lease integration implemented; API helper suite passed 239/239 on the pre-type-correction commit; exact-head typecheck/browser/video rerun pending; live worker runtime acceptance not claimed.
 
 ## Current implementation reconciliation — 21 December 2026 (worker route + operator lifecycle)
 
