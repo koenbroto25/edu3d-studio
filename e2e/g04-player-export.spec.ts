@@ -106,7 +106,9 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
   await page.locator("#g04-chapter-select").selectOption("G04-M03")
   await page.getByRole("button", { name: "Muat bab G04 yang dipilih" }).click()
   await expect(page.getByRole("status").filter({ hasText: "Materi G04-M03 dimuat dari katalog CADAS" })).toBeVisible()
-  await expect(page.locator(".learning-artifact .learning-lesson")).toHaveCount(4)
+  for (const lesson of chapterM03.experience.learning.lessons) {
+    await expect(page.locator(".learning-artifact")).toContainText(lesson.title)
+  }
 
   const title = page.getByLabel("Nama proyek")
   await expect(title).toHaveValue(/G04-M03/)
