@@ -1982,3 +1982,20 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 - **Evidence labels:** `AUTOMATED-PASS`, `AUTOMATED-FAIL`, `SIMULATED-PASS`, `UNVERIFIED-SOURCE`, `NOT-RUN`. Never use external `APPROVED` language.
 
 **Current decision: NOT RELEASE-READY.** No exact-head green CI or complete W1–W9 evidence bundle is available at this checkpoint. No Vercel deploy, production Neon/Blob write, paid provider call, worker activation or external publishing.
+
+
+## MARATHON 20 — W1 automated audit and CI evidence (21 December 2026)
+
+- **New test:** `src/domain/g04-academic-audit.test.mjs`, commit `8b340a28be3b17f5e6d6b7897d375f5425606653`. It audits all nine chapter records for structural blockers, source ID/reference integrity, explicit uncertainty, pending release gates, objective-linked session sequence and staged hints.
+- **Declared source confidence:** 2/9 `crosswalk-verified` (M01, M02); 7/9 `draft-from-mapping` (M03–M09). These labels do not mean the source files were independently fetched or validated. Draft chapters remain draft.
+- **CI #1891 / run `50804560377`: SUCCESS 3/3** on parent SHA `9ee6947f3e86465510a13d5be1e94dd076b421b2`. Validate, browser-e2e and video-render all passed. This run does not include the new audit test.
+- **Current test commit:** `8b340a28be3b17f5e6d6b7897d375f5425606653`; its exact-head CI result must be recorded separately.
+
+| W1 item | State |
+|---|---|
+| Nine-chapter catalog and online/manual allocation | Existing automated tests cover 9 chapters, 36 online sessions and 12 manual clinics. |
+| Source-confidence classification | 2 verified / 7 draft, explicitly asserted by existing tests. |
+| Structural quality and reference audit | New all-nine-chapter automated test committed; CI pending. |
+| Independent source-content/crosswalk correctness | NOT ESTABLISHED by automation; unresolved claims remain UNVERIFIED/draft. |
+
+**No promotion of draft content.** Structural PASS is not academic/source-content approval.
