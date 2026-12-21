@@ -35,17 +35,21 @@ function fixture(overrides = {}) {
       etag = '"etag-' + (++counter) + '"'
     }
   }
+  let clock = t0
   const handler = createJobWorkerHandler({
     blob,
     authenticateWorker: async credential => credential === "worker-secret"
       ? { workerId: "worker-a", workspaceId }
       : null,
+    authenticateOperator: async credential => credential === "operator-secret"
+      ? { operatorId: "operator-a", workspaceId }
+      : null,
     createLeaseId: () => "lease-id-00000001",
-    now: () => t0,
+    now: () => clock,
     ...handlerOverrides
   })
   const state = () => structuredClone(job)
-  return { handler, state }
+  return { handler, state, setNow(value) { clock = value } }
 }
 
 function response() {
@@ -62,6 +66,12 @@ function response() {
 async function call(handler, body, credential = "worker-secret", method = "POST") {
   const res = response()
   await handler({ method, headers: credential ? { "x-edu3d-worker-token": credential } : {}, body }, res)
+  return res.state
+}
+
+async function callOperator(handler, body, credential = "operator-secret") {
+  const res = response()
+  await handler({ method: "POST", headers: credential ? { "x-edu3d-operator-token": credential } : {}, body }, res)
   return res.state
 }
 
@@ -130,6 +140,44 @@ test("worker route validates failure messages and retry policy before touching l
   assert.equal(blank.statusCode, 400)
   const invalidRetry = await call(handler, { jobId, taskId: "render", action: "fail", leaseId: lease.leaseId, generation: lease.generation, error: "provider failed", retryable: "yes" })
   assert.equal(invalidRetry.statusCode, 400)
+})
+
+
+test("operator-only cancel uses a separate credential and fences the active worker", async () => {
+  const { handler, state } = fixture()
+  const claim = await call(handler, { jobId, taskId: "render", action: "claim" })
+  const lease = claim.body.result.lease
+  assert.equal((await callOperator(handler, { jobId, taskId: "render", action: "cancel" })).statusCode, 200)
+  assert.equal(state().workflow.tasks[0].status, "cancelled")
+  const stale = await call(handler, { jobId, taskId: "render", action: "heartbeat", leaseId: lease.leaseId, generation: lease.generation })
+  assert.equal(stale.statusCode, 409)
+  assert.equal((await call(handler, { jobId, taskId: "render", action: "cancel" })).statusCode, 401)
+})
+
+test("operator recovery reclaims only expired leases and advances the fencing generation", async () => {
+  const { handler, state, setNow } = fixture()
+  const first = await call(handler, { jobId, taskId: "render", action: "claim", durationMs: 1_000 })
+  const firstLease = first.body.result.lease
+  setNow("2026-12-21T00:00:02.000Z")
+  const recovered = await callOperator(handler, { jobId, taskId: "render", action: "recover-expired" })
+  assert.equal(recovered.statusCode, 200)
+  assert.equal(state().workflow.tasks[0].status, "queued")
+  assert.equal(state().workflow.tasks[0].leaseState.lease, null)
+  const second = await call(handler, { jobId, taskId: "render", action: "claim", durationMs: 10_000 })
+  assert.equal(second.statusCode, 200)
+  assert.equal(second.body.result.lease.generation, firstLease.generation + 1)
+})
+
+test("operator actions are workspace-scoped and fail closed without the operator credential", async () => {
+  const { handler, state } = fixture({
+    authenticateOperator: async credential => credential === "operator-secret"
+      ? { operatorId: "operator-a", workspaceId: "workspace:other" } : null
+  })
+  const denied = await callOperator(handler, { jobId, taskId: "render", action: "cancel" })
+  assert.equal(denied.statusCode, 404)
+  assert.equal(state().workflow.tasks[0].status, "queued")
+  const missing = await callOperator(handler, { jobId, taskId: "render", action: "cancel" }, "")
+  assert.equal(missing.statusCode, 401)
 })
 
 test("worker route rejects unsupported methods and unknown actions", async () => {
