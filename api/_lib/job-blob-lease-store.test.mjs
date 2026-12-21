@@ -8,12 +8,11 @@ import { createJobBlobLeaseStore } from "./job-blob-lease-store.ts"
 const jobId = "123e4567-e89b-12d3-a456-426614174000"
 const t0 = "2026-12-20T00:00:00.000Z"
 
-function fixture() {
+function fixture(workflow = createWorkflow([{ id: "render" }, { id: "package", dependsOn: ["render"] }], 1, t0)) {
   let job = {
     id: jobId, title: "Existing render job", stage: "video", progress: 0,
     notes: ["preserve this note"], createdAt: t0, updatedAt: t0, revision: 1,
-    metadata: { source: "canonical-job" }, ownerId: "owner-1",
-    workflow: createWorkflow([{ id: "render" }, { id: "package", dependsOn: ["render"] }], 1, t0)
+    metadata: { source: "canonical-job" }, ownerId: "owner-1", workflow
   }
   let etag = '"etag-1"'
   let counter = 1
@@ -155,4 +154,37 @@ test("lease checkpoint survives runtime reconstruction and can be completed afte
   assert.equal(completed.status, "completed")
   assert.deepEqual(f.getJob().workflow.tasks[0].leaseState.checkpoint, { cueIndex: 4 })
   assert.equal(f.getJob().workflow.tasks[0].output.artifactId, "resumed-render")
+})
+
+test("CAS refuses a dependent task claim until every prerequisite is complete", async () => {
+  const workflow = createWorkflow([{ id: "source" }, { id: "render", dependsOn: ["source"] }], 1, t0)
+  const f = fixture(workflow)
+  const { runtime } = runtimeFor(f.store)
+  await runtime.createTask("render")
+  await assert.rejects(() => runtime.claimTask("render", "worker-token", 10_000), /Lease state berubah bersamaan/)
+  assert.equal(f.getJob().workflow.tasks.find(task => task.id === "render").status, "queued")
+
+  f.mutateJob(job => ({
+    ...job,
+    workflow: {
+      ...job.workflow,
+      tasks: job.workflow.tasks.map(task => task.id === "source" ? { ...task, status: "completed" } : task)
+    }
+  }))
+  const claim = await runtime.claimTask("render", "worker-token", 10_000)
+  assert.equal(claim.lease.workerId, "worker-a")
+})
+
+test("CAS enforces maxConcurrent against the same persisted job snapshot", async () => {
+  const workflow = createWorkflow([{ id: "one" }, { id: "two" }], 1, t0)
+  workflow.maxConcurrent = 1
+  const f = fixture(workflow)
+  const { runtime } = runtimeFor(f.store)
+  await runtime.createTask("one")
+  await runtime.createTask("two")
+  const first = await runtime.claimTask("one", "worker-token", 10_000)
+  assert.ok(first.lease)
+  await assert.rejects(() => runtime.claimTask("two", "worker-token-b", 10_000), /Lease state berubah bersamaan/)
+  assert.equal(f.getJob().workflow.tasks.filter(task => task.status === "running").length, 1)
+  assert.equal(f.getJob().workflow.tasks.find(task => task.id === "two").status, "queued")
 })
