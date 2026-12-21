@@ -7,6 +7,7 @@ declare const process: { env: Record<string, string | undefined> }
 const handler = createJobWorkerHandler({
   blob: { get, put },
   authenticateWorker: async credential => {
+    if (process.env.EDU3D_WORKER_ENABLED !== "true") return null
     const expected = process.env.EDU3D_WORKER_TOKEN ?? ""
     const workerId = process.env.EDU3D_WORKER_ID ?? ""
     const workspaceId = process.env.EDU3D_WORKER_WORKSPACE_ID ?? ""
