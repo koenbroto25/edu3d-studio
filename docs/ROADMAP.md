@@ -6,73 +6,45 @@
 **Canonical branch:** `main`
 **Product version baseline:** repository reports `0.3.0`. This is not a claim that any roadmap capability below is implemented. Every status in this document must be read against `docs/STATUS-MATRIX.md`, which is the authoritative evidence ledger.
 
-## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (worker route + G04 E2E expansion)
+## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (Marathon 15)
 
-**Canonical branch:** `main` · **Current application-code baseline:** `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd` · **Latest exact-head CI:** pending re-run after the typecheck correction in this baseline.
+**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Current documentation head:** `cd778c0c978d43a1d99255cf09e68bd525ac10c7`.
 
-### Latest evidence and honest CI boundary
+### Verified evidence and current CI boundary
 
-- Prior exact-head baseline CI #1813 / run `50688171768` passed all 3 jobs, but predates the worker route and G04 browser E2E additions.
-- CI #1835 / run `50712226987` ran **239 API helper tests: 239 passed / 0 failed / 0 skipped**, then failed typecheck because persisted `maxConcurrent` was inferred as `unknown`. The type boundary was corrected.
-- CI #1840 / run `50712695170` passed **240 API tests**, dependency security, typecheck and production build. Its video-render job also completed successfully. Browser E2E reported **10 passed / 2 skipped / 1 failed** because the first G04 test assertion assumed a fixed DOM count; that assertion was corrected.
-- CI #1844 / run `50713041836` included the new G04 browser flow but exposed two test-harness issues: a strict locator matched two `.learning-artifact` nodes, and the new legacy-concurrency test used an unconfigured fake worker token. Both were corrected in the current code baseline `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd`; the player test also now fills all three response fields before marking a session complete and checks the canonical chapter title.
-- Current baseline includes the legacy workflow-v1 concurrency default test and corrected G04 project-context/player flow. Exact-head rerun is pending; do not claim the corrected browser flow or 241-test suite passed until CI completes.
-- Existing Chromium software-WebGL context-restore tests remain skipped when the runner lacks `WEBGL_lose_context` or does not emit the restoration event. Physical GPU/device acceptance remains open.
+- CI #1865 / run `50733282147` completed on code SHA `60229846ff60c8865d1b496dd139c0434f3d905b`; all three jobs succeeded. Job-level inspection confirms validate (dependency security, API helper tests, typecheck, build), browser E2E, and video-render (Remotion tests/typecheck/build, canonical acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video stream verification and evidence upload).
+- The later documentation commits are `f4956acd1776783b69c6f0d191591bb0e912e52d` and `cd778c0c978d43a1d99255cf09e68bd525ac10c7`. CI #1867 / run `50741173802` is associated with the latest documentation head and was still pending at the time of this update; no result is inferred from #1865 for the newer SHA.
+- The current docs reconcile the stale top-level snapshot with the later Marathon 11–13 evidence. The exact-head status of the documentation commit remains pending until #1867 completes.
 
 ### Current workstream disposition
 
 | Lane | Current status | Remaining acceptance gate |
 |---|---|---|
-| W0 CI | API tests PASS / exact-head typecheck and full pipeline PENDING | Re-run exact latest application SHA; require validate, browser-e2e and video-render success. #1840 validate passed; browser E2E had one test assertion failure now corrected; video job was still in progress. |
-| W1 G04 source integrity | IMPLEMENTED / PARTIAL | 9 chapters, 36 online sessions + 12 manual clinics. 2 chapters crosswalk-verified; 7 remain draft-from-mapping. Source-owner/teacher approval required. |
-| W2 authoring UX | G04 browser harness corrections committed / EXACT-HEAD RERUN PENDING; HUMAN ACCEPTANCE OPEN | New E2E exercises M03/M05 project context save/reopen, chapter switching, ZIP export, and nine player outputs. Full Admin/teacher review, accessibility and recovery states remain open. |
-| W3 learner player | SERVICE CONTRACT TESTS PASS; CORRECTED BROWSER ACCEPTANCE RERUN PENDING | New browser test checks 36 online session IDs, manual/teacher-only exclusion, learner response persistence after reload, revision-scoped storage and 375px layout. Mobile/offline/accessibility acceptance remains open. |
-| W4 visual/3D assets | PARTIAL FOUNDATIONS | Asset provenance/rights, reusable character identity, scene consistency, mobile framing and teacher-reviewed representative sequence remain open. |
-| W5 media | PRIOR PIPELINE CI-VERIFIED / CURRENT EXACT-HEAD RERUN PENDING | Prior manifest render/audio evidence exists. Full teacher-reviewed multi-scene/multi-cue lesson, captions, natural narration and synchronized HTML checkpoints remain open. |
-| W6 integrated QA/security | API REGRESSION PASS / TEST-HARNESS FIXES COMMITTED / FULL RERUN PENDING | Expanded API tests pass. Resolve/justify the 2 WebGL skips with real GPU evidence; complete keyboard, screen-reader, mobile, offline, privacy and source-to-output regression. |
-| W7 AW-01 durable worker | ROUTE/AUTH/LEASE OPERATIONS IMPLEMENTED / NOT ACCEPTED | Dedicated worker/operator endpoint and CAS gates are implemented. Disposable private-Blob race/restart/idempotency acceptance, credentials provisioning, bounded dispatcher and background heartbeat remain open. Worker feature flags stay off. |
-| W8 RV-05 worker integration | BLOCKED BY W7 LIVE ACCEPTANCE | Integrate only through the existing orchestrator and immutable manifest revision after W7 is accepted; no second queue/store. |
-| W9 pilot/release | NOT STARTED | Teacher-approved immutable lesson, controlled learner pilot and explicit owner release decision. |
+| W0 CI | CODE SHA CI-VERIFIED; CURRENT DOCS SHA CI PENDING | Inspect #1867 on exact docs head; require all jobs success and report skips separately. |
+| W1 curriculum/source | SOURCE DOSSIERS + RAW-MATERIALS AUDIT COMPLETE / ACADEMIC HOLD | Item-level backtest for all nine chapters; resolve documented scope/terminology questions; named teacher/source-owner approval. All nine remain HOLD. |
+| W2 authoring UX | PER-SOURCE EDITOR + SAVE/REOPEN E2E IMPLEMENTED / HUMAN ACCEPTANCE OPEN | Admin/teacher end-to-end journey, multi-source edit recovery, keyboard/focus, screen-reader, responsive and error-state review. |
+| W3 learner player | AUTOMATED EXPORT/KEYBOARD/LEAKAGE GUARDS EXTENDED / DEVICE ACCEPTANCE OPEN | Real screen-reader, touch/mobile, offline, account/progress sync and teacher analytics acceptance. 36 online sessions retained; 12 manual clinics excluded. |
+| W4 visual/3D | PARTIAL FOUNDATIONS | Asset rights/provenance, reusable identity, scene continuity, mobile framing and physical GPU/device restoration. |
+| W5 media | ISOLATED REMOTION + RV-03/RV-04 CI PASS | Teacher-reviewed multi-scene/multi-cue lesson, captions, narration naturalness, checkpoint synchronization and final media sign-off. |
+| W6 integrated QA/security | API + BROWSER + VIDEO CI PASS ON CODE SHA | Resolve physical WebGL skips and complete privacy, accessibility, mobile/offline, source-to-output and recovery regression. |
+| W7 AW-01 durable worker | ROUTE/AUTH/CAS IMPLEMENTED; NOT LIVE-ACCEPTED | Disposable private Blob race/restart/reclaim/idempotency tests; production identity boundary, bounded dispatcher and heartbeat. Flags remain OFF. |
+| W8 RV-05 worker integration | BLOCKED BY W7 | Integrate only through existing orchestrator after W7 acceptance; no second queue/store. |
+| W9 pilot/release | NOT STARTED | Teacher-approved immutable lesson, controlled learner pilot, defect closure and explicit owner release decision. |
 
-### AW-01 implementation now present in main
+### Marathon execution order — parallel work, serialized integration
 
-- `api/job-worker.ts` exposes a dedicated endpoint; `api/_lib/job-worker.ts` handles worker and operator actions. The legacy user-facing `api/jobs.ts` workflow path remains separate and unchanged.
-- Worker actions: claim, heartbeat, checkpoint, complete and fail. Operator-only actions: cancel and recover-expired. Worker and operator credentials use separate custom headers and separate feature flags.
-- Server environment authenticators derive worker/operator IDs and workspace scope. Request-body identity fields are ignored. The registry supports up to 20 distinct credential identities; malformed, duplicate, weak or disabled configurations fail closed.
-- Worker route actions are persisted into the existing private `edu3d/jobs/{jobId}.json` record through the Blob lease adapter and ETag CAS. No second queue or storage record is introduced.
-- The CAS layer enforces task prerequisites and `maxConcurrent` against the same fresh canonical job snapshot used for the conditional write. Stale lease generations are rejected. Legacy running tasks without lease state are not silently adopted.
-- **Configuration contract (disposable test environment only; never commit real secrets):**
+1. **A / W1 academic:** backtest each chapter against pinned textbook/CP/source references; maintain HOLD for unresolved items; produce reviewer-ready evidence and workload checks.
+2. **B / W2 authoring UX:** validate Admin/teacher create → edit each source → preview → save → context switch → reopen → export; add only reproducible fixes and preserve manifest revision semantics.
+3. **C / W3 learner/accessibility:** validate all nine player ZIP outputs, 36 online IDs, clinic/answer-key/HOLD-item exclusion, progress persistence, keyboard/touch/screen-reader/mobile/offline behavior.
+4. **D / W4–W5 visual/media:** audit asset rights and character/scene continuity; assemble teacher-reviewable multi-cue media from existing fixtures and already-approved WAV assets; no paid calls.
+5. **E / W7 worker security:** audit auth registry, workspace scoping, CAS/fencing, retry/cancel/recovery; prepare disposable private-store acceptance without production credentials or writes.
+6. **F / W6 integrated assurance:** immutable manifest regression, artifact checksums/provenance, tenant isolation, secret redaction and end-to-end retry/restart checks.
 
-```text
-EDU3D_WORKER_ENABLED=true
-EDU3D_WORKER_CREDENTIALS_JSON=[{"token":"<worker-secret-32+-chars>","workerId":"worker-a","workspaceId":"<workspace-id>"},{"token":"<different-secret-32+-chars>","workerId":"worker-b","workspaceId":"<workspace-id>"}]
-EDU3D_TASK_OPERATOR_ENABLED=true
-EDU3D_TASK_OPERATOR_CREDENTIALS_JSON=[{"token":"<operator-secret-32+-chars>","operatorId":"ops-a","workspaceId":"<workspace-id>"}]
-```
+**Serialized gates:** G1 source/manifest freeze → G2 UX/player/media acceptance + exact-head CI → G3 disposable live Blob and worker/operator acceptance → G4 RV-05 integration → G5 teacher sign-off and controlled pilot → explicit owner release decision.
 
-  Single-identity fallback variables are supported by the authenticator. The feature flags default to disabled. No claim is made that production credentials are configured or that this endpoint has been enabled.
-- Remaining W7 gaps: no autonomous dispatcher/execution loop, no background heartbeat process, no downstream artifact adapter enforcing exactly-once/idempotency, and no live disposable private-Blob race/restart/cancel/reclaim acceptance. The worker remains inactive.
+**No-go:** no branch/PR, Vercel deploy, production Neon/Blob mutation, paid provider calls, production worker activation or external publishing without explicit authorization.
 
-### Maraton finalisasi — parallel lanes, serialized integration
-
-**Parallel lanes**
-1. **A — W1 curriculum/source:** freeze the 9-chapter / 36-online / 12-clinic crosswalk; review source mapping, objectives, factual claims, age suitability and answer keys; approve each chapter only with named teacher/source-owner evidence.
-2. **B — W2 authoring UX:** use the new M03/M05 context-switch browser test as the automated base; complete Admin/teacher edit-preview-save-reopen-navigation, responsiveness, keyboard/focus, empty/loading/error and recovery review.
-3. **C — W3 player + W6 accessibility:** run the new nine-player export test; verify 36 online IDs, no clinic/teacher-only leakage, progress reload, answer isolation, keyboard/touch/mobile/offline. Verify both WebGL restore cases on physical GPU/device.
-4. **D — W4 visual/3D + W5 media:** audit asset provenance and identity consistency alongside a complete multi-scene/multi-cue lesson, audio timing, captions, frame quality and video↔HTML checkpoint synchronization. Use isolated fixtures; no paid provider calls.
-5. **E — W7 AW-01 security/runtime:** test two independently authenticated workers and a separately authenticated operator against disposable private Blob; verify concurrent claim winner, dependency gate, concurrency cap, heartbeat, checkpoint, cancellation, expiry/reclaim, stale fencing and restart. Add bounded dispatcher only after acceptance.
-6. **F — W6 integrated assurance:** threat-model tenant/project boundaries, secret handling, answer-key isolation, authorization, artifact provenance/checksums, retry/cancel/restart and regression against immutable manifest fixtures.
-
-**Serialized gates**
-- G1: freeze source/manifest contract; record W1/W2 findings and resolve blockers.
-- G2: complete player, UX, visual and media integration; exact-head CI must pass all jobs and report skipped tests separately.
-- G3: complete AW-01 disposable private-store acceptance and prove operator/worker separation; if credentials or test storage are unavailable, keep flags off and W7 NOT ACCEPTED.
-- G4: only after W7 acceptance, integrate RV-05 through the existing orchestrator in isolation.
-- G5: teacher signs off immutable lesson; run controlled learner pilot; triage defects; owner makes separate release decision.
-
-**No-go rules:** no branch creation, no Vercel deployment, no production Neon/Blob mutation, no paid provider invocation, no worker/operator feature-flag activation in production, and no release declaration before the corresponding approvals/evidence.
-
-**Release posture: NOT RELEASE-READY.** The API test suite is green, but exact-head typecheck/browser/video verification for the corrected application baseline is pending; human curriculum/UX acceptance and live worker storage/security acceptance remain substantive gates.
+**Release posture: NOT RELEASE-READY.** Green CI on code SHA does not close human academic, UX, device, media or live-worker gates.
 
 ---
 
