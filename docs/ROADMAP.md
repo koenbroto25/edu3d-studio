@@ -1631,3 +1631,45 @@ No production API route, worker activation, live Blob write, or data migration w
 The next step is to let CI run against the corrected head, inspect all three jobs and fix any further root cause. This document checkpoint itself will also need exact-head CI.
 
 **Release state remains IN PROGRESS / NOT RELEASE-READY.**
+
+
+# Finalization Marathon 7 — G04 UI correction and synchronized acceptance plan
+**21 December 2026**
+
+## Latest code increment
+
+- Code commit: `30e26fcc07adfb7e04752cb5c7d24adaf5aebce9` on `main`.
+- CI #1850 / run `50713617753`, SHA `0c63581f01f55e876e2cb776672f3fefb6226da3`: validate PASS; video-render PASS including RV-04; browser-e2e failed one G04 assertion (10 passed, 2 skipped). The failing assertion expected the canonical lesson title in the preview, but the UI rendered the thematic concept and delivery sessions without rendering `learningExperience.learning.lessons`.
+- Root cause was a real preview omission, not a bad content ID. The G04 preview now renders every lesson title, content, objectives and activities in the “Materi inti” section. The E2E assertion remains intact.
+- CI #1851 / run `50726929076` started on the code commit. Validate PASS: 241/241 API/helper tests, 0 dependency vulnerabilities, typecheck and build PASS. Browser E2E and video-render were still running at this documentation checkpoint. This docs commit changes the exact head; its own CI must be used for final verification.
+
+## Workstream status
+
+| Lane | Current state | Remaining acceptance |
+|---|---|---|
+| W0 — CI | Validate PASS on code commit; browser/video exact-head run pending at checkpoint. | All three jobs PASS on the same final documentation+code SHA. |
+| W1 — source/session integrity | Nine chapter dossiers and canonical 36 online / 12 manual IDs; M01–M02 crosswalk-verified, M03–M09 draft-from-mapping. | Teacher/source-owner approval of all nine chapter dossiers and item-level scope/terminology. |
+| W2 — authoring UX/context | Manifest restore, project switching, fail-closed multi-source handling; G04 preview now displays lesson content. | Per-source metadata/content editor, complete Admin/teacher create-edit-preview-save-reopen-export journeys, mobile/accessibility review. |
+| W3 — learner player | Nine chapter paths, 36 online sessions, 12 manual clinics excluded, answer-key-safe projection and local progress persistence. | Learner keyboard/screen-reader/mobile/offline acceptance; account sync and teacher analytics remain future integration. |
+| W4 — assets/visual quality | Provenance and scene-resource safeguards retained. | Visual consistency, device review and teacher approval of actual lesson assets. |
+| W5 — media | Isolated Remotion render and RV-04 audio/video CI evidence. | Teacher-approved G04 multi-cue media, caption/audio synchronization, private artifact lifecycle; production orchestration waits for W7. |
+| W6 — regression/security | 241 API/helper tests and dependency gate pass on code commit. | Full security, accessibility, performance/device matrix and disposition of skipped tests. |
+| W7 — durable worker | Dedicated worker/operator route, separate workspace-scoped credentials, fencing and canonical job-Blob CAS adapter; feature flags default OFF. | Live disposable private-Blob race/crash/restart acceptance, identity provisioning, dispatcher/heartbeat, idempotency and operational authorization. |
+| W8 — orchestration | Design/contract remains downstream of W7. | Do not integrate production media orchestration until W7 is accepted. |
+| W9 — pilot/release | Not started. | Teacher-approved end-to-end pilot, privacy/security review, defect closure and explicit release-owner approval. |
+
+## Parallel finalization waves
+
+1. **Wave A — automated:** exact-head CI; player ZIP/session/answer-key regressions; API/security checks; isolated renderer/audio checks. Keep each workstream on non-overlapping files.
+2. **Wave B — human review in parallel:** W1 academic/source review; W2 Admin/teacher journey review; W3 learner accessibility/device review; W4 asset/visual review; W5 teacher media review. Record evidence and named acceptance, do not convert implementation status into approval.
+3. **Wave C — security/runtime:** W7 disposable private-store concurrency, stale-writer/fencing, restart/recovery, operator auth and idempotency. Worker remains disabled until explicit authorization.
+4. **Wave D — serialized integration:** after W1 source lock, W2 authoring UX; after W7 acceptance, W5 orchestration; then one teacher-approved chapter through author → save/reopen → learner ZIP/player → progress → media → review.
+5. **Wave E — release decision:** exact-head CI green, all human sign-offs, no unresolved critical/high security or data-integrity issue, private artifact permissions verified, rollback/recovery rehearsed and release owner approval.
+
+## Hard controls and release decision
+
+- Work only on `main`; do not create branches or PRs.
+- No Vercel deployment, production Neon/Blob mutation, paid provider calls, worker activation, scheduled dispatcher or external publishing without explicit authorization.
+- Never represent storyboard/session outlines as playable MP4, fake-store tests as live Blob acceptance, or CI as human acceptance.
+
+**Overall: IMPLEMENTATION IN PROGRESS / NOT RELEASE-READY.**

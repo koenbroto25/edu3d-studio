@@ -1734,3 +1734,18 @@ No production API route, worker activation, live Blob write, or data migration w
 The next step is to let CI run against the corrected head, inspect all three jobs and fix any further root cause. This document checkpoint itself will also need exact-head CI.
 
 **Release state remains IN PROGRESS / NOT RELEASE-READY.**
+
+
+## 21 December 2026 — Finalization Marathon 7
+
+- Code fix on `main`: `30e26fcc07adfb7e04752cb5c7d24adaf5aebce9`. G04 preview now renders the canonical lesson list (title, content, objectives, activities); the failing E2E expectation was retained.
+- CI #1850: validate PASS, video-render PASS (including RV-04), browser-e2e 10 PASS / 2 SKIP / 1 FAIL because lesson content was not rendered. Root cause fixed in the code commit above.
+- CI #1851: validate PASS (241/241 API/helper tests; 0 vulnerabilities; typecheck/build PASS). Browser E2E and video-render were in progress when this checkpoint was written. The next documentation commit creates a new exact head and must pass all three jobs before CI-VERIFIED can be claimed.
+- W1: nine chapter source dossiers catalogued; M01–M02 crosswalk-verified, M03–M09 remain draft-from-mapping; teacher/source-owner approval open.
+- W2: project context and G04 lesson preview improved; per-source editor, full Admin/teacher journeys, mobile/accessibility acceptance open.
+- W3: nine player outputs / 36 online sessions / 12 manual clinics excluded; local progress retained. Accessibility, offline/device, account sync and teacher analytics acceptance/integration open.
+- W4/W5: source provenance and isolated Remotion/RV-04 audio-video CI evidence exist; actual teacher-approved media, captions/sync and visual acceptance open.
+- W7: worker/operator route and canonical Blob CAS implementation exist; live disposable Blob, production identity, crash/restart, dispatcher and idempotency acceptance open. Worker flags remain OFF.
+- W8 waits for W7. W9 pilot not started.
+
+**Release status: NOT RELEASE-READY.** Main only; no branches/PRs, Vercel deploy, production storage mutation, paid provider calls, worker activation or external publishing.

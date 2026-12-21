@@ -616,3 +616,12 @@ Still missing for full CADAS player acceptance:
 - Full 9-player/36-session source synchronization and browser/mobile/accessibility backtests.
 
 This means the G04 package is **CONTENT CATALOG IMPLEMENTED / PLAYER INTEGRATION PARTIAL / NOT RELEASE-READY**. Current CI for the expanded catalog/player-exclusion tests has not yet been verified on the latest exact main SHA. The app remains usable as an editable learning-content seed; do not represent video outlines as playable videos or static session cards as complete interactive players.
+
+
+# Superseding status — 21 December 2026
+
+The latest G04 preview gap was corrected on `main` in `30e26fcc07adfb7e04752cb5c7d24adaf5aebce9`: canonical lesson titles, content, objectives and activities now render in the G04 learning-experience preview. CI #1850 had validate and video-render PASS but browser-e2e failed because this UI section was absent; the E2E assertion was not weakened. CI #1851 validate passed 241/241 API/helper tests, dependency audit found 0 vulnerabilities, and typecheck/build passed. Browser E2E and video-render were still in progress at the time of this checkpoint; the following documentation commit requires a fresh exact-head CI run.
+
+Current remaining gates: W1 teacher/source-owner approval of all nine chapter dossiers (M03–M09 remain draft-from-mapping); W2 per-source editor and complete Admin/teacher journey acceptance; W3 learner accessibility/mobile/offline/device acceptance plus future account sync/teacher analytics; W4 visual and asset review; W5 teacher-approved G04 multi-cue media and caption/audio sync; W7 live private Blob CAS, production worker/operator identity, crash/restart and idempotency acceptance. W8 waits for W7; W9 controlled pilot has not started.
+
+**Release decision: NOT RELEASE-READY.** Worker remains disabled. No production storage mutation, Vercel deployment, paid provider call or external publishing is authorized by this checkpoint.
