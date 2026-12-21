@@ -2024,3 +2024,14 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 - CI for commit `8b340a2...` must be checked separately. Until it passes, the new test is committed but not CI-verified.
 
 **W1 closeout boundary:** structural validation is automated; it does not establish the correctness of the seven draft chapters' source claims, textbook crosswalk, or all academic decisions. Keep those seven marked draft and do not export them as approved authoritative content.
+
+
+## MARATHON 20 — W1 audit correction and exact-head CI follow-up (21 December 2026)
+
+- First W1 audit run #1892 exposed one over-strict test assumption: G04-M01's canonical session objective is represented by its linked video objective, not necessarily as an exact string in the top-level objective array. The structural audit passed; the session assertion failed on that mismatch.
+- Corrected `src/domain/g04-academic-audit.test.mjs` in commit `662d814e6f339f98652e22393e28c46547ddc4e3` to resolve the session's linked video and require video/session objective equality plus mapping through the lesson objective map. This preserves the domain model rather than weakening content checks.
+- CI #1891 remains **SUCCESS 3/3** on `9ee6947f3e86465510a13d5be1e94dd076b421b2` only.
+- CI #1892 on the earlier audit-test commit `8b340a2...` has a failed `validate` job (245/246 tests; one audit assertion mismatch); do not count it as passing.
+- CI #1895 / run `50805572895` is queued for corrected code SHA `662d814e6f339f98652e22393e28c46547ddc4e3`. Await all three jobs before calling the new audit CI-verified.
+
+**Current W1 status:** audit implementation and correction committed; exact-head verification pending. Seven chapters M03–M09 remain explicitly draft-from-mapping. No claim of source-content validation.
