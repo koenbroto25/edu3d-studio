@@ -122,6 +122,16 @@ test("worker route refuses to take over a legacy running task without lease stat
   assert.equal(state().workflow.tasks[0].leaseState, undefined)
 })
 
+test("worker route validates failure messages and retry policy before touching lease state", async () => {
+  const { handler } = fixture()
+  const claim = await call(handler, { jobId, taskId: "render", action: "claim" })
+  const lease = claim.body.result.lease
+  const blank = await call(handler, { jobId, taskId: "render", action: "fail", leaseId: lease.leaseId, generation: lease.generation, error: "   " })
+  assert.equal(blank.statusCode, 400)
+  const invalidRetry = await call(handler, { jobId, taskId: "render", action: "fail", leaseId: lease.leaseId, generation: lease.generation, error: "provider failed", retryable: "yes" })
+  assert.equal(invalidRetry.statusCode, 400)
+})
+
 test("worker route rejects unsupported methods and unknown actions", async () => {
   const { handler } = fixture()
   assert.equal((await call(handler, {}, "worker-secret", "GET")).statusCode, 405)
