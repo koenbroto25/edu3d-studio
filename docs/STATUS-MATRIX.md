@@ -1805,3 +1805,14 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 - The corrected source helper, source-summary preservation and source metadata save/reopen browser E2E require a fresh exact-head CI run. Previous green CI #1860 applies only to its earlier SHA.
 
 **Release status: NOT RELEASE-READY.**
+
+
+## 21 December 2026 — Finalization Marathon 12: source audit findings
+
+- Read-only review of \`chapter.json\` and \`references.md\` for all nine G04 chapters at the pinned CADAS source commit.
+- All nine chapter manifests remain \`HOLD_ACADEMIC_BACKTEST_AND_EXTERNAL_AUDIT\`.
+- M02 and M03 explicitly record that a separate chapter spec was not found in the pinned source. M03 also records CP wording discrepancy (100 vs 1,000); current implementation remains capped at 100 pending written academic decision.
+- M05 interpretation, M06 terminology, M07 vocabulary, M04 shortcut, M08 visual/item audit and M09 transfer/rubric remain review items.
+- W1 source metadata/crosswalk audit advanced; item-level academic backtest, teacher/source-owner sign-off and release approval remain OPEN.
+
+**Release status: NOT RELEASE-READY.**

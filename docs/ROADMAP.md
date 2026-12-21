@@ -1846,3 +1846,46 @@ Main only; no branches or PRs; no Vercel deploy; no production Neon/Blob mutatio
 - CI #1861 / run \`50732466101\` on commit \`49a6858f5ad73b0a4dc6ed85cc25722405f935b6\`: validate and browser-e2e failed; video-render was still running. The common cause in validate/build was an incorrectly escaped template-literal delimiter in the new source helper; the domain test file consequently failed to load. This is an implementation defect, not an environment-only failure.
 - Corrected the error construction to ordinary string concatenation to remove the invalid escape. The source-summary preservation and source-edit save/reopen E2E remain in the next combined head.
 - CI #1862 was queued for the pre-correction head and must not be used to accept the fix. Require all three jobs on the subsequent corrected head.
+
+
+# Finalization Marathon 12 — nine-chapter source evidence audit
+**21 December 2026**
+
+## Scope and evidence reviewed
+
+Read-only audit of the source dossier repository \`saintmi/cadas-video-production\`, using the pinned source commit \`cfd5aedd94476c491748a7e391342fe54757540e\` declared by the chapter dossiers. Reviewed each chapter's \`chapter.json\` and \`references.md\` for M01–M09. No source repository files were modified.
+
+All nine chapter manifests currently declare \`HOLD_ACADEMIC_BACKTEST_AND_EXTERNAL_AUDIT\`. A source crosswalk or internal spot-check is not an academic lock.
+
+## Chapter-level findings
+
+| Chapter | Source evidence | Material decision still open |
+|---|---|---|
+| M01 — Bilangan cacah sampai 10.000 | Separate academic-spec path exists; textbook Bab 1 A–D pages 4–27 crosswalk is recorded. | Item-level traceability, all examples/keys and boundary cases still need backtest; academic lock pending. |
+| M02 — Penjumlahan/pengurangan sampai 1.000 | Textbook Bab 1 E–F pages 28–38 and Fase B crosswalk recorded; separate CADAS chapter spec is explicitly NOT FOUND in the pinned source. | Draft examples/methods must not be presented as canonical source; item-level test and teacher approval pending. Compensation method remains candidate, not approved. |
+| M03 — Perkalian/pembagian sampai 100 | Textbook Bab 1 G–H pages 39–47 crosswalk recorded; separate chapter spec explicitly NOT FOUND. | Source records a boundary discrepancy: CP wording says up to 100 while essential-material elaboration says up to 1,000. Keep current boundary at 100 until written academic decision; no scope expansion. |
+| M04 — Faktor/kelipatan/pola | Textbook Bab 1 I and Bab 3 crosswalk recorded; detailed chapter specification still requires audit. | Factor-pair shortcut remains candidate-not-approved; do not add formal KPK/FPB or prime factorization. |
+| M05 — Pecahan/desimal/persen | Textbook Bab 2 pages 55–84 crosswalk recorded. | Operational interpretation of “pecahan pembilang satu dan penyebut sama” as unit fractions, same-denominator comparison and equivalent fractions is explicitly awaiting reviewer confirmation. |
+| M06 — Pengukuran/estimasi | Textbook Bab 4 area/volume and Fase B length/mass scope are cross-referenced. | Terminology “berat” versus measured mass (g/kg) must be normalized after PDF/teacher review; do not mix terminology across screens/scripts. |
+| M07 — Geometri | Textbook Bab 5 and Fase B shape-composition crosswalk recorded. | Verify the exact vocabulary and solid-shape list against official book/ATP; “belah ketupat” remains teacher-note/extension unless explicitly taught. |
+| M08 — Data/representasi | Textbook Bab 6 and Fase B tables/pictographs/bar charts crosswalk recorded. | Full chart/item audit, data-supported interpretation and accessibility of visual representations remain pending. |
+| M09 — Pemecahan masalah terpadu | Integration chapter has no single textbook chapter; design requires items to trace to at least two previously taught domains. | Item-level traceability, transfer validity, scoring rubric and inter-rater reliability remain pending. |
+
+## Correct W1 status
+
+- Source dossier review completed at the metadata/crosswalk level for nine chapters.
+- This is not item-level academic backtest, external audit, teacher approval or production authorization.
+- M01–M03 crosswalks include page-range references; M04–M08 identify relevant book chapters and curriculum boundaries; M09 is an integration design.
+- The unresolved M03 100/1,000 discrepancy is a hard scope guardrail. Keep the implemented scope at 100 until the academic owner records a decision.
+- Every chapter remains on HOLD until item-level evidence and the required reviewer sign-offs are attached to the release record.
+
+## Parallel academic closeout
+
+1. Assign an academic reviewer to M01–M03 first because their page-level crosswalks and scope decisions affect the foundation.
+2. In parallel, reviewers can audit M04–M08 terminology and item mapping; M05/M06/M07 require explicit terminology/interpretation decisions.
+3. Audit M09 only against already reviewed M01–M08 learning outcomes; do not let the integrated chapter introduce new prerequisites.
+4. For each item, record source locator, exact learning outcome, correct answer, rationale, misconception, boundary-case test and reviewer disposition.
+5. Keep all chapter production states HOLD until external audit and teacher/source-owner approvals are explicitly recorded.
+
+**W1: source evidence audit advanced; academic acceptance remains OPEN.**
+**Overall release: NOT RELEASE-READY.**
