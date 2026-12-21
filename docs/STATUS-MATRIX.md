@@ -1,29 +1,45 @@
 # Edu3D Studio — P0–P4 Status Matrix (current as of 2026-12-21)
 
-## CURRENT EXECUTION DASHBOARD — 21 December 2026 (worker route + G04 E2E expansion)
+## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 15)
 
-**Canonical branch:** `main` · **Application-code baseline:** `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd` · **Exact-head CI for this baseline:** pending.
+**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Current documentation head:** `cd778c0c978d43a1d99255cf09e68bd525ac10c7`.
 
-- CI #1835 / run `50712226987`: **239 API tests passed**, then typecheck failed on persisted `maxConcurrent` being inferred as `unknown`.
-- CI #1840 / run `50712695170`: **240 API tests passed / 0 failed / 0 skipped**; dependency gate, typecheck and build PASS; video-render PASS. Browser E2E: **10 passed / 2 skipped / 1 failed** from a fixed-count assertion, since corrected.
-- CI #1844 / run `50713041836`: browser harness revealed a strict locator ambiguity and the legacy-concurrency test used an unconfigured fake token. Both test issues were corrected in current code `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd`. Exact-head rerun is pending.
-- Earlier baseline CI #1813 / run `50688171768` passed validate, browser-e2e and video-render before the latest worker/G04 browser changes.
-- G04 catalog: 9 chapters, 36 online sessions, 12 manual clinics. Two chapters crosswalk-verified; seven remain draft-from-mapping. CI does not imply teacher/source-owner approval.
+- CI #1865 / run `50733282147`: all 3 jobs SUCCESS on the code SHA. Job inspection confirms dependency security, API helper tests, typecheck/build, browser E2E, Remotion renderer tests/typecheck/build, acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video streams and evidence upload all succeeded.
+- CI #1867 / run `50741173802`: pending on the newer documentation head at this checkpoint. The #1865 result must not be transferred to this SHA.
+- Latest source-level work remains as recorded in Marathon 11–13: per-source editor and save/reopen E2E; keyboard hint disclosure, aria-live progress status, answer-key/manual-clinic exclusion and M07 HOLD-item exclusion; nine-chapter raw-material risk register.
 
-| Lane | Status | Evidence / next gate |
+| Lane | Status | Next acceptance gate |
 |---|---|---|
-| W0 CI | API tests PASS / exact-head pipeline PENDING | #1835: 239 API tests pass; typecheck error fixed in current baseline; await exact-head all-job rerun. |
-| W1 source/session | IMPLEMENTED / PARTIAL | 9 chapters; 36 online + 12 manual IDs; 2 crosswalk-verified, 7 draft-from-mapping; academic approval open. |
-| W2 UX | G04 E2E HARNESS CORRECTIONS COMMITTED / RERUN PENDING; HUMAN ACCEPTANCE OPEN | M03/M05 project save/reopen/context isolation test added; full Admin/teacher human journey and accessibility review open. |
-| W3 player | SERVICE CONTRACT PASS / CORRECTED BROWSER TEST RERUN PENDING | Nine player export, 36 online IDs, no clinic/teacher-only leakage, learner progress reload and 375px layout are asserted by new E2E. |
-| W4 visual/3D | PARTIAL | Provenance, reusable identity, scene consistency and teacher review open. |
-| W5 media | PRIOR PIPELINE CI-VERIFIED / CURRENT RERUN PENDING | Manifest MP4, frame snapshots, RV-03 metadata and RV-04 stream verification passed on prior baseline; full lesson/checkpoint sync open. |
-| W6 QA/security | API REGRESSION PASS / TWO TEST-HARNESS ISSUES FIXED / RERUN PENDING | 239 API tests pass. Two WebGL context-restore skips remain; physical GPU/device acceptance and accessibility/privacy regression open. |
-| W7 AW-01 | ROUTE/AUTH/LEASE OPERATIONS IMPLEMENTED / NOT ACCEPTED | Dedicated worker/operator route, separate feature flags and credentials, Blob CAS, dependency/concurrency gates, cancel and expired-lease recovery implemented. Live private-Blob acceptance and dispatcher remain open; flags off. |
-| W8 RV-05 | BLOCKED BY W7 | Existing orchestrator only after W7 live acceptance. |
-| W9 pilot/release | NOT STARTED | Teacher sign-off, controlled learner trial, explicit owner release decision. |
+| W0 CI | CODE SHA CI-VERIFIED / DOCS SHA PENDING | Inspect exact-head #1867 and any superseding run; all jobs must pass. |
+| W1 | SOURCE DOSSIERS AUDITED / ALL NINE CHAPTERS HOLD | Item-level academic backtest, workload validation and named teacher/source-owner sign-off. |
+| W2 | PER-SOURCE EDITOR + SAVE/REOPEN E2E IMPLEMENTED | Full Admin/teacher journey and human UX/accessibility acceptance. |
+| W3 | AUTOMATED LEARNER-SAFETY + KEYBOARD GUARDS | Real screen-reader, mobile/touch, offline, progress sync and teacher analytics acceptance. |
+| W4 | PARTIAL | Rights/provenance, visual identity/scene continuity and physical GPU/device acceptance. |
+| W5 | ISOLATED REMOTION / RV-03 / RV-04 CI PASS | Teacher-approved multi-scene media, captions, narration and checkpoint synchronization. |
+| W6 | API + BROWSER + VIDEO CI PASS ON CODE SHA | Physical WebGL, privacy, accessibility and recovery regression. |
+| W7 | WORKER ROUTE + AUTH + CANONICAL BLOB CAS IMPLEMENTED / NOT ACCEPTED | Disposable private Blob live race/restart/idempotency and identity acceptance; flags OFF. |
+| W8 | BLOCKED BY W7 | Existing orchestrator integration only after W7 acceptance. |
+| W9 | NOT STARTED | Teacher-approved immutable lesson, controlled pilot and owner release decision. |
 
-**Overall: API REGRESSION PASS / EXACT-HEAD CI PENDING / NOT RELEASE-READY.**
+**Release status: NOT RELEASE-READY.** Automated CI is green for the code SHA only; human and live acceptance gates remain open.
+
+## Marathon 15 — parallel closeout execution plan (21 December 2026)
+
+### Parallel lanes
+- **W1 Academic:** run a chapter-by-chapter item backtest against pinned sources; preserve CP Fase B scope, keep M03 at 100 until written resolution, retain M07 Q07 HOLD/excluded, and validate M09 cross-domain traceability. No chapter moves to approved without a named reviewer.
+- **W2 Authoring UX:** validate Admin/teacher project creation, source metadata/text/URI editing, preview, save, context switch, reopen and ZIP export. Add recovery tests for empty, invalid, multi-source and failed-save states.
+- **W3 Learner:** validate 9/9 player exports, 36/36 online sessions, 12/12 manual clinic exclusion, answer-key/HOLD-item isolation, keyboard, screen reader, mobile, offline and progress persistence.
+- **W4/W5 Visual-media:** audit rights and identity consistency; complete a multi-scene/multi-cue lesson using existing approved assets and WAV artifacts; verify captions, audio/video timing, checkpoint parity and MP4 evidence.
+- **W7 Runtime/security:** inspect worker/operator credential separation, workspace scoping, lease fencing, CAS, retry/cancel/recovery; run only against disposable private storage. Keep all worker flags OFF absent acceptance.
+- **W6 Assurance:** cross-lane regression for tenant isolation, secret handling, immutable manifest revisions, artifact checksums, answer-key privacy, retry/restart and mobile/accessibility.
+
+### Serialized integration gates
+G1 source/manifest freeze → G2 W2/W3/W4/W5 acceptance and exact-head CI → G3 W7 disposable private Blob acceptance → G4 RV-05 integration through the existing orchestrator → G5 teacher sign-off and controlled pilot → explicit owner release decision.
+
+### Stop conditions
+No branch or PR, no Vercel deployment, no production Neon/Blob mutation, no paid provider call, no worker activation, no external publication. Missing credentials/device/teacher approvals are blockers, not reasons to infer success.
+
+**Release remains NOT RELEASE-READY.**
 
 ---
 
