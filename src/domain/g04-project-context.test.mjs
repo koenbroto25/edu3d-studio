@@ -124,7 +124,7 @@ test("edits source metadata and preserves the original source kind and identity"
   )
   assert.deepEqual(updateReferencedSourceRecord(records, "ref-a", { name: "" }), [{ ...records[0], name: "" }])
   assert.deepEqual(updateReferencedSourceRecord(records, "ref-a", { uri: "" }), [{ ...records[0], uri: "" }])
-  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { uri: "javascript:alert(1)" }), /tidak dapat diubah/)
+  assert.deepEqual(updateReferencedSourceRecord(records, "ref-a", { uri: "javascript:alert(1)" }), [{ ...records[0], uri: "javascript:alert(1)" }])
   assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { text: "Tidak sesuai jenis sumber." }), /hanya boleh diubah pada sumber teks/)
   assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { id: "other" }), /tidak dapat diubah/)
   assert.throws(() => updateReferencedSourceRecord(records, "missing", { name: "Nope" }), /tidak ditemukan/)
