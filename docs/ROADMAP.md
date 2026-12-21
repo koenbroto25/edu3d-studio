@@ -2,9 +2,18 @@
 
 **Document status:** Current roadmap with authoritative 20 December 2026 Creative Learning Production Engine addendum
 **Supersedes:** every prior revision of `docs/ROADMAP.md`, including the AI Work & Creative Intelligence phase, the 16 December worker-acceptance addenda, and all P0–P4 status language that lived in the roadmap file itself. `docs/STATUS-MATRIX.md` remains the live execution dashboard and is not replaced by this document; this document replaces the roadmap's *planning* content and resets the P3 video workstream direction specifically.
-**Last revised:** 21 December 2026
+**Last revised:** 21 December 2026 (Marathon 16)
 **Canonical branch:** `main`
 **Product version baseline:** repository reports `0.3.0`. This is not a claim that any roadmap capability below is implemented. Every status in this document must be read against `docs/STATUS-MATRIX.md`, which is the authoritative evidence ledger.
+
+
+
+## MARATHON 16 — source-editor integrity hardening (21 December 2026)
+
+- **W2 implementation:** `updateReferencedSourceRecord()` now rejects blank/overlong source names, blank or oversized URIs, non-HTTP(S) URL schemes, edits to fields incompatible with the persisted source kind, empty text-source content, and non-string rights/attribution metadata.
+- **W2 regression coverage:** extend the G04 project-context tests for invalid source metadata and type/kind mismatch. Preserve stable source IDs and source kinds; clearing rights/attribution remains possible with an empty string.
+- **Verification boundary:** this is source-level implementation pending exact-head CI. Do not mark W2 human UX acceptance complete. Re-run validate/browser/video CI on the exact resulting main SHA.
+- **Scope:** no migration, no provider call, no storage write, no deployment, and no worker activation.
 
 ## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (Marathon 15)
 

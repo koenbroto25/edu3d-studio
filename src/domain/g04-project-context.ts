@@ -53,8 +53,35 @@ export function updateReferencedSourceRecord(
   for (const key of Object.keys(patch)) {
     if (!allowed.has(key)) throw new Error("Field sumber tidak dapat diubah: " + key + ".")
   }
-  if (!sourceRecords.some(source => source.id === sourceId)) {
+  const current = sourceRecords.find(source => source.id === sourceId)
+  if (!current) {
     throw new Error("Sumber yang akan diedit tidak ditemukan pada proyek aktif.")
+  }
+  if (Object.hasOwn(patch, "name")
+    && (typeof patch.name !== "string" || !patch.name.trim() || patch.name.length > 200)) {
+    throw new Error("Nama sumber wajib diisi dan maksimal 200 karakter.")
+  }
+  if (Object.hasOwn(patch, "uri")) {
+    if ((current.kind !== "url" && current.kind !== "file")
+      || typeof patch.uri !== "string" || !patch.uri.trim() || patch.uri.length > 2048) {
+      throw new Error("URI hanya boleh diubah pada sumber URL/file dan tidak boleh kosong.")
+    }
+    if (current.kind === "url") {
+      let parsed: URL
+      try { parsed = new URL(patch.uri) } catch { throw new Error("URL sumber tidak valid.") }
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        throw new Error("URL sumber harus menggunakan HTTP atau HTTPS.")
+      }
+    }
+  }
+  if (Object.hasOwn(patch, "text")
+    && (current.kind !== "text" || typeof patch.text !== "string" || !patch.text.trim())) {
+    throw new Error("Isi hanya boleh diubah pada sumber teks dan tidak boleh kosong.")
+  }
+  for (const key of ["rights", "attribution"] as const) {
+    if (Object.hasOwn(patch, key) && typeof patch[key] !== "string") {
+      throw new Error("Metadata hak dan atribusi harus berupa teks.")
+    }
   }
   return sourceRecords.map(source => source.id === sourceId ? { ...source, ...patch } : source)
 }

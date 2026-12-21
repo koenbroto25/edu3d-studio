@@ -122,7 +122,12 @@ test("edits source metadata and preserves the original source kind and identity"
     updateReferencedSourceRecord(records, "ref-a", { name: "Referensi utama", rights: "CC BY 4.0", attribution: "Penerbit" }),
     [{ ...records[0], name: "Referensi utama", rights: "CC BY 4.0", attribution: "Penerbit" }]
   )
-  assert.deepEqual(updateReferencedSourceRecord(records, "ref-a", { name: "" }), [{ ...records[0], name: "" }])
+  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { name: "" }), /Nama sumber wajib diisi/)
+  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { uri: "javascript:alert(1)" }), /HTTP atau HTTPS/)
+  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { text: "Tidak sesuai jenis sumber." }), /hanya boleh diubah pada sumber teks/)
   assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { id: "other" }), /tidak dapat diubah/)
   assert.throws(() => updateReferencedSourceRecord(records, "missing", { name: "Nope" }), /tidak ditemukan/)
+  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { uri: "   " }), /URI hanya boleh diubah/)
+  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { name: "x".repeat(201) }), /maksimal 200/)
+  assert.throws(() => updateReferencedSourceRecord(records, "ref-a", { rights: 42 }), /Metadata hak dan atribusi/)
 })
