@@ -1,5 +1,42 @@
 # Edu3D Studio — P0–P4 Status Matrix (current as of 2026-12-21)
 
+## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 17)
+
+**Canonical branch:** `main` · **Exact verified SHA:** `ddd3516610535e9284207a6526e3af506c3b0b27` · **CI #1876 / run `50750303579`: SUCCESS (3/3 jobs)**.
+
+- `validate`: dependency security gate, API helper tests, typecheck and build all completed successfully.
+- `browser-e2e`: Chromium setup, application build and browser smoke tests completed successfully.
+- `video-render`: Remotion unit tests, typecheck, build, canonical-manifest acceptance MP4, first/middle/last frame snapshots, RV-03 MP4 metadata, RV-04 audio/video stream verification, and evidence upload completed successfully.
+- This exact-head run verifies the W2 source metadata save/export validation currently on main. It does not represent a teacher sign-off, academic approval, physical-device acceptance, live provider/storage verification, or release approval.
+
+| Lane | Marathon 17 disposition | Next closeout action |
+|---|---|---|
+| W0 CI | **CI-VERIFIED on exact SHA `ddd35166...`** | Re-run after any subsequent code/docs commit; retain job-level evidence. |
+| W1 academic/source | **ACADEMIC HOLD** (all nine chapters) | Item-level backtest, source/scope reconciliation and named teacher/source-owner sign-off. |
+| W2 authoring UX | **CI-VERIFIED implementation; HUMAN ACCEPTANCE OPEN** | Admin/teacher create → edit sources → preview → save → context switch → reopen → export; keyboard/focus/screen-reader/responsive/error-state review. |
+| W3 learner player | **AUTOMATED GUARDS; DEVICE ACCEPTANCE OPEN** | Real screen-reader, touch/mobile, offline and progress-sync/teacher-analytics acceptance. |
+| W4 visual/3D | **PARTIAL; PHYSICAL DEVICE GATE OPEN** | Rights/provenance and scene identity audit; mobile framing; real GPU/WebGL restore. |
+| W5 media | **REMOTION + RV-03/RV-04 CI-VERIFIED** | Teacher-reviewed multi-scene lesson, captions/narration and checkpoint parity. |
+| W6 integrated QA | **AUTOMATED CI PASS; CROSS-DEVICE ACCEPTANCE OPEN** | Physical WebGL, privacy, accessibility, offline and recovery regression. |
+| W7 durable worker | **IMPLEMENTED; NOT LIVE-ACCEPTED; FLAGS OFF** | Disposable private Blob race/restart/reclaim/idempotency acceptance and operator/worker identity boundary. |
+| W8 RV-05 | **BLOCKED BY W7** | Integrate through existing orchestrator only after W7 acceptance. |
+| W9 pilot/release | **NOT STARTED** | Teacher-approved immutable lesson, controlled pilot, defect closure and explicit owner release decision. |
+
+### Marathon 17 parallel execution plan
+
+1. **W1 academic lane:** backtest the nine chapter dossiers independently; preserve all HOLD decisions until each item has traceable evidence and a named reviewer. Keep documented M03/M07/M09 constraints intact.
+2. **W2 authoring lane:** run a reproducible Admin/teacher journey matrix covering empty/intermediate/invalid source edits, multi-source changes, save failure, context switch, reopen and ZIP export; add code only for reproducible defects.
+3. **W3 learner lane:** inspect the nine player exports and 36 online-session contract; verify the 12 manual clinics, answer keys and HOLD items remain excluded; separate automated evidence from real assistive-technology/device acceptance.
+4. **W4/W5 media lane:** audit rights/provenance and identity continuity; use only existing approved assets/WAVs; verify multi-cue timing, captions, checkpoint parity and rendered artifact evidence.
+5. **W7 security lane:** inspect worker auth, workspace scoping, lease fencing, CAS and retry/cancel/recovery against the AW-01 contract; run synthetic tests only until disposable private storage is explicitly available. Do not activate flags.
+6. **W6 integration lane:** after independent lanes report, serialize shared-file integration and run exact-head CI; verify manifest revision, learner answer-key separation, tenant boundaries, artifact checksums and recovery.
+
+**Serialized gates:** G1 academic/source freeze → G2 W2/W3/W4/W5 acceptance + exact-head CI → G3 W7 disposable private-Blob live acceptance → G4 W8 RV-05 through the existing orchestrator → G5 teacher sign-off and controlled pilot → explicit owner release decision.
+
+**Release posture: NOT RELEASE-READY.**
+
+---
+
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 16)
 
 **Canonical branch:** `main` · **Latest implementation SHA:** `d19ec4c3a782782f8343374e4a14b762bc9ddb66` (W2 save/export validation; exact-head CI #1875 pending) · **Last exact-head docs CI:** #1871 PASS on `51d0a6376a3ac6ca116ea8be9995a3c9ee782194`.
