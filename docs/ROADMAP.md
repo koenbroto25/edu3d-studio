@@ -10,7 +10,7 @@
 
 ## MARATHON 16 — source-editor integrity hardening (21 December 2026)
 
-- **W2 implementation:** `updateReferencedSourceRecord()` now rejects blank/overlong source names, blank or oversized URIs, non-HTTP(S) URL schemes, edits to fields incompatible with the persisted source kind, empty text-source content, and non-string rights/attribution metadata.
+- **W2 implementation:** the per-source editor is integrated in `HtmlStudioPanel.tsx`. `updateReferencedSourceRecord()` permits incomplete intermediate input while preserving source ID/kind and enforcing field types/lengths. A separate `validateProjectSourceRecords()` gate rejects blank names/URIs/text, unsafe URL schemes, oversized fields, and malformed rights/attribution at save/export time, so normal character-by-character editing is not blocked.
 - **W2 regression coverage:** extend the G04 project-context tests for invalid source metadata and type/kind mismatch. Preserve stable source IDs and source kinds; clearing rights/attribution remains possible with an empty string.
 - **Verification boundary:** this is source-level implementation pending exact-head CI. Do not mark W2 human UX acceptance complete. Re-run validate/browser/video CI on the exact resulting main SHA.
 - **Scope:** no migration, no provider call, no storage write, no deployment, and no worker activation.
@@ -19,19 +19,19 @@
 
 ## Marathon 16 — execution update
 
-- W2 source-edit validation is implemented on `d89a6701f2c7ccb5c6897195850ef8d0db4bac33`: stable source identity and kind are preserved; invalid/blank names, unsafe URL schemes, incompatible field edits, empty text, oversized URI/name and malformed rights/attribution types are rejected.
-- Regression cases were added in `src/domain/g04-project-context.test.mjs`. Exact-head CI #1872 was still pending when this roadmap update was prepared. Do not promote this workstream to CI-VERIFIED until all three jobs pass on the exact SHA.
+- W2 source-editor integrity is implemented on `d19ec4c3a782782f8343374e4a14b762bc9ddb66`: incomplete text/name/URI drafts remain editable; source kind and identity cannot be changed; final save/export validation rejects blank or malformed values and unsafe URL schemes.
+- `HtmlStudioPanel.tsx` invokes the final validator from canonical manifest construction. Regression tests cover intermediate empty edits, source-kind mismatch, invalid schemes, required values, and stable identity. CI #1875 / run `50750149069` was pending on this exact SHA at the time of this update.
 - Remaining W1/W3/W4/W5/W7/W8/W9 external and acceptance gates remain open. No teacher, device, private-store, provider, or production acceptance is inferred.
 
-## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (Marathon 15)
+## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (Marathon 16)
 
-**Canonical branch:** `main` · **Latest implementation SHA:** `d89a6701f2c7ccb5c6897195850ef8d0db4bac33` (W2 source-editor validation; exact-head CI #1872 pending) · **Last exact-head docs CI:** #1870 PASS on `525bc53b9163b8cb95605893554bf5a395437b04`.
+**Canonical branch:** `main` · **Latest implementation SHA:** `d19ec4c3a782782f8343374e4a14b762bc9ddb66` (W2 source validation at save/export boundary; CI #1875 pending) · **Last exact-head docs CI:** #1871 PASS on `51d0a6376a3ac6ca116ea8be9995a3c9ee782194`.
 
 ### Verified evidence and current CI boundary
 
 - CI #1865 / run `50733282147` completed on code SHA `60229846ff60c8865d1b496dd139c0434f3d905b`; all three jobs succeeded. Job-level inspection confirms validate (dependency security, API helper tests, typecheck, build), browser E2E, and video-render (Remotion tests/typecheck/build, canonical acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video stream verification and evidence upload).
 - Two intermediate documentation pushes were superseded before their workflows completed; their runs were cancelled by later pushes. They are not evidence for this consolidated update.
-- The consolidated docs SHA `525bc53b...` passed exact-head CI #1870 (3/3 jobs). Subsequent W2 source-editor implementation is on `d89a6701...`; CI #1872 / run `50749742885` is pending at this snapshot, so no test result is claimed for that implementation SHA.
+- Exact-head CI #1871 / run `50749258413` passed all three jobs on docs commit `51d0a637...`. W2 source-editor changes advanced through `d89a6701...` and `99dfcde...`; their CI runs were superseded before completion. Current W2 implementation SHA `d19ec4c...` is under CI #1875 / run `50750149069`, pending at this snapshot.
 
 ### Current workstream disposition
 
