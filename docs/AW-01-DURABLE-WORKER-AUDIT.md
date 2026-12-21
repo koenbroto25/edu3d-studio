@@ -1,5 +1,15 @@
 # AW-01 Durable Worker — Architecture Audit & Implementation Gate
 
+## Marathon 18 status sync — 21 December 2026
+
+- Current repository head after W4 WebGL texture-restoration hardening: `7b3324bea880d1a6cbe44f4b5b6fc3b59f478d21`.
+- This increment does not modify worker code or its acceptance boundary. Worker/operator route, workspace scope, lease fencing and private-Blob CAS remain implemented with synthetic tests only.
+- No autonomous dispatcher, background heartbeat, downstream artifact-side-effect idempotency or live disposable private-Blob competing-writer/restart acceptance has been demonstrated. Feature flags remain OFF; RV-05 remains blocked.
+- The latest integrated CI for the current head is #1881 / run `50803054238`, pending. The previous completed green CI #1876 does not include the Marathon 18 commits.
+
+---
+
+
 ## Marathon 17 evidence reconciliation — 21 December 2026
 
 - Canonical `main` at the time of this reconciliation: `8ee800fbff72540151ae6600c014719f511e5d30` (roadmap/status documentation commits after the exact CI-tested code head).
