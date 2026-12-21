@@ -2,15 +2,15 @@
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 16)
 
-**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Documentation:** exact-head CI #1870 PASS on `525bc53b9163b8cb95605893554bf5a395437b04`.
+**Canonical branch:** `main` · **Latest implementation SHA:** `d89a6701f2c7ccb5c6897195850ef8d0db4bac33` (W2 source-editor validation; exact-head CI #1872 pending) · **Last exact-head docs CI:** #1870 PASS on `525bc53b9163b8cb95605893554bf5a395437b04`.
 
 - CI #1865 / run `50733282147`: all 3 jobs SUCCESS on the code SHA. Job inspection confirms dependency security, API helper tests, typecheck/build, browser E2E, Remotion renderer tests/typecheck/build, acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video streams and evidence upload all succeeded.
-- Intermediate documentation workflows #1867–#1869 were cancelled/superseded and are not acceptance evidence. Exact-head CI #1870 / run `50741676371` completed successfully on this consolidated docs SHA; all three jobs (`validate`, `browser-e2e`, `video-render`) and their listed steps succeeded. CI #1865 remains evidence for the earlier code SHA only.
+- Intermediate documentation workflows #1867–#1869 were cancelled/superseded and are not acceptance evidence. Exact-head CI #1870 / run `50741676371` completed successfully on docs SHA `525bc53b...` (3/3 jobs). W2 implementation SHA `d89a6701...` triggered CI #1872 / run `50749742885`, pending at this snapshot; CI #1865 remains evidence for earlier code SHA only.
 - Latest source-level work remains as recorded in Marathon 11–13: per-source editor and save/reopen E2E; keyboard hint disclosure, aria-live progress status, answer-key/manual-clinic exclusion and M07 HOLD-item exclusion; nine-chapter raw-material risk register.
 
 | Lane | Status | Next acceptance gate |
 |---|---|---|
-| W0 CI | CODE + CONSOLIDATED DOCS SHA CI-VERIFIED | CI #1870 passed all 3 jobs on exact docs SHA; this is not human/live acceptance. |
+| W0 CI | PRIOR CODE + DOCS SHA CI-VERIFIED; CURRENT W2 SHA PENDING | CI #1870 passed prior docs SHA; CI #1872 pending on `d89a6701...`; not human/live acceptance. |
 | W1 | SOURCE DOSSIERS AUDITED / ALL NINE CHAPTERS HOLD | Item-level academic backtest, workload validation and named teacher/source-owner sign-off. |
 | W2 | PER-SOURCE EDITOR + SAVE/REOPEN E2E IMPLEMENTED; SOURCE-PATCH VALIDATION ADDED | Exact-head CI for source metadata validation, full Admin/teacher journey and human UX/accessibility acceptance. |
 | W3 | AUTOMATED LEARNER-SAFETY + KEYBOARD GUARDS | Real screen-reader, mobile/touch, offline, progress sync and teacher analytics acceptance. |
@@ -23,7 +23,7 @@
 
 **Release status: NOT RELEASE-READY.** Automated CI is green for the code SHA only; human and live acceptance gates remain open.
 
-## Marathon 15 — parallel closeout execution plan (21 December 2026)
+## Marathon 16 — parallel closeout execution plan (21 December 2026)
 
 ### Marathon 16 implementation increment
 - W2 source-record updates now validate non-empty/length-bounded names, URI presence and size, HTTP(S)-only URL schemes, source-kind-compatible field edits, non-empty text payloads, and string rights/attribution metadata.

@@ -15,21 +15,29 @@
 - **Verification boundary:** this is source-level implementation pending exact-head CI. Do not mark W2 human UX acceptance complete. Re-run validate/browser/video CI on the exact resulting main SHA.
 - **Scope:** no migration, no provider call, no storage write, no deployment, and no worker activation.
 
+
+
+## Marathon 16 — execution update
+
+- W2 source-edit validation is implemented on `d89a6701f2c7ccb5c6897195850ef8d0db4bac33`: stable source identity and kind are preserved; invalid/blank names, unsafe URL schemes, incompatible field edits, empty text, oversized URI/name and malformed rights/attribution types are rejected.
+- Regression cases were added in `src/domain/g04-project-context.test.mjs`. Exact-head CI #1872 was still pending when this roadmap update was prepared. Do not promote this workstream to CI-VERIFIED until all three jobs pass on the exact SHA.
+- Remaining W1/W3/W4/W5/W7/W8/W9 external and acceptance gates remain open. No teacher, device, private-store, provider, or production acceptance is inferred.
+
 ## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (Marathon 15)
 
-**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Documentation:** exact-head CI #1870 PASS on `525bc53b9163b8cb95605893554bf5a395437b04`.
+**Canonical branch:** `main` · **Latest implementation SHA:** `d89a6701f2c7ccb5c6897195850ef8d0db4bac33` (W2 source-editor validation; exact-head CI #1872 pending) · **Last exact-head docs CI:** #1870 PASS on `525bc53b9163b8cb95605893554bf5a395437b04`.
 
 ### Verified evidence and current CI boundary
 
 - CI #1865 / run `50733282147` completed on code SHA `60229846ff60c8865d1b496dd139c0434f3d905b`; all three jobs succeeded. Job-level inspection confirms validate (dependency security, API helper tests, typecheck, build), browser E2E, and video-render (Remotion tests/typecheck/build, canonical acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video stream verification and evidence upload).
 - Two intermediate documentation pushes were superseded before their workflows completed; their runs were cancelled by later pushes. They are not evidence for this consolidated update.
-- This consolidated roadmap and status dashboard reconcile the stale top-level snapshot with Marathon 11–13 evidence. Exact-head CI #1870 / run `50741676371` completed successfully on this documentation commit; all three jobs (`validate`, `browser-e2e`, `video-render`) and their listed steps succeeded.
+- The consolidated docs SHA `525bc53b...` passed exact-head CI #1870 (3/3 jobs). Subsequent W2 source-editor implementation is on `d89a6701...`; CI #1872 / run `50749742885` is pending at this snapshot, so no test result is claimed for that implementation SHA.
 
 ### Current workstream disposition
 
 | Lane | Current status | Remaining acceptance gate |
 |---|---|---|
-| W0 CI | CODE + CONSOLIDATED DOCS SHA CI-VERIFIED | CI #1870 passed all 3 jobs on exact docs SHA; this remains CI evidence, not human/live acceptance. |
+| W0 CI | PRIOR CODE + DOCS SHA CI-VERIFIED; CURRENT W2 SHA PENDING | CI #1870 passed prior docs SHA; CI #1872 pending on `d89a6701...`. |
 | W1 curriculum/source | SOURCE DOSSIERS + RAW-MATERIALS AUDIT COMPLETE / ACADEMIC HOLD | Item-level backtest for all nine chapters; resolve documented scope/terminology questions; named teacher/source-owner approval. All nine remain HOLD. |
 | W2 authoring UX | PER-SOURCE EDITOR + SAVE/REOPEN E2E IMPLEMENTED / HUMAN ACCEPTANCE OPEN | Admin/teacher end-to-end journey, multi-source edit recovery, keyboard/focus, screen-reader, responsive and error-state review. |
 | W3 learner player | AUTOMATED EXPORT/KEYBOARD/LEAKAGE GUARDS EXTENDED / DEVICE ACCEPTANCE OPEN | Real screen-reader, touch/mobile, offline, account/progress sync and teacher analytics acceptance. 36 online sessions retained; 12 manual clinics excluded. |
