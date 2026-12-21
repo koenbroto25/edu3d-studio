@@ -1,3 +1,43 @@
+## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 18)
+
+**Canonical branch:** `main` · **Current exact head:** `7b3324bea880d1a6cbe44f4b5b6fc3b59f478d21` · **CI #1881 / run `50803054238`: PENDING**.
+
+- W4 code fix `46324cf`: WebGL restoration now recursively flags nested material-uniform textures with cycle protection.
+- W4 regression `7b3324b`: covers nested uniform arrays, shared texture references and cyclic material metadata.
+- CI #1880 on the code-only commit was cancelled when the test commit landed. CI #1881 is the only current exact-head acceptance run; do not count it as green until all required jobs complete.
+- CI #1876 remains the last completed 3/3 SUCCESS baseline, on SHA `ddd35166...`; it does not include Marathon 18 code.
+
+| Lane | Marathon 18 disposition | Remaining acceptance |
+|---|---|---|
+| W0 CI | **PENDING exact-head #1881** | Require all three jobs on SHA `7b3324b...`. |
+| W1 academic/source | **ACADEMIC HOLD — 9/9 chapters** | Item-level source/CP/backtest evidence and named teacher/source-owner approval. |
+| W2 authoring UX | **CODE + PRIOR CI VERIFIED; HUMAN ACCEPTANCE OPEN** | Admin/teacher journey, save failure/reopen, keyboard/focus, screen-reader and responsive review. |
+| W3 learner player | **AUTOMATED SAFETY GUARDS; DEVICE ACCEPTANCE OPEN** | Real assistive tech, mobile/touch, offline and progress/analytics checks. |
+| W4 visual/3D | **NESTED TEXTURE RESTORE FIX IMPLEMENTED; CI PENDING** | #1881, lifecycle/asset tests, physical GPU/WebGL recovery, touch and provenance. |
+| W5 media | **REMOTION/RV-03/RV-04 PRIOR CI VERIFIED** | Teacher-approved full multi-scene lesson, captions/narration and checkpoint parity. |
+| W6 integrated QA | **PRIOR AUTOMATED BASELINE PASS; CURRENT HEAD PENDING** | Exact-head CI then privacy, physical device and recovery regression. |
+| W7 durable worker | **ROUTE/AUTH/CAS IMPLEMENTED; NOT LIVE-ACCEPTED; FLAGS OFF** | Disposable private Blob race/restart/reclaim/idempotency and operator acceptance. No dispatcher/heartbeat process. |
+| W8 RV-05 | **BLOCKED BY W7** | Existing orchestrator only after W7 live acceptance and owner approval. |
+| W9 pilot/release | **NOT STARTED** | Teacher sign-off, controlled pilot, defect closure and owner release decision. |
+
+### Marathon 18 parallel closeout
+
+1. W1: run nine chapter item-level source/learning-objective audits; preserve HOLD where evidence or reviewer sign-off is absent.
+2. W2: execute Admin/teacher create-edit-preview-save-context-switch-reopen-export matrix; fix only reproducible defects.
+3. W3: verify nine player packages, 36 online sessions, manual clinic exclusion, answer-key separation and progress isolation; prepare physical accessibility/device checklist.
+4. W4: validate nested material texture restoration, lifecycle cleanup, late GLTF completion/error behavior, responsive viewport and asset provenance. Synthetic tests never substitute for real GPU acceptance.
+5. W5: reconcile manifest cue timeline, audio/video synchronization, captions and learner checkpoint parity; obtain teacher review.
+6. W7: inspect worker identity/workspace boundaries, lease fencing, CAS, retries and cancellation; no live storage test without disposable private credentials.
+7. W6: serialize integration after lane findings; run exact-head CI and retain job-level evidence.
+
+**Gate sequence:** G1 source/manifest freeze → G2 W2/W3/W4/W5 acceptance + exact-head CI → G3 W7 disposable private-store live acceptance → G4 RV-05 through existing orchestrator → G5 teacher sign-off/pilot → G6 owner release decision.
+
+**No-go controls:** no branches/PRs, no Vercel deployment, no production Neon/Blob writes, no paid provider calls, no worker activation, no external publishing.
+
+**Release posture: NOT RELEASE-READY.**
+
+---
+
 # Edu3D Studio — P0–P4 Status Matrix (current as of 2026-12-21)
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 17)
