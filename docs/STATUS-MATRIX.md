@@ -2,15 +2,15 @@
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 15)
 
-**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Current documentation head:** `cd778c0c978d43a1d99255cf09e68bd525ac10c7`.
+**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Documentation:** this consolidated main-branch update; exact-head CI pending after push.
 
 - CI #1865 / run `50733282147`: all 3 jobs SUCCESS on the code SHA. Job inspection confirms dependency security, API helper tests, typecheck/build, browser E2E, Remotion renderer tests/typecheck/build, acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video streams and evidence upload all succeeded.
-- CI #1867 / run `50741173802`: pending on the newer documentation head at this checkpoint. The #1865 result must not be transferred to this SHA.
+- Intermediate documentation workflows #1867 and #1868 were cancelled when later main pushes superseded them; they are not acceptance evidence. A fresh exact-head run is required for this consolidated update. The #1865 result must not be transferred to a docs SHA.
 - Latest source-level work remains as recorded in Marathon 11–13: per-source editor and save/reopen E2E; keyboard hint disclosure, aria-live progress status, answer-key/manual-clinic exclusion and M07 HOLD-item exclusion; nine-chapter raw-material risk register.
 
 | Lane | Status | Next acceptance gate |
 |---|---|---|
-| W0 CI | CODE SHA CI-VERIFIED / DOCS SHA PENDING | Inspect exact-head #1867 and any superseding run; all jobs must pass. |
+| W0 CI | CODE SHA CI-VERIFIED / CONSOLIDATED DOCS SHA AWAITING CI | Inspect the new exact-head run; all jobs must pass. |
 | W1 | SOURCE DOSSIERS AUDITED / ALL NINE CHAPTERS HOLD | Item-level academic backtest, workload validation and named teacher/source-owner sign-off. |
 | W2 | PER-SOURCE EDITOR + SAVE/REOPEN E2E IMPLEMENTED | Full Admin/teacher journey and human UX/accessibility acceptance. |
 | W3 | AUTOMATED LEARNER-SAFETY + KEYBOARD GUARDS | Real screen-reader, mobile/touch, offline, progress sync and teacher analytics acceptance. |

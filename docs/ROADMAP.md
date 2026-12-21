@@ -8,19 +8,19 @@
 
 ## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (Marathon 15)
 
-**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Current documentation head:** `cd778c0c978d43a1d99255cf09e68bd525ac10c7`.
+**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Documentation:** this consolidated main-branch update; exact-head CI pending after push.
 
 ### Verified evidence and current CI boundary
 
 - CI #1865 / run `50733282147` completed on code SHA `60229846ff60c8865d1b496dd139c0434f3d905b`; all three jobs succeeded. Job-level inspection confirms validate (dependency security, API helper tests, typecheck, build), browser E2E, and video-render (Remotion tests/typecheck/build, canonical acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video stream verification and evidence upload).
-- The later documentation commits are `f4956acd1776783b69c6f0d191591bb0e912e52d` and `cd778c0c978d43a1d99255cf09e68bd525ac10c7`. CI #1867 / run `50741173802` is associated with the latest documentation head and was still pending at the time of this update; no result is inferred from #1865 for the newer SHA.
-- The current docs reconcile the stale top-level snapshot with the later Marathon 11–13 evidence. The exact-head status of the documentation commit remains pending until #1867 completes.
+- Two intermediate documentation pushes were superseded before their workflows completed; their runs were cancelled by later pushes. They are not evidence for this consolidated update.
+- This consolidated roadmap and status dashboard reconcile the stale top-level snapshot with Marathon 11–13 evidence. A fresh exact-head CI run is required for this documentation commit; #1865 is evidence for the code SHA only.
 
 ### Current workstream disposition
 
 | Lane | Current status | Remaining acceptance gate |
 |---|---|---|
-| W0 CI | CODE SHA CI-VERIFIED; CURRENT DOCS SHA CI PENDING | Inspect #1867 on exact docs head; require all jobs success and report skips separately. |
+| W0 CI | CODE SHA CI-VERIFIED; CONSOLIDATED DOCS SHA AWAITING CI | Inspect the new exact-head run; require all jobs success and report skips separately. |
 | W1 curriculum/source | SOURCE DOSSIERS + RAW-MATERIALS AUDIT COMPLETE / ACADEMIC HOLD | Item-level backtest for all nine chapters; resolve documented scope/terminology questions; named teacher/source-owner approval. All nine remain HOLD. |
 | W2 authoring UX | PER-SOURCE EDITOR + SAVE/REOPEN E2E IMPLEMENTED / HUMAN ACCEPTANCE OPEN | Admin/teacher end-to-end journey, multi-source edit recovery, keyboard/focus, screen-reader, responsive and error-state review. |
 | W3 learner player | AUTOMATED EXPORT/KEYBOARD/LEAKAGE GUARDS EXTENDED / DEVICE ACCEPTANCE OPEN | Real screen-reader, touch/mobile, offline, account/progress sync and teacher analytics acceptance. 36 online sessions retained; 12 manual clinics excluded. |
