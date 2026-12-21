@@ -1977,3 +1977,39 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 - W1 academic approval, W2 full Admin/teacher UX and human acceptance, W3 real screen-reader/device/offline acceptance, W4 asset approval, W5 teacher media approval, W7 live private Blob acceptance, W8 integration, and W9 pilot remain open as previously defined. All nine chapters remain HOLD. Worker/operator flags remain OFF.
 
 **Release status: NOT RELEASE-READY.** Main only; no branch/PR, Vercel deployment, production data/storage mutation, worker activation or external publication.
+
+
+## FINALIZATION MARATHON 19 — parallel closure plan and exact-head evidence (21 December 2026)
+
+**Pre-work alignment:** read `AGENTS.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/ARCHITECTURE.md`, and `docs/qa/THREEJS_PRODUCTION_ACCEPTANCE.md` on `main`. Policy: no external approval dependencies. No branches/PRs, Vercel deployment, production Neon/Blob writes, paid provider calls, worker activation, or external publishing.
+
+### Verified starting point
+
+- Starting `main` SHA: `d1387710c3aed0e5b04f01e86a15e2e4386d0170`.
+- CI #1889 / run `50804004179` was created for this exact SHA with status `pending`; the first job query returned no jobs yet. No exact-head PASS is claimed.
+- Last completed 3/3 baseline remains CI #1876 / run `50750303579` on `ddd3516610535e9284207a6526e3af506c3b0b27`; it predates the Marathon 18 nested-texture code and must not be reused as evidence for current main.
+- Current source evidence includes W4 recursive cycle-safe nested material texture invalidation and tests on commits `46324cf` / `7b3324b`. This is source-level evidence pending exact-head CI, not physical GPU acceptance.
+
+### Parallel execution lanes (independent audits; serialized shared-file integration)
+
+| Lane | Work to execute | Objective closeout evidence | Status at this checkpoint |
+|---|---|---|---|
+| W1 — content integrity | Audit all nine G04 chapter manifests, source references, objective mapping, item schema/ranges, scope/terminology and chapter coverage. Run answer-key/student-export isolation checks. | Versioned machine-readable report per chapter; traceable item/source/objective rows; unsupported claims explicitly `UNVERIFIED`; all HOLD items excluded from learner output. | REQUIRED — no new item-level audit run is evidenced in this checkpoint. |
+| W2 — authoring UX | Run scripted Admin/teacher create → edit each source type → preview → save → switch project → reopen → export; cover intermediate/invalid values, multi-source edits, failed save and keyboard/focus/accessibility tree. | Browser E2E results, axe/accessibility-tree output, save/reopen assertions and responsive viewport evidence. | REQUIRED — existing source editor and prior tests are not a substitute for this complete current-head matrix. |
+| W3 — learner safety | Exercise all nine learner packages; verify 36 online sessions, exclusion of 12 manual clinics, answer-key/HOLD-item stripping, progress namespace isolation, keyboard, touch/viewport emulation and offline/network failure. | Package inventory/checksums, browser-engine matrix, privacy/progress assertions and explicit SIMULATED labels for emulated input/device states. | REQUIRED — prior learner guards exist; full matrix not evidenced on current head. |
+| W4 — Three.js/WebGL | Extend deterministic context-loss/restore tests to lifecycle cleanup, listener/loop uniqueness, late GLTF success/error after unmount, resize matrix, texture/shader state and asset provenance. | Unit/component/browser results on exact SHA; report injected context and headless checks as SIMULATED. | IMPLEMENTED PARTIAL — nested texture fix and regression tests exist; exact-head CI pending. |
+| W5 — media | Run deterministic manifest-to-cue parity, audio/video stream metadata, caption timing, checkpoint parity, first/middle/last frame snapshots and objective rubric lint. | Immutable render evidence, manifest revision, cue inventory, media metadata and checksums. | PRIOR PIPELINE EVIDENCE — rerun on current integrated head; do not claim a human-reviewed lesson. |
+| W7 — durable worker | Audit server-derived worker identity/workspace scope, CAS/ETag fencing, bounded concurrency, restart/reclaim, cancellation, retry and idempotency with local deterministic Blob/CAS plus competing-worker simulation. | Repeatable local simulation report, race/fencing/recovery assertions and SIMULATED labels. | IMPLEMENTED FOUNDATION / SIMULATION REQUIRED; flags stay OFF. No live private Blob claim. |
+| W8 — RV-05 | Integrate through the existing job orchestrator only after W7 simulation passes; do not add a second queue, lease store or production worker. | Orchestrator integration tests, bounded runtime, retry/cancel/recovery and artifact idempotency assertions. | BLOCKED ON W7 AUTOMATED EVIDENCE. |
+| W9 — release scorecard | Aggregate exact-main CI, W1–W8 suite results, severity inventory, security/privacy checks and immutable evidence references. | Reproducible scorecard with PASS/FAIL/NOT-RUN and explicit technical limitations. | NOT RUN. Technical scorecard does not authorize deployment. |
+
+### Integration and stop/go order
+
+1. Independent W1/W2/W3/W4/W5/W7 audits run concurrently against immutable `main` inputs; each lane records its exact source SHA and output evidence.
+2. Fixes to shared manifest, renderer, orchestrator, export and workflow files are integrated one at a time on `main`; never parallel-write the same file.
+3. Run W1/W2/W3/W4/W5/W7 acceptance suites; resolve every failure without weakening assertions.
+4. Run exact-head CI (validate, browser-e2e, video-render) on the final integrated SHA and inspect all jobs.
+5. Run W8 only after W7 simulation and exact-head CI pass.
+6. Run W9 scorecard only after W1–W8 have recorded results. Missing evidence remains `NOT-RUN`; source ambiguity remains `UNVERIFIED`.
+
+**Release posture at checkpoint: NOT RELEASE-READY.** The exact-head run is pending and W1–W3/W5/W7/W8/W9 acceptance evidence remains incomplete. No external approval is a gate; no production/deployment action is authorized by a technical scorecard.
