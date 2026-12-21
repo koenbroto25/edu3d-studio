@@ -105,7 +105,7 @@ export function createJobBlobLeaseStore(jobId: string, blob: JobBlobLeasePort): 
         )) return false
 
         const configuredLimit = workflow.maxConcurrent
-        const concurrencyLimit = typeof configuredLimit === "number" && Number.isInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 1
+        const concurrencyLimit = configuredLimit === undefined ? 2 : typeof configuredLimit === "number" && Number.isInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 1
         const runningCount = workflow.tasks.filter(candidate => candidate.status === "running").length
         if (runningCount >= concurrencyLimit) return false
       }
