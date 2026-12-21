@@ -173,6 +173,8 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
     await expect(page.locator(".learning-session")).toHaveCount(3)
     const answer = firstSession.locator('[data-response="guided"]')
     await answer.fill("Saya membandingkan nilai tempat terlebih dahulu.")
+    await firstSession.locator('[data-response="independent"]').fill("Saya menguji dengan contoh kedua.")
+    await firstSession.locator('[data-response="transfer"]').fill("Strategi ini tetap berlaku pada konteks berbeda.")
     await firstSession.locator(".session-mark-complete").click()
     await expect(firstSession.locator(".session-progress-status")).toContainText("Sesi ditandai selesai")
     const projectId = await page.locator('meta[name="edu3d-project-id"]').getAttribute("content")
