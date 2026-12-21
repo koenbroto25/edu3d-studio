@@ -11,6 +11,7 @@ type LeaseAwareTask = {
   error: string | null
   updatedAt: string
   leaseState?: LeaseTaskState
+  dependsOn?: string[]
   [key: string]: unknown
 }
 
@@ -96,7 +97,9 @@ export function createJobBlobLeaseStore(jobId: string, blob: JobBlobLeasePort): 
       // canonical job snapshot that supplies the ETag for this CAS write.
       // Route-level checks alone would be vulnerable to concurrent claim races.
       if (nextState.status === "running" && !wasRunningUnderLease) {
-        const dependencies = Array.isArray(task.dependsOn) ? task.dependsOn : []
+        if (task.dependsOn !== undefined
+          && (!Array.isArray(task.dependsOn) || task.dependsOn.some(dependency => typeof dependency !== "string" || !dependency))) return false
+        const dependencies = task.dependsOn ?? []
         if (dependencies.some(dependency =>
           !workflow.tasks.some(candidate => candidate.id === dependency && candidate.status === "completed")
         )) return false
