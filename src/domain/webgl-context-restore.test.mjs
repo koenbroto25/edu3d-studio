@@ -146,3 +146,24 @@ test("non-object materials are skipped without throwing", () => {
   assert.equal(counters.resumed, 1)
   assert.equal(controller.getRestoreCount(), 1)
 })
+
+test("restore marks textures nested in shader uniforms and cyclic material metadata", () => {
+  const nestedTexture = createTextureDouble()
+  const sharedTexture = createTextureDouble()
+  const cyclicMetadata = { nested: [{ value: nestedTexture }, sharedTexture] }
+  cyclicMetadata.self = cyclicMetadata
+  const material = createMaterialDouble({
+    uniforms: { uDiffuse: { value: [nestedTexture] }, uShared: { value: sharedTexture } },
+    userData: cyclicMetadata
+  })
+  const { controller, fakeEvent, counters } = createHarness({ objects: [{ material }] })
+
+  controller.handleContextLost(fakeEvent)
+  controller.handleContextRestored()
+
+  assert.equal(material.needsUpdate, true)
+  assert.equal(nestedTexture.needsUpdate, true)
+  assert.equal(sharedTexture.needsUpdate, true)
+  assert.equal(counters.resumed, 1)
+  assert.equal(controller.getRestoreCount(), 1)
+})
