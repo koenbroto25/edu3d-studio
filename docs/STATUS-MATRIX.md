@@ -1953,3 +1953,32 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 - W1 academic approval, W2 full Admin/teacher UX and human acceptance, W3 real screen-reader/device/offline acceptance, W4 asset approval, W5 teacher media approval, W7 live private Blob acceptance, W8 integration, and W9 pilot remain open as previously defined. All nine chapters remain HOLD. Worker/operator flags remain OFF.
 
 **Release status: NOT RELEASE-READY.** Main only; no branch/PR, Vercel deployment, production data/storage mutation, worker activation or external publication.
+
+
+## FINALIZATION MARATHON 19 — live execution ledger (21 December 2026)
+
+**Starting main SHA:** `d1387710c3aed0e5b04f01e86a15e2e4386d0170`  
+**Exact-head CI:** #1889 / run `50804004179`, status `pending`; initial job listing was empty. No PASS claimed.  
+**Last completed 3/3 baseline:** #1876 on `ddd3516610535e9284207a6526e3af506c3b0b27` (historical baseline only; predates Marathon 18).
+
+| Lane | State now | Required automated evidence to close | Constraint |
+|---|---|---|---|
+| W0 | PENDING | All three required jobs PASS on the final exact `main` SHA. | A pending run or prior SHA is not a pass. |
+| W1 | NOT RUN IN THIS CHECKPOINT | Nine chapter item/source/objective reports; schema/range/scope/coverage lint; answer-key isolation; unsupported facts marked UNVERIFIED. | Do not silently infer curricular facts. |
+| W2 | PARTIAL / FULL MATRIX NOT RUN | Admin/teacher scripted create-edit-preview-save-switch-reopen-export; failure/recovery; keyboard/focus; axe/accessibility tree; responsive viewports. | Browser emulation is not physical-device certification. |
+| W3 | PARTIAL / FULL MATRIX NOT RUN | Nine package checks; 36 online sessions; 12 manual clinics excluded; answer-key/HOLD exclusion; progress isolation; browser-engine, touch, viewport, offline and accessibility checks. | Emulated conditions must be labelled SIMULATED. |
+| W4 | FIX IMPLEMENTED / CI PENDING | Nested texture regression plus lifecycle, GLTF race/error, context restore and viewport suite. | No physical GPU claim. |
+| W5 | PRIOR PIPELINE BASELINE / CURRENT RERUN REQUIRED | Deterministic render, cue/caption/checkpoint parity, stream metadata, frame evidence, rubric lint. | No human lesson approval claim. |
+| W6 | INTEGRATION PENDING | Consolidated security/privacy, export, recovery and exact-head CI evidence. | Shared-file integration serialized. |
+| W7 | FOUNDATION IMPLEMENTED / LOCAL SIMULATION REQUIRED | Blob/CAS emulator, competing workers, ETag race, fencing, restart/reclaim, cancel/retry/idempotency. | Flags OFF; no real private Blob or credentials. |
+| W8 | BLOCKED ON W7 | Existing orchestrator integration tests after W7 simulation and exact-head CI. | No second queue/store; no worker activation. |
+| W9 | NOT RUN | Reproducible technical scorecard, severity/security/privacy checks, immutable evidence bundle. | Scorecard is not deployment authorization. |
+
+### Marathon 19 execution order
+
+- **Parallel audit:** W1 content, W2 authoring, W3 learner, W4 WebGL, W5 media, W7 worker each produce a report tied to the same starting SHA.
+- **Serialized fixes:** one writer per shared file; integrate on `main` only. Do not create branches or PRs.
+- **Consolidated verification:** W1–W7 suites → exact-head 3-job CI → W8 → W9.
+- **Evidence labels:** `AUTOMATED-PASS`, `AUTOMATED-FAIL`, `SIMULATED-PASS`, `UNVERIFIED-SOURCE`, `NOT-RUN`. Never use external `APPROVED` language.
+
+**Current decision: NOT RELEASE-READY.** No exact-head green CI or complete W1–W9 evidence bundle is available at this checkpoint. No Vercel deploy, production Neon/Blob write, paid provider call, worker activation or external publishing.
