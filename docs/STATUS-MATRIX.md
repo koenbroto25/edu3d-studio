@@ -1826,3 +1826,14 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 - All chapters remain HOLD pending item-level academic backtest and reviewer approval. W2/W3 human acceptance and W7 live private Blob acceptance remain open.
 
 **Release status: NOT RELEASE-READY.**
+
+
+## 21 December 2026 — Exact-head CI reconciliation (Marathon 14)
+
+- Verified GitHub Actions run #1865 / run ID `50733282147` against exact commit `60229846ff60c8865d1b496dd139c0434f3d905b` on `main`.
+- All three jobs completed successfully on that same SHA: `validate` PASS (dependency security gate, API helper tests, typecheck, build); `browser-e2e` PASS; `video-render` PASS (renderer tests/typecheck/build, canonical acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video stream verification, evidence upload).
+- This supersedes the earlier Marathon 13 checkpoint wording that video-render was still running. W0 is now **EXACT-HEAD CI VERIFIED** for SHA `60229846ff60c8865d1b496dd139c0434f3d905b`.
+- The documentation update itself creates a newer commit; do not transfer this CI result to that newer SHA. Verify a fresh exact-head run if the documentation commit triggers CI.
+- W1 academic approval, W2 full Admin/teacher UX and human acceptance, W3 real screen-reader/device/offline acceptance, W4 asset approval, W5 teacher media approval, W7 live private Blob acceptance, W8 integration, and W9 pilot remain open as previously defined. All nine chapters remain HOLD. Worker/operator flags remain OFF.
+
+**Release status: NOT RELEASE-READY.** Main only; no branch/PR, Vercel deployment, production data/storage mutation, worker activation or external publication.
