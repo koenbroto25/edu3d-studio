@@ -15,10 +15,10 @@ All code-quality gates on final main are green with locally reproduced evidence;
 
 The worker route and expanded G04 browser acceptance have been added, but the corrected application baseline has not yet completed exact-head CI.
 
-- Current application-code baseline: `c815296fba21db46f2d9eead3f1b50a8c5f6d01f`.
+- Current application-code baseline: `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd`.
 - CI #1835 / run `50712226987`: **239 API tests passed**, then typecheck failed because persisted `maxConcurrent` was typed as unknown.
-- CI #1840 / run `50712695170`: **240 API tests passed / 0 failed / 0 skipped**; dependency gate, typecheck and build PASS. Browser E2E was **10 passed / 2 skipped / 1 failed**. The sole failure was a G04 test expectation of 4 lesson DOM nodes while the loaded artifact had 11. The assertion now checks the three mapped lesson titles in current code `c815296fba21db46f2d9eead3f1b50a8c5f6d01f`.
-- Current baseline also adds a legacy concurrency-default regression test; exact-head rerun is pending. Video-render in #1840 was still running at last inspection.
+- CI #1840 / run `50712695170`: **240 API tests passed / 0 failed / 0 skipped**; dependency gate, typecheck, build and video-render PASS. Browser E2E was **10 passed / 2 skipped / 1 failed** because of a G04 fixed-count assertion; that was corrected.
+- CI #1844 / run `50713041836` exposed a strict locator ambiguity in the G04 test and a test-only unconfigured fake worker token. Both are corrected in current code `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd`, which also ensures all three learner responses are filled before marking completion. Exact-head rerun is pending.
 - Earlier exact-head CI #1813 / run `50688171768` passed all jobs before the latest worker route and G04 E2E changes.
 - The dedicated `/api/job-worker` endpoint now separates worker and operator authentication, scopes identities to server-derived workspace IDs, and exposes worker claim/heartbeat/checkpoint/complete/fail plus operator cancel/recover-expired actions. Worker and operator feature flags default off.
 - The canonical Blob CAS adapter now enforces dependency and concurrency limits against the same persisted job snapshot. Legacy user-facing `api/jobs.ts` actions remain separate.

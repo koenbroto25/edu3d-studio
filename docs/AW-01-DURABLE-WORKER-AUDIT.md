@@ -2,13 +2,13 @@
 
 **Date:** 19 December 2026  
 **Initial audit baseline main (19 December):** `c16b9340814d35ecbffe5748c7512e4506c59368`  
-**Current application baseline:** `c815296fba21db46f2d9eead3f1b50a8c5f6d01f` (documentation sync follows).  
+**Current application baseline:** `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd` (documentation sync follows).  
 **Roadmap:** AW-01 / AIW-01 — extend the existing production-job workflow; no second queue or job store.  
 **Evidence level:** worker/operator route, auth and Blob-CAS lease integration implemented; API helper suite passed 239/239 on the pre-type-correction commit; exact-head typecheck/browser/video rerun pending; live worker runtime acceptance not claimed.
 
 ## Current implementation reconciliation — 21 December 2026 (worker route + operator lifecycle)
 
-**Current application-code baseline:** `c815296fba21db46f2d9eead3f1b50a8c5f6d01f`. Exact-head CI for this baseline is pending.
+**Current application-code baseline:** `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd`. Exact-head CI for this baseline is pending.
 
 ### Implemented route boundary
 
@@ -25,7 +25,7 @@
 
 CI #1835 / run `50712226987` executed **239 API helper tests: 239 passed, 0 failed, 0 skipped**, then failed typecheck because persisted `maxConcurrent` was inferred as unknown.
 
-CI #1840 / run `50712695170` executed **240 API tests: 240 passed, 0 failed, 0 skipped**; dependency security, typecheck and production build passed. Browser E2E was **10 passed / 2 skipped / 1 failed** due solely to a G04 test expecting 4 lesson DOM nodes while 11 were rendered. Current baseline `c815296fba21db46f2d9eead3f1b50a8c5f6d01f` corrects the test to assert the mapped lesson titles and adds a regression test preserving workflow-v1 default concurrency of two when `maxConcurrent` is absent. Exact-head rerun for these latest changes is pending; video-render in #1840 remained in progress at last inspection.
+CI #1840 / run `50712695170` executed **240 API tests: 240 passed, 0 failed, 0 skipped**; dependency security, typecheck, build and video-render passed. Browser E2E was **10 passed / 2 skipped / 1 failed** from an incorrect G04 fixed-count assertion. CI #1844 / run `50713041836` then exposed a strict locator ambiguity in the G04 test and an unconfigured fake worker token in the new concurrency test. Current baseline `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd` fixes both, fills all learner response fields before completion, asserts the canonical chapter title and retains the workflow-v1 concurrency default regression. Exact-head rerun is pending.
 
 ### Not yet accepted / still missing
 

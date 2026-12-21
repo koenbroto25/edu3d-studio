@@ -8,14 +8,15 @@
 
 ## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (worker route + G04 E2E expansion)
 
-**Canonical branch:** `main` · **Current application-code baseline:** `c815296fba21db46f2d9eead3f1b50a8c5f6d01f` · **Latest exact-head CI:** pending re-run after the typecheck correction in this baseline.
+**Canonical branch:** `main` · **Current application-code baseline:** `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd` · **Latest exact-head CI:** pending re-run after the typecheck correction in this baseline.
 
 ### Latest evidence and honest CI boundary
 
 - Prior exact-head baseline CI #1813 / run `50688171768` passed all 3 jobs, but predates the worker route and G04 browser E2E additions.
 - CI #1835 / run `50712226987` ran **239 API helper tests: 239 passed / 0 failed / 0 skipped**, then failed typecheck because persisted `maxConcurrent` was inferred as `unknown`. The type boundary was corrected.
-- CI #1840 / run `50712695170` then passed **240 API tests**, dependency security, typecheck and production build. Its browser run reported **10 passed / 2 skipped / 1 failed**; the sole failure was the new G04 E2E's incorrect fixed expectation of 4 lesson nodes when the loaded artifact contained 11. The test was corrected in `c815296fba21db46f2d9eead3f1b50a8c5f6d01f` to assert the actual mapped lesson titles rather than a fixed DOM count.
-- The current code baseline `c815296fba21db46f2d9eead3f1b50a8c5f6d01f` also adds a regression test preserving the workflow-v1 default concurrency cap of two when older persisted jobs omit `maxConcurrent`. This additional test and the corrected G04 E2E are awaiting the next exact-head run. The video-render job in #1840 was still running at last inspection; do not call the full pipeline green until all three jobs complete.
+- CI #1840 / run `50712695170` passed **240 API tests**, dependency security, typecheck and production build. Its video-render job also completed successfully. Browser E2E reported **10 passed / 2 skipped / 1 failed** because the first G04 test assertion assumed a fixed DOM count; that assertion was corrected.
+- CI #1844 / run `50713041836` included the new G04 browser flow but exposed two test-harness issues: a strict locator matched two `.learning-artifact` nodes, and the new legacy-concurrency test used an unconfigured fake worker token. Both were corrected in the current code baseline `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd`; the player test also now fills all three response fields before marking a session complete and checks the canonical chapter title.
+- Current baseline includes the legacy workflow-v1 concurrency default test and corrected G04 project-context/player flow. Exact-head rerun is pending; do not claim the corrected browser flow or 241-test suite passed until CI completes.
 - Existing Chromium software-WebGL context-restore tests remain skipped when the runner lacks `WEBGL_lose_context` or does not emit the restoration event. Physical GPU/device acceptance remains open.
 
 ### Current workstream disposition
@@ -24,11 +25,11 @@
 |---|---|---|
 | W0 CI | API tests PASS / exact-head typecheck and full pipeline PENDING | Re-run exact latest application SHA; require validate, browser-e2e and video-render success. #1840 validate passed; browser E2E had one test assertion failure now corrected; video job was still in progress. |
 | W1 G04 source integrity | IMPLEMENTED / PARTIAL | 9 chapters, 36 online sessions + 12 manual clinics. 2 chapters crosswalk-verified; 7 remain draft-from-mapping. Source-owner/teacher approval required. |
-| W2 authoring UX | G04 browser acceptance FIXED / EXACT-HEAD RERUN PENDING; HUMAN ACCEPTANCE OPEN | New E2E exercises M03/M05 project context save/reopen, chapter switching, ZIP export, and nine player outputs. Full Admin/teacher review, accessibility and recovery states remain open. |
-| W3 learner player | SERVICE CONTRACT TESTS PASS; NEW BROWSER ACCEPTANCE RERUN PENDING | New browser test checks 36 online session IDs, manual/teacher-only exclusion, learner response persistence after reload, revision-scoped storage and 375px layout. Mobile/offline/accessibility acceptance remains open. |
+| W2 authoring UX | G04 browser harness corrections committed / EXACT-HEAD RERUN PENDING; HUMAN ACCEPTANCE OPEN | New E2E exercises M03/M05 project context save/reopen, chapter switching, ZIP export, and nine player outputs. Full Admin/teacher review, accessibility and recovery states remain open. |
+| W3 learner player | SERVICE CONTRACT TESTS PASS; CORRECTED BROWSER ACCEPTANCE RERUN PENDING | New browser test checks 36 online session IDs, manual/teacher-only exclusion, learner response persistence after reload, revision-scoped storage and 375px layout. Mobile/offline/accessibility acceptance remains open. |
 | W4 visual/3D assets | PARTIAL FOUNDATIONS | Asset provenance/rights, reusable character identity, scene consistency, mobile framing and teacher-reviewed representative sequence remain open. |
 | W5 media | PRIOR PIPELINE CI-VERIFIED / CURRENT EXACT-HEAD RERUN PENDING | Prior manifest render/audio evidence exists. Full teacher-reviewed multi-scene/multi-cue lesson, captions, natural narration and synchronized HTML checkpoints remain open. |
-| W6 integrated QA/security | API REGRESSION PASS / BROWSER ASSERTION FIXED / FULL RERUN PENDING | Expanded API tests pass. Resolve/justify the 2 WebGL skips with real GPU evidence; complete keyboard, screen-reader, mobile, offline, privacy and source-to-output regression. |
+| W6 integrated QA/security | API REGRESSION PASS / TEST-HARNESS FIXES COMMITTED / FULL RERUN PENDING | Expanded API tests pass. Resolve/justify the 2 WebGL skips with real GPU evidence; complete keyboard, screen-reader, mobile, offline, privacy and source-to-output regression. |
 | W7 AW-01 durable worker | ROUTE/AUTH/LEASE OPERATIONS IMPLEMENTED / NOT ACCEPTED | Dedicated worker/operator endpoint and CAS gates are implemented. Disposable private-Blob race/restart/idempotency acceptance, credentials provisioning, bounded dispatcher and background heartbeat remain open. Worker feature flags stay off. |
 | W8 RV-05 worker integration | BLOCKED BY W7 LIVE ACCEPTANCE | Integrate only through the existing orchestrator and immutable manifest revision after W7 is accepted; no second queue/store. |
 | W9 pilot/release | NOT STARTED | Teacher-approved immutable lesson, controlled learner pilot and explicit owner release decision. |
