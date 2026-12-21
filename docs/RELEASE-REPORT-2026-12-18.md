@@ -678,3 +678,12 @@ CI #1855 passed validate and video-render, but browser E2E failed one hard-coded
 A fresh CI run is required for the corrected code and final combined code+docs head. W1 teacher/source sign-off, W2 per-source editing and complete UX journey, W3 accessibility/mobile/offline acceptance, W4 visual/asset review, W5 teacher media/caption/sync approval and W7 live private Blob/worker acceptance remain open. W8 waits for W7; W9 pilot not started. Worker remains disabled.
 
 **Release decision: NOT RELEASE-READY.**
+
+
+## Superseding checkpoint — Marathon 23 (22 December 2026)
+
+- CI #1905 / run `50867365789` completed SUCCESS 3/3 on exact SHA `ac8ac387323b858452bd6e7c2735da55b6c43499`: validate PASS, browser E2E PASS (13 passed), video-render PASS (canonical MP4, frame snapshots, RV-03 metadata, RV-04 audio/video streams).
+- This exact SHA supersedes earlier pending #1905 notes. Subsequent code integrations require a new exact-head CI run.
+- Follow-up batch adds learner revision-isolation/storage-blocked tests (W3), GLTF abort and late-parse disposal (W4), canonical job route DAG integration tests (W8), and a runnable evidence-file release scorecard CLI (W9). Their status is IMPLEMENTED / CI-PENDING until the next exact-main run.
+- W1 remains partial: M01/M02 crosswalk-verified within the documented scope; M03-M09 remain draft-from-mapping. W7 remains deterministic fake-storage only. W8 remains no autonomous dispatcher or live RV-05 worker acceptance. Physical GPU/device and live private Blob are not verified.
+- Release remains **NOT RELEASE-READY**. No branch/PR, Vercel deploy, production Neon/Blob mutation, paid provider request, worker activation, or external publishing.

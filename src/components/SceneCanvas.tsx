@@ -5,6 +5,7 @@ import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { applySceneNodeTransform, validateProjectScene, type ProjectScene, type ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
 import { disposeObjectResources } from "../domain/threejs-resource-lifecycle"
+import { loadGltfAsset } from "../domain/gltf-asset-lifecycle"
 import { createWebGLContextRestoreController } from "../domain/webgl-context-restore"
 
 function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
@@ -77,6 +78,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     status.hidden = true
     el.appendChild(status)
     let active = true
+    const assetAbortController = new AbortController()
     let renderLoop: (() => void) | null = null
     let resizeViewport: () => void = () => {}
     const restoreController = createWebGLContextRestoreController({
@@ -140,28 +142,17 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       const parent = node.parentId ? objects.get(node.parentId) : world
       ;(parent ?? world).add(object)
       if (node.type === "gltf-model" && node.assetId) {
-        void fetch("/api/assets?id=" + encodeURIComponent(node.assetId), { credentials: "same-origin", cache: "no-store" })
-          .then(response => {
-            if (!response.ok) throw new Error("Aset GLB tidak dapat dimuat.")
-            return response.arrayBuffer()
-          })
-          .then(bytes => new GLTFLoader().parse(bytes, "", gltf => {
-            if (!active) {
-              disposeObjectResources(gltf.scene)
-              return
-            }
-            object.add(gltf.scene)
-          }, error => {
-            const detail = error instanceof Error ? error.message : String(error)
-            status.textContent = `File GLB gagal diproses: ${detail}`
+        void loadGltfAsset({
+          assetId: node.assetId,
+          signal: assetAbortController.signal,
+          isActive: () => active,
+          parse: (bytes, path, onLoad, onError) => new GLTFLoader().parse(bytes, path, onLoad, onError),
+          onLoaded: loadedScene => object.add(loadedScene),
+          onError: (detail, stage) => {
+            status.textContent = stage === "parse" ? `File GLB gagal diproses: ${detail}` : "Aset GLB tidak tersedia. Periksa koneksi dan izin aset."
             status.hidden = false
-          }))
-          .catch(() => {
-            if (active) {
-              status.textContent = "Aset GLB tidak tersedia. Periksa koneksi dan izin aset."
-              status.hidden = false
-            }
-          })
+          }
+        })
       }
     }
 
@@ -252,6 +243,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
 
     return () => {
       active = false
+      assetAbortController.abort()
       renderer.setAnimationLoop(null)
       transformControls.detach()
       transformControls.dispose()

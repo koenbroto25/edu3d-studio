@@ -2104,3 +2104,27 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 
 **Release posture: NOT RELEASE-READY.** W0 is green on the exact SHA above; W1 content confidence, full W2/W3 acceptance, W4 edge cases, W7 acceptance, W8 integration and W9 evidence bundle remain open. No deployment or production mutation is authorized.
 - W2 additional E2E: added a simulated private-storage 503 journey; verifies the editor surfaces a recoverable alert, creates no phantom project, and re-enables save. Exact-main CI pending.
+
+
+## MARATHON 23 — parallel finalization batch (22 December 2026)
+
+### W0/W5 exact-head checkpoint
+- CI #1905 / run `50867365789` completed **SUCCESS 3/3** on `ac8ac387323b858452bd6e7c2735da55b6c43499`: validate PASS, browser-e2e PASS (13 passed), video-render PASS including RV-03 snapshots/metadata and RV-04 H.264/AAC stream acceptance.
+- This closes W0/W5 only for that exact SHA. Every later code commit requires a new exact-head run.
+
+### Parallel work added in this batch
+- W3: learner player E2E seeds progress under a different manifest revision and proves it is not restored into the current revision; it also simulates blocked localStorage and checks that learner-facing fallback feedback remains visible.
+- W4: extracted GLTF asset loading into a testable lifecycle boundary. SceneCanvas aborts in-flight asset fetches on unmount; a GLTF parse that finishes after unmount disposes the returned scene instead of attaching it; active parse/fetch errors remain visible.
+- W8: added worker-route integration over the existing canonical job record with a source → render DAG. Dependent render claim is rejected until source completion; both tasks then complete through the same private job path with revision/progress/ownership retained. This is deterministic fake-private-Blob integration, not live storage or an autonomous dispatcher.
+- W9: `scorecard:release` is now an executable CLI that reads a supplied evidence JSON and emits `TECHNICAL-READY` or `NOT-READY`; incomplete evidence exits nonzero. `test:scorecard` remains separate. The CLI validates recorded SHA-256 digest format; it does not fetch evidence or independently re-hash artifact bytes.
+
+### Evidence boundaries
+- W1 remains 2/9 crosswalk-verified (M01/M02) and 7/9 draft-from-mapping (M03–M09). Source presence and structural tests do not independently verify every content claim; do not promote draft material.
+- W2 has 375px responsive and simulated HTTP 503 save-recovery evidence; broader viewport/axe/accessibility-tree coverage remains open.
+- W3 added revision-isolation and storage-blocked fallback tests; touch/assistive-technology and real offline-device acceptance remain open.
+- W4 late GLTF parse/unmount and abort behavior are synthetic unit tests; real GPU/device acceptance remains open.
+- W7 remains simulated only. Worker/operator feature flags stay OFF; no live private Blob acceptance.
+- W8 now has canonical-job route/DAG integration evidence on fake storage. No autonomous dispatcher, runtime trigger, full production media worker or live RV-05 acceptance is claimed.
+- W9 CLI is executable but the actual release scorecard is NOT-READY until W1-W8 carry exact-head evidence and critical/high defects are zero.
+
+**Release posture: NOT RELEASE-READY.** No branch/PR, Vercel deployment, production Neon/Blob write, paid provider request, worker activation, or external publishing.

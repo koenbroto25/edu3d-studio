@@ -1,5 +1,5 @@
-const REQUIRED_JOBS = ["validate", "browser-e2e", "video-render"];
-const REQUIRED_LANES = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"];
+export const REQUIRED_JOBS = ["validate", "browser-e2e", "video-render"];
+export const REQUIRED_LANES = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"];
 const ACCEPTED_LANE_STATES = new Set(["AUTOMATED-PASS", "SIMULATED-PASS"]);
 function isSha(value) { return typeof value === "string" && /^[a-f0-9]{40}$/i.test(value); }
 function isEvidenceDigest(value) { return typeof value === "string" && /^[a-f0-9]{64}$/i.test(value); }

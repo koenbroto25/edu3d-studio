@@ -477,3 +477,12 @@ The restart test uses a deterministic fake Blob port. It proves adapter state su
 - The expiry/restart test now uses the render task that exists in the canonical fake job fixture. It continues to test operator recovery, next fencing generation and stale-worker rejection.
 - Corrected code head: ce8c86ba66cba0ed8f68aaf74973670e87c79221. CI #1794 is queued; live private Blob and production identity remain open.
 
+
+
+## Marathon 23 reconciliation — canonical worker route is present, runtime remains inactive
+
+Current `main` contains `api/job-worker.ts`, which wires `createJobWorkerHandler` to the existing private Blob `get`/`put` interface and environment-derived worker/operator authenticators. The endpoint uses the existing `edu3d/jobs/{jobId}.json` object and `createJobBlobLeaseStore`; it does not introduce a second queue or job store. Environment authenticators fail closed unless their explicit feature flags are enabled.
+
+`api/_lib/job-worker.test.mjs` additionally exercises a dependent `source → render` DAG through the handler: render cannot be claimed before source completion; after source completion both tasks complete and update the same canonical job revision/progress/ownership record. This remains deterministic fake-private-Blob evidence. It is not a live Blob test, scheduler, autonomous dispatcher, or proof of cross-instance production execution.
+
+**Corrected current gate:** worker/operator API route + injected Blob ETag CAS adapter + fake-store route/DAG/race/restart tests are IMPLEMENTED/TESTED on their exact CI heads; live private Blob, production identity configuration, runtime/trigger selection, autonomous dispatch and real artifact-side-effect idempotency remain NOT LIVE-VERIFIED. Keep `EDU3D_WORKER_ENABLED` and `EDU3D_TASK_OPERATOR_ENABLED` disabled. Do not activate or deploy.

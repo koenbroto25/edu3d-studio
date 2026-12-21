@@ -8,8 +8,8 @@ const workspaceId = "workspace:test"
 const t0 = "2026-12-21T00:00:00.000Z"
 
 function fixture(overrides = {}) {
-  const { initialTaskStatus = "queued", ...handlerOverrides } = overrides
-  const workflow = createWorkflow([{ id: "render", maxAttempts: 2 }], 1, t0)
+  const { initialTaskStatus = "queued", workflow: suppliedWorkflow, ...handlerOverrides } = overrides
+  const workflow = suppliedWorkflow ?? createWorkflow([{ id: "render", maxAttempts: 2 }], 1, t0)
   if (initialTaskStatus !== "queued") {
     workflow.tasks = workflow.tasks.map(task => ({ ...task, status: initialTaskStatus, attempt: 1 }))
     workflow.status = "running"
@@ -224,4 +224,31 @@ test("completed worker task rejects duplicate completion without a second storag
   assert.equal(duplicate.statusCode, 409)
   assert.equal(getSuccessfulWrites(), writesAfterClaim + 1)
   assert.deepEqual(state().workflow.tasks[0].output, output)
+})
+
+test("worker route executes a dependent render DAG on the existing canonical job record", async () => {
+  const workflow = createWorkflow([{ id: "source" }, { id: "render", dependsOn: ["source"] }], 1, t0)
+  const { handler, state, getSuccessfulWrites } = fixture({ workflow })
+  const blocked = await call(handler, { jobId, taskId: "render", action: "claim" })
+  assert.equal(blocked.statusCode, 409)
+  assert.equal(state().workflow.tasks.find(task => task.id === "render").status, "queued")
+  const sourceClaim = await call(handler, { jobId, taskId: "source", action: "claim" })
+  assert.equal(sourceClaim.statusCode, 200)
+  const sourceLease = sourceClaim.body.result.lease
+  const sourceDone = await call(handler, { jobId, taskId: "source", action: "complete", leaseId: sourceLease.leaseId, generation: sourceLease.generation, output: { sourceRevision: 1 } })
+  assert.equal(sourceDone.statusCode, 200)
+  const renderClaim = await call(handler, { jobId, taskId: "render", action: "claim" })
+  assert.equal(renderClaim.statusCode, 200)
+  const renderLease = renderClaim.body.result.lease
+  const renderDone = await call(handler, { jobId, taskId: "render", action: "complete", leaseId: renderLease.leaseId, generation: renderLease.generation, output: { artifact: "private://render-output.mp4", checksum: "sha256:fixture" } })
+  assert.equal(renderDone.statusCode, 200)
+  const finalJob = state()
+  assert.equal(finalJob.workflow.status, "completed")
+  assert.equal(finalJob.progress, 100)
+  assert.equal(finalJob.workflow.tasks.every(task => task.status === "completed"), true)
+  assert.equal(finalJob.workflow.tasks.find(task => task.id === "render").output.artifact, "private://render-output.mp4")
+  assert.ok(finalJob.revision > 1)
+  assert.equal(getSuccessfulWrites(), 6)
+  assert.equal(finalJob.workspaceId, workspaceId)
+  assert.equal(finalJob.ownerId, "owner-a")
 })

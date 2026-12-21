@@ -2101,3 +2101,30 @@ Added W9 guardrail: `src/domain/release-readiness-scorecard.mjs`, test file, and
 
 **Decision: NOT RELEASE-READY.** No Vercel deployment, production Neon/Blob write, paid provider call, worker activation or external publishing.
 - W2 additional E2E: simulated private-storage 503 journey verifies accessible error feedback, no phantom project, and retry-ready save control; test committed, CI pending.
+
+
+## MARATHON 23 — parallel finalization batch (22 December 2026)
+
+| Lane | New evidence / change | State after batch | Remaining gate |
+|---|---|---|---|
+| W0 | CI #1905 run `50867365789`, SHA `ac8ac387323b858452bd6e7c2735da55b6c43499`, all 3 jobs success | AUTOMATED-PASS on exact SHA | Re-run after this batch code commit |
+| W1 | Nine-chapter structural/source inventory retained | PARTIAL | 2/9 crosswalk verified; M03-M09 draft-from-mapping; item-level source-content audit remains |
+| W2 | 375px overflow + simulated save HTTP 503 recovery passed in #1905 | AUTOMATED-PASS for covered cases | Expand viewport, axe/accessibility-tree and complete authoring journeys |
+| W3 | Added learner progress revision isolation and blocked-localStorage fallback E2E | TEST ADDED | CI exact-head pending; touch, assistive technology and real-device offline remain |
+| W4 | Added GLTF abort-on-unmount and late-parse disposal helper/tests | TEST ADDED | CI exact-head pending; physical GPU/device remains unverified |
+| W5 | Canonical MP4, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification passed in #1905 | AUTOMATED-PASS on exact SHA | Re-run after subsequent media/manifest changes |
+| W6 | Three required CI jobs green on #1905 | PARTIAL | Aggregate final-head security, privacy, recovery and lane evidence |
+| W7 | Duplicate completion test passed in #1905; lease/CAS/race/recovery tests remain deterministic fakes | SIMULATED-PASS only | Live private Blob and approved runtime remain unverified; flags OFF |
+| W8 | Added source→render dependent DAG through worker route on canonical fake job record | TEST ADDED | CI pending; no live Blob, autonomous dispatcher, or full RV-05 acceptance |
+| W9 | Added executable evidence-file CLI and separate CLI tests | IMPLEMENTED | Actual scorecard remains NOT-READY until W1-W8 exact-head evidence is complete |
+
+### Finalization execution plan — dependency-aware parallel lanes
+
+1. **Parallel evidence lanes:** W1 source/objective trace; W2 accessibility/viewport and save/reopen; W3 progress/network/storage isolation; W4 GLTF lifecycle/WebGL restore; W5 media render and stream validation; W7 lease/CAS/retry/cancel/idempotency. Work against one immutable main snapshot; avoid concurrent edits to shared files.
+2. **Serialized integration:** integrate coherent file groups to `main` only after source/test review; no branch or PR. Re-run CI after each coherent integration checkpoint.
+3. **W8 after W7:** verify worker route uses only the existing canonical job JSON/ETag CAS and dependency DAG. Do not add a second queue or activate a dispatcher. Live private-Blob acceptance remains separately unverified.
+4. **W6 aggregation:** collect exact SHA, job results, test counts, artifact references, digests, and explicit simulated/live labels. Record skips and unavailable physical-device evidence.
+5. **W9 last:** supply consolidated evidence JSON to `npm run scorecard:release -- <file>` only after W1-W8 are evaluated. Nonzero exit or NOT-READY means release remains blocked.
+6. **Release boundary:** no deployment, production mutation, paid provider call, worker activation or external publishing in this plan.
+
+**Decision: PARTIAL / NOT RELEASE-READY.**

@@ -53,3 +53,12 @@ A release candidate must prove every applicable gate on one exact commit SHA:
 ## CI revalidation note — 17 December 2026
 
 The earlier PR validation run #50025968564 failed because its merge candidate still contained stale learner-export assertions and an E2E expectation for the removed client-side grading button. The learner-safe contract is now corrected and passes exact-head CI on the PR #14 base branch (run #50030026477). This QA contract does not change learner grading behavior. The base branch now explicitly enables pull-request CI for this stacked acceptance branch. A documentation-only head refresh follows this workflow change to trigger a new exact-head validation. Treat the contract as unintegrated until that run completes. The earlier failure is retained as evidence and is not represented as a current pass.
+
+
+## Marathon 23 — late GLTF completion and abort lifecycle
+
+- `src/domain/gltf-asset-lifecycle.ts` centralizes GLTF asset fetch/parse completion handling for SceneCanvas.
+- The SceneCanvas effect owns an AbortController and aborts in-flight `/api/assets` fetches during unmount.
+- If parsing completes after unmount, the parsed GLTF scene is disposed rather than attached to a detached scene graph. Parse errors are ignored after unmount; active parse/fetch failures remain visible.
+- Automated tests use injected fetch/parse callbacks and Three.js disposable objects. They prove late parse disposal and abort-without-false-error; they are synthetic unit evidence, not real GLB/GPU/device acceptance.
+- Remaining gates: real GLB success/404/403/invalid parse, viewport/touch matrix, repeated mount/unmount performance, portable GLB export/reopen and physical WebGL device check.
