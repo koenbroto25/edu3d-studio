@@ -2058,3 +2058,14 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 **Marathon 20 next sequence:** exact-head CI on the new W1/W2 tests → resolve failures → finish W2 save/reopen/failure and accessibility coverage → W3 browser/offline/progress matrix → W4 lifecycle/restore matrix → W5 rerun on integrated SHA → W7 local simulation report → W8 existing-orchestrator integration → W9 evidence scorecard.
 
 **Release remains NOT RELEASE-READY.** No external approval prerequisite, but all unverified evidence stays explicitly open.
+
+
+## MARATHON 21 — mobile chapter-selector overflow remediation (22 December 2026)
+
+- CI #1902 / run `50806462360` completed on diagnostic commit `132c47a1c5f4a47c17e22905ed7a695242d89633`: `validate` PASS, `video-render` PASS (including canonical MP4, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification), `browser-e2e` FAIL (11 passed, 1 failed, 2 skipped).
+- The failure is localized: `#g04-chapter-select` in the G04 Learning Experience Factory was rendered at 369px wide from x=30 to x=399 on a 375px viewport, causing document scroll width 399px. The long G04 chapter option labels exposed the missing constrained layout rule for `.form-row`.
+- W2 remediation adds a minmax(0,1fr) grid row and explicit block/100%/min-width:0/max-width:100% sizing for its label/select. The responsive assertion remains strict; no global overflow clipping or weakened test is used.
+- W1 G04 structural audit is CI-verified: CI #1902 validate passed after 246/246 tests on the current diagnostic code. Source confidence remains 2/9 crosswalk-verified (M01/M02) and 7/9 draft-from-mapping (M03–M09); this is an inventory, not independent source verification.
+- W5 render pipeline is CI-verified on the same diagnostic SHA. W2 remains OPEN until the selector fix passes browser E2E on the exact new main SHA.
+- **Next:** run exact-main CI after this fix; then close remaining W3 accessibility/offline/browser matrix, W4 expanded lifecycle/restore matrix, W8 RV-05 local integration, and W9 automated release scorecard. Keep worker flags OFF and all no-deploy/no-production-write/no-paid-provider controls.
+- **Current release posture: NOT RELEASE-READY.** CI #1902 is not green overall; the W2 responsive defect is being fixed and exact-head confirmation is pending.

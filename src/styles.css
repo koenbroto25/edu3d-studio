@@ -159,3 +159,9 @@ footer{display:flex;justify-content:space-between;padding:28px 0 34px;margin-top
 .source-editor-fields textarea{resize:vertical;line-height:1.5}
 .source-editor-fields .wide{grid-column:1/-1}
 @media(max-width:600px){.source-editor-fields{grid-template-columns:1fr}}
+
+
+/* Keep the G04 chapter selector within its responsive content column. */
+.form-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;max-width:100%}
+.form-row label{display:block;min-width:0}
+.form-row select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}

@@ -2044,3 +2044,32 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 | W7/W8/W9 | Local worker simulation, orchestrator integration and scorecard remain open. |
 
 **Decision remains NOT RELEASE-READY.**
+
+
+## CURRENT EXECUTION DASHBOARD — Marathon 21 (22 December 2026)
+
+**Last diagnostic main SHA:** `132c47a1c5f4a47c17e22905ed7a695242d89633`.  
+**CI #1902 / run `50806462360`: FAILURE overall (2/3 required jobs PASS).**
+
+| Job | Result | Verified evidence |
+|---|---|---|
+| validate | PASS | Dependency security gate, API helper tests, typecheck and build; 246/246 tests. |
+| browser-e2e | FAIL | 11 passed, 1 failed, 2 skipped. Keyboard focus and accessible visible-button names passed. The 375px overflow test found `#g04-chapter-select` at x=30..399 (369px width), document width 399px. |
+| video-render | PASS | Remotion unit tests/typecheck/build; canonical acceptance MP4; frame snapshots; RV-03 metadata; RV-04 audio/video stream verification; evidence upload. |
+
+**W2 remediation in progress:** CSS constrains the G04 chapter selector's form row and select to the available width with `minmax(0,1fr)`, `width:100%`, `min-width:0`, and `max-width:100%`. The E2E overflow assertion remains strict. Exact-main CI after this change is pending and must be inspected before W2 advances.
+
+| Lane | Current disposition | Next objective evidence |
+|---|---|---|
+| W0 CI | AUTOMATED-FAIL on diagnostic SHA | All three jobs PASS on exact latest main SHA. |
+| W1 content | AUTOMATED-PASS structural audit | Deepen item-level source/learning-objective coverage; source confidence still 2/9 crosswalk-verified and 7/9 draft-from-mapping. No remote-source verification claimed. |
+| W2 authoring UX | AUTOMATED-FAIL, targeted fix committed/pending CI | 375px and broader responsive viewport E2E PASS; keyboard and accessible button-name checks retained; expand save/reopen/failure journey and axe/accessibility-tree coverage. |
+| W3 learner | PARTIAL | Browser-engine, offline/network, touch emulation, progress isolation and accessibility matrix. |
+| W4 visual/3D | PARTIAL | Expanded injected context-loss/restore, disposal, late asset completion and shader/texture lifecycle tests. No physical GPU claim. |
+| W5 media | AUTOMATED-PASS on diagnostic SHA | Preserve exact-head render evidence after final code fix. |
+| W6 integrated QA | PARTIAL | Exact-head green CI plus privacy/security/offline/recovery aggregation. |
+| W7 worker | SIMULATED-PASS coverage; flags OFF | Complete local competing-worker/fencing/reclaim/idempotency matrix; no live Blob claim. |
+| W8 RV-05 | NOT CLOSED | Integrate through existing orchestrator after W7 local simulation and exact-head CI. |
+| W9 scorecard | NOT RUN | Run only after W1–W8 evidence is consolidated and no critical/high defects remain. |
+
+**No-go controls:** no branch/PR, Vercel deploy, production Neon/Blob write, paid provider call, worker activation or external publishing. **Release posture: NOT RELEASE-READY.**
