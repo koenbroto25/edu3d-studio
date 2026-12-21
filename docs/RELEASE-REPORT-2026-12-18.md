@@ -693,3 +693,8 @@ A fresh CI run is required for the corrected code and final combined code+docs h
 - Exact SHA `240bb948a5e05f5e788ff915efa7048fc0822a93`: browser E2E PASS 13/13, validate FAIL 256/257, video-render still running at checkpoint.
 - The sole validate failure was `ERR_MODULE_NOT_FOUND` because the new `gltf-asset-lifecycle.ts` imported `threejs-resource-lifecycle` without the `.ts` extension under the repository Node test loader. The correction uses the explicit extension and adds a body-read/unmount race guard and regression test.
 - W3 learner revision isolation and blocked-localStorage fallback passed in browser E2E. W4 correction remains pending exact-head CI.
+
+## W2 viewport matrix follow-up — 22 December 2026
+
+- Extended editor browser acceptance to 360×800, 768×1024 and 1440×900 in addition to the strict 375px test. Each width verifies essential fields remain visible and no horizontal document overflow occurs.
+- Exact-head browser CI for this addition is pending. No accessibility-tree/axe or real-device claim is made.

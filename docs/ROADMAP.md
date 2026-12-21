@@ -2136,3 +2136,8 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 - `validate`: FAIL, 256/257. The only failure was Node test-loader resolution of the new extensionless import `./threejs-resource-lifecycle` from `gltf-asset-lifecycle.ts` (`ERR_MODULE_NOT_FOUND`). The source import is corrected to the explicit `.ts` path, and an additional guard/test prevents GLTF parsing from starting if unmount occurs while the response body is being read.
 - `video-render`: still running at the time of this checkpoint; do not infer its result. The correction commit requires a new exact-head CI run.
 - W3 browser tests are now verified on #1906; W4 helper fix and added body-read race test remain CI-pending. Overall release stays NOT RELEASE-READY.
+
+## W2 responsive matrix expansion — 22 December 2026
+
+- Extended the existing keyboard/accessibility-name/375px overflow browser acceptance with additional 360×800, 768×1024 and 1440×900 viewport checks. Each viewport asserts the project title and brief fields remain visible and the document width does not exceed the viewport.
+- This preserves the strict overflow check rather than hiding overflow with clipping. The new viewport matrix is committed separately and requires exact-head browser E2E before W2 can advance.

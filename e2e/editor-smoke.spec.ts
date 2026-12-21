@@ -712,4 +712,13 @@ test("editor remains keyboard-reachable and horizontally contained at a narrow v
   }))
   expect(overflow.documentWidth <= overflow.viewport,
     `the editor must not introduce horizontal overflow at 375px: ${JSON.stringify(overflow)}`).toBe(true)
+
+  for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport)
+    await expect(page.getByLabel("Nama proyek")).toBeVisible()
+    await expect(page.getByLabel("Brief proyek")).toBeVisible()
+    const dimensions = await page.evaluate(() => ({ viewport: window.innerWidth, documentWidth: document.documentElement.scrollWidth }))
+    expect(dimensions.documentWidth <= dimensions.viewport,
+      `the editor must remain horizontally contained at ${viewport.width}px: ${JSON.stringify(dimensions)}`).toBe(true)
+  }
 })

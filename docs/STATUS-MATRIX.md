@@ -2138,3 +2138,8 @@ Added W9 guardrail: `src/domain/release-readiness-scorecard.mjs`, test file, and
 | video-render | RUNNING at last check |
 
 Correction prepared: explicit `.ts` import, abort/active guard after response-body read, and regression test for unmount during body download. New exact-head CI required. W3 E2E coverage passes; W4 remains pending. **NOT RELEASE-READY.**
+
+## W2 responsive matrix expansion — 22 December 2026
+
+- Added 360×800, 768×1024 and 1440×900 checks to `e2e/editor-smoke.spec.ts`; existing 375px, keyboard focus and visible-button accessible-name checks remain unchanged.
+- **State: TEST ADDED / CI PENDING.** W2 remains partial until the exact-head browser job passes and deeper axe/accessibility-tree and authoring journey coverage is complete.
