@@ -111,7 +111,7 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
   }
 
   const title = page.getByLabel("Nama proyek")
-  await expect(title).toHaveValue(/G04-M03/)
+  await expect(title).toHaveValue(chapterM03.studentTitle)
   await page.getByRole("button", { name: /Simpan proyek privat/ }).click()
   await expect(page.getByRole("status").filter({ hasText: "Tersimpan · revision 1" })).toBeVisible()
   await expect(page.locator(".project-library-item")).toHaveCount(1)
