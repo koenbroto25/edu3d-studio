@@ -8,10 +8,16 @@ const workspaceId = "workspace:test"
 const t0 = "2026-12-21T00:00:00.000Z"
 
 function fixture(overrides = {}) {
+  const { initialTaskStatus = "queued", ...handlerOverrides } = overrides
+  const workflow = createWorkflow([{ id: "render", maxAttempts: 2 }], 1, t0)
+  if (initialTaskStatus !== "queued") {
+    workflow.tasks = workflow.tasks.map(task => ({ ...task, status: initialTaskStatus, attempt: 1 }))
+    workflow.status = "running"
+  }
   let job = {
     id: jobId, title: "Worker route fixture", workspaceId, ownerId: "owner-a",
     stage: "video", progress: 0, notes: [], createdAt: t0, updatedAt: t0, revision: 1,
-    metadata: {}, workflow: createWorkflow([{ id: "render", maxAttempts: 2 }], 1, t0)
+    metadata: {}, workflow
   }
   let etag = '"etag-1"'
   let counter = 1
@@ -36,7 +42,7 @@ function fixture(overrides = {}) {
       : null,
     createLeaseId: () => "lease-id-00000001",
     now: () => t0,
-    ...overrides
+    ...handlerOverrides
   })
   const state = () => structuredClone(job)
   return { handler, state }
@@ -109,11 +115,11 @@ test("worker route rejects stale fencing generations and oversized checkpoints",
 })
 
 test("worker route refuses to take over a legacy running task without lease state", async () => {
-  const { handler, state } = fixture()
-  // The handler never accepts a task ID or worker ID as proof of ownership.
+  const { handler, state } = fixture({ initialTaskStatus: "running" })
   const result = await call(handler, { jobId, taskId: "render", action: "claim" })
-  assert.equal(result.statusCode, 200)
+  assert.equal(result.statusCode, 409)
   assert.equal(state().workflow.tasks[0].status, "running")
+  assert.equal(state().workflow.tasks[0].leaseState, undefined)
 })
 
 test("worker route rejects unsupported methods and unknown actions", async () => {
