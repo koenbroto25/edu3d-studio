@@ -204,3 +204,15 @@ test("CAS fails closed for malformed persisted dependency metadata", async () =>
   await assert.rejects(() => runtime.claimTask("render", "worker-token", 10_000), /Lease state berubah bersamaan/)
   assert.equal(f.getJob().workflow.tasks.find(task => task.id === "render").status, "queued")
 })
+
+test("CAS preserves the workflow-v1 default concurrency of two when the field is absent", async () => {
+  const workflow = createWorkflow([{ id: "one" }, { id: "two" }, { id: "three" }], 1, t0)
+  delete workflow.maxConcurrent
+  const f = fixture(workflow)
+  const { runtime } = runtimeFor(f.store)
+  for (const taskId of ["one", "two", "three"]) await runtime.createTask(taskId)
+  assert.ok((await runtime.claimTask("one", "worker-token", 10_000)).lease)
+  assert.ok((await runtime.claimTask("two", "worker-token-b", 10_000)).lease)
+  await assert.rejects(() => runtime.claimTask("three", "worker-token-c", 10_000), /Lease state berubah bersamaan/)
+  assert.equal(f.getJob().workflow.tasks.filter(task => task.status === "running").length, 2)
+})
