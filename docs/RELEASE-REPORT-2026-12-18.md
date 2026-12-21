@@ -1,3 +1,13 @@
+## Current acceptance policy — external approvals removed (21 December 2026)
+
+The active release process no longer depends on academic reviewer/teacher approval, physical-device availability, disposable private Blob credentials, or product-owner pilot/release approval. Historical sections in this report describe earlier policy and evidence only; they are superseded for future execution by this section and `docs/STATUS-MATRIX.md`.
+
+Release readiness is decided by a reproducible repository scorecard: exact-main CI, automated W1–W8 acceptance suites, security/privacy checks, no unresolved critical/high defects, and an immutable evidence bundle. Content source ambiguity must be explicitly labelled `UNVERIFIED`; simulated GPU/device/Blob coverage must be labelled `SIMULATED`. No live hardware, private storage or external approval is claimed.
+
+A scorecard pass means **technical release readiness only**. It does not itself deploy or publish anything. Existing no-deploy, no-production-write, no-paid-provider and worker-disabled controls remain in force unless separately changed by the user.
+
+---
+
 # Edu3D Studio — Final Integration & Release Readiness Report
 
 ## Superseding release decision — 21 December 2026 (Marathon 18)

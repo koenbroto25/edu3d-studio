@@ -1,3 +1,24 @@
+## POLICY OVERRIDE — NO EXTERNAL APPROVAL DEPENDENCIES (21 December 2026)
+
+**This policy supersedes every active roadmap statement that makes external reviewer, teacher, physical-device, private-Blob credential, or product-owner approval a prerequisite.** Older approval language below is retained only as historical context; it is not an active gate.
+
+### New acceptance model — repository-controlled and automated
+
+- **W1 academic/content:** replace reviewer sign-off with deterministic source-to-objective traceability, chapter/session coverage, scope/terminology lint, item-level validation, answer-key isolation, and a versioned content-quality report. Any unresolvable source ambiguity is labelled `UNVERIFIED` in the artifact; it does not wait for a person and must not be silently guessed.
+- **W2 authoring UX:** use scripted Admin/teacher journeys, browser E2E, keyboard/focus assertions, automated accessibility-tree/axe checks, responsive viewport matrix and failure/reopen tests.
+- **W3 learner/device:** use Playwright Chromium/WebKit/Firefox where available, touch/viewport emulation, offline/network-failure simulation, keyboard navigation, accessibility-tree checks, export privacy and progress-isolation assertions. Report that emulation is not a physical-device test.
+- **W4 GPU/WebGL:** use deterministic WebGL context-loss/restore injection, renderer/resource lifecycle tests, shader/texture assertions, headless browser smoke and viewport matrix. No claim of physical GPU coverage.
+- **W5 media:** validate manifest-to-cue parity, deterministic render, audio/video stream metadata, caption timing, checkpoint parity, frame snapshots and objective-based rubric lint. No human video sign-off gate.
+- **W7 worker:** replace disposable private-Blob credentials/live-store testing with a local deterministic Blob/CAS emulator and competing worker-process simulations covering ETag races, lease fencing, restart/reclaim, cancellation, retries and idempotent artifact adapters. No external credentials or real storage writes.
+- **W8 RV-05:** proceed only after all local worker simulations and exact-head CI pass; keep runtime bounded and feature-flagged.
+- **W9 pilot/release readiness:** replace external pilot/owner approval prerequisites with a reproducible release scorecard: exact-main CI, all automated acceptance suites, no unresolved critical/high defects, immutable evidence bundle, security/privacy checks and documented limitations. A scorecard pass establishes technical readiness only; deployment remains separately disabled under the existing no-deploy instruction.
+
+### Execution rule
+
+All gates are owned by repository automation and evidence. No external person, device, credential, service, or approval is a prerequisite to closing a technical workstream. Do not fabricate evidence: simulated GPU/device/Blob behavior must be labelled simulated. Historical entries below remain immutable records of what was required at the time and are superseded for future execution by this policy.
+
+---
+
 ## MARATHON 18 — WebGL nested texture restoration hardening (21 December 2026)
 
 **Pre-work alignment:** re-read `AGENTS.md`, roadmap, status matrix, release report, architecture, AI gateway and Three.js acceptance contract on `main`. Workstream W4/W6; scope limited to WebGL context-restoration correctness and deterministic regression coverage. No providers, storage, worker, deployment or production data touched.

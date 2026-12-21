@@ -1,3 +1,22 @@
+## ACCEPTANCE POLICY OVERRIDE — NO EXTERNAL APPROVALS (21 December 2026)
+
+This section is authoritative for current and future execution. It supersedes active requirements for academic reviewer/teacher sign-off, physical-device access, disposable private Blob credentials, and product-owner pilot/release approval. Older entries are historical evidence, not active blockers.
+
+| Lane | New closeout evidence (no external dependency) | Truthful limitation |
+|---|---|---|
+| W1 content | Source/objective traceability, item-level schema/range checks, coverage and scope lint, answer-key leakage tests, deterministic content-quality scorecard. | Ambiguous source facts are marked UNVERIFIED; automation does not invent authoritative content. |
+| W2 UX | Scripted Admin/teacher browser journeys, save/reopen/failure tests, keyboard/focus, accessibility-tree/axe, responsive viewport matrix. | Browser emulation is not physical-device certification. |
+| W3 learner | Browser-engine tests, touch/viewport emulation, offline/network simulation, keyboard/accessibility-tree, privacy/progress isolation. | Simulated input/device states must be labelled as such. |
+| W4 3D | Injected WebGL context loss/restore, lifecycle/resource tests, texture/shader assertions, headless browser smoke. | No claim of physical GPU testing. |
+| W5 media | Deterministic render, manifest/cue/checkpoint parity, captions/audio-video metadata, frame snapshots, rubric lint. | No human narration or teacher approval claim. |
+| W7 worker | Local deterministic Blob/CAS emulator; competing worker simulations; ETag/fencing/restart/reclaim/cancel/retry/idempotency tests. | No live private-Blob or external credential claim. |
+| W8 RV-05 | Local orchestrator/worker simulation and exact-main CI; bounded runtime and flags OFF until automated gates pass. | No production worker activation. |
+| W9 release readiness | Automated scorecard: exact-main CI, all suites, no critical/high defects, security/privacy checks and immutable evidence bundle. | Technical readiness is not deployment; deployment remains disabled. |
+
+**New status vocabulary:** `AUTOMATED-PASS`, `AUTOMATED-FAIL`, `SIMULATED-PASS`, `UNVERIFIED-SOURCE`, `NOT-RUN`. Do not use `APPROVED` or imply external sign-off. No external approval is required to advance a technical lane.
+
+---
+
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 18)
 
 **Canonical branch:** `main` · **Current exact head:** `7b3324bea880d1a6cbe44f4b5b6fc3b59f478d21` · **CI #1881 / run `50803054238`: PENDING**.

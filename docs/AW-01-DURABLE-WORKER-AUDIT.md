@@ -1,3 +1,13 @@
+## Acceptance policy override — local deterministic worker validation (21 December 2026)
+
+External private-Blob credentials, disposable hosted storage and owner approval are no longer acceptance prerequisites. Use a repository-local deterministic Blob/CAS emulator and simulated worker processes. The suite must exercise same-ETag competing writes, stale lease/fencing rejection, lease expiry, crash/restart/reclaim, cancellation, bounded retries, duplicate completion, cross-workspace denial and idempotent artifact-adapter behavior. Persist reproducible fixtures, state-transition traces and test output as CI artifacts.
+
+This is **SIMULATED-PASS**, not live private-Blob verification. Do not claim live storage guarantees. No external credentials are needed, no production Blob writes are permitted, and worker feature flags remain OFF. RV-05 can advance through local orchestrator/worker simulation once all deterministic tests and exact-main CI pass; actual production activation remains disabled by the standing no-deploy/no-activation controls.
+
+Historical references below to external approval, private-store credentials and live Blob acceptance describe prior plans and are superseded for current technical acceptance by this policy.
+
+---
+
 # AW-01 Durable Worker — Architecture Audit & Implementation Gate
 
 ## Marathon 18 status sync — 21 December 2026
