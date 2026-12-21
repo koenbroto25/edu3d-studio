@@ -1,0 +1,174 @@
+import { test, expect } from "@playwright/test"
+import { createServer } from "node:http"
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, tmpdir } from "node:os"
+import { join, normalize } from "node:path"
+import { G04_CHAPTERS } from "../src/data/g04-course"
+import { G04_MANUAL_SESSION_IDS } from "../src/data/g04-session-delivery-map"
+
+function readStoredZipEntries(bytes: Buffer): Record<string, Buffer> {
+  const end = bytes.length - 22
+  if (bytes.readUInt32LE(end) !== 0x06054b50) throw new Error("ZIP end record not found")
+  const count = bytes.readUInt16LE(end + 10)
+  let cursor = bytes.readUInt32LE(end + 16)
+  const files: Record<string, Buffer> = {}
+  for (let index = 0; index < count; index += 1) {
+    if (bytes.readUInt32LE(cursor) !== 0x02014b50) throw new Error("ZIP central directory entry not found")
+    const nameLength = bytes.readUInt16LE(cursor + 28)
+    const extraLength = bytes.readUInt16LE(cursor + 30)
+    const commentLength = bytes.readUInt16LE(cursor + 32)
+    const localOffset = bytes.readUInt32LE(cursor + 42)
+    const name = bytes.subarray(cursor + 46, cursor + 46 + nameLength).toString("utf8")
+    if (bytes.readUInt32LE(localOffset) !== 0x04034b50) throw new Error("ZIP local file header not found")
+    const localNameLength = bytes.readUInt16LE(localOffset + 26)
+    const localExtraLength = bytes.readUInt16LE(localOffset + 28)
+    const contentLength = bytes.readUInt32LE(localOffset + 18)
+    if (bytes.readUInt16LE(localOffset + 8) !== 0) throw new Error("Expected STORE-compressed offline export")
+    const start = localOffset + 30 + localNameLength + localExtraLength
+    files[name] = bytes.subarray(start, start + contentLength)
+    cursor += 46 + nameLength + extraLength + commentLength
+  }
+  return files
+}
+
+async function serveDirectory(root: string) {
+  const server = createServer(async (request, response) => {
+    try {
+      const pathname = decodeURIComponent(new URL(request.url || "/", "http://localhost").pathname)
+      const relative = normalize(pathname).replace(/^([/\\\\]|\.\.(?:[/\\\\]|$))+/g, "")
+      const path = join(root, relative || "index.html")
+      const body = await readFile(path)
+      const extension = path.split(".").pop()?.toLowerCase()
+      const types: Record<string, string> = { html: "text/html", js: "text/javascript", json: "application/json", txt: "text/plain" }
+      response.writeHead(200, { "content-type": types[extension || ""] || "application/octet-stream" })
+      response.end(body)
+    } catch {
+      response.writeHead(404)
+      response.end("Not found")
+    }
+  })
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
+  const address = server.address()
+  if (!address || typeof address === "string") throw new Error("Static G04 player server did not bind a TCP port")
+  return { server, origin: `http://127.0.0.1:${address.port}` }
+}
+
+async function mockWorkspaceAndProjectApi(page: import("@playwright/test").Page) {
+  let savedManifest: Record<string, any> | null = null
+  await page.route("**/api/**", async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.pathname === "/api/auth/session") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) })
+      return
+    }
+    if (url.pathname === "/api/projects") {
+      if (request.method() === "POST" || request.method() === "PATCH") {
+        const payload = await request.postDataJSON() as { manifest?: Record<string, any> }
+        if (!payload.manifest) {
+          await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "manifest missing" }) })
+          return
+        }
+        savedManifest = structuredClone(payload.manifest)
+        await route.fulfill({ status: request.method() === "POST" ? 201 : 200, contentType: "application/json", body: JSON.stringify({ manifest: savedManifest }) })
+        return
+      }
+      if (url.searchParams.has("id") && url.searchParams.get("history") === "1") {
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ revisions: savedManifest ? [savedManifest] : [] }) })
+        return
+      }
+      if (url.searchParams.has("id")) {
+        await route.fulfill(savedManifest
+          ? { status: 200, contentType: "application/json", body: JSON.stringify({ manifest: savedManifest }) }
+          : { status: 404, contentType: "application/json", body: JSON.stringify({ error: "not found" }) })
+        return
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ projects: savedManifest ? [savedManifest] : [], cursor: null, hasMore: false }) })
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(url.pathname === "/api/jobs" ? { jobs: [], cursor: null, hasMore: false }
+        : url.pathname === "/api/assets" ? { assets: [], cursor: null, hasMore: false } : {})
+    })
+  })
+}
+
+test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped learner progress", async ({ page }) => {
+  await mockWorkspaceAndProjectApi(page)
+  await page.goto("/")
+
+  await page.locator("#g04-chapter-select").selectOption("G04-M03")
+  await page.getByRole("button", { name: "Muat bab G04 yang dipilih" }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Materi G04-M03 dimuat dari katalog CADAS" })).toBeVisible()
+  await expect(page.locator(".learning-artifact .learning-lesson")).toHaveCount(4)
+
+  const title = page.getByLabel("Nama proyek")
+  await expect(title).toHaveValue(/G04-M03/)
+  await page.getByRole("button", { name: /Simpan proyek privat/ }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Tersimpan · revision 1" })).toBeVisible()
+  await expect(page.locator(".project-library-item")).toHaveCount(1)
+
+  await page.locator(".project-library-item").getByRole("button", { name: "Buka" }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Proyek dibuka · revision 1" })).toBeVisible()
+  await expect(page.getByLabel("Materi CADAS Matematika Kelas 4")).toHaveValue("G04-M03")
+
+  const downloadPromise = page.waitForEvent("download")
+  await page.getByRole("button", { name: /Ekspor website ZIP/ }).click()
+  const download = await downloadPromise
+  const archivePath = await download.path()
+  expect(archivePath).toBeTruthy()
+  const entries = readStoredZipEntries(await readFile(archivePath!))
+
+  const playerPaths = G04_CHAPTERS.map(chapter => `student-players/${chapter.code}/index.html`)
+  for (const path of playerPaths) expect(entries[path], path).toBeTruthy()
+  const onlineIds = G04_CHAPTERS.flatMap(chapter => chapter.experience.deliveryPlan.filter(session => session.mode === "online").map(session => session.id))
+  expect(onlineIds).toHaveLength(36)
+  for (const chapter of G04_CHAPTERS) {
+    const path = `student-players/${chapter.code}/index.html`
+    const html = entries[path].toString("utf8")
+    const chapterOnlineIds = chapter.experience.deliveryPlan.filter(session => session.mode === "online").map(session => session.id)
+    for (const sessionId of chapterOnlineIds) expect(html).toContain(`data-session-id="${sessionId}"`)
+    for (const manualId of G04_MANUAL_SESSION_IDS) expect(html).not.toContain(manualId)
+    expect(html).not.toMatch(/correctAnswer|teacherFollowUp|Kunci jawaban guru/)
+  }
+  expect(onlineIds.every(id => G04_CHAPTERS.some(chapter => entries[`student-players/${chapter.code}/index.html`].toString("utf8").includes(`data-session-id="${id}"`)))).toBe(true)
+
+  const root = await mkdtemp(join(tmpdir(), "edu3d-g04-players-"))
+  let server: Awaited<ReturnType<typeof serveDirectory>> | undefined
+  try {
+    for (const [path, bytes] of Object.entries(entries)) {
+      const destination = join(root, path)
+      await mkdir(join(destination, ".."), { recursive: true })
+      await writeFile(destination, bytes)
+    }
+    server = await serveDirectory(root)
+    const externalRequests: string[] = []
+    page.on("request", request => {
+      if (new URL(request.url()).origin !== server!.origin) externalRequests.push(request.url())
+    })
+    await page.goto(`${server.origin}/student-players/G04-M03/index.html`)
+    const firstSession = page.locator(".learning-session").first()
+    await expect(page.locator(".learning-session")).toHaveCount(3)
+    const answer = firstSession.locator('[data-response="guided"]')
+    await answer.fill("Saya membandingkan nilai tempat terlebih dahulu.")
+    await firstSession.locator(".session-mark-complete").click()
+    await expect(firstSession.locator(".session-progress-status")).toContainText("Sesi ditandai selesai")
+    const projectId = await page.locator('meta[name="edu3d-project-id"]').getAttribute("content")
+    const revision = await page.locator('meta[name="edu3d-manifest-revision"]').getAttribute("content")
+    expect(projectId).toBeTruthy()
+    expect(revision).toBe("1")
+    const progressKey = `edu3d:learner-progress:v1:${projectId}:r${revision}`
+    await expect.poll(() => page.evaluate(key => localStorage.getItem(key), progressKey)).toContain("Saya membandingkan")
+    await page.reload()
+    await expect(firstSession.locator('[data-response="guided"]')).toHaveValue("Saya membandingkan nilai tempat terlebih dahulu.")
+    await expect(firstSession.locator(".session-mark-complete")).toHaveText("Sesi selesai · batalkan status")
+    await page.setViewportSize({ width: 375, height: 812 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    expect(externalRequests).toEqual([])
+  } finally {
+    if (server) await new Promise<void>(resolve => server!.server.close(() => resolve()))
+    await rm(root, { recursive: true, force: true })
+  }
+})
