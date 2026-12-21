@@ -54,7 +54,7 @@ async function serveDirectory(root: string) {
 }
 
 async function mockWorkspaceAndProjectApi(page: import("@playwright/test").Page) {
-  let savedManifest: Record<string, any> | null = null
+  const savedManifests = new Map<string, Record<string, any>>()
   await page.route("**/api/**", async route => {
     const request = route.request()
     const url = new URL(request.url())
@@ -69,21 +69,23 @@ async function mockWorkspaceAndProjectApi(page: import("@playwright/test").Page)
           await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "manifest missing" }) })
           return
         }
-        savedManifest = structuredClone(payload.manifest)
-        await route.fulfill({ status: request.method() === "POST" ? 201 : 200, contentType: "application/json", body: JSON.stringify({ manifest: savedManifest }) })
+        savedManifests.set(payload.manifest.project.id, structuredClone(payload.manifest))
+        await route.fulfill({ status: request.method() === "POST" ? 201 : 200, contentType: "application/json", body: JSON.stringify({ manifest: payload.manifest }) })
         return
       }
       if (url.searchParams.has("id") && url.searchParams.get("history") === "1") {
-        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ revisions: savedManifest ? [savedManifest] : [] }) })
+        const current = savedManifests.get(url.searchParams.get("id") || "")
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ revisions: current ? [current] : [] }) })
         return
       }
       if (url.searchParams.has("id")) {
-        await route.fulfill(savedManifest
-          ? { status: 200, contentType: "application/json", body: JSON.stringify({ manifest: savedManifest }) }
+        const current = savedManifests.get(url.searchParams.get("id") || "")
+        await route.fulfill(current
+          ? { status: 200, contentType: "application/json", body: JSON.stringify({ manifest: current }) }
           : { status: 404, contentType: "application/json", body: JSON.stringify({ error: "not found" }) })
         return
       }
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ projects: savedManifest ? [savedManifest] : [], cursor: null, hasMore: false }) })
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ projects: [...savedManifests.values()], cursor: null, hasMore: false }) })
       return
     }
     await route.fulfill({
@@ -99,6 +101,8 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
   await mockWorkspaceAndProjectApi(page)
   await page.goto("/")
 
+  const chapterM03 = G04_CHAPTERS.find(chapter => chapter.code === "G04-M03")!
+  const chapterM05 = G04_CHAPTERS.find(chapter => chapter.code === "G04-M05")!
   await page.locator("#g04-chapter-select").selectOption("G04-M03")
   await page.getByRole("button", { name: "Muat bab G04 yang dipilih" }).click()
   await expect(page.getByRole("status").filter({ hasText: "Materi G04-M03 dimuat dari katalog CADAS" })).toBeVisible()
@@ -110,8 +114,22 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
   await expect(page.getByRole("status").filter({ hasText: "Tersimpan · revision 1" })).toBeVisible()
   await expect(page.locator(".project-library-item")).toHaveCount(1)
 
-  await page.locator(".project-library-item").getByRole("button", { name: "Buka" }).click()
+  await page.getByRole("button", { name: "+ Proyek baru" }).click()
+  await page.locator("#g04-chapter-select").selectOption("G04-M05")
+  await page.getByRole("button", { name: "Muat bab G04 yang dipilih" }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Materi G04-M05 dimuat dari katalog CADAS" })).toBeVisible()
+  await page.getByRole("button", { name: /Simpan proyek privat/ }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Tersimpan · revision 1" })).toBeVisible()
+  await expect(page.locator(".project-library-item")).toHaveCount(2)
+
+  const m03Project = page.locator(".project-library-item").filter({ hasText: chapterM03.studentTitle })
+  const m05Project = page.locator(".project-library-item").filter({ hasText: chapterM05.studentTitle })
+  await m03Project.getByRole("button", { name: "Buka" }).click()
   await expect(page.getByRole("status").filter({ hasText: "Proyek dibuka · revision 1" })).toBeVisible()
+  await expect(page.getByLabel("Materi CADAS Matematika Kelas 4")).toHaveValue("G04-M03")
+  await m05Project.getByRole("button", { name: "Buka" }).click()
+  await expect(page.getByLabel("Materi CADAS Matematika Kelas 4")).toHaveValue("G04-M05")
+  await m03Project.getByRole("button", { name: "Buka" }).click()
   await expect(page.getByLabel("Materi CADAS Matematika Kelas 4")).toHaveValue("G04-M03")
 
   const downloadPromise = page.waitForEvent("download")
