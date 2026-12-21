@@ -1889,3 +1889,43 @@ All nine chapter manifests currently declare \`HOLD_ACADEMIC_BACKTEST_AND_EXTERN
 
 **W1: source evidence audit advanced; academic acceptance remains OPEN.**
 **Overall release: NOT RELEASE-READY.**
+
+
+# Finalization Marathon 13 — learner keyboard and academic HOLD-item guard
+**21 December 2026**
+
+## W3 — additional automated learner safeguards
+
+- Extended G04 browser E2E to activate the learner hint disclosure using keyboard Enter and verify the disclosure opens/closes through native keyboard interaction.
+- Asserted that learner progress status retains \`aria-live="polite"\`.
+- Added an export assertion that the M07 teacher-only HOLD item \`G04-M07-Q07\` and its held proposition do not appear in the student player HTML.
+- Existing assertions still verify teacher answer keys and manual-clinic IDs are excluded from learner packages.
+- These are automated regression checks; they do not replace screen-reader testing or real-device accessibility acceptance.
+
+## W1 — raw-materials risk register from nine chapter dossiers
+
+Read-only review completed for all nine \`raw-materials.md\` files. The following source-specific controls are now explicit in the closeout register:
+
+| Chapter | High-value review control |
+|---|---|
+| M01 | Estimation is not exact calculation. Rounding to tens/hundreds is contextual CADAS material, not a separate formal mastery target; midpoint convention needs school/reviewer approval. Workload validation remains pending. |
+| M02 | Compensation remains a candidate. Required cases include double corrections, subtraction signs, regrouping across zero, boundary values and comparison with standard written algorithms. |
+| M03 | Keep the 100 boundary; no universal multiplication/division shortcut has been established. Test partitive vs quotitive meaning, non-exact division and contextual interpretation of remainders. |
+| M04 | Factor-pair scan is not approved. Test 1, primes (17/97), square numbers (36) and duplicate/omitted factors; keep formal KPK/FPB and prime factorization out. |
+| M05 | Numerator comparison is valid only for equal denominators and equal wholes. Do not generalize every fraction to terminating decimals; keep denominator-different examples teacher-only. |
+| M06 | Measurement tolerance must be determined before the task from object, instrument, resolution and repeated measurement; never hard-code one universal acceptable range. |
+| M07 | Q07 is explicitly HOLD-SOURCE-CHECK and excluded from student assets. Solid-shape work is retrieval of prior Fase A recognition only, not new formal 3D properties. |
+| M08 | Read legends/scales before counting; interpretations must be supported by displayed data. Visual meaning cannot depend on color alone. |
+| M09 | Rubric 0–3 remains a proposal pending assessment-policy review and inter-rater reliability evidence. Each integrated item must trace to at least two previously taught domains without adding prerequisites. |
+
+- All nine dossiers continue to identify activity workload as \`PENDING_WORKLOAD_VALIDATION\`; planned session/video IDs do not mean final media exists.
+- These findings refine W1 source review; they do not change any chapter from HOLD to approved.
+
+## Updated gate state
+
+- W0: Validate PASS and browser E2E PASS on corrected code SHA \`e69b0c8bf783417341b10a329a82a44fd51ccab1\`; video-render still running at checkpoint. The current documentation/test commit requires its own exact-head CI.
+- W1: dossier-level metadata, references and raw-material review completed; item-level academic backtest and named teacher/source-owner approval remain open.
+- W2: per-source editor and source metadata save/reopen browser regression pass; full Admin/teacher role journeys and human UX acceptance remain open.
+- W3: keyboard disclosure, aria-live, answer-key/manual-session exclusion and M07 HOLD-item exclusion automated; real screen-reader/device/offline acceptance remains open.
+
+**Release remains NOT RELEASE-READY.**

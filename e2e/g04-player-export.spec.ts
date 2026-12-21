@@ -160,6 +160,10 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
   for (const chapter of G04_CHAPTERS) {
     const path = `student-players/${chapter.code}/index.html`
     const html = entries[path].toString("utf8")
+    if (chapter.code === "G04-M07") {
+      expect(html).not.toContain("G04-M07-Q07")
+      expect(html).not.toContain("Sebuah bangun ruang memiliki 6 bidang persegi sama besar")
+    }
     const chapterOnlineIds = chapter.experience.deliveryPlan.filter(session => session.mode === "online").map(session => session.id)
     for (const sessionId of chapterOnlineIds) expect(html).toContain(`data-session-id="${sessionId}"`)
     for (const manualId of G04_MANUAL_SESSION_IDS) expect(html).not.toContain(manualId)
@@ -182,6 +186,14 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
     })
     await page.goto(`${server.origin}/student-players/G04-M03/index.html`)
     const firstSession = page.locator(".learning-session").first()
+    const hintDetails = firstSession.locator(".session-hints")
+    const hintSummary = hintDetails.locator("summary")
+    await hintSummary.focus()
+    await page.keyboard.press("Enter")
+    await expect(hintDetails).toHaveAttribute("open", "")
+    await page.keyboard.press("Enter")
+    await expect(hintDetails).not.toHaveAttribute("open")
+    await expect(firstSession.locator(".session-progress-status")).toHaveAttribute("aria-live", "polite")
     await expect(page.locator(".learning-session")).toHaveCount(chapterM03.experience.deliveryPlan.filter(session => session.mode === "online").length)
     const answer = firstSession.locator('[data-response="guided"]')
     await answer.fill("Saya membandingkan nilai tempat terlebih dahulu.")

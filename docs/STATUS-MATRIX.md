@@ -1816,3 +1816,13 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 - W1 source metadata/crosswalk audit advanced; item-level academic backtest, teacher/source-owner sign-off and release approval remain OPEN.
 
 **Release status: NOT RELEASE-READY.**
+
+
+## 21 December 2026 — Finalization Marathon 13
+
+- W3 browser regression extended: keyboard Enter toggles learner hint disclosure; progress status exposes \`aria-live="polite"\`.
+- Learner export explicitly asserts M07 HOLD item \`G04-M07-Q07\` and its held proposition are absent from student HTML.
+- W1 raw-materials review completed across M01–M09; chapter-specific risks (M01 rounding convention, M02 compensation, M03 remainder/boundary, M04 factor cases, M05 denominator rules, M06 measurement tolerance, M07 held item, M08 legend interpretation, M09 rubric reliability) are documented in the roadmap.
+- All chapters remain HOLD pending item-level academic backtest and reviewer approval. W2/W3 human acceptance and W7 live private Blob acceptance remain open.
+
+**Release status: NOT RELEASE-READY.**
