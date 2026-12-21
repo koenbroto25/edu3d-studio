@@ -1,5 +1,15 @@
 # AW-01 Durable Worker — Architecture Audit & Implementation Gate
 
+## Marathon 17 evidence reconciliation — 21 December 2026
+
+- Canonical `main` at the time of this reconciliation: `8ee800fbff72540151ae6600c014719f511e5d30` (roadmap/status documentation commits after the exact CI-tested code head).
+- Exact code-head CI #1876 / run `50750303579` succeeded on `ddd3516610535e9284207a6526e3af506c3b0b27`, with all three jobs green: dependency/API/typecheck/build validation, browser E2E smoke, and Remotion/RV-03/RV-04 video acceptance. This confirms the current worker source is included in a green integrated CI baseline; it does not prove live private-Blob behavior.
+- The worker/operator route, environment credential registries, workspace scoping, lease fencing, ETag CAS, dependency/concurrency checks and synthetic race/recovery tests remain **IMPLEMENTED / CI-VERIFIED** only.
+- **Still NOT ACCEPTED:** autonomous dispatcher/execution loop, background heartbeat, downstream artifact-side-effect idempotency, live disposable private-Blob competing writes and process-restart/reclaim acceptance. No production credentials are claimed; both feature flags remain OFF. RV-05 remains blocked.
+- No new runtime or scheduler was selected: the audit's runtime/trigger decision still requires documented execution limits, retry/overlap semantics, least-privilege identity and explicit owner authorization. Do not add a long-running request handler or second queue.
+
+---
+
 **Date:** 19 December 2026  
 **Initial audit baseline main (19 December):** `c16b9340814d35ecbffe5748c7512e4506c59368`  
 **Current application baseline:** `7c74cabbd3e04da3aedaf4959e34d8f89a052dbd` (documentation sync follows).  
