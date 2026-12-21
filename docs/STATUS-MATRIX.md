@@ -2,10 +2,11 @@
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (worker route + G04 E2E expansion)
 
-**Canonical branch:** `main` · **Application-code baseline:** `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d` · **Exact-head CI for this baseline:** pending.
+**Canonical branch:** `main` · **Application-code baseline:** `c815296fba21db46f2d9eead3f1b50a8c5f6d01f` · **Exact-head CI for this baseline:** pending.
 
-- CI #1835 / run `50712226987`: API helper tests **239 passed / 0 failed / 0 skipped**. Typecheck failed on an `unknown` type for persisted `maxConcurrent`; fixed in `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d`. Browser build stopped on the same type error before Playwright executed.
-- The exact-head rerun must verify the type correction, the dedicated worker/operator route and the new G04 browser acceptance. One additional malformed-dependency fail-closed test was added after the 239-test run and awaits CI. Do not infer E2E success from the API test result.
+- CI #1835 / run `50712226987`: **239 API tests passed**, then typecheck failed on persisted `maxConcurrent` being inferred as `unknown`.
+- CI #1840 / run `50712695170`: **240 API tests passed / 0 failed / 0 skipped**; dependency gate, typecheck and build PASS. Browser E2E: **10 passed / 2 skipped / 1 failed**. The only failure was an incorrect fixed count of G04 lesson DOM nodes (expected 4, actual 11); corrected in current code `c815296fba21db46f2d9eead3f1b50a8c5f6d01f` to assert mapped lesson titles.
+- Current baseline adds one more legacy workflow concurrency-default test and includes the corrected browser test. Exact-head rerun is pending. Video-render in #1840 remained in progress at last inspection.
 - Earlier baseline CI #1813 / run `50688171768` passed validate, browser-e2e and video-render before the latest worker/G04 browser changes.
 - G04 catalog: 9 chapters, 36 online sessions, 12 manual clinics. Two chapters crosswalk-verified; seven remain draft-from-mapping. CI does not imply teacher/source-owner approval.
 
@@ -13,11 +14,11 @@
 |---|---|---|
 | W0 CI | API tests PASS / exact-head pipeline PENDING | #1835: 239 API tests pass; typecheck error fixed in current baseline; await exact-head all-job rerun. |
 | W1 source/session | IMPLEMENTED / PARTIAL | 9 chapters; 36 online + 12 manual IDs; 2 crosswalk-verified, 7 draft-from-mapping; academic approval open. |
-| W2 UX | G04 E2E ADDED / CI PENDING; HUMAN ACCEPTANCE OPEN | M03/M05 project save/reopen/context isolation test added; full Admin/teacher human journey and accessibility review open. |
-| W3 player | SERVICE CONTRACT PASS / NEW BROWSER TEST PENDING | Nine player export, 36 online IDs, no clinic/teacher-only leakage, learner progress reload and 375px layout are asserted by new E2E. |
+| W2 UX | G04 E2E ASSERTION FIXED / RERUN PENDING; HUMAN ACCEPTANCE OPEN | M03/M05 project save/reopen/context isolation test added; full Admin/teacher human journey and accessibility review open. |
+| W3 player | SERVICE CONTRACT PASS / NEW BROWSER TEST RERUN PENDING | Nine player export, 36 online IDs, no clinic/teacher-only leakage, learner progress reload and 375px layout are asserted by new E2E. |
 | W4 visual/3D | PARTIAL | Provenance, reusable identity, scene consistency and teacher review open. |
 | W5 media | PRIOR PIPELINE CI-VERIFIED / CURRENT RERUN PENDING | Manifest MP4, frame snapshots, RV-03 metadata and RV-04 stream verification passed on prior baseline; full lesson/checkpoint sync open. |
-| W6 QA/security | API REGRESSION PASS / BROWSER RUN PENDING | 239 API tests pass. Two WebGL context-restore skips remain; physical GPU/device acceptance and accessibility/privacy regression open. |
+| W6 QA/security | API REGRESSION PASS / ONE G04 TEST ASSERTION FIXED / RERUN PENDING | 239 API tests pass. Two WebGL context-restore skips remain; physical GPU/device acceptance and accessibility/privacy regression open. |
 | W7 AW-01 | ROUTE/AUTH/LEASE OPERATIONS IMPLEMENTED / NOT ACCEPTED | Dedicated worker/operator route, separate feature flags and credentials, Blob CAS, dependency/concurrency gates, cancel and expired-lease recovery implemented. Live private-Blob acceptance and dispatcher remain open; flags off. |
 | W8 RV-05 | BLOCKED BY W7 | Existing orchestrator only after W7 live acceptance. |
 | W9 pilot/release | NOT STARTED | Teacher sign-off, controlled learner trial, explicit owner release decision. |

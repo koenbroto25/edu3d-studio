@@ -15,9 +15,10 @@ All code-quality gates on final main are green with locally reproduced evidence;
 
 The worker route and expanded G04 browser acceptance have been added, but the corrected application baseline has not yet completed exact-head CI.
 
-- Current application-code baseline: `b38cea3f298a7b6d7aba2eabd59fe601d2e6708d`.
-- CI #1835 / run `50712226987`: **239 API helper tests passed / 0 failed / 0 skipped**. Typecheck failed because persisted `maxConcurrent` was typed as unknown. The type is explicitly declared and narrowed in the current baseline; exact-head CI is pending.
-- The browser build in #1835 stopped on that same type error; Playwright did not execute. The new G04 browser test is added but not yet CI-verified.
+- Current application-code baseline: `c815296fba21db46f2d9eead3f1b50a8c5f6d01f`.
+- CI #1835 / run `50712226987`: **239 API tests passed**, then typecheck failed because persisted `maxConcurrent` was typed as unknown.
+- CI #1840 / run `50712695170`: **240 API tests passed / 0 failed / 0 skipped**; dependency gate, typecheck and build PASS. Browser E2E was **10 passed / 2 skipped / 1 failed**. The sole failure was a G04 test expectation of 4 lesson DOM nodes while the loaded artifact had 11. The assertion now checks the three mapped lesson titles in current code `c815296fba21db46f2d9eead3f1b50a8c5f6d01f`.
+- Current baseline also adds a legacy concurrency-default regression test; exact-head rerun is pending. Video-render in #1840 was still running at last inspection.
 - Earlier exact-head CI #1813 / run `50688171768` passed all jobs before the latest worker route and G04 E2E changes.
 - The dedicated `/api/job-worker` endpoint now separates worker and operator authentication, scopes identities to server-derived workspace IDs, and exposes worker claim/heartbeat/checkpoint/complete/fail plus operator cancel/recover-expired actions. Worker and operator feature flags default off.
 - The canonical Blob CAS adapter now enforces dependency and concurrency limits against the same persisted job snapshot. Legacy user-facing `api/jobs.ts` actions remain separate.
