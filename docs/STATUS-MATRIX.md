@@ -2,15 +2,15 @@
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 15)
 
-**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Documentation:** this consolidated main-branch update; exact-head CI pending after push.
+**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Documentation:** exact-head CI #1870 PASS on `525bc53b9163b8cb95605893554bf5a395437b04`.
 
 - CI #1865 / run `50733282147`: all 3 jobs SUCCESS on the code SHA. Job inspection confirms dependency security, API helper tests, typecheck/build, browser E2E, Remotion renderer tests/typecheck/build, acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video streams and evidence upload all succeeded.
-- Intermediate documentation workflows #1867 and #1868 were cancelled when later main pushes superseded them; they are not acceptance evidence. A fresh exact-head run is required for this consolidated update. The #1865 result must not be transferred to a docs SHA.
+- Intermediate documentation workflows #1867–#1869 were cancelled/superseded and are not acceptance evidence. Exact-head CI #1870 / run `50741676371` completed successfully on this consolidated docs SHA; all three jobs (`validate`, `browser-e2e`, `video-render`) and their listed steps succeeded. CI #1865 remains evidence for the earlier code SHA only.
 - Latest source-level work remains as recorded in Marathon 11–13: per-source editor and save/reopen E2E; keyboard hint disclosure, aria-live progress status, answer-key/manual-clinic exclusion and M07 HOLD-item exclusion; nine-chapter raw-material risk register.
 
 | Lane | Status | Next acceptance gate |
 |---|---|---|
-| W0 CI | CODE SHA CI-VERIFIED / CONSOLIDATED DOCS SHA AWAITING CI | Inspect the new exact-head run; all jobs must pass. |
+| W0 CI | CODE + CONSOLIDATED DOCS SHA CI-VERIFIED | CI #1870 passed all 3 jobs on exact docs SHA; this is not human/live acceptance. |
 | W1 | SOURCE DOSSIERS AUDITED / ALL NINE CHAPTERS HOLD | Item-level academic backtest, workload validation and named teacher/source-owner sign-off. |
 | W2 | PER-SOURCE EDITOR + SAVE/REOPEN E2E IMPLEMENTED | Full Admin/teacher journey and human UX/accessibility acceptance. |
 | W3 | AUTOMATED LEARNER-SAFETY + KEYBOARD GUARDS | Real screen-reader, mobile/touch, offline, progress sync and teacher analytics acceptance. |

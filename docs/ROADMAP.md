@@ -8,19 +8,19 @@
 
 ## CURRENT EXECUTION SNAPSHOT — 21 December 2026 (Marathon 15)
 
-**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Documentation:** this consolidated main-branch update; exact-head CI pending after push.
+**Canonical branch:** `main` · **Latest code SHA with complete CI:** `60229846ff60c8865d1b496dd139c0434f3d905b` · **Documentation:** exact-head CI #1870 PASS on `525bc53b9163b8cb95605893554bf5a395437b04`.
 
 ### Verified evidence and current CI boundary
 
 - CI #1865 / run `50733282147` completed on code SHA `60229846ff60c8865d1b496dd139c0434f3d905b`; all three jobs succeeded. Job-level inspection confirms validate (dependency security, API helper tests, typecheck, build), browser E2E, and video-render (Remotion tests/typecheck/build, canonical acceptance MP4, frame snapshots, RV-03 metadata, RV-04 audio/video stream verification and evidence upload).
 - Two intermediate documentation pushes were superseded before their workflows completed; their runs were cancelled by later pushes. They are not evidence for this consolidated update.
-- This consolidated roadmap and status dashboard reconcile the stale top-level snapshot with Marathon 11–13 evidence. A fresh exact-head CI run is required for this documentation commit; #1865 is evidence for the code SHA only.
+- This consolidated roadmap and status dashboard reconcile the stale top-level snapshot with Marathon 11–13 evidence. Exact-head CI #1870 / run `50741676371` completed successfully on this documentation commit; all three jobs (`validate`, `browser-e2e`, `video-render`) and their listed steps succeeded.
 
 ### Current workstream disposition
 
 | Lane | Current status | Remaining acceptance gate |
 |---|---|---|
-| W0 CI | CODE SHA CI-VERIFIED; CONSOLIDATED DOCS SHA AWAITING CI | Inspect the new exact-head run; require all jobs success and report skips separately. |
+| W0 CI | CODE + CONSOLIDATED DOCS SHA CI-VERIFIED | CI #1870 passed all 3 jobs on exact docs SHA; this remains CI evidence, not human/live acceptance. |
 | W1 curriculum/source | SOURCE DOSSIERS + RAW-MATERIALS AUDIT COMPLETE / ACADEMIC HOLD | Item-level backtest for all nine chapters; resolve documented scope/terminology questions; named teacher/source-owner approval. All nine remain HOLD. |
 | W2 authoring UX | PER-SOURCE EDITOR + SAVE/REOPEN E2E IMPLEMENTED / HUMAN ACCEPTANCE OPEN | Admin/teacher end-to-end journey, multi-source edit recovery, keyboard/focus, screen-reader, responsive and error-state review. |
 | W3 learner player | AUTOMATED EXPORT/KEYBOARD/LEAKAGE GUARDS EXTENDED / DEVICE ACCEPTANCE OPEN | Real screen-reader, touch/mobile, offline, account/progress sync and teacher analytics acceptance. 36 online sessions retained; 12 manual clinics excluded. |
