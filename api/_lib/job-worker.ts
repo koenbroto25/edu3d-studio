@@ -163,7 +163,7 @@ export function createJobWorkerHandler(options: JobWorkerHandlerOptions) {
     } catch (error) {
       if (error instanceof LeaseStateConflictError) return jsonError(res, 409, "Lease berubah bersamaan. Baca ulang sebelum mencoba kembali.")
       const message = error instanceof Error ? error.message : ""
-      if (/credential|identitas worker|otorisasi worker|worker tidak valid/i.test(message)) {
+      if (/credential|kredensial worker|identitas worker tidak valid|otorisasi worker/i.test(message)) {
         return jsonError(res, 401, "Worker tidak terotorisasi.")
       }
       if (/lease|task tidak sedang|stale|kedaluwarsa|terminal|percobaan/i.test(message)) {
