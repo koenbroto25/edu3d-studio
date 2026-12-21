@@ -2128,3 +2128,13 @@ Added W9 guardrail: `src/domain/release-readiness-scorecard.mjs`, test file, and
 6. **Release boundary:** no deployment, production mutation, paid provider call, worker activation or external publishing in this plan.
 
 **Decision: PARTIAL / NOT RELEASE-READY.**
+
+## CI correction checkpoint — Marathon 23 batch 2
+
+| CI #1906 / SHA `240bb948a5e05f5e788ff915efa7048fc0822a93` | Result |
+|---|---|
+| browser-e2e | PASS — 13/13 |
+| validate | FAIL — 256/257; single failure is Node loader unable to resolve extensionless `threejs-resource-lifecycle` import from new GLTF lifecycle module |
+| video-render | RUNNING at last check |
+
+Correction prepared: explicit `.ts` import, abort/active guard after response-body read, and regression test for unmount during body download. New exact-head CI required. W3 E2E coverage passes; W4 remains pending. **NOT RELEASE-READY.**

@@ -1,4 +1,4 @@
-import { disposeObjectResources } from "./threejs-resource-lifecycle"
+import { disposeObjectResources } from "./threejs-resource-lifecycle.ts"
 
 type LoadedScene = { scene: import("three").Object3D }
 type ParseGltf = (data: ArrayBuffer, path: string, onLoad: (gltf: LoadedScene) => void, onError?: (error: unknown) => void) => void
@@ -19,6 +19,7 @@ export async function loadGltfAsset(input: {
     const response = await fetchAsset("/api/assets?id=" + encodeURIComponent(input.assetId), { credentials: "same-origin", cache: "no-store", signal: input.signal })
     if (!response.ok) throw new Error("Aset GLB tidak dapat dimuat.")
     const bytes = await response.arrayBuffer()
+    if (!input.isActive() || input.signal.aborted) return
     stage = "parse"
     await new Promise<void>(resolve => {
       try {

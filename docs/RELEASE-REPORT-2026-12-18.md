@@ -687,3 +687,9 @@ A fresh CI run is required for the corrected code and final combined code+docs h
 - Follow-up batch adds learner revision-isolation/storage-blocked tests (W3), GLTF abort and late-parse disposal (W4), canonical job route DAG integration tests (W8), and a runnable evidence-file release scorecard CLI (W9). Their status is IMPLEMENTED / CI-PENDING until the next exact-main run.
 - W1 remains partial: M01/M02 crosswalk-verified within the documented scope; M03-M09 remain draft-from-mapping. W7 remains deterministic fake-storage only. W8 remains no autonomous dispatcher or live RV-05 worker acceptance. Physical GPU/device and live private Blob are not verified.
 - Release remains **NOT RELEASE-READY**. No branch/PR, Vercel deploy, production Neon/Blob mutation, paid provider request, worker activation, or external publishing.
+
+## CI #1906 correction — 22 December 2026
+
+- Exact SHA `240bb948a5e05f5e788ff915efa7048fc0822a93`: browser E2E PASS 13/13, validate FAIL 256/257, video-render still running at checkpoint.
+- The sole validate failure was `ERR_MODULE_NOT_FOUND` because the new `gltf-asset-lifecycle.ts` imported `threejs-resource-lifecycle` without the `.ts` extension under the repository Node test loader. The correction uses the explicit extension and adds a body-read/unmount race guard and regression test.
+- W3 learner revision isolation and blocked-localStorage fallback passed in browser E2E. W4 correction remains pending exact-head CI.

@@ -2128,3 +2128,11 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 - W9 CLI is executable but the actual release scorecard is NOT-READY until W1-W8 carry exact-head evidence and critical/high defects are zero.
 
 **Release posture: NOT RELEASE-READY.** No branch/PR, Vercel deployment, production Neon/Blob write, paid provider request, worker activation, or external publishing.
+
+## CI correction checkpoint — Marathon 23 batch 2
+
+- CI #1906 / run `50881309569` is tied to `240bb948a5e05f5e788ff915efa7048fc0822a93`.
+- `browser-e2e`: PASS, 13/13, including the new W3 revision-isolation and blocked-localStorage fallback checks.
+- `validate`: FAIL, 256/257. The only failure was Node test-loader resolution of the new extensionless import `./threejs-resource-lifecycle` from `gltf-asset-lifecycle.ts` (`ERR_MODULE_NOT_FOUND`). The source import is corrected to the explicit `.ts` path, and an additional guard/test prevents GLTF parsing from starting if unmount occurs while the response body is being read.
+- `video-render`: still running at the time of this checkpoint; do not infer its result. The correction commit requires a new exact-head CI run.
+- W3 browser tests are now verified on #1906; W4 helper fix and added body-read race test remain CI-pending. Overall release stays NOT RELEASE-READY.

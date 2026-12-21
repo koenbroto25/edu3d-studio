@@ -45,3 +45,22 @@ test("aborts an in-flight GLTF fetch on unmount without surfacing a false asset 
   await pending
   assert.equal(errors, 0)
 })
+
+test("does not start GLTF parsing when unmount happens during response-body download", async () => {
+  const controller = new AbortController()
+  let finishBody
+  let active = true
+  let parseCalls = 0
+  let errors = 0
+  const pending = loadGltfAsset({ assetId: "asset-body-race", signal: controller.signal, isActive: () => active,
+    fetchAsset: async () => ({ ok: true, arrayBuffer: () => new Promise(resolve => { finishBody = resolve }) }),
+    parse: () => { parseCalls += 1 }, onLoaded: () => {}, onError: () => { errors += 1 }
+  })
+  await new Promise(resolve => setImmediate(resolve))
+  active = false
+  controller.abort()
+  finishBody(new ArrayBuffer(8))
+  await pending
+  assert.equal(parseCalls, 0)
+  assert.equal(errors, 0)
+})
