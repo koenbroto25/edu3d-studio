@@ -143,6 +143,11 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
 
   const playerPaths = G04_CHAPTERS.map(chapter => `student-players/${chapter.code}/index.html`)
   for (const path of playerPaths) expect(entries[path], path).toBeTruthy()
+  const exportedIndexHtml = entries["index.html"].toString("utf8")
+  const exportedRevision = exportedIndexHtml.match(/<meta name="edu3d-manifest-revision" content="(\\d+)">/)?.[1]
+  expect(exportedRevision).toBeTruthy()
+  const m03PlayerHtml = entries["student-players/G04-M03/index.html"].toString("utf8")
+  expect(m03PlayerHtml.match(/<meta name="edu3d-manifest-revision" content="(\\d+)">/)?.[1]).toBe(exportedRevision)
   const onlineIds = G04_CHAPTERS.flatMap(chapter => chapter.experience.deliveryPlan.filter(session => session.mode === "online").map(session => session.id))
   expect(onlineIds).toHaveLength(36)
   for (const chapter of G04_CHAPTERS) {
@@ -180,7 +185,8 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
     const projectId = await page.locator('meta[name="edu3d-project-id"]').getAttribute("content")
     const revision = await page.locator('meta[name="edu3d-manifest-revision"]').getAttribute("content")
     expect(projectId).toBeTruthy()
-    expect(revision).toBe("1")
+    expect(revision).toBe(exportedRevision)
+    expect(Number(revision)).toBeGreaterThan(0)
     const progressKey = `edu3d:learner-progress:v1:${projectId}:r${revision}`
     await expect.poll(() => page.evaluate(key => localStorage.getItem(key), progressKey)).toContain("Saya membandingkan")
     await page.reload()
