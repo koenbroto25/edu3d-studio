@@ -1,3 +1,19 @@
+## MARATHON 18 — WebGL nested texture restoration hardening (21 December 2026)
+
+**Pre-work alignment:** re-read `AGENTS.md`, roadmap, status matrix, release report, architecture, AI gateway and Three.js acceptance contract on `main`. Workstream W4/W6; scope limited to WebGL context-restoration correctness and deterministic regression coverage. No providers, storage, worker, deployment or production data touched.
+
+- Found a concrete restoration gap: the context-restore helper marked only textures attached directly to a material. Textures nested in shader-uniform objects/arrays or cyclic custom material metadata could retain stale GPU upload state after restoration.
+- Implemented recursive, cycle-safe material-value traversal; textures are treated as leaves, shared references are visited once, and material update state is reasserted.
+- Added regression coverage for nested uniform textures, shared texture references and cyclic metadata.
+- Code commit: `46324cf9f9b5d9ab063f94c7cbb6cd303563e079`; test commit: `7b3324bea880d1a6cbe44f4b5b6fc3b59f478d21`.
+- Exact-head CI #1881 / run `50803054238` on `7b3324b...` is **PENDING**. CI #1880 was cancelled by the subsequent test commit; it is not evidence. Do not mark W4 CI-verified until #1881 completes.
+- This is synthetic/unit-level hardening only. Physical GPU/WebGL restoration, responsive/touch, asset provenance, and real-device checks remain open.
+- **Parallel next lanes:** W1 item-level academic backtest; W2 Admin/teacher UX journey; W3 learner export/privacy and accessibility; W5 teacher-reviewed media; W7 worker contract audit. Shared-file changes remain serialized on `main`.
+
+**Release posture remains NOT RELEASE-READY.**
+
+---
+
 # Edu3D Studio — Product Strategy & Execution Roadmap (REVISED)
 
 **Document status:** Current roadmap with authoritative 20 December 2026 Creative Learning Production Engine addendum
