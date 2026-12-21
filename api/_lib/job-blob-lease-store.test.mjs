@@ -188,3 +188,19 @@ test("CAS enforces maxConcurrent against the same persisted job snapshot", async
   assert.equal(f.getJob().workflow.tasks.filter(task => task.status === "running").length, 1)
   assert.equal(f.getJob().workflow.tasks.find(task => task.id === "two").status, "queued")
 })
+
+test("CAS fails closed for malformed persisted dependency metadata", async () => {
+  const workflow = createWorkflow([{ id: "source" }, { id: "render" }], 1, t0)
+  const f = fixture(workflow)
+  const { runtime } = runtimeFor(f.store)
+  await runtime.createTask("render")
+  f.mutateJob(job => ({
+    ...job,
+    workflow: {
+      ...job.workflow,
+      tasks: job.workflow.tasks.map(task => task.id === "render" ? { ...task, dependsOn: "source" } : task)
+    }
+  }))
+  await assert.rejects(() => runtime.claimTask("render", "worker-token", 10_000), /Lease state berubah bersamaan/)
+  assert.equal(f.getJob().workflow.tasks.find(task => task.id === "render").status, "queued")
+})
