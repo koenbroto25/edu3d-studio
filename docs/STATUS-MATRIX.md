@@ -19,7 +19,7 @@ This section is authoritative for current and future execution. It supersedes ac
 
 ## CURRENT EXECUTION DASHBOARD — 21 December 2026 (Marathon 18)
 
-**Canonical branch:** `main` · **Current exact head:** `f1ed6d3552360c2088d06155d0196e40e792ef93` · **Exact-head CI: NOT YET REPORTED**.
+**Canonical branch:** `main` · **Current exact head:** this dashboard's parent commit · **Exact-head CI: NOT YET REPORTED**.
 
 - W4 code fix `46324cf`: WebGL restoration now recursively flags nested material-uniform textures with cycle protection.
 - W4 regression `7b3324b`: covers nested uniform arrays, shared texture references and cyclic material metadata.
