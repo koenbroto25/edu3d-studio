@@ -664,3 +664,31 @@ test("imports a GLB asset through the editor and loads it with the real GLTFLoad
     await rm(root, { recursive: true, force: true })
   }
 })
+
+
+test("editor remains keyboard-reachable and horizontally contained at a narrow viewport", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto("/")
+
+  await expect(page.getByLabel("Nama proyek")).toBeVisible()
+  await expect(page.getByLabel("Brief proyek")).toBeVisible()
+  await expect(page.getByRole("button", { name: /Ekspor HTML konten mandiri/ })).toBeVisible()
+
+  await page.keyboard.press("Tab")
+  const hasKeyboardFocus = await page.evaluate(() => {
+    const active = document.activeElement
+    return Boolean(active && active !== document.body && active.tabIndex >= 0)
+  })
+  expect(hasKeyboardFocus, "Tab must move focus to an interactive control").toBe(true)
+
+  const unnamedButtons = await page.locator("button:visible").evaluateAll(buttons =>
+    buttons
+      .filter(button => !(button.getAttribute("aria-label") || button.getAttribute("title") || button.textContent || "").trim())
+      .map(button => button.outerHTML.slice(0, 240))
+  )
+  expect(unnamedButtons, "visible icon-only buttons need an accessible name").toEqual([])
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    "the editor must not introduce horizontal overflow at 375px").toBe(true)
+})
