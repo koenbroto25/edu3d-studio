@@ -682,6 +682,13 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
           {learningExperience.qualityIssues?.filter(issue=>issue.severity==="review").map(issue=><p key={issue.code} className="feedback">Perlu tinjauan guru: {issue.message}</p>)}
           {learningExperience.sourceDossier.assumptions.length > 0 && <p className="feedback">Asumsi: {learningExperience.sourceDossier.assumptions.join(" · ")}</p>}
           {learningExperience.sourceDossier.verificationNeeded.length > 0 && <p className="feedback">Perlu diverifikasi: {learningExperience.sourceDossier.verificationNeeded.join(" · ")}</p>}
+          <h4>Materi inti · {learningExperience.learning.lessons.length} pelajaran</h4>
+          {learningExperience.learning.lessons.map(lesson=><article className="learning-lesson" key={lesson.id}>
+            <b>{lesson.title}</b>
+            <p>{lesson.content}</p>
+            {lesson.objectives.length > 0 && <p className="muted">Tujuan: {lesson.objectives.join(" · ")}</p>}
+            {lesson.activities.map(activity=><p key={activity.id}><b>{activity.title}:</b> {activity.content}</p>)}
+          </article>)}
           <h4>Konsep interaktif</h4>{learningExperience.thematicConcept.mechanics.map((item,index)=><p key={index}><b>{item.objective}</b> — {item.interaction}<br/><small>{item.feedback}</small></p>)}
           <h4>Rencana video</h4>{learningExperience.videoPlan.map(video=><p key={video.id}><b>{video.title}</b> · {video.durationMinutes} menit<br/><small>{video.narrationOutline}</small></p>)}
           <h4>Alur sesi</h4>{learningExperience.deliveryPlan.map(session=><article className="learning-lesson" key={session.id}><b>{session.id} · {session.mode}</b><p>{session.objective}</p><p>Video/guided: {session.guidedActivity}</p><p>Latihan: {session.independentPractice}</p><p>Transfer: {session.transferTask}</p><p>Hint: {session.hints.join(" → ")}</p><small>Bukti: {session.evidence}</small></article>)}
