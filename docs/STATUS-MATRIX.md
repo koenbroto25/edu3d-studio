@@ -2143,3 +2143,19 @@ Correction prepared: explicit `.ts` import, abort/active guard after response-bo
 
 - Added 360×800, 768×1024 and 1440×900 checks to `e2e/editor-smoke.spec.ts`; existing 375px, keyboard focus and visible-button accessible-name checks remain unchanged.
 - **State: TEST ADDED / CI PENDING.** W2 remains partial until the exact-head browser job passes and deeper axe/accessibility-tree and authoring journey coverage is complete.
+## Marathon 23 — CI evidence reconciliation (22 December 2026)
+
+| Lane | Latest evidence | Status | Remaining gate |
+|---|---|---|---|
+| W0 | #1907 SUCCESS 3/3 on `eba0d20f56576e108c1b8ec2719a9665df2c64b7`; #1908 validate/browser PASS on `49a86c6f41954b978a9cfa98ba5cb2c8e380ff7f`, video running | PARTIAL on latest head | Finish #1908 video-render |
+| W1 | Source inventory and structural audit; M01/M02 crosswalk-verified, M03-M09 draft-from-mapping | PARTIAL | Item-level source/objective/answer/content audit; do not promote draft content |
+| W2 | #1908 browser 13/13 PASS, including 360/375/768/1440 viewport matrix, keyboard and accessible button names; simulated 503 save recovery passed earlier | AUTOMATED-PASS for covered cases | axe/accessibility-tree and complete authoring journey |
+| W3 | Revision isolation and blocked-localStorage fallback passed browser E2E | AUTOMATED-PASS for covered cases | Touch, assistive technology, real-device/offline acceptance and account sync |
+| W4 | GLTF abort, late-parse disposal, body-read/unmount race; 259/259 validate passed #1907 | AUTOMATED-PASS for synthetic cases | Physical GPU/device and real GLB failure matrix |
+| W5 | #1907 canonical MP4, snapshots, RV-03 metadata, RV-04 audio/video PASS; artifact digest recorded in roadmap | AUTOMATED-PASS on #1907 SHA | Re-run on latest head #1908 |
+| W6 | #1907 all CI jobs PASS; #1908 validate/browser PASS | PARTIAL on latest head | Latest video-render and final evidence aggregation |
+| W7 | Fake Blob CAS/lease/race/retry/cancel/duplicate-completion tests pass | SIMULATED-PASS | Live private Blob, real artifact idempotency, runtime identity; flags OFF |
+| W8 | Existing route source→render DAG and canonical job revision/progress integration pass on fake storage | SIMULATED-PASS | Live RV-05, runtime trigger/dispatcher acceptance remains open |
+| W9 | CLI + incomplete-evidence exit tests pass | IMPLEMENTED / NOT RUN against complete release evidence | W1-W8 complete, exact-head evidence and zero critical/high defects |
+
+Latest main SHA: `49a86c6f41954b978a9cfa98ba5cb2c8e380ff7f`. **NOT RELEASE-READY** until exact-head CI is green and W1/W7/W8 acceptance gaps are resolved.

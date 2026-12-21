@@ -698,3 +698,10 @@ A fresh CI run is required for the corrected code and final combined code+docs h
 
 - Extended editor browser acceptance to 360×800, 768×1024 and 1440×900 in addition to the strict 375px test. Each width verifies essential fields remain visible and no horizontal document overflow occurs.
 - Exact-head browser CI for this addition is pending. No accessibility-tree/axe or real-device claim is made.
+## Superseding evidence — Marathon 23 CI #1907 and #1908 (22 December 2026)
+
+- CI #1907 / run `50881786546` passed 3/3 on `eba0d20f56576e108c1b8ec2719a9665df2c64b7`: validate 259/259, browser E2E 13/13, video-render PASS with canonical MP4, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification.
+- Artifact `rv-03-remotion-acceptance` ID `17474330105`; SHA-256 `5cfa00e5afbb1381b017b125650ffa685a066fe278ae5e14bdb2fa5da0b85f6b`.
+- CI #1908 / run `50882137381` on latest code SHA `49a86c6f41954b978a9cfa98ba5cb2c8e380ff7f`: validate 259/259 and browser E2E 13/13 pass, including the 360/375/768/1440 responsive matrix; video-render remained in progress at checkpoint.
+- CI #1906 failed validate 1/257 solely due the new GLTF lifecycle module extensionless import. The explicit `.ts` import correction and additional response-body/unmount guard are validated by #1907.
+- Release remains NOT RELEASE-READY: W1 content confidence is partial, W7 is fake-storage only, W8 has no live dispatcher/RV-05 acceptance, and W9 has no complete exact-head evidence bundle.

@@ -486,3 +486,9 @@ Current `main` contains `api/job-worker.ts`, which wires `createJobWorkerHandler
 `api/_lib/job-worker.test.mjs` additionally exercises a dependent `source → render` DAG through the handler: render cannot be claimed before source completion; after source completion both tasks complete and update the same canonical job revision/progress/ownership record. This remains deterministic fake-private-Blob evidence. It is not a live Blob test, scheduler, autonomous dispatcher, or proof of cross-instance production execution.
 
 **Corrected current gate:** worker/operator API route + injected Blob ETag CAS adapter + fake-store route/DAG/race/restart tests are IMPLEMENTED/TESTED on their exact CI heads; live private Blob, production identity configuration, runtime/trigger selection, autonomous dispatch and real artifact-side-effect idempotency remain NOT LIVE-VERIFIED. Keep `EDU3D_WORKER_ENABLED` and `EDU3D_TASK_OPERATOR_ENABLED` disabled. Do not activate or deploy.
+## Exact CI confirmation — Marathon 23
+
+- CI #1907 validated the route/DAG additions on SHA `eba0d20f56576e108c1b8ec2719a9665df2c64b7`: validate 259/259 PASS, browser E2E 13/13 PASS, video-render PASS.
+- The dependent source→render handler test demonstrates dependency enforcement and canonical job record revision/progress/ownership updates against deterministic fake private Blob. It does not prove live Blob concurrency or autonomous scheduling.
+- Latest main adds the W2 responsive viewport E2E/docs after that code SHA; CI #1908 validate/browser passed on SHA `49a86c6f41954b978a9cfa98ba5cb2c8e380ff7f`, while video-render was still running.
+- AW-01 remains not live-accepted. Keep worker/operator flags disabled; no second queue, scheduler activation, live storage write, or production identity claim.

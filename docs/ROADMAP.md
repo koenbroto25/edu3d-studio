@@ -2141,3 +2141,24 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 
 - Extended the existing keyboard/accessibility-name/375px overflow browser acceptance with additional 360×800, 768×1024 and 1440×900 viewport checks. Each viewport asserts the project title and brief fields remain visible and the document width does not exceed the viewport.
 - This preserves the strict overflow check rather than hiding overflow with clipping. The new viewport matrix is committed separately and requires exact-head browser E2E before W2 can advance.
+## Marathon 23 — CI evidence reconciliation (22 December 2026)
+
+### Exact-head evidence
+- CI #1907 / run `50881786546` — **SUCCESS 3/3** on `eba0d20f56576e108c1b8ec2719a9665df2c64b7`: validate **259/259 PASS**, browser E2E **13/13 PASS**, video-render PASS including canonical MP4, frame snapshots, RV-03 metadata and RV-04 audio/video verification.
+- CI #1907 artifact `rv-03-remotion-acceptance`, artifact ID `17474330105`, SHA-256 `5cfa00e5afbb1381b017b125650ffa685a066fe278ae5e14bdb2fa5da0b85f6b`.
+- CI #1908 / run `50882137381` — current main SHA `49a86c6f41954b978a9cfa98ba5cb2c8e380ff7f`: validate **259/259 PASS**, browser E2E **13/13 PASS** including 360×800, 375×812, 768×1024 and 1440×900 overflow matrix; video-render still in progress at this checkpoint.
+- CI #1906 / run `50881309569` completed overall FAILURE only because the initial GLTF helper import was extensionless (256/257 validate); browser E2E 13/13 and video-render PASS. The `.ts` import correction is covered by #1907 259/259.
+
+### Lane reconciliation
+- W0: #1907 exact SHA PASS 3/3; #1908 latest main head has validate/browser PASS and video pending.
+- W1: remains PARTIAL — M01/M02 crosswalk-verified; M03–M09 draft-from-mapping. Source file presence and structural tests are not content approval.
+- W2: 375px + 360/768/1440 viewport matrix, keyboard focus, accessible button names, and simulated 503 save recovery passed browser E2E. Full axe/accessibility-tree and end-to-end authoring journey remain open.
+- W3: revision-isolation and blocked-localStorage fallback E2E passed (13/13 browser suite). Real device/touch/assistive technology and online account sync remain open.
+- W4: GLTF abort, late parse disposal and body-read/unmount race tests passed within 259/259 validation. Chromium software WebGL and synthetic tests are not physical GPU/device acceptance.
+- W5: canonical MP4, snapshots, RV-03 metadata and RV-04 audio/video stream verification passed on #1907; exact artifact digest recorded above.
+- W6: #1907 all three integrated CI jobs passed. #1908 is not closed until video-render succeeds.
+- W7: duplicate completion and worker lease/CAS/DAG tests pass on deterministic fake storage only. No live private Blob or real external artifact idempotency proof.
+- W8: source→render dependency DAG passes through the existing worker route and canonical job JSON in fake storage. No autonomous dispatcher, production runtime, or live RV-05 acceptance is claimed.
+- W9: executable scorecard CLI and tests pass. Actual evidence bundle remains incomplete because W1, W7 and live W8 acceptance are open; do not mark TECHNICAL-READY.
+
+**Release decision: PARTIAL / NOT RELEASE-READY.**

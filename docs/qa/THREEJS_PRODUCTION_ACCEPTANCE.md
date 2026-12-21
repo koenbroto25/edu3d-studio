@@ -62,3 +62,8 @@ The earlier PR validation run #50025968564 failed because its merge candidate st
 - If parsing completes after unmount, the parsed GLTF scene is disposed rather than attached to a detached scene graph. Parse errors are ignored after unmount; active parse/fetch failures remain visible.
 - Automated tests use injected fetch/parse callbacks and Three.js disposable objects. They prove late parse disposal and abort-without-false-error; they are synthetic unit evidence, not real GLB/GPU/device acceptance.
 - Remaining gates: real GLB success/404/403/invalid parse, viewport/touch matrix, repeated mount/unmount performance, portable GLB export/reopen and physical WebGL device check.
+## Exact CI confirmation — Marathon 23
+
+- CI #1907 on `eba0d20f56576e108c1b8ec2719a9665df2c64b7` passed validate 259/259, browser 13/13 and video-render including canonical MP4, frame snapshots, RV-03 and RV-04.
+- GLTF abort, late parse disposal and response-body/unmount race tests are synthetic unit evidence and passed the validate job. This does not replace real GLB 403/404/invalid-file testing or physical GPU/device acceptance.
+- Latest main SHA `49a86c6f41954b978a9cfa98ba5cb2c8e380ff7f` passed browser 13/13 including the 360×800, 375×812, 768×1024 and 1440×900 viewport matrix; video-render was still running at checkpoint.
