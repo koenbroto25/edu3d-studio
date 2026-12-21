@@ -643,3 +643,12 @@ E2E correction commit `e0633b3a3c3d1de3d9b97c2d00878fb08c96a990` now reads the e
 W1 teacher/source approval, W2 full authoring journeys, W3 accessibility/mobile/offline acceptance, W4 visual/asset review, W5 teacher media/caption/sync approval, W7 live private Blob and worker acceptance remain open. W8 waits for W7; W9 pilot not started. Worker remains disabled.
 
 **Release decision: NOT RELEASE-READY.** No Vercel deployment, production storage mutation, paid provider call or external publication.
+
+
+# Superseding status — 21 December 2026 (Marathon 10)
+
+CI #1855 passed validate and video-render, but browser E2E failed one hard-coded exported revision expectation. CI #1856 passed validate but the new E2E revision matcher was double-escaped; browser E2E failed on that test assertion, while video-render was still processing RV-04 audio at the last check. The source contract is that an exported snapshot uses the next manifest revision. Commit `ea9f2e757c82f14031d82b28cbc740db56060697` fixes the test matcher and verifies the root export and G04 player share the same revision; local progress uses that exact revision. The same test also covers progressive hint persistence and reset behavior.
+
+A fresh CI run is required for the corrected code and final combined code+docs head. W1 teacher/source sign-off, W2 per-source editing and complete UX journey, W3 accessibility/mobile/offline acceptance, W4 visual/asset review, W5 teacher media/caption/sync approval and W7 live private Blob/worker acceptance remain open. W8 waits for W7; W9 pilot not started. Worker remains disabled.
+
+**Release decision: NOT RELEASE-READY.**

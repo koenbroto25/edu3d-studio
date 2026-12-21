@@ -1739,3 +1739,44 @@ The latest code and documentation checkpoint is committed to `main`. Validate, b
 - Keep implementation evidence separate from human approval and live operational acceptance.
 
 **Release: NOT RELEASE-READY.**
+
+
+# Finalization Marathon 10 — learner revision matcher and progress-state coverage
+**21 December 2026**
+
+## Latest browser regression findings
+
+- CI #1855 / run `50727351617` on `3074e2d8df2ee115d14cc1ad9b40a75fd51fecae`: validate PASS, video-render PASS (RV-03/RV-04), browser E2E 10 PASS / 2 SKIP / 1 FAIL. The one failure was the hard-coded revision expectation; source inspection confirmed export snapshots correctly use the next revision.
+- CI #1856 / run `50730651861` on `e0633b3a3c3d1de3d9b97c2d00878fb08c96a990`: validate PASS; browser E2E failed because the new revision-meta regex was double-escaped in the test; video-render remained running at RV-04 audio render when checked.
+- The matcher was corrected in code commit `ea9f2e757c82f14031d82b28cbc740db56060697` to use a numeric character class. The E2E test now verifies exported root/player revision consistency and uses the actual exported revision in the learner progress key.
+- The same G04 E2E flow additionally checks that progressive hints persist after reload and session reset clears answers, completion state and the session's local progress record.
+- CI #1859 was queued for the corrected code commit. This roadmap commit becomes the final combined code+docs head and therefore requires its own CI run; do not treat prior run results as final-head acceptance.
+
+## Workstream closeout plan
+
+| Lane | Automated evidence | Remaining gate |
+|---|---|---|
+| W0 — CI | Prior validate and video-render jobs passed; final corrected E2E run queued. | All three jobs PASS on the final combined code+docs head. |
+| W1 — source | Nine chapter dossiers and 36 online/12 manual session mapping recorded. | Teacher/source owner sign-off for all nine; M03–M09 remain draft-from-mapping. |
+| W2 — authoring UX | Project context isolation and canonical lesson preview implemented. | Per-source metadata/content editing and full Admin/teacher create/edit/preview/save/reopen/export journey review. |
+| W3 — learner | Nine chapter players, 36 online sessions, manual clinics excluded, teacher-only keys excluded, local response/completion/hint persistence, reset and revision scope covered by E2E. | Keyboard/screen-reader, real mobile device, offline/browser-storage failure and teacher review acceptance. Account sync and teacher analytics remain future work. |
+| W4 — assets | Provenance and packaging safeguards present. | Teacher-approved visual consistency and source asset review. |
+| W5 — media | Remotion renders and verifies RV-03/RV-04 MP4/audio streams in CI. | Teacher approval of lesson media, captions/transcript, audio sync and artifact lifecycle. |
+| W6 — regression/security | 241 API/helper tests, dependency gate, typecheck/build pass on prior code head. | Re-run on final code head; review skipped E2E cases and run accessibility/device/security matrix. |
+| W7 — worker | Workspace-scoped worker/operator route, fencing/CAS implementation; flags OFF. | Disposable private Blob race/crash/restart, operator identity/auth, dispatcher/heartbeat and idempotency acceptance. |
+| W8 — orchestration | Design only. | Wait for W7 acceptance. |
+| W9 — pilot/release | Not started. | One teacher-approved chapter through full author → save/reopen → learner → media → review pilot; explicit release owner approval. |
+
+## Parallel execution lanes
+
+1. CI: exact-head validation and browser regression; no weakening assertions to get a green check.
+2. Academic review: W1 source crosswalk/terminology/CP mapping and teacher sign-off.
+3. UX and learner review: W2 Admin/teacher flow plus W3 keyboard, screen reader, mobile and offline acceptance.
+4. Media and assets: W4 provenance/visual review plus W5 teacher media/caption/synchronization review.
+5. Runtime security: W7 only in a disposable private test workspace; no production credentials or data changes.
+6. Serialized integration: W8 after W7; pilot after source, UX, learner and media acceptance.
+7. Release: same-head CI green, no unresolved critical/high issues, sign-offs, privacy/security and rollback evidence, release-owner approval.
+
+**Controls:** main only; no branches/PRs; no Vercel deploy; no production Neon/Blob mutation; no paid provider calls; worker remains disabled; no external publishing or secret sharing in chat.
+
+**Release status: NOT RELEASE-READY.**

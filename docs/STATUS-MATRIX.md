@@ -1767,3 +1767,14 @@ All human acceptance gates remain open as listed in Marathon 7. **Release status
 - W1 teacher approval open; W2 per-source editor and full Admin/teacher journeys open; W3 accessibility/mobile/offline acceptance open; W4 asset review open; W5 teacher media/caption/sync approval open; W7 live private Blob/worker acceptance open and flags OFF; W8 waits for W7; W9 pilot not started.
 
 **Release state: NOT RELEASE-READY.** Main only; no branches/PRs, Vercel deploy, production mutation, paid calls, worker activation or external publication.
+
+
+## 21 December 2026 — Marathon 10
+
+- CI #1855: validate and video-render PASS; browser 10 PASS / 2 SKIP / 1 FAIL due hard-coded exported revision expectation.
+- CI #1856: validate PASS; browser failed on a double-escaped numeric revision regex; video-render remained in RV-04 audio rendering at the last check.
+- Code commit `ea9f2e757c82f14031d82b28cbc740db56060697` fixes the matcher using `[0-9]+`. It also includes prior E2E coverage for export-root/player revision consistency, local progress namespace, progressive hint persistence after reload and session reset.
+- CI #1859 was queued on the corrected code. The next docs commit creates the final combined code+docs head; require a fresh run on that head before marking W0 complete.
+- W1 teacher/source approval remains open; W2 per-source editing and Admin/teacher journey review open; W3 real device/accessibility/offline acceptance open; W4 asset approval open; W5 teacher media/caption/sync approval open; W7 live private Blob/worker acceptance open with flags OFF; W8 waits for W7; W9 pilot not started.
+
+**Release state: NOT RELEASE-READY.** No branch creation, Vercel deployment, production storage mutation, paid provider calls, worker activation or external publishing.
