@@ -1690,3 +1690,8 @@ The next step is to let CI run against the corrected head, inspect all three job
 W1 source-owner/teacher approval remains open (M03–M09 are draft-from-mapping). W2 per-source editor and full Admin/teacher journeys remain open. W3 keyboard/screen-reader/mobile/offline/device acceptance remains open; account sync and teacher analytics are not implemented. W4 visual/asset review remains open. W5 requires teacher-approved G04 multi-cue media and caption/audio synchronization; production orchestration waits for W7. W7 live private Blob CAS, worker/operator identity, dispatcher/heartbeat, crash/restart and idempotency acceptance remain open; worker flags remain OFF. W8 waits for W7; W9 pilot has not started.
 
 **Release remains NOT RELEASE-READY.**
+
+
+### CI trigger / exact-head checkpoint — 21 December 2026
+
+The latest code and documentation checkpoint is committed to `main`. Validate, browser E2E and video-render must all pass against the same resulting SHA; prior run results are historical evidence only.
