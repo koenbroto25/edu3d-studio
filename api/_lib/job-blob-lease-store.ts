@@ -23,6 +23,7 @@ type LeaseAwareJob = {
     status: string
     updatedAt: string
     cancelledAt: string | null
+    maxConcurrent?: number
     tasks: LeaseAwareTask[]
     [key: string]: unknown
   }
@@ -101,7 +102,7 @@ export function createJobBlobLeaseStore(jobId: string, blob: JobBlobLeasePort): 
         )) return false
 
         const configuredLimit = workflow.maxConcurrent
-        const concurrencyLimit = Number.isInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 1
+        const concurrencyLimit = typeof configuredLimit === "number" && Number.isInteger(configuredLimit) && configuredLimit > 0 ? configuredLimit : 1
         const runningCount = workflow.tasks.filter(candidate => candidate.status === "running").length
         if (runningCount >= concurrencyLimit) return false
       }
