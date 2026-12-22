@@ -2258,3 +2258,32 @@ The strict objective membership and video/session comparator checks remain enabl
 | W9 | NOT RUN / NOT READY | Complete W1–W8 evidence bundle and release scorecard |
 
 **Release posture: PARTIAL / NOT RELEASE-READY.** No Vercel deploy, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing. No feature branches or PRs; all changes are on `main`.
+
+
+## CURRENT EXECUTION DASHBOARD — Marathon 38 (22 December 2026)
+
+**Corrected code head:** `4d85e00d4aa1fba43db41a30eb5ed3061067278a`.  
+**Exact-head CI:** pending for the final documentation SHA; corrected code has not yet completed all three CI jobs.
+
+### W1 story-world consistency correction
+
+- #1976 validate identified M02 premise missing the shared-world name Numeria.
+- M02 fixed in `6bc6ac4a3b2d266227a214028913a2471ac1fa98`; M04 and M08 fixed in `4d85e00d4aa1fba43db41a30eb5ed3061067278a`.
+- Source scan confirms all nine chapter premise declarations now name Numeria. The test remains strict.
+- #1976 is not green: validate failed before the correction; browser and video jobs were still active. #1977/#1978 were superseded/cancelled before corrected-head acceptance.
+- W1 remains AUTOMATED-PASS CANDIDATE until the final exact-head CI and content-quality report pass.
+
+| Lane | Current status | Remaining acceptance |
+|---|---|---|
+| W0 | PENDING | All three jobs green on final exact main SHA |
+| W1 | AUTOMATED-PASS CANDIDATE | Exact-head test suite; 9/9 structural report passes; preserve 3/9 crosswalk, 6/9 mapped-only and 9/9 item-level-unverified boundaries |
+| W2 | PARTIAL | Full Admin/teacher journeys, axe/accessibility-tree, save/reopen/recovery |
+| W3 | PARTIAL | Browser-engine, offline/network, touch, accessibility, privacy and progress-isolation matrix |
+| W4 | PARTIAL — synthetic lifecycle | Exact-head execution and browser lifecycle evidence; no physical GPU claim |
+| W5 | PARTIAL — automated render baseline | Exact-head render/stream and cue/caption/checkpoint parity |
+| W6 | PARTIAL | Immutable exact-SHA evidence aggregation and digest verification |
+| W7 | SIMULATED-PASS / PARTIAL | Exact-head execution of 35 local tests; no live worker/storage claim |
+| W8 | SIMULATED / PARTIAL | Bounded RV-05 evidence after W7; flags OFF |
+| W9 | NOT RUN / NOT READY | Complete W1–W8 evidence and release scorecard |
+
+**Release posture: PARTIAL / NOT RELEASE-READY.** No Vercel deploy, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing. Main only; no feature branches or PRs.
