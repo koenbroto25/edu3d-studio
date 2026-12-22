@@ -140,7 +140,7 @@ jobs:
           path: video-render/package-lock.json
           if-no-files-found: error
 
-  release-scorecard:
+  release_scorecard:
     needs: [validate, browser-e2e, video-render]
     runs-on: ubuntu-latest
     steps:
@@ -170,7 +170,7 @@ jobs:
       - name: Generate immutable exact-head W1-W8 evidence bundle
         env:
           CI_VALIDATE_RESULT: ${{ needs.validate.result }}
-          CI_BROWSER_RESULT: ${{ needs.browser-e2e.result }}
+          CI_BROWSER_RESULT: ${{ needs['browser-e2e'].result }}
           CI_VIDEO_RESULT: ${{ needs.video-render.result }}
         run: node scripts/generate-release-evidence.mjs artifacts/ci-input artifacts/release-evidence
       - name: Run W9 release readiness scorecard
