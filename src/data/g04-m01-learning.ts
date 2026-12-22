@@ -158,7 +158,7 @@ export const G04_M01_LEARNING_EXPERIENCE: LearningExperience = {
       evidence: "Nilai digit, dekomposisi dan representasi batas 10.000."
     },
     {
-      id: "M01-C1-O3", mode: "online", objective: "Membandingkan, mengurutkan dan mengestimasi dengan alasan",
+      id: "M01-C1-O3", mode: "online", objective: "Membandingkan dan mengurutkan bilangan dengan alasan nilai tempat.",
       videoId: "V-G04-M01-C1-O3",
       guidedActivity: "Estimasi kontekstual 3.860 ke ratusan dengan membandingkan 3.800 dan 3.900; bukan mastery pembulatan formal.",
       independentPractice: "Urutkan 2.604, 2.640 dan 2.046 dari yang terkecil.",
@@ -168,7 +168,7 @@ export const G04_M01_LEARNING_EXPERIENCE: LearningExperience = {
       evidence: "Urutan benar, alasan nilai tempat dan asumsi estimasi."
     },
     {
-      id: "M01-C1-MANUAL", mode: "teacher-clinic", objective: "Membandingkan, mengurutkan dan mengestimasi dengan alasan",
+      id: "M01-C1-MANUAL", mode: "teacher-clinic", objective: "Membandingkan dan mengurutkan bilangan dengan alasan nilai tempat.",
       guidedActivity: "Klinik guru: siswa menjelaskan strategi membandingkan dua bilangan dan memeriksa estimasi pada konteks baru.",
       independentPractice: "Bandingkan 6.408 dan 6.480 dengan alasan nilai tempat.",
       transferTask: "Buat satu contoh estimasi kontekstual dan jelaskan batas penggunaannya.",
