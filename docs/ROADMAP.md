@@ -2478,3 +2478,56 @@ A targeted review of the release scorecard found that the previous gate accepted
 
 ### Release decision
 **PARTIAL / NOT RELEASE-READY.** CI #1949 closes the current W0 checkpoint only. It does not close W1–W9, does not establish live provider/storage behavior, and does not authorize deployment. Existing constraints remain: main only, no Vercel deployment, no production Neon/Blob mutation, no live workers, no paid-provider calls, and no external publishing.
+
+
+
+## MARATHON 31 — lazy-loading optimization and exact-head CI #1952 (22 December 2026)
+
+### Code change and verified candidate
+- Direct-to-main code commit: `ff40c528a60e47a0d4bc3ca97a141a2751050cd7` — `perf(app): lazy-load 3D and HTML studio panels`.
+- `src/App.tsx` now lazy-loads `SceneCanvas`, `SceneStudioPanel`, and `HtmlStudioPanel`; Suspense fallbacks are used at the relevant editor boundaries.
+- This is a measured split of the initial application bundle, not a claim that every chunk is below the warning threshold.
+
+### Exact-head CI
+- GitHub Actions **#1952 / run `50985420209`**, exact SHA `ff40c528a60e47a0d4bc3ca97a141a2751050cd7`: **SUCCESS 3/3**.
+  - `validate`: SUCCESS; **268 tests passed, 0 failed, 0 skipped**; TypeScript typecheck and production build succeeded.
+  - `browser-e2e`: SUCCESS; **13 passed, 2 skipped**. Skipped tests remain explicit.
+  - `video-render`: SUCCESS; renderer checks and canonical render completed; RV-03 metadata and RV-04 stream verification completed.
+- RV-04 verification: **75 seconds video + 75 seconds audio**.
+- Exact-SHA artifacts:
+  - `rv-03-remotion-acceptance`, ID `17515723598`, 3,119,932 bytes, ZIP SHA-256 `bcb7bfc2e89b534197c54aae421f676a5de08af234ab1cb58f0645163ecb3a93`.
+  - `video-render-package-lock`, ID `17516940817`, 31,502 bytes, ZIP SHA-256 `4108ca7dd58645c2d179ffdda809c88ad3e9618d8d778c74111c1d0cb348824c`.
+
+### Measured bundle result
+- Initial app entry chunk: **248.07 kB minified / 77.33 kB gzip**.
+- Lazy HTML studio panel: **166.56 kB / 47.69 kB gzip**.
+- Lazy 3D canvas: **623.15 kB / 161.61 kB gzip**.
+- Scene studio panel: **7.41 kB / 2.44 kB gzip**; project manifest: **22.28 kB / 6.47 kB gzip**.
+- The former monolithic main chunk was about **1,070.26 kB / 294.75 kB gzip**. The initial entry is now substantially smaller, but `SceneCanvas` still exceeds Vite's 500 kB per-chunk warning. Do not suppress the warning by raising its threshold; continue profiling the 3D dependency graph and safe sub-chunking.
+- Non-blocking warnings remain: Node `punycode` deprecation, Node `url.parse()` deprecation in tooling, and GitHub Actions Node 20 runtime deprecation notices.
+
+### W0–W9 disposition after #1952
+| Lane | Status | Remaining acceptance |
+|---|---|---|
+| W0 | **GREEN on `ff40c528...`; #1952 3/3** | Any subsequent code or documentation commit needs exact-head CI; final freeze requires all jobs on one SHA. |
+| W1 | OPEN — item-level academic review not evidenced | Review every learning item against pinned source, objective, answer key and pedagogy; record reviewer and decision. |
+| W2 | PARTIAL — 13 pass / 2 skipped | Resolve or justify skips; complete Admin/teacher journeys, accessibility tree/axe, keyboard/focus, context switching, save/reopen and recovery. |
+| W3 | PARTIAL | Complete offline/network-failure, privacy, learner-progress isolation, touch and viewport matrix. |
+| W4 | PARTIAL — synthetic lifecycle coverage only | Fixture-driven runtime failure/recovery, repeated mount/unmount, GPU cleanup and context restoration. |
+| W5 | PARTIAL — automated render/stream pass | Independent visual review and cue/caption/checkpoint parity. |
+| W6 | PARTIAL | Aggregate real immutable evidence with exact SHA, command, workflow/job, status, path, byte size and recomputed digest. |
+| W7 | PARTIAL — local simulation only | Deterministic competing-process CAS/fencing/retry/reclaim/idempotency tests. |
+| W8 | BLOCKED BY W7 | Bounded RV-05 only after W7 passes; flags OFF and no live worker. |
+| W9 | NOT RUN / NOT READY | Assemble real W1–W8 evidence bundle and execute release scorecard CLI; synthetic fixtures are not acceptance evidence. |
+
+### Marathon 32–36 — next parallel execution wave
+1. **Parallel W1:** build a complete learning-item inventory; verify source provenance, objective alignment, key correctness and pedagogy; record reviewer decisions. Do not mark content accepted without actual review evidence.
+2. **Parallel W2/W3:** expand Admin/teacher browser journeys, accessibility and keyboard/focus checks; run offline/privacy/isolation/touch/viewport matrix. Preserve exact pass/skip/fail totals.
+3. **Parallel W4/W5:** add deterministic runtime failure/recovery and repeated lifecycle tests; independently inspect render frames and verify cue/caption/checkpoint parity.
+4. **Parallel W7:** implement/test local deterministic concurrency, fencing, retry/reclaim and idempotency; no live worker or queue.
+5. **Performance/maintenance:** further split the 623.15 kB 3D chunk by profiling real dependency boundaries; review pinned Actions/dependency deprecations separately. No threshold suppression or broad untested upgrades.
+6. **Serialized integration on main:** confirm head before each write, serialize shared-file changes, run focused tests, then exact-head CI.
+7. **W6/W8/W9 dependency gates:** aggregate only verified evidence; W8 waits for W7; freeze one SHA, verify artifact bytes/digests, run `npm run scorecard:release -- <release-evidence.json>`, remediate all NOT-READY results, and repeat CI.
+8. **Release decision:** remains **PARTIAL / NOT RELEASE-READY** until W1–W9 acceptance is actually evidenced. CI success is not deployment authorization.
+
+No branches/PRs, Vercel deployment, production Neon/Blob mutation, live worker activation, paid-provider calls, OAuth publication or external publishing were performed.
