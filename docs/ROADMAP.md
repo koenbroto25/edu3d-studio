@@ -2724,3 +2724,23 @@ W1 remains **AUTOMATED-PASS CANDIDATE / exact-head CI pending**. The content-qua
 The latest code change also leaves the performance claim open: compare the actual build chunks from the successful #1973 validate job against the prior measured baseline. Do not claim that GLTF lazy-loading removed the 500 kB warning without build-log evidence.
 
 **Global posture: PARTIAL / NOT RELEASE-READY.** W2/W3/W4/W5/W6/W7/W8/W9 remain at the dispositions recorded in Marathon 36. No Vercel deployment, production Neon/Blob mutation, live worker, paid provider, OAuth publication or external publishing.
+
+
+## MARATHON 38 — story-world consistency corrections and current head (22 December 2026)
+
+**Current code head:** `4d85e00d4aa1fba43db41a30eb5ed3061067278a` on `main`.  
+**Exact-head CI:** #1978 / run `51040469302` was queued and superseded by this documentation sync; this final documentation head requires its own CI run.
+
+- CI #1976 / run `51040182833` on the prior documentation SHA passed browser job startup and found one W1 failure in validate: M02's premise did not explicitly name the shared Kota Numeria story world.
+- Corrected on main:
+  - `6bc6ac4a3b2d266227a214028913a2471ac1fa98`: M02 premise now explicitly locates the story in Kota Numeria.
+  - `4d85e00d4aa1fba43db41a30eb5ed3061067278a`: M04 and M08 premises now explicitly name Kota Numeria as well. A scan of all nine chapter premise declarations confirms each contains the shared-world anchor required by the W1 test.
+- The W1 test remains strict. No story-world assertion was removed or weakened.
+- #1976 validate failed on the M02 premise before these corrections; browser/video jobs were still running at the time of inspection. #1976 is not a green CI run.
+- #1977 was superseded/cancelled. #1978 on the corrected code head was queued and superseded by the final docs sync. Do not claim any corrected-head CI pass until the final exact-head run finishes.
+
+### Current disposition
+
+W1 remains **AUTOMATED-PASS CANDIDATE / exact-head CI pending**. The objective mappings and all nine thematic premises have source corrections in place; the full content-quality report and thematic-plan tests must still execute successfully on the final main SHA. Source confidence remains 3/9 crosswalk-verified at dossier level, 6/9 source-mapped only, and 9/9 item-level contents unverified.
+
+W0 is pending. W2/W3/W4/W5/W6/W7/W8/W9 remain partial or not run as recorded in Marathon 37. **Product remains PARTIAL / NOT RELEASE-READY.** No deployment, production storage mutation, live worker, paid provider, OAuth publication or external publishing.
