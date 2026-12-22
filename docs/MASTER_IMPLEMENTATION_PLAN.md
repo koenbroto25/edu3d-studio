@@ -483,3 +483,26 @@ CI #1985 validate, browser-e2e and video-render all passed on the exact code SHA
 No branch/PR; no Vercel deploy; no production Neon or Blob mutation; no live worker/queue activation; no paid provider calls; no OAuth publication or external publishing. Production feature flags remain OFF. A technical scorecard pass does not authorize deployment.
 
 **Next immediate action:** complete M41/M42 coverage, then consolidate M43, run bounded M44, and only then evaluate W9. Do not declare finalization complete until the final documentation SHA itself has all required CI jobs green and the scorecard returns technical readiness.
+
+
+## MARATHON 41–45 — Execution audit and acceptance delta (22 December 2026)
+
+Latest implementation head: `8adcbe2f3541cbeb2d59d39812bb59781c62b7ab`. Exact-head CI #1992 / `51045884732` was pending when this record was prepared. Do not treat this commit as CI-accepted until all required jobs complete successfully.
+
+### Implemented in this pass
+
+1. M41 adds a Playwright workflow that saves a private project revision, creates a new project, reopens the saved project and verifies source restoration. The narrow-viewport keyboard test now also asserts that visible form controls have an associated label or ARIA name.
+2. M42 reuses existing end-to-end coverage for learner answer-key stripping, offline HTML practice, no external network requests, offline ZIP/3D viewer, GLB import and WebGL restoration. Physical device and multi-browser evidence remain out of scope for current CI.
+3. M43 adds exact RV-03 cue-to-render-scene parity checks for unique cue IDs and sequence indexes, scene identity, timestamps, durations, visual element equality and the 75-second total. Existing domain tests cover narration, learner-safe checkpoints, answer-key removal and audio cue timing.
+4. M44's existing API tests cover conditional ETag writes, competing CAS, restart/reclaim, fencing generations, checkpoint persistence, dependency/max-concurrency constraints, operator cancellation/recovery, bounded retry and duplicate completion. These remain fake-storage/runtime simulations.
+5. M45's existing CLI recomputes SHA-256 from artifact bytes and rejects unsafe paths, changed bytes, wrong-head metadata, missing lane evidence, unsuccessful exact-head CI and unresolved critical/high defects.
+
+### Remaining closeout gates
+
+- M41 cannot close until the new exact-head browser run passes and Admin/teacher error/recovery journeys are reviewed.
+- M42 remains partial until cross-engine and physical-device/GPU evidence exists; software WebGL is not physical hardware acceptance.
+- M43 remains partial until the new test passes and canonical RV-03/RV-04 evidence plus digest records are aggregated.
+- M44 may be accepted as simulated only; no live worker or production Blob test is authorized in this release boundary.
+- M45 is blocked by incomplete W1 academic source crosswalk and incomplete consolidated W1–W8 evidence. Current W1 boundary is 3/9 dossier crosswalk-verified, 6/9 source-mapped only and 9/9 item-level content unverified.
+
+No branch/PR, Vercel deployment, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing. Feature flags remain OFF. Final release decision remains **NO-GO**.

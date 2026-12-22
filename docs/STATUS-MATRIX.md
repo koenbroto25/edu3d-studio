@@ -2361,3 +2361,25 @@ No Vercel deploy, production Neon/Blob mutation, live worker/queue, paid provide
 - M45: W9 scorecard, exact-head freeze and GO/NO-GO.
 
 Parallelize independent audit/test work; serialize shared-file integration directly to `main`. No branches/PRs, Vercel deployment, production Neon/Blob writes, live workers/queues, paid providers or external publishing. Simulated results must remain explicitly labelled.
+
+
+## MARATHON 41–45 IMPLEMENTATION DELTA — 22 December 2026
+
+**Latest code head:** `8adcbe2f3541cbeb2d59d39812bb59781c62b7ab`.  
+**CI #1992 / run `51045884732`: PENDING** at documentation time. The new code/test work is not accepted until this exact head's validate, browser-e2e and video-render jobs pass.
+
+- **M41:** Added private project save/new/open/source-restoration browser journey and a visible form-control accessible-name check alongside keyboard and responsive viewport coverage. Await exact-head CI.
+- **M42:** Existing tests cover learner-safe export without answer keys/explanations, offline practice with zero external requests, portable offline 3D package, GLB import and WebGL restore attempt. Chromium software-WebGL restoration can skip; physical devices and other engines are not verified.
+- **M43:** Added canonical RV-03 cue/render mapping parity test (unique cue/sequence IDs, scene reference, timestamps, durations, elements and 75s total). Existing tests cover narration/checkpoint projection, learner-safe text, grading-key exclusion and audio timeline constraints.
+- **M44:** Existing fake-storage tests cover ETag CAS races, lease restart/fencing, checkpoint resume, dependency/max-concurrency, cancellation/recovery, bounded retries and duplicate completion. Simulation only.
+- **M45:** Existing release scorecard CLI rehashes artifact bytes and validates exact-head CI, lane-specific states, metadata, safe paths and zero critical/high defects.
+
+| Gate | Current state |
+|---|---|
+| M41 | Implemented; exact-head CI pending |
+| M42 | Automated Chromium coverage; partial for cross-engine/physical hardware |
+| M43 | Parity assertion added; exact-head CI/render evidence pending |
+| M44 | Simulation tests present; no live storage/worker evidence |
+| M45 | Implemented but blocked by incomplete W1 and consolidated W1–W8 evidence |
+
+W1 remains 3/9 dossier crosswalk-verified, 6/9 source-mapped only and 9/9 item-level content unverified. W2–W8 evidence is not yet a complete immutable exact-head bundle. **Overall NO-GO / NOT RELEASE-READY.** Production boundaries remain unchanged: no Vercel, Neon/Blob writes, live workers/queues, paid providers or external publication.

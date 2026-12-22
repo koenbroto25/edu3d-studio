@@ -2844,3 +2844,29 @@ The work is split into independent lanes for parallel implementation, but shared
 - No Vercel deployment, production Neon/Blob mutation, live worker/queue activation, paid provider call, OAuth publication or external publishing.
 
 **Global decision remains NO-GO / NOT RELEASE-READY.** CI green is not equivalent to product release readiness.
+
+
+## MARATHON 41–45 EXECUTION AUDIT — 22 December 2026
+
+**Latest implementation head before this roadmap sync:** `8adcbe2f3541cbeb2d59d39812bb59781c62b7ab`.  
+**Exact-head CI #1992 / run `51045884732`: PENDING** at the time of this update. Earlier queued runs #1989–#1991 were superseded/cancelled by newer commits; do not cite them as final acceptance.
+
+### Code and test work actually added in this pass
+
+- **M41:** added Playwright Admin/teacher acceptance journey for private project save → new project → reopen → restore source text and revision; added visible form-control accessible-name assertion to the keyboard/responsive accessibility test. CI is still pending, so these additions are not yet accepted.
+- **M42:** existing browser suite already exercises learner-safe HTML export with answer-key/explanation stripping, offline learner interaction with no external requests, portable ZIP and offline 3D viewer, GLB import, and WebGL context restoration. The context-restore test may skip when Chromium software WebGL does not emit restoration; physical-device and multi-engine acceptance remain open.
+- **M43:** added RV-03 assertion that the canonical cue timeline maps one-to-one to rendered scenes, cue IDs, sequence indexes, timestamps, durations and visual elements, including total 75-second coverage. Existing tests cover narration/checkpoint projection, learner-safe checkpoint text, answer-key removal and audio timeline boundaries. CI/render evidence remains tied to its own exact SHA.
+- **M44:** inspected existing fake-storage CAS/lease test suite: ETag stale-write rejection and competing CAS; lease restart/reclaim and fencing; checkpoint persistence across runtime reconstruction; dependency and max-concurrency gates; operator cancellation/recovery; bounded retries; duplicate completion protection. This is **simulated only**, not live Blob/worker acceptance.
+- **M45:** existing release scorecard CLI recomputes SHA-256 from evidence bytes and checks safe relative paths, evidence metadata, exact-head CI, W1–W8 lane states and zero critical/high defects. Structural scorecard validity is not permission to deploy.
+
+### Current gate disposition
+
+| Marathon | State | Acceptance boundary |
+|---|---|---|
+| M41 | IMPLEMENTED — CI PENDING | New save/reopen and accessible-name assertions must pass exact-head CI; Admin/teacher full journey and recovery coverage still needs review |
+| M42 | AUTOMATED COVERAGE — PARTIAL | Chromium and software/emulated contexts only; real device/GPU and additional browser engines remain unverified |
+| M43 | IMPLEMENTED — CI PENDING | Cue/render parity assertion plus existing narration/checkpoint/audio tests; new exact-head render and evidence digest still required |
+| M44 | SIMULATION TESTS PRESENT — PARTIAL | Fake Blob/CAS and worker runtime only; production worker/storage deliberately disabled |
+| M45 | SCORECARD IMPLEMENTED — BLOCKED | W1 evidence not closed: 3/9 dossiers crosswalk-verified, 6/9 source-mapped only, 9/9 item-level content unverified; W2–W8 evidence must also be consolidated on one exact SHA |
+
+**Release posture remains NO-GO / NOT RELEASE-READY.** This pass advances tests and closes some code-level gaps, but does not certify academic content, physical devices, production storage, live workers or deployment.
