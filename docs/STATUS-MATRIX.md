@@ -2159,3 +2159,38 @@ Correction prepared: explicit `.ts` import, abort/active guard after response-bo
 | W9 | CLI + incomplete-evidence exit tests pass | IMPLEMENTED / NOT RUN against complete release evidence | W1-W8 complete, exact-head evidence and zero critical/high defects |
 
 Latest main SHA: `49a86c6f41954b978a9cfa98ba5cb2c8e380ff7f`. **NOT RELEASE-READY** until exact-head CI is green and W1/W7/W8 acceptance gaps are resolved.
+
+## CURRENT EXECUTION DASHBOARD — Marathon 24 (22 December 2026)
+
+**Code head before this documentation sync:** `d782d4e00f84a748fa97fbf1c4626b1678b2a2f9`.  
+**Last completed exact-head CI:** #1909 / run `50883725207`, SUCCESS 3/3 on `9a561185d4915722ae77d059837592e877111ef8`.  
+**Latest code head:** requires a new exact-head run; #1909 does not validate the later W1/W9 additions.
+
+| Lane | Current disposition | Evidence / remaining work |
+|---|---|---|
+| W0 CI | BASELINE GREEN; FINAL HEAD PENDING | #1909 passed validate/browser/video 3/3 on exact SHA; final docs head needs its own run. |
+| W1 content | IMPLEMENTED / CI PENDING | Versioned report 1.1.0; source dossiers pinned to `cadas-video-production@0a1061ee`; M01–M03 crosswalk verified, M04–M09 source-mapped only; all nine item-level contents remain DRAFT-ITEM-LEVEL-UNVERIFIED. |
+| W2 authoring UX | AUTOMATED-PASS FOR COVERED CASES | Responsive 360/375/768/1440, keyboard focus, visible button names, save-failure recovery. Full axe/accessibility-tree and Admin/teacher end-to-end journeys remain. |
+| W3 learner | AUTOMATED-PASS FOR COVERED CASES | Revision-isolated progress, blocked-localStorage fallback, learner-safe export and answer-key stripping. Expanded browser-engine/touch/accessibility matrix remains. |
+| W4 visual/3D | AUTOMATED-PASS FOR SYNTHETIC CASES | GLTF abort/late parse/body-read race, resource disposal and WebGL restore injection. Broader asset failure/repeated lifecycle matrix remains; no physical GPU claim. |
+| W5 media | AUTOMATED-PASS ON #1909 SHA | Canonical MP4, snapshots, RV-03 metadata and RV-04 stream checks; rerun after latest changes, finish caption/checkpoint parity. |
+| W6 integrated QA | PARTIAL | #1909 integrated CI green on exact SHA; final-head integrated CI and evidence aggregation remain. |
+| W7 durable worker | SIMULATED-PASS | In-memory Blob/CAS race, lease/fencing/restart/reclaim/cancel/retry/duplicate-completion coverage. No live storage or production activation. |
+| W8 RV-05 | SIMULATED-PASS / PARTIAL | Existing source→render DAG on canonical fake job record. No autonomous dispatcher or production worker activation. |
+| W9 scorecard | IMPLEMENTED / NOT RUN | CLI rehashes actual evidence bytes and checks metadata/head/lane; complete W1–W8 immutable evidence bundle is not yet assembled. |
+
+### W1 source confidence
+- 3/9 crosswalk verified: M01, M02, M03.
+- 6/9 source-mapped only: M04–M09.
+- 9/9 item-level content remains draft/unverified.
+- The M03 status correction is limited to its official textbook/curriculum crosswalk; it is not academic item approval.
+
+### W9 integrity contract
+The scorecard builder can return only `STRUCTURE-VALID`. The CLI returns `TECHNICAL-READY` only after it reads the CI and W1–W8 evidence files, recomputes SHA-256, rejects unsafe paths, and matches each artifact's schema, head SHA, lane/status and HTTPS reference. No real complete evidence bundle has been submitted to the CLI.
+
+### CI history and corrections
+- #1909 / run `50883725207`: SUCCESS 3/3 on `9a561185d4915722ae77d059837592e877111ef8`; artifact `rv-03-remotion-acceptance` ID `17473896468`, SHA-256 `f90ee2fc02edbc2d6cdd12b7e17589f56727bb150f291ce287da846eaa8502ee`.
+- #1923 / run `50934716177` on older SHA `ffd9f700ed756e3fedc117d59443855dbeb328dc`: browser E2E passed; validate failed the new W1 objective-equivalence assertions because M01's video and session objective strings differed. The comparator now checks shared learning concepts; M03 crosswalk metadata and the report were also reconciled. Do not count #1923 as green.
+- Latest code SHA `d782d4e00f84a748fa97fbf1c4626b1678b2a2f9` requires fresh exact-head CI. The final documentation commit also requires exact-head CI.
+
+**Release decision: PARTIAL / NOT RELEASE-READY.** Worker/operator flags OFF; no branch/PR, deployment, production storage mutation, paid provider request or external publishing.
