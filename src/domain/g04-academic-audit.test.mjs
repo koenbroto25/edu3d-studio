@@ -30,8 +30,8 @@ test("automated G04 audit covers all nine chapters without structural blockers",
     }, `${chapter.code}: automated audit must never self-approve release gates`)
     allIssues.push(...issues.map(issue => ({ chapter: chapter.code, ...issue })))
   }
-  assert.equal(G04_CHAPTERS.filter(chapter => chapter.sourceStatus === "crosswalk-verified").length, 2)
-  assert.equal(G04_CHAPTERS.filter(chapter => chapter.sourceStatus === "draft-from-mapping").length, 7)
+  assert.equal(G04_CHAPTERS.filter(chapter => chapter.sourceStatus === "crosswalk-verified").length, 3)
+  assert.equal(G04_CHAPTERS.filter(chapter => chapter.sourceStatus === "draft-from-mapping").length, 6)
   assert.ok(allIssues.some(issue => issue.severity === "review"), "non-blocking academic review signals must remain visible")
 })
 
