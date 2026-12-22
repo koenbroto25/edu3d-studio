@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { createReleaseEvidenceBundle } from "../../scripts/generate-release-evidence.mjs"
@@ -82,7 +82,8 @@ test("release evidence generator refuses skipped tests and missing RV-05 accepta
   const f = await fixture()
   try {
     const unitPath = path.join(f.inputDirectory, "validate", "unit-tests.log")
-    await writeFile(unitPath, (await import("node:fs/promises")).readFile(unitPath, "utf8").then(text => text.replace("# skipped 0", "# skipped 1")))
+    const unitLog = await readFile(unitPath, "utf8")
+    await writeFile(unitPath, unitLog.replace("# skipped 0", "# skipped 1"))
     await assert.rejects(() => createReleaseEvidenceBundle({
       inputDirectory: f.inputDirectory,
       outputDirectory: f.outputDirectory,
