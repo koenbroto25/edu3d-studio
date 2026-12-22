@@ -11,7 +11,8 @@
     "test": "node --experimental-strip-types --experimental-loader ./api/_lib/ts-source-loader.mjs --test api/_lib/*.test.mjs src/services/*.test.mjs src/domain/*.test.mjs src/server/audio/*.test.mjs",
     "test:e2e": "playwright test",
     "scorecard:release": "node scripts/release-readiness-scorecard.mjs",
-    "test:scorecard": "node --test src/domain/release-readiness-scorecard.test.mjs src/domain/release-readiness-scorecard-cli.test.mjs"
+    "test:scorecard": "node --test src/domain/release-readiness-scorecard.test.mjs src/domain/release-readiness-scorecard-cli.test.mjs",
+    "report:g04": "node --experimental-strip-types --experimental-loader ./api/_lib/ts-source-loader.mjs scripts/generate-g04-content-quality-report.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.3.1",
