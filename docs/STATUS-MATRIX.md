@@ -2383,3 +2383,28 @@ Parallelize independent audit/test work; serialize shared-file integration direc
 | M45 | Implemented but blocked by incomplete W1 and consolidated W1–W8 evidence |
 
 W1 remains 3/9 dossier crosswalk-verified, 6/9 source-mapped only and 9/9 item-level content unverified. W2–W8 evidence is not yet a complete immutable exact-head bundle. **Overall NO-GO / NOT RELEASE-READY.** Production boundaries remain unchanged: no Vercel, Neon/Blob writes, live workers/queues, paid providers or external publication.
+
+
+
+## EXACT-HEAD STATUS — 22 December 2026
+
+**Main SHA:** `9b1d9b0b57563d6d083f942ec5367f996befe40d`  
+**CI #1994 / run `51048678846`: PASS 3/3.**
+
+| Gate | Latest verified state | Notes |
+|---|---|---|
+| validate | PASS | Dependency/security gate, API helper tests, TypeScript typecheck and build passed |
+| browser-e2e | PASS | 14 passed, 2 skipped; save/new/reopen/source restoration and accessible-name checks included |
+| video-render | PASS | RV-03 render/metadata/frames and RV-04 75s audio/video verification passed |
+| M40 bundle | PARTIAL | three-core 549.03 kB still triggers Vite's >500 kB warning |
+| W1 | PARTIAL | 3/9 crosswalk-verified; 6/9 source-mapped only; 9/9 item-level content unverified |
+| W2 | PARTIAL | Latest Chromium test flow passes; wider Admin/teacher recovery and accessibility audit outstanding |
+| W3–W4 | PARTIAL | Two skips; no physical GPU/device or cross-engine proof |
+| W5 | AUTOMATED PASS | Cue/render parity and render stream checks pass |
+| W6 | PARTIAL | Full immutable W1–W8 evidence bundle not assembled |
+| W7–W8 | SIMULATION ONLY | Fake storage/worker tests; no production activation |
+| W9 | BLOCKED / NOT RUN | W1–W8 evidence prerequisites incomplete |
+
+Artifacts from run #1994: RV-03 ID `17543355805` (3,119,932 bytes; ZIP SHA-256 `dca1e29215ef6bd82dfcc502985930de37c415a9c54ba6b896af8da050c49b1f`); render-lock ID `17543540623` (31,502 bytes; ZIP SHA-256 `5a9b7cc9b932a5b98166e3ccb7ff1ed6d3b43f2505d67a11e1c6f36fc0e57c8d`). RV-04: 75s audio + 75s video, 15 audio cues.
+
+**Release: NO-GO / NOT RELEASE-READY.** Do not interpret green CI as full UAT or deployment approval. Production boundaries remain: no Vercel deployment, production Neon/Blob writes, live workers/queues, paid providers or external publishing.
