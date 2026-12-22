@@ -35,7 +35,8 @@ test("source confidence remains explicit by chapter and never overstates draft m
  const statusByCode=Object.fromEntries(G04_CHAPTERS.map(chapter=>[chapter.code,chapter.sourceStatus]));
  assert.equal(statusByCode["G04-M01"],"crosswalk-verified");
  assert.equal(statusByCode["G04-M02"],"crosswalk-verified");
- for(const code of ["G04-M03","G04-M04","G04-M05","G04-M06","G04-M07","G04-M08","G04-M09"])assert.equal(statusByCode[code],"draft-from-mapping",code);
+ assert.equal(statusByCode["G04-M03"],"crosswalk-verified");
+  for(const code of ["G04-M04","G04-M05","G04-M06","G04-M07","G04-M08","G04-M09"])assert.equal(statusByCode[code],"draft-from-mapping",code);
 });
 
 
