@@ -6,7 +6,7 @@ function isEvidenceDigest(value) { return typeof value === "string" && /^[a-f0-9
 function isEvidenceRef(value) { return typeof value === "string" && (value.startsWith("https://") || value.startsWith("ci://")) && !value.split("").some(character => character.charCodeAt(0) <= 32); }
 function isSafeEvidencePath(value) {
   return typeof value === "string" && value.trim().length > 0
-    && !value.includes("\\0") && !value.startsWith("/")
+    && !value.includes("\0") && !value.startsWith("/")
     && !/^[a-zA-Z]:[\\/]/.test(value)
     && !value.split(/[\\/]/).includes("..");
 }
