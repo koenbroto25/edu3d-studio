@@ -776,7 +776,7 @@ test("Admin can save a private project revision, start a new project, and reopen
   await projectCard.getByRole("button", { name: "Buka" }).click()
   await expect(page.getByLabel("Nama proyek")).toHaveValue("Admin Teacher Save Reopen Acceptance")
   await expect(page.getByLabel("Brief proyek")).toHaveValue("Acceptance flow for private project persistence and source restoration.")
-  await expect(page.getByLabel("Raw material / referensi (opsional)")).toHaveValue("Sumber referensi uji: konsep pecahan dan representasi visual.")
+  await expect(page.getByLabel("Isi sumber")).toHaveValue("Sumber referensi uji: konsep pecahan dan representasi visual.")
   await expect(page.getByRole("status").filter({ hasText: /Proyek dibuka · revision 1/ })).toBeVisible()
   expect(revisions).toHaveLength(1)
 })
