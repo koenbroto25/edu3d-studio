@@ -2315,3 +2315,43 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 6. **Release separation:** `TECHNICAL-READY` is not deployment authorization. No Vercel deployment, production Neon/Blob writes, paid provider calls, worker activation or external publishing without a separate explicit decision.
 
 **Decision at this checkpoint: PARTIAL / NOT RELEASE-READY.** #1938 is green on its own SHA; #1939 has validate green but browser and video-render are still running on the current roadmap SHA. W1 item-level verification, expanded W2–W5/W7 evidence, W8 closeout and the real W9 scorecard remain open.
+
+
+## MARATHON 27 — exact-head CI closeout and warning register (22 December 2026)
+
+### Exact-head result after Marathon 26
+- Latest main SHA at verification: `cbf5836090271367bfb2366808fcaa8ea64893c7`.
+- GitHub Actions run **#1940 / 50937059676** completed **SUCCESS 3/3** on this exact SHA:
+  - `validate`: SUCCESS; **267 tests passed, 0 failed**, typecheck and build completed.
+  - `browser-e2e`: SUCCESS; **13 passed** in 32.4 seconds.
+  - `video-render`: SUCCESS; acceptance render, snapshots, RV-03 metadata and RV-04 audio/video verification completed.
+  - RV-04 verification log reports **75 seconds video duration and 75 seconds audio duration**.
+- Artifacts from #1940:
+  - `rv-03-remotion-acceptance`, artifact ID `17495783930`, size 3,119,932 bytes, SHA-256 `f208e6e8353130ddef73ab32454bb2cdcbe81de19d34737051a6300849db8213`.
+  - `video-render-package-lock`, artifact ID `17496479013`, size 31,502 bytes, SHA-256 `0e47a101e353e98de334ad6a9e430d848831488528a7e3a5da157d793b48b39d`.
+- CI #1939 / run `50936656563` also subsequently completed 3/3 on prior SHA `3457fda...`; its evidence is not substituted for #1940.
+- Browser logs still show Node `punycode` deprecation and GitHub action Node 20 deprecation warnings; video logs additionally show `url.parse()` deprecation. These are non-failing warnings, but are added to the maintenance backlog. Do not perform an untested mass upgrade of Actions or dependencies.
+
+### Revised W0–W9 state
+| Lane | State after #1940 | Remaining closure |
+|---|---|---|
+| W0 | **AUTOMATED-PASS on SHA cbf5836** | Rerun CI after this roadmap commit and bind evidence to the resulting new exact SHA. |
+| W1 | Structural report PASS; item content unverified | Academic item-by-item review and independent source claim verification remain open. |
+| W2 | 13 browser E2E cases pass | Expand accessibility tree/axe, keyboard, focus, Admin/teacher full journeys and recovery. |
+| W3 | Existing safety tests pass | Extend offline, privacy, progress isolation, touch and browser matrix. |
+| W4 | Existing synthetic lifecycle tests pass | Add real fixture failure, context loss/restoration and repeated lifecycle/resource leak assertions. |
+| W5 | **Automated render and RV-04 stream verification PASS** | Add cue/caption/checkpoint parity and independent visual inspection of rendered evidence. |
+| W6 | Partial integration | Aggregate independently attributable W1–W8 artifacts; not yet a complete evidence bundle. |
+| W7 | Simulated only | CAS/fencing/concurrency/retry/idempotency evidence remains to be closed. |
+| W8 | Simulated/partial | RV-05 bounded orchestration test remains; no production worker. |
+| W9 | Implemented, not executed on real bundle | Assemble all exact-SHA artifacts and run CLI; do not claim TECHNICAL-READY before that. |
+
+### Marathon 28–32 execution order
+1. **Parallel lane work:** W1 content/source audit; W2 accessibility and role journeys; W3 privacy/offline/touch; W4 renderer lifecycle; W5 cue/caption parity; W7 concurrency emulator. Keep independent evidence files and record exact candidate SHA.
+2. **Main integration:** serialize edits to shared files on `main`, run focused tests immediately, then full validation. No branches, no PRs.
+3. **W6 aggregation:** reject missing, stale-SHA, duplicate, or unverifiable evidence; retain a manifest mapping every artifact to lane, test command, commit and digest.
+4. **W8 bounded test:** execute RV-05 only after W7 passes its deterministic local tests. Worker flags OFF; no live queues or external provider.
+5. **W9 release verification:** after a final code freeze, run all three CI jobs on the same SHA; collect artifacts; construct the actual evidence bundle; run `npm run scorecard:release -- <release-evidence.json>`; fix every error and repeat.
+6. **Maintenance warnings:** assess Actions runtime and transitive deprecations as a separate, pinned dependency maintenance task with focused tests and CI. Do not mix opportunistic dependency upgrades into unrelated lane changes.
+
+**Current acceptance decision:** CI green on `cbf5836...`, but the roadmap update below will create a new head and must receive its own CI run. Product remains **PARTIAL / NOT RELEASE-READY** because W1 item verification, expanded W2–W5/W7 evidence, W6 aggregation, W8 closeout and the real W9 evidence bundle are outstanding.
