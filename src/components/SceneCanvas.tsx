@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react"
 import {
   AmbientLight, BoxGeometry, type BufferGeometry, Clock, Color, DirectionalLight, Group,
   MathUtils, Mesh, MeshStandardMaterial, type Object3D, PerspectiveCamera, PlaneGeometry,
-  PointLight, Raycaster, Scene, SphereGeometry, TorusGeometry, Vector2, WebGLRenderer
+  PointLight, Raycaster, Scene, SphereGeometry, TorusGeometry, Vector2
 } from "three"
+import { WebGLRenderer } from "three/src/renderers/WebGLRenderer.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { applySceneNodeTransform, validateProjectScene, type ProjectScene, type ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
