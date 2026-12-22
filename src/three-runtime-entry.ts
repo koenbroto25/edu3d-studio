@@ -76,6 +76,7 @@ export {
   TorusGeometry,
   TriangleFanDrawMode,
   TriangleStripDrawMode,
+  TrianglesDrawMode,
   Vector2,
   Vector3,
   VectorKeyframeTrack
