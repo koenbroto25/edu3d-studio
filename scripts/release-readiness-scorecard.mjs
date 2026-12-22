@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFile, realpath, stat } from "node:fs/promises"
 import path from "node:path"
-import { buildReleaseReadinessScorecard, REQUIRED_LANES } from "../src/domain/release-readiness-scorecard.mjs"
+import { buildReleaseReadinessScorecard, REQUIRED_JOBS, REQUIRED_LANES } from "../src/domain/release-readiness-scorecard.mjs"
 
 const inputArgument = process.argv[2]
 
@@ -33,8 +33,24 @@ async function verifyEvidenceArtifacts(evidence, baseDirectory) {
       }
       const bytes = await readFile(artifactPath)
       const actualDigest = createHash("sha256").update(bytes).digest("hex")
-      if (actualDigest !== entry.evidenceDigest) {
+      if (actualDigest !== String(entry.evidenceDigest).toLowerCase()) {
         errors.push(`${label} evidence SHA-256 does not match the artifact bytes.`)
+        continue
+      }
+      let artifact
+      try { artifact = JSON.parse(bytes.toString("utf8")) }
+      catch {
+        errors.push(`${label} evidence artifact is not valid JSON.`)
+        continue
+      }
+      const commonValid = artifact?.schemaVersion === "edu3d.release-evidence.v1"
+        && artifact.headSha === evidence.headSha
+        && artifact.evidenceRef === entry.evidenceRef
+      const laneValid = label === "CI"
+        ? artifact.kind === "ci" && REQUIRED_JOBS.every(job => artifact.jobs?.[job] === "success")
+        : artifact.kind === "lane" && artifact.lane === label && artifact.status === entry.status
+      if (!commonValid || !laneValid) {
+        errors.push(`${label} evidence metadata does not match the scorecard head, lane and claimed result.`)
         continue
       }
       verifiedArtifacts.push({ lane: label, evidencePath: entry.evidencePath, evidenceDigest: actualDigest })
