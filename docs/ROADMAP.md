@@ -2270,3 +2270,48 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 5. **Release gate:** require all three CI jobs SUCCESS on one exact final SHA, zero critical/high defects, W1 item-level academic sign-off, complete W1–W8 evidence and W9 `TECHNICAL-READY`. Deployment is a separate decision and remains disabled.
 
 **Release decision remains PARTIAL / NOT RELEASE-READY.** A successful validate and browser job do not substitute for the pending video-render job or the missing W1–W9 acceptance evidence.
+
+
+## MARATHON 26 — exact-head CI reconciliation and finalization sequence (22 December 2026)
+
+### Exact-head CI evidence
+- Canonical branch remains `main`; no branch or PR was created.
+- CI #1938 / run `50935787709` completed **SUCCESS 3/3** on SHA `85897c0b031df4dd6569e6c5da662f54360bed85`.
+  - `validate`: **267/267 PASS**, typecheck and build successful.
+  - `browser-e2e`: **13/13 PASS**.
+  - `video-render`: PASS; canonical acceptance MP4, first/middle/last snapshots, RV-03 metadata, RV-04 audio/video verification and evidence uploads all completed.
+  - Artifact `rv-03-remotion-acceptance`: ID `17496441267`, SHA-256 `f75614b1daff85978beb3c6102be5c5ea4fd83a84bdf5ddacb0d60f537122d3b`. Lockfile artifact ID `17495942492`, SHA-256 `5cd20866d44811556f9e917ca1f356302216c99cc15b0c9bbaa53fc97267a807`.
+- Roadmap commit `3457fda2666d6197df4e2b78fbdb3ac4409fd6ba` triggered CI #1939 / run `50936656563` on that exact SHA. At this checkpoint:
+  - `validate`: **SUCCESS** (API tests, typecheck and build completed).
+  - `browser-e2e`: **IN_PROGRESS**, Chromium installation active.
+  - `video-render`: **IN_PROGRESS**, canonical acceptance MP4 rendering active; no artifact uploaded yet.
+  - Therefore current exact-head CI remains **1/3 jobs complete successfully; overall IN_PROGRESS**. #1938 is a successful prior code head, not a substitute for #1939.
+- No failing job is currently reported for #1939; no speculative rerun or unrelated code change is warranted while its two jobs are active.
+
+### W1 / W9 implementation audit
+- W1 report implementation and tests confirm nine chapters, 36 online sessions, 12 teacher-clinic sessions, zero structural failures in the deterministic report, 3/9 crosswalk-verified and 6/9 source-mapped-only. All nine chapters remain `DRAFT-ITEM-LEVEL-UNVERIFIED`; source-claim content is not independently verified by the structural report. No academic status is promoted.
+- W9 scorecard audit confirms the CLI recomputes SHA-256 from actual evidence artifact bytes, resolves paths within the evidence bundle, rejects unsafe/traversal paths, parses JSON and matches schema, exact head SHA, lane/job and claimed status. The domain-only builder returns `STRUCTURE-VALID`; only the CLI can return `TECHNICAL-READY`, and only after all CI + W1–W8 evidence artifacts verify and critical/high defect count is zero. The actual complete evidence bundle has **not** been assembled or run; W9 remains **NOT-RUN / NOT-READY**.
+
+### Current W0–W9 disposition
+| Lane | Status | Remaining closeout |
+|---|---|---|
+| W0 | PRIOR EXACT-HEAD GREEN; CURRENT EXACT-HEAD PARTIAL | Complete #1939 browser and video jobs; verify all three jobs and uploaded artifacts against SHA `3457fda...`. |
+| W1 | STRUCTURAL AUTOMATED-PASS / ITEM CONTENT UNVERIFIED | Maintain source boundaries; run deeper item-level schema, scope, answer, worked-example and objective backtests; report ambiguity as UNVERIFIED. |
+| W2 | COVERED BROWSER CASES PASS | Expand Admin/teacher journeys, save/reopen/context-switch/failure recovery, axe/accessibility-tree and keyboard/focus assertions. |
+| W3 | COVERED SAFETY TESTS PASS | Expand browser-engine, offline/network failure, touch/viewport emulation, progress isolation and learner export privacy. Label all emulation accurately. |
+| W4 | SYNTHETIC LIFECYCLE PASS | Expand real fixture failure and repeated mount/unmount/resource cleanup, shader/texture restoration and context-loss injection. No physical GPU claim. |
+| W5 | #1938 PASS; #1939 PENDING | Confirm exact-head MP4, frame snapshots, metadata, RV-04 streams and artifact checksums on #1939. Then add caption/cue/checkpoint parity tests. |
+| W6 | PARTIAL | Aggregate exact-SHA evidence from all lanes; do not infer integrated readiness from CI alone. |
+| W7 | SIMULATED-PASS / FLAGS OFF | Complete competing-process CAS/ETag race, fencing, restart/reclaim, cancel/retry and idempotency evidence using local deterministic emulator only. |
+| W8 | SIMULATED / PARTIAL | Exercise RV-05 only through existing canonical job/orchestrator after W7 local simulations and exact-head CI; bounded runtime, flags OFF, no live worker. |
+| W9 | IMPLEMENTED / NOT RUN | Assemble immutable W1–W8 + CI evidence bundle; run CLI scorecard against exact final main SHA; remediate every NOT-READY finding. |
+
+### Marathon 27–31 — dependency-aware parallel execution
+1. **Wave A — independent audits in parallel:** W1 item-level backtest; W2 Admin/teacher and accessibility suite; W3 learner offline/privacy matrix; W4 GLTF/WebGL lifecycle fixtures; W5 caption/cue/checkpoint parity; W7 deterministic worker/CAS concurrency. Each lane must produce reproducible test output and an evidence file tied to the candidate SHA.
+2. **Integration — serialized on main:** shared manifests, renderer, orchestrator, tests and roadmap are integrated one at a time. Run the smallest relevant test immediately after each integration. No branches, no PRs.
+3. **Wave B — W6/W8:** aggregate W1–W7 evidence in W6. Only then run bounded RV-05 local orchestration tests in W8. Worker/operator flags remain OFF.
+4. **Wave C — W9:** freeze candidate main SHA; require CI `validate`, `browser-e2e`, and `video-render` SUCCESS on that same SHA; collect CI and W1–W8 artifacts; recompute/verify every artifact digest; require zero unresolved critical/high defects; run `npm run scorecard:release -- <release-evidence.json>`.
+5. **Backtest loop:** any failed assertion blocks its lane; inspect the failing job log, correct the smallest source/test defect, rerun lane tests, and rerun exact-head CI. Never rewrite historical failed runs as successes or reuse prior-SHA evidence.
+6. **Release separation:** `TECHNICAL-READY` is not deployment authorization. No Vercel deployment, production Neon/Blob writes, paid provider calls, worker activation or external publishing without a separate explicit decision.
+
+**Decision at this checkpoint: PARTIAL / NOT RELEASE-READY.** #1938 is green on its own SHA; #1939 has validate green but browser and video-render are still running on the current roadmap SHA. W1 item-level verification, expanded W2–W5/W7 evidence, W8 closeout and the real W9 scorecard remain open.
