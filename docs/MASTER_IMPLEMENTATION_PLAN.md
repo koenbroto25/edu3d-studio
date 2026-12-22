@@ -278,3 +278,21 @@ Disposition refinement:
 9. **Release boundary:** overall status remains **PARTIAL / NOT RELEASE-READY**. Human academic review, accessibility/device QA, independent media QA, complete evidence aggregation and W8/W9 remain open.
 
 No feature branches or PRs; no Vercel deployment, production Neon/Blob writes, live worker/queue, paid-provider invocation, OAuth publication or external publishing.
+
+
+
+## 13. Marathon 33 — TypeScript regression and correction
+
+- Dynamic GLTF loader candidate `97f414fffbcb83008306b121a921e05a7e2a247d` was caught by exact-head CI #1955 / run `50986644241`: `validate` failed TypeScript at `SceneCanvas.tsx(148,15)` because `node.assetId` narrowing was not retained inside a deferred `.then()` callback.
+- Corrective commit: `c84b51d30db6ec298742d506beeaa67fd3e4d97e`. It captures the already-checked `node.assetId` into a local constant before the dynamic import and passes that string into `loadGltfAsset`. No unsafe assertion was added.
+- This is a verified defect discovery and code correction, not yet a verified passing build. Exact-head CI for `c84b51d...` must pass all 3 jobs before the change is accepted.
+- The W4 inventory count is **15 test cases** (GLTF lifecycle 3, resource lifecycle 4, WebGL context restoration 8). The W7 inventory count is **35 test cases** (blob lease store 9, lease runtime 8, worker route 13, orchestrator 5). Counts are source inventory only; exact-head CI logs are required to claim execution/pass.
+- #1953 / run `50986276027` was still at RV-04 audio render when last inspected; validate and browser had passed. #1955's validate failed as described; browser/video jobs were still active at last poll. Earlier #1952 success is tied only to SHA `ff40c528...`.
+- Latest main has continued with roadmap/plan reconciliation commits; the latest documentation SHA requires its own exact-head CI. Do not reuse #1952 or partial #1955 results as evidence for a newer SHA.
+
+### Immediate execution order
+1. Complete the active render job and inspect RV-04 stream verification plus artifact uploads.
+2. Run exact-head CI on the corrected code; verify validate, browser and video-render all succeed on the same SHA.
+3. Record actual new chunk sizes and whether the GLTF parser is separated. Keep the 500 kB warning open if any emitted chunk still exceeds threshold.
+4. Reconcile both docs to the corrected CI and artifacts; then require exact-head CI on the final documentation commit.
+5. Keep overall status **PARTIAL / NOT RELEASE-READY** until W1–W9 acceptance evidence is complete. No deployment, live worker or production mutation is authorized.
