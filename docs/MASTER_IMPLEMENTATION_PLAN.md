@@ -129,3 +129,23 @@ Until then the truthful status remains **PARTIAL / NOT RELEASE-READY**. Deployme
 - Maintenance backlog: Node `punycode`/ `url.parse()`, GitHub Actions Node 20 runtime, Rollup annotation warnings. Address separately with pinned dependency/action changes and exact-head regression.
 - Latest roadmap commit: `13233ca73c95c841f811df4aa3f465dbd591f1d8`. This documentation commit requires its own exact-head CI run; prior #1942 evidence is not transferable to this SHA.
 - Decision remains **PARTIAL / NOT RELEASE-READY**. W1 item-level review, expanded W2–W5/W7, W6 evidence aggregation, W8 bounded RV-05, and W9 actual CLI scorecard remain open.
+
+
+## 9. W9 lane-specific acceptance contract
+
+The scorecard must not accept a generic `AUTOMATED-PASS` or `SIMULATED-PASS` label as closure for every lane. It enforces the following lane-specific states:
+
+| Lane | Required state |
+|---|---|
+| W1 | `ACADEMIC-ITEM-REVIEW-PASS` |
+| W2 | `ACCESSIBILITY-UX-PASS` |
+| W3 | `PRIVACY-OFFLINE-PASS` |
+| W4 | `RUNTIME-LIFECYCLE-PASS` |
+| W5 | `MEDIA-QA-PASS` |
+| W6 | `EVIDENCE-AGGREGATED` |
+| W7 | `SIMULATED-PASS` |
+| W8 | `BOUNDED-ORCHESTRATION-PASS` |
+
+The scorecard policy was hardened in Marathon 29 after identifying that the prior generic status allowlist could permit a simulation or structural check to be represented as closure for an unrelated lane. Domain tests reject generic W1 status and simulated-only W8 status; CLI fixtures now use lane-specific metadata.
+
+A status label and matching digest are not a reviewer signature. W1 evidence must identify the pinned source basis, item inventory reviewed, reviewer, and decision. W2 and W5 evidence must include relevant accessibility/visual QA findings. Synthetic test fixtures validate the scorecard implementation only and must never be submitted as actual release evidence.
