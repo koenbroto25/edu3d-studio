@@ -2651,3 +2651,48 @@ No branches/PRs, Vercel deployment, production Neon/Blob mutation, live worker a
 - Source disposition remains explicit: M01–M03 retain their recorded crosswalk status; M04–M09 remain `UNVERIFIED-SOURCE-CROSSWALK` until a precise official CP/textbook locator is evidenced. CADAS commit pinning identifies a source version; it is not official-source validation.
 - W1 closeout target is `AUTOMATED-PASS WITH EXPLICIT SOURCE LIMITATIONS` after the new test, full validate suite, typecheck/build and exact-main CI pass. No teacher/reviewer sign-off is a prerequisite under the 21 December policy override.
 - Do not upgrade the product-wide release posture. W1 closure does not close W2/W3/W5/W6/W7/W8/W9 and does not authorize deployment or production mutation.
+
+
+## MARATHON 36 — M01 objective-traceability correction and current finalization checkpoint (22 December 2026)
+
+**Canonical branch:** `main`  
+**Current code head at this checkpoint:** `001be36645a013a7dd76959e20c94144fae3d067`  
+**Exact-head CI:** #1969 / run `51039026001` — queued/pending when this entry was written; no job results yet.
+
+### W1 findings and corrective changes
+
+- CI #1966 / run `50988537921` on `04c72c0c2df360c87ea2c43f5fc5ebba5c1acb0b` found 1 failing test out of 271: the M01 thematic mechanic used abbreviated objective labels that were not exact members of the canonical chapter objective list.
+- Corrected on `main` in `5310e43a05c631765de9118853e523d406b828df`: M01 thematic mechanics now reference the canonical chapter objective strings.
+- The next run #1967 / `51038738986` found a second traceability inconsistency: the M01 Lesson 2 objective omitted the ending scope phrase present in the chapter objective. Corrected in `7647a06431d89c6e3ce8a80f9b3601cad79e467e`.
+- A source audit then identified the same exact-string mismatch pattern in M01 online delivery objectives. Corrected in `001be36645a013a7dd76959e20c94144fae3d067`: O1, O2 and O3 now map to the corresponding canonical chapter objectives. The changes preserve the existing lesson/session content; they do not broaden the curriculum scope.
+- These were data traceability defects, not reasons to weaken the assertions. The test continues to require exact objective membership.
+- #1967 browser E2E passed; its validate job failed on the Lesson 2 mismatch. Its video-render job was still running at the time of this checkpoint. Do not count #1967 as a green CI run.
+- #1968 on `7647a064...` was superseded/cancelled by the subsequent source correction. #1969 on the current code head is the acceptance run to inspect.
+
+### W1 acceptance boundary
+
+- The W1 test inventory covers nine chapters, 27 lessons, 36 online sessions, 12 teacher clinics, and 29 existing assessment answer-key regression checks.
+- The answer-key tests lock the current baseline and independently recompute representative arithmetic. They are regression checks, not a general-purpose proof checker or item-by-item official textbook certification.
+- M01–M03 crosswalk status remains limited to the recorded dossier mapping. M04–M09 remain `UNVERIFIED-SOURCE-CROSSWALK`; do not promote them based on thematic similarity.
+- W1 remains **AUTOMATED-PASS CANDIDATE / exact-head CI pending** until #1969 validates all required jobs on the current main SHA.
+
+### Current W0–W9 disposition
+
+| Lane | Disposition at this checkpoint | Next evidence required |
+|---|---|---|
+| W0 | **PENDING** on current head | All three required CI jobs green on exact final main SHA. |
+| W1 | **AUTOMATED-PASS CANDIDATE** | Exact-head validate/browser/video CI; preserve source uncertainty labels. |
+| W2 | **AUTOMATED-PASS FOR COVERED CASES / PARTIAL** | Full Admin/teacher journeys, deeper axe/accessibility-tree and save/reopen recovery matrix. |
+| W3 | **AUTOMATED-PASS FOR COVERED CASES / PARTIAL** | Expand browser-engine, offline/network, touch, accessibility and learner-progress isolation evidence. |
+| W4 | **SYNTHETIC-PASS FOR COVERED LIFECYCLE CASES / PARTIAL** | Exact-head execution plus broader browser lifecycle/failure coverage; no physical GPU claim. |
+| W5 | **AUTOMATED RENDER BASELINE / PARTIAL** | Exact-head render and stream verification, plus cue/caption/checkpoint parity evidence. |
+| W6 | **PARTIAL** | Immutable evidence aggregation tied to one exact SHA, including artifact sizes and recomputed digests. |
+| W7 | **SIMULATED-PASS BASELINE / PARTIAL** | Exact-head execution of 35 local test cases and evidence aggregation; no live worker/storage claim. |
+| W8 | **SIMULATED / PARTIAL** | Bounded RV-05 integration evidence after W7; worker flags remain OFF. |
+| W9 | **NOT RUN / NOT READY** | Complete immutable W1–W8 evidence bundle and execute the release scorecard CLI. |
+
+**Release posture: PARTIAL / NOT RELEASE-READY.** This is a technical acceptance status, not deployment authorization.
+
+### Controls maintained
+
+No feature branch or PR, no Vercel deployment, no production Neon/Blob mutation, no live worker/queue activation, no paid-provider call, no OAuth publication and no external publishing. Shared-file writes remain serialized on `main`; independent audits may run in parallel.
