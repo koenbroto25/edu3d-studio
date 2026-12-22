@@ -330,3 +330,42 @@ No feature branches or PRs; no Vercel deployment, production Neon/Blob writes, l
 3. Execute W1/W2/W3/W4/W5/W7 independent audits and tests in parallel; serialize shared-file changes on main.
 4. Aggregate W6 evidence; allow bounded W8 only after W7 passes; run W9 scorecard only with genuine exact-SHA evidence.
 5. Keep all deployment and production actions outside this finalization scope: no Vercel, no production Neon/Blob mutation, no live worker, no paid provider, no OAuth publication or external publishing.
+
+
+## 15. Marathon 36 — W1 M01 traceability fixes and finalization checkpoint (22 December 2026)
+
+**Current main before this plan sync:** `001be36645a013a7dd76959e20c94144fae3d067`.  
+**W1 code corrections:** `5310e43a05c631765de9118853e523d406b828df`, `7647a06431d89c6e3ce8a80f9b3601cad79e467e`, `001be36645a013a7dd76959e20c94144fae3d067`.  
+**CI #1969 / run `51039026001`:** queued/pending on the current code head at the time of the roadmap checkpoint; no job results were available.
+
+### Defect and correction record
+
+- #1966 exposed an exact-objective mismatch in M01 thematic mechanics (270/271 API helper tests passed). The mechanics labels were aligned to canonical chapter objectives; assertions were retained.
+- #1967 exposed a second mismatch in M01 Lesson 2 objective wording. The lesson objective was aligned to the full canonical objective string.
+- The M01 online delivery objective labels O1–O3 were also reconciled to the corresponding canonical chapter outcomes. No new scope was introduced.
+- #1967 browser E2E passed, but validate failed on the Lesson 2 mismatch. The video-render job was still active at the last inspection. Neither #1966 nor #1967 is a green exact-head acceptance run.
+- #1968 was superseded/cancelled. #1969 is the required current-head run; re-check all jobs and artifacts before promoting W0/W1.
+
+### W1 evidence and limits
+
+- Deterministic inventory and regression checks: 9 chapters, 27 lessons, 36 online sessions, 12 teacher clinics, 29 assessment answer-key baselines.
+- Representative arithmetic is independently recomputed. This is not a general-purpose proof checker and does not certify every wording/source claim.
+- M01–M03 crosswalk status is limited to the recorded dossier mapping. M04–M09 remain `UNVERIFIED-SOURCE-CROSSWALK`.
+- W1 is **AUTOMATED-PASS CANDIDATE / CI PENDING** until exact-head validate, browser and video jobs pass on the final main SHA.
+
+### Current workstream disposition
+
+| Lane | Status | Closeout evidence |
+|---|---|---|
+| W0 | PENDING | All required CI jobs green on final exact main SHA. |
+| W1 | AUTOMATED-PASS CANDIDATE | Exact-head CI; preserve unverified source boundaries. |
+| W2 | PARTIAL | Full Admin/teacher journey and deeper accessibility evidence. |
+| W3 | PARTIAL | Offline/network, touch, browser-engine, privacy and progress-isolation matrix. |
+| W4 | PARTIAL — synthetic lifecycle coverage | Exact-head test execution and browser lifecycle evidence; no physical GPU claim. |
+| W5 | PARTIAL — automated render baseline | Exact-head media checks and cue/caption/checkpoint parity. |
+| W6 | PARTIAL | Immutable evidence bundle with exact SHA, job, artifact size and recomputed digest. |
+| W7 | SIMULATED-PASS / PARTIAL | Exact-head execution of 35 local tests; no live worker/storage claim. |
+| W8 | SIMULATED / PARTIAL | Bounded RV-05 evidence after W7; flags OFF. |
+| W9 | NOT RUN / NOT READY | Complete W1–W8 immutable evidence bundle and release scorecard. |
+
+**Release posture remains PARTIAL / NOT RELEASE-READY.** No deployment, production storage mutation, live worker, paid provider, OAuth publication or external publishing is authorized. No branches/PRs; work remains on `main`.
