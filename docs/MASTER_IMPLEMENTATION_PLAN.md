@@ -296,3 +296,37 @@ No feature branches or PRs; no Vercel deployment, production Neon/Blob writes, l
 3. Record actual new chunk sizes and whether the GLTF parser is separated. Keep the 500 kB warning open if any emitted chunk still exceeds threshold.
 4. Reconcile both docs to the corrected CI and artifacts; then require exact-head CI on the final documentation commit.
 5. Keep overall status **PARTIAL / NOT RELEASE-READY** until W1–W9 acceptance evidence is complete. No deployment, live worker or production mutation is authorized.
+
+
+
+## 14. Marathon 34 — completed CI reconciliation and corrected candidate gate
+
+### Completed run
+- CI **#1953 / run `50986276027`** completed **SUCCESS 3/3** on roadmap commit `32d92af7052fd3979638db0ba6c52f02e2a770ac`.
+- `validate`: **268 passed, 0 failed, 0 skipped**; typecheck and build succeeded.
+- `browser-e2e`: **13 passed, 2 skipped**.
+- `video-render`: SUCCESS; RV-03 canonical render, first/middle/last snapshots, RV-04 render and stream verification succeeded.
+- RV-04: **75 seconds video + 75 seconds audio**, tolerance 0.033375 seconds.
+- Artifacts bound to the #1953 head SHA:
+  - RV-03 ID `17517750012`, 3,119,932 bytes, SHA-256 `6cc95382edc06c3307beab8c16b181d55d08ac822847899e204108ddb2e50970`.
+  - Render lockfile ID `17516044682`, 31,502 bytes, SHA-256 `d7108e048fe92be61179668fff9c309e505b08c5d6b52f25b2d919c67c8cb44f`.
+- #1953 is exact-head evidence for its roadmap SHA only; it must not be reused for later code/documentation commits.
+
+### Failed candidate and correction
+- CI #1955 / run `50986644241` on `97f414ff...` detected TypeScript error `TS2322` at `SceneCanvas.tsx(148,15)`: optional `node.assetId` was not narrowed inside the dynamic-import callback. The browser build failed for the same candidate. This is not a passing run.
+- Corrected in `c84b51d30db6ec298742d506beeaa67fd3e4d97e` by assigning the already-guarded `node.assetId` to a local constant before the promise callback. No unsafe type assertion was used.
+- A passing exact-head CI for the corrected code plus current docs remains mandatory. The latest docs SHA at the time of this reconciliation was `dbe35d357c3bab918eb4910b5bf717c268e3b795`, with CI #1960 / run `50987101298` queued. This new documentation commit supersedes that candidate and requires a fresh exact-head run.
+
+### Performance and lane status
+- Last successful measured bundle remains #1953: entry 248.07 kB / 77.33 kB gzip; HTML panel 166.56 kB / 47.69 kB gzip; SceneCanvas 623.15 kB / 161.61 kB gzip. The GLTF parser dynamic import has not yet been measured in a successful build; keep the 500 kB warning open.
+- W4 test-source inventory: **15** cases (GLTF 3, resource disposal 4, WebGL restore 8); synthetic/unit coverage only until browser/device evidence exists.
+- W7 test-source inventory: **35** cases (blob lease store 9, lease runtime 8, worker route 13, orchestrator 5); local/synthetic coverage only until exact-head CI evidence is captured. No live worker is authorized.
+- W1 still requires human item-level academic sign-off; W2/W3 expanded accessibility/privacy/offline matrix remains open; W5 needs independent visual and cue/caption/checkpoint review; W6 evidence aggregation is incomplete; W8 remains gated by W7; W9 has not been run against a real immutable evidence bundle.
+- Overall decision remains **PARTIAL / NOT RELEASE-READY**.
+
+### Next execution order
+1. Complete the exact-head CI for the corrected code and both latest documents; inspect validate/browser/video jobs, test counts, new chunk sizes and artifact digests.
+2. If the GLTF chunk split is measurable and all three jobs pass, retain it; if not, profile before making another split.
+3. Execute W1/W2/W3/W4/W5/W7 independent audits and tests in parallel; serialize shared-file changes on main.
+4. Aggregate W6 evidence; allow bounded W8 only after W7 passes; run W9 scorecard only with genuine exact-SHA evidence.
+5. Keep all deployment and production actions outside this finalization scope: no Vercel, no production Neon/Blob mutation, no live worker, no paid provider, no OAuth publication or external publishing.
