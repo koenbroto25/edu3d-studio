@@ -689,6 +689,18 @@ test("editor remains keyboard-reachable and horizontally contained at a narrow v
   )
   expect(unnamedButtons, "visible icon-only buttons need an accessible name").toEqual([])
 
+  const unnamedControls = await page.locator("input:not([type=hidden]):visible, textarea:visible, select:visible").evaluateAll(controls =>
+    controls
+      .filter(control => {
+        const element = control as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+        return !((element.getAttribute("aria-label") || "").trim()
+          || (element.getAttribute("aria-labelledby") || "").trim()
+          || element.labels?.length)
+      })
+      .map(control => (control as HTMLElement).outerHTML.slice(0, 240))
+  )
+  expect(unnamedControls, "visible form controls must have an associated label or ARIA name").toEqual([])
+
   const overflow = await page.evaluate(() => ({
     viewport: window.innerWidth,
     documentWidth: document.documentElement.scrollWidth,
