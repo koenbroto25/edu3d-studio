@@ -132,7 +132,7 @@ export const G04_M01_LEARNING_EXPERIENCE: LearningExperience = {
     ]
   },
   videoPlan: [
-    { id: "V-G04-M01-C1-O1", title: "Kode yang Salah Rak", objective: "Membaca dan menulis bilangan sampai 10.000 serta memahami nol penjaga posisi", narrationOutline: "Hook Kota Numeria; empat posisi untuk 0–9.999 dan lima posisi khusus untuk 10.000; contoh 3.286 dan 7.003; tulis 1.025 dan 8.070; jeda prediksi 9.005; lanjut ke latihan HTML baru.", durationMinutes: 6 },
+    { id: "V-G04-M01-C1-O1", title: "Kode yang Salah Rak", objective: "Membaca dan menulis bilangan cacah sampai 10.000, termasuk nol pada posisi tengah dan akhir.", narrationOutline: "Hook Kota Numeria; empat posisi untuk 0–9.999 dan lima posisi khusus untuk 10.000; contoh 3.286 dan 7.003; tulis 1.025 dan 8.070; jeda prediksi 9.005; lanjut ke latihan HTML baru.", durationMinutes: 6 },
     { id: "V-G04-M01-C1-O2", title: "Nilai di Balik Digit", objective: "Menentukan nilai digit berdasarkan posisi satuan, puluhan, ratusan, ribuan, dan puluh ribuan pada bilangan 10.000.", narrationOutline: "Retrieval 7.003; nilai digit 5 pada 2.150; uraikan 6.849; rakit 7.304; jeda prediksi 4.062; lanjut ke latihan HTML baru.", durationMinutes: 5 },
     { id: "V-G04-M01-C1-O3", title: "Gerbang Duel Kode", objective: "Membandingkan dan mengurutkan bilangan dengan alasan nilai tempat.", narrationOutline: "Bandingkan 4.582 dengan 4.528; non-contoh 7.406/7.409; urut kode arsip; estimasi kontekstual 4.860; jeda 5.308/5.380; lanjut ke latihan HTML baru.", durationMinutes: 6 }
   ],
@@ -148,7 +148,7 @@ export const G04_M01_LEARNING_EXPERIENCE: LearningExperience = {
       evidence: "Ketepatan bacaan, posisi nol dan alasan siswa."
     },
     {
-      id: "M01-C1-O2", mode: "online", objective: "Menentukan nilai digit serta komposisi dan dekomposisi bilangan",
+      id: "M01-C1-O2", mode: "online", objective: "Menentukan nilai digit berdasarkan posisi satuan, puluhan, ratusan, ribuan, dan puluh ribuan pada bilangan 10.000.",
       videoId: "V-G04-M01-C1-O2",
       guidedActivity: "Tentukan nilai digit 5 pada 4.052 dan uraikan 10.000 dalam lima posisi.",
       independentPractice: "Tentukan nilai digit 8 pada 2.083.",
