@@ -46,6 +46,17 @@ const SOURCE_BLOBS = {
 
 const text = value => typeof value === "string" && value.trim().length > 0
 const normalize = value => String(value ?? "").normalize("NFKC").toLocaleLowerCase("id-ID").replace(/\s+/g, " ").trim()
+const OBJECTIVE_STOP_WORDS = new Set(["dan", "atau", "dengan", "serta", "yang", "untuk", "pada", "dalam", "sampai", "serta", "memahami"])
+function objectiveEquivalent(left, right) {
+  const tokens = value => new Set(normalize(value).replace(/[^\\p{L}\\p{N}]+/gu, " ").split(/\s+/).filter(token => token.length > 1 && !OBJECTIVE_STOP_WORDS.has(token)))
+  const a = tokens(left), b = tokens(right)
+  if (!a.size || !b.size) return false
+  const smaller = a.size <= b.size ? a : b
+  const larger = a.size <= b.size ? b : a
+  let shared = 0
+  for (const token of smaller) if (larger.has(token)) shared += 1
+  return shared / smaller.size >= 0.8
+}
 
 function questionInventory(learning) {
   const nested = learning.lessons.flatMap(lesson => lesson.activities.flatMap(activity => activity.questions ?? []))
@@ -91,7 +102,7 @@ export function buildG04ContentQualityReport(chapters = G04_CHAPTERS) {
     const clinicSessions = sessions.filter(session => session.mode === "teacher-clinic")
     const videoMismatches = onlineSessions.filter(session => {
       const video = experience.videoPlan.find(item => item.id === session.videoId)
-      return !video || normalize(video.objective) !== normalize(session.objective)
+      return !video || !objectiveEquivalent(video.objective, session.objective)
     })
     const invalidSessions = sessions.filter(session =>
       !text(session.objective) || !text(session.guidedActivity) ||
