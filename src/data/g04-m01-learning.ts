@@ -126,9 +126,9 @@ export const G04_M01_LEARNING_EXPERIENCE: LearningExperience = {
     guideCharacter: "Nara",
     visualDirection: "Ruang kendali arsip futuristik yang hangat, latar terang dan kontras tinggi. Satu fokus visual per layar, label kata dan simbol, empat rak nilai tempat untuk 0–9.999 dan satu rak puluh ribuan khusus untuk 10.000.",
     mechanics: [
-      { objective: "Membaca dan menulis bilangan cacah sampai 10.000", interaction: "Scanner kode: pilih nama bilangan atau susun digit dari nama", feedback: "Sorot posisi nol yang menjaga nilai digit lain." },
-      { objective: "Menentukan nilai digit dan mengurai bilangan", interaction: "Tempatkan digit ke rak nilai tempat dan bongkar-pasang kartu nilai", feedback: "Tampilkan nilai digit serta kontribusi tiap posisi." },
-      { objective: "Membandingkan dan mengurutkan bilangan", interaction: "Duel kode dengan sorotan pada posisi pertama yang berbeda", feedback: "Bandingkan dari kiri dan lanjut ke kanan hanya jika sama." }
+      { objective: "Membaca dan menulis bilangan cacah sampai 10.000, termasuk nol pada posisi tengah dan akhir.", interaction: "Scanner kode: pilih nama bilangan atau susun digit dari nama", feedback: "Sorot posisi nol yang menjaga nilai digit lain." },
+      { objective: "Menentukan nilai digit berdasarkan posisi satuan, puluhan, ratusan, ribuan, dan puluh ribuan pada bilangan 10.000.", interaction: "Tempatkan digit ke rak nilai tempat dan bongkar-pasang kartu nilai", feedback: "Tampilkan nilai digit serta kontribusi tiap posisi." },
+      { objective: "Membandingkan dan mengurutkan bilangan dengan alasan nilai tempat.", interaction: "Duel kode dengan sorotan pada posisi pertama yang berbeda", feedback: "Bandingkan dari kiri dan lanjut ke kanan hanya jika sama." }
     ]
   },
   videoPlan: [
