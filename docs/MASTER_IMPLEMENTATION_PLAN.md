@@ -177,3 +177,66 @@ W0 is green on the SHA above. W1 remains item-level unverified; W2 browser evide
 5. Freeze one final SHA, verify all artifact bytes/digests, run `npm run scorecard:release -- <release-evidence.json>`, and require zero critical/high defects plus all lane-specific evidence before TECHNICAL-READY.
 
 No branch/PR, Vercel deploy, production Neon/Blob mutation, live worker activation, paid-provider use, OAuth publication, or external publishing is authorized by this plan. TECHNICAL-READY remains separate from deployment approval.
+
+
+
+## 11. Exact-head reconciliation — Marathon 31 (22 December 2026)
+
+The earlier CI checkpoint and schedule entries above are historical. The latest verified code candidate is:
+
+- **Current code SHA:** `ff40c528a60e47a0d4bc3ca97a141a2751050cd7` on `main`.
+- **CI #1952 / run `50985420209`: SUCCESS 3/3** on that exact SHA.
+  - `validate`: **268 passed, 0 failed, 0 skipped**; TypeScript typecheck and production build passed.
+  - `browser-e2e`: **13 passed, 2 skipped**. Skipped tests are not passes and remain an open acceptance item until resolved or justified.
+  - `video-render`: SUCCESS; canonical render, RV-03 metadata, and RV-04 stream verification passed.
+- RV-04 ffprobe: **75 seconds video and 75 seconds audio**.
+- Artifacts bound to the exact code SHA:
+  - RV-03 artifact ID `17515723598`, 3,119,932 bytes, SHA-256 `bcb7bfc2e89b534197c54aae421f676a5de08af234ab1cb58f0645163ecb3a93`.
+  - Video-render lockfile ID `17516940817`, 31,502 bytes, SHA-256 `4108ca7dd58645c2d179ffdda809c88ad3e9618d8d778c74111c1d0cb348824c`.
+
+### Performance change and measured result
+
+Commit `ff40c528...` lazy-loads `SceneCanvas`, `SceneStudioPanel`, and `HtmlStudioPanel` from `src/App.tsx`, with Suspense fallbacks at the editor boundaries.
+
+| Output chunk | Minified | Gzip |
+|---|---:|---:|
+| Initial app entry | 248.07 kB | 77.33 kB |
+| HTML studio panel | 166.56 kB | 47.69 kB |
+| 3D SceneCanvas | 623.15 kB | 161.61 kB |
+| Scene studio panel | 7.41 kB | 2.44 kB |
+| Project manifest | 22.28 kB | 6.47 kB |
+
+The former monolithic app chunk was approximately 1,070.26 kB / 294.75 kB gzip. The initial entry is now smaller, but the 3D canvas chunk still exceeds Vite's 500 kB warning. Further profiling and safe 3D dependency splitting remain required; do not raise the warning threshold to hide the issue.
+
+Non-blocking maintenance warnings still include Node `punycode` and `url.parse()` deprecations and GitHub Actions Node 20 runtime deprecation notices. Address these in a separate pinned maintenance task with focused tests.
+
+### Updated W0–W9 acceptance register
+
+| Lane | Disposition after #1952 | Required next action |
+|---|---|---|
+| W0 | **GREEN on `ff40c528...`; #1952 3/3** | Exact-head CI after every subsequent commit; final freeze on one SHA. |
+| W1 | OPEN — item-level content not academically signed off | Inventory and review every learning item against pinned source, objective, answer key and pedagogy; record reviewer and decision. |
+| W2 | PARTIAL — browser 13 PASS / 2 SKIP | Resolve/justify skips; full Admin/teacher journeys, accessibility tree/axe, keyboard/focus, context switch, save/reopen and recovery. |
+| W3 | PARTIAL | Offline/network-failure, privacy, learner-progress isolation, touch and viewport matrix. |
+| W4 | PARTIAL — synthetic lifecycle only | Fixture-driven runtime failure/recovery, repeated mount/unmount, GPU cleanup and context restoration. |
+| W5 | PARTIAL — automated render/stream verified | Independent visual review and cue/caption/checkpoint parity. |
+| W6 | PARTIAL | Immutable evidence aggregation with exact SHA, command, workflow/job, status, path, size and recomputed digest. |
+| W7 | PARTIAL — local simulation only | Deterministic competing-process CAS/fencing/retry/reclaim/idempotency tests. |
+| W8 | BLOCKED BY W7 | Bounded RV-05 only after W7 passes; flags OFF, no live worker. |
+| W9 | NOT RUN / NOT READY | Actual immutable W1–W8 evidence bundle and release scorecard CLI; no synthetic fixture substitution. |
+
+### Marathon 32–36 — dependency-aware parallel plan
+
+1. **W1 academic/content:** inventory all learning items, pin source references, verify objective alignment, answer keys and pedagogy, and record reviewer decisions. Keep unreviewed content explicitly draft/unverified.
+2. **W2 UX/accessibility + W3 privacy/offline:** run independent Admin/teacher journeys, keyboard/focus and accessibility checks alongside offline/network failure, learner isolation, touch and viewport tests. Preserve exact skipped-case reporting.
+3. **W4 runtime + W5 media:** expand fixture-driven WebGL/resource lifecycle and recovery checks; perform independent frame/video review and cue/caption/checkpoint parity checks.
+4. **W7 worker correctness:** deterministic local CAS/fencing/concurrency/retry/reclaim/idempotency tests only. No production queue or worker.
+5. **Performance and maintenance:** profile and further split the 623.15 kB SceneCanvas chunk; review pinned Actions/dependency deprecations separately. Do not suppress warnings or perform broad untested upgrades.
+6. **Integration:** parallelize isolated audits and test development; serialize shared-file writes on `main`; verify current head before each write; run focused tests followed by exact-head CI.
+7. **W6 then W8:** aggregate actual lane evidence with exact SHA and digests; W8 starts only after W7 deterministic acceptance and remains bounded with flags OFF.
+8. **W9 final freeze:** freeze one candidate SHA, require all three CI jobs SUCCESS on that SHA, verify artifact bytes/digests, assemble the real evidence JSON, run `npm run scorecard:release -- <release-evidence.json>`, fix every NOT-READY result and repeat affected tests.
+9. **Release decision:** remain **PARTIAL / NOT RELEASE-READY** until every W0–W9 gate is backed by its required evidence and there are zero unresolved critical/high defects. CI green is not deployment authorization.
+
+### Execution and safety constraints
+
+Continue direct-to-`main` only; no feature branches or PRs. No Vercel deployment, production Neon/Blob mutation, live worker/queue activation, paid-provider call, OAuth publication or external publishing. Do not represent synthetic, browser-only or CI evidence as live-provider or human-review acceptance.
