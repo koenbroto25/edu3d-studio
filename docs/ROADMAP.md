@@ -2577,3 +2577,34 @@ No branches/PRs, Vercel deployment, production Neon/Blob mutation, live worker a
 9. **Decision:** product remains **PARTIAL / NOT RELEASE-READY** until all W0–W9 gates are evidenced. No deployment or production mutation is implied.
 
 No branches/PRs, Vercel deployment, production Neon/Blob mutation, live workers, paid-provider calls, OAuth publication or external publishing were performed.
+
+
+
+## MARATHON 33 — TypeScript regression caught and corrected (22 December 2026)
+
+### CI finding and fix
+- First on-demand GLTF-loader candidate `97f414fffbcb83008306b121a921e05a7e2a247d` triggered CI #1955 / run `50986644241`.
+- The `validate` job caught a real TypeScript error at `SceneCanvas.tsx(148,15)`: `node.assetId` had type `string | undefined` inside the deferred promise callback because TypeScript's narrowing did not survive the closure.
+- Corrective commit on `main`: `c84b51d30db6ec298742d506beeaa67fd3e4d97e` — capture the narrowed asset ID into a local constant before the dynamic import, then pass that stable string to the loader.
+- The correction is intentionally minimal; no type assertion or unsafe cast was introduced.
+- Exact-head CI for `c84b51d...` is queued behind earlier CI work. **Do not mark the dynamic GLTF split accepted until the corrected exact-head run completes all 3 jobs.**
+
+### CI queue status at this checkpoint
+- #1953 / run `50986276027` is still processing the RV-04 audio acceptance render for the roadmap commit `32d92af...`; validate and browser jobs are already successful.
+- #1955 / run `50986644241` detected the TypeScript failure in validate; its browser/video jobs were still running when inspected.
+- Documentation commits `6b3988c...` and `fa0e0fb...` have been created; #1956 was cancelled as a superseded pending run. A new exact-head run is expected for the latest main commit after the active run queue advances.
+- Earlier green #1952 evidence remains valid only for SHA `ff40c528...`; it cannot be transferred to the newer GLTF-loader commits.
+
+### Correction to test inventory note
+- W4 test-source inventory is **15 cases**, not 11: GLTF lifecycle 3 + Three.js resource lifecycle 4 + WebGL context restoration 8.
+- W7 test-source inventory is 35 cases: blob lease store 9 + lease runtime 8 + worker route 13 + orchestrator 5.
+- These are source-level test declarations. Passing execution must be confirmed in CI for the corrected candidate SHA.
+
+### Next integration gate
+1. Let the active render run finish; inspect its stream verification and artifact upload.
+2. Confirm the corrected `c84b51d...` exact-head validate job passes typecheck/build and record the measured chunk sizes.
+3. Confirm browser and video-render jobs pass on the same exact SHA.
+4. Reconcile both roadmap and master plan against the final CI result and exact artifacts; rerun CI for the final documentation SHA.
+5. Overall status remains **PARTIAL / NOT RELEASE-READY**; W1 human review, W2/W3 expanded acceptance, W4 browser/device evidence, W5 independent QA, W6 evidence aggregation, W8 bounded orchestration and W9 scorecard remain open.
+
+No branches/PRs, Vercel deployment, production Neon/Blob mutation, live worker activation, paid-provider calls, OAuth publication or external publishing were performed.
