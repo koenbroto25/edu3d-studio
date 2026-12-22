@@ -1,6 +1,15 @@
 export const REQUIRED_JOBS = ["validate", "browser-e2e", "video-render"];
 export const REQUIRED_LANES = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"];
-const ACCEPTED_LANE_STATES = new Set(["AUTOMATED-PASS", "SIMULATED-PASS"]);
+export const REQUIRED_LANE_STATES = Object.freeze({
+  W1: "ACADEMIC-ITEM-REVIEW-PASS",
+  W2: "ACCESSIBILITY-UX-PASS",
+  W3: "PRIVACY-OFFLINE-PASS",
+  W4: "RUNTIME-LIFECYCLE-PASS",
+  W5: "MEDIA-QA-PASS",
+  W6: "EVIDENCE-AGGREGATED",
+  W7: "SIMULATED-PASS",
+  W8: "BOUNDED-ORCHESTRATION-PASS"
+});
 function isSha(value) { return typeof value === "string" && /^[a-f0-9]{40}$/i.test(value); }
 function isEvidenceDigest(value) { return typeof value === "string" && /^[a-f0-9]{64}$/i.test(value); }
 function isEvidenceRef(value) {
@@ -29,7 +38,10 @@ export function buildReleaseReadinessScorecard(input) {
   const lanes = input?.lanes && typeof input.lanes === "object" ? input.lanes : {};
   for (const lane of REQUIRED_LANES) {
     const evidence = lanes[lane];
-    if (!evidence || !ACCEPTED_LANE_STATES.has(evidence.status)) { errors.push(`${lane} is not closed with an accepted automated evidence state.`); continue; }
+    if (!evidence || evidence.status !== REQUIRED_LANE_STATES[lane]) {
+      errors.push(`${lane} must be closed with lane-specific state ${REQUIRED_LANE_STATES[lane]}.`);
+      continue;
+    }
     if (evidence.headSha !== headSha) errors.push(`${lane} evidence is not tied to the exact scorecard SHA.`);
     validateEvidence(evidence, lane, errors);
   }
