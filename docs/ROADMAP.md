@@ -2696,3 +2696,31 @@ No branches/PRs, Vercel deployment, production Neon/Blob mutation, live worker a
 ### Controls maintained
 
 No feature branch or PR, no Vercel deployment, no production Neon/Blob mutation, no live worker/queue activation, no paid-provider call, no OAuth publication and no external publishing. Shared-file writes remain serialized on `main`; independent audits may run in parallel.
+
+
+## MARATHON 37 — M01 video/session traceability and final exact-head queue (22 December 2026)
+
+**Current code head:** `22033c945d714087e6fb3b992f4388cbbcc11232` on `main`.  
+**Latest code CI:** #1973 / run `51039790809` — pending/queued when this addendum was written.  
+**Latest documentation CI:** will be triggered by this documentation update; no exact-head result is claimed yet.
+
+### Additional W1 defects found and corrected
+
+- CI #1969 / run `51039026001` on code SHA `001be36645a013a7dd76959e20c94144fae3d067` found three linked M01 consistency defects:
+  1. O2 session objective was not an exact member of the chapter objective list.
+  2. M01 video-plan objectives and delivery objectives were semantically too different for the report's deterministic video/session objective comparator.
+  3. The quality report therefore marked M01 structural status FAIL, leaving 8/9 structural passes.
+- Corrected on `main`:
+  - `5b9078e8e342c10072fa1fdbfff5e519a86ac1be`: O3 and teacher-clinic objective aligned to the chapter outcome.
+  - `22033c945d714087e6fb3b992f4388cbbcc11232`: O1/O2 video objective strings and O2 delivery objective aligned to the canonical chapter outcomes.
+- The corrections retain the original learning activities and the explicit distinction that estimation is contextual practice, not a new mastery requirement. No test assertions were relaxed.
+- #1969 browser E2E passed; validate failed on the M01 objective/reference mismatches above. Its video-render job was still running when this entry was written; the run is not a green CI result.
+- #1970–#1972 were superseded/cancelled by subsequent main pushes. #1973 is the first run for the corrected code head; inspect all three jobs and the build output before promoting W0/W1.
+
+### Current acceptance status
+
+W1 remains **AUTOMATED-PASS CANDIDATE / exact-head CI pending**. The content-quality report is expected to return 9/9 structural passes after the M01 corrections, but this is not asserted until #1973 executes. Source confidence remains 3/9 crosswalk-verified at dossier level and 6/9 source-mapped only; all nine item-level contents remain unverified.
+
+The latest code change also leaves the performance claim open: compare the actual build chunks from the successful #1973 validate job against the prior measured baseline. Do not claim that GLTF lazy-loading removed the 500 kB warning without build-log evidence.
+
+**Global posture: PARTIAL / NOT RELEASE-READY.** W2/W3/W4/W5/W6/W7/W8/W9 remain at the dispositions recorded in Marathon 36. No Vercel deployment, production Neon/Blob mutation, live worker, paid provider, OAuth publication or external publishing.
