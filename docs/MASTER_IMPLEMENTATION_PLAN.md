@@ -240,3 +240,41 @@ Non-blocking maintenance warnings still include Node `punycode` and `url.parse()
 ### Execution and safety constraints
 
 Continue direct-to-`main` only; no feature branches or PRs. No Vercel deployment, production Neon/Blob mutation, live worker/queue activation, paid-provider call, OAuth publication or external publishing. Do not represent synthetic, browser-only or CI evidence as live-provider or human-review acceptance.
+
+
+
+## 12. Exact-head and lane inventory update — Marathon 32 (22 December 2026)
+
+### Latest code candidate
+- `97f414fffbcb83008306b121a921e05a7e2a247d` on `main` defers `three/addons/loaders/GLTFLoader.js` to an on-demand dynamic import when a scene contains a GLB node.
+- The import path checks whether the renderer is still active and the asset request has not been aborted before invoking the loader. Import failures are surfaced in the scene status UI.
+- Exact-head CI #1955 / run `50986644241` was queued behind earlier run #1953 at the time of this update. Its outcome and measured bundle output must be verified before accepting the optimization.
+- Prior measured baseline remains #1952 on `ff40c528...`: app entry 248.07 kB / 77.33 kB gzip; HTML panel 166.56 kB / 47.69 kB gzip; SceneCanvas 623.15 kB / 161.61 kB gzip. No claim is made yet that the new dynamic import reduced the 3D chunk or resolved the 500 kB warning.
+
+### W4 and W7 source-level test inventory
+
+The following are repository test-source counts, not yet a substitute for exact-head CI or device/provider acceptance:
+
+| Lane | Test files inspected | Test cases | Coverage represented |
+|---|---|---:|---|
+| W4 | `gltf-asset-lifecycle.test.mjs`, `threejs-resource-lifecycle.test.mjs`, `webgl-context-restore.test.mjs` | **15** | GLTF abort/unmount and late-parse disposal; nested/shared geometry/material/texture cleanup; WebGL loss/restore cycles and GPU bookkeeping reset. |
+| W7 | `job-blob-lease-store.test.mjs`, `job-lease-runtime.test.mjs`, `job-worker.test.mjs`, `job-orchestrator.test.mjs` | **35** | Competing ETag/CAS writers, worker identity, fencing generations, expired lease reclaim after restart, checkpoint persistence, bounded retry, dependency DAG, concurrency bounds and duplicate completion rejection. |
+
+Disposition refinement:
+- W4: **SYNTHETIC LIFECYCLE COVERAGE IMPLEMENTED; PARTIAL acceptance**. Exact-head CI execution and browser/device-level QA remain. Unit doubles do not prove physical GPU or broad device behavior.
+- W7: **LOCAL/SYNTHETIC WORKER COVERAGE IMPLEMENTED; PARTIAL acceptance pending exact-head CI and evidence aggregation**. The test set addresses the required CAS/fencing/retry/reclaim/idempotency cases, but does not authorize or verify a live production worker. Worker flags remain OFF.
+- Test inventory counts should be rechecked if files change. Do not count test declarations as passing executions; only CI logs on the candidate SHA establish that.
+
+### Marathon 33–37 — next dependency-aware parallel plan
+
+1. **W1 academic review:** create a per-item review ledger with source pin, objective mapping, expected answer, reviewer and explicit decision. Item-level sign-off is not automatable; retain DRAFT-ITEM-LEVEL-UNVERIFIED until a reviewer has actually accepted it.
+2. **W2 UX/accessibility + W3 privacy/offline:** expand Admin/teacher journeys, accessibility tree, keyboard/focus, context switch, save/reopen, recovery, offline/network failure, learner-progress isolation, touch and viewport. Record exact pass/fail/skip.
+3. **W4 lifecycle:** run the existing 15 tests in exact-head CI and add browser-level context loss/restore, repeated mount/unmount and resource cleanup where gaps remain. Do not claim physical GPU coverage from mocks.
+4. **W5 media:** independent human visual inspection of canonical video/frames plus cue/caption/checkpoint parity. Automated RV-03/RV-04 does not close independent media QA.
+5. **W7 worker:** run the existing 35 tests in exact-head CI; add multi-runtime/process stress only for an uncovered race. No production worker, queue or provider activation.
+6. **Performance:** inspect #1955 build logs and compare actual output with #1952 baseline. Keep the 500 kB warning visible until the offending chunk is genuinely reduced.
+7. **W6/W8/W9:** aggregate exact-SHA evidence; W8 only after W7's test/evidence gate; freeze a single SHA, verify artifact bytes and digests, run the real release scorecard, and resolve all NOT-READY findings.
+8. **Integration:** parallelize isolated audit/test work, serialize writes to shared files on `main`, verify head before each write, and run focused plus exact-head CI.
+9. **Release boundary:** overall status remains **PARTIAL / NOT RELEASE-READY**. Human academic review, accessibility/device QA, independent media QA, complete evidence aggregation and W8/W9 remain open.
+
+No feature branches or PRs; no Vercel deployment, production Neon/Blob writes, live worker/queue, paid-provider invocation, OAuth publication or external publishing.
