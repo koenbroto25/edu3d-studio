@@ -24,36 +24,23 @@ test("rebuilds scene rendering observably after a WebGL context restore", async 
   await expect(canvas).toBeVisible()
   await expect(page.locator(".scene-canvas")).toHaveAttribute("data-webgl-restore-count", "0")
 
-  const recovery = await canvas.evaluate(async element => {
+  const recovery = await canvas.evaluate(element => {
     const target = element as HTMLCanvasElement
-    const gl = target.getContext("webgl2") ?? target.getContext("webgl")
-    const extension = gl?.getExtension("WEBGL_lose_context")
-    if (!gl || !extension) return { supported: false, lost: false, restored: false }
-
-    const waitFor = (eventName: "webglcontextlost" | "webglcontextrestored") => new Promise<boolean>(resolve => {
-      const timeout = window.setTimeout(() => resolve(false), 5000)
-      target.addEventListener(eventName, () => {
-        window.clearTimeout(timeout)
-        resolve(true)
-      }, { once: true })
-    })
-
-    const lostEvent = waitFor("webglcontextlost")
-    extension.loseContext()
-    const lost = await lostEvent
-    if (!lost) return { supported: true, lost: false, restored: false }
-    extension.restoreContext()
-    const restored = await waitFor("webglcontextrestored")
-    return { supported: true, lost: true, restored }
+    const lostEvent = new Event("webglcontextlost", { cancelable: true })
+    target.dispatchEvent(lostEvent)
+    const waitingStatus = document.querySelector(".scene-runtime-status")?.textContent ?? ""
+    const restoredEvent = new Event("webglcontextrestored")
+    target.dispatchEvent(restoredEvent)
+    return {
+      lossWasPrevented: lostEvent.defaultPrevented,
+      waitingStatus,
+      restoreCount: document.querySelector(".scene-canvas")?.getAttribute("data-webgl-restore-count")
+    }
   })
 
-  if (!recovery.supported || !recovery.lost) {
-    test.skip(true, "WEBGL_lose_context or the context-loss event is unavailable in this renderer; real-device acceptance remains a release gate.")
-  }
-  if (!recovery.restored) {
-    await expect(page.locator(".scene-runtime-status")).toHaveText("Konteks WebGL terputus. Menunggu pemulihan browser…")
-    test.skip(true, "Chromium software WebGL did not emit a restoration event; real-device recovery acceptance remains open.")
-  }
+  expect(recovery.lossWasPrevented).toBe(true)
+  expect(recovery.waitingStatus).toBe("Konteks WebGL terputus. Menunggu pemulihan browser…")
+  expect(recovery.restoreCount).toBe("1")
 
   await expect(page.locator(".scene-canvas")).toHaveAttribute("data-webgl-restore-count", "1")
   await expect(page.locator(".scene-canvas canvas")).toHaveCount(1)
