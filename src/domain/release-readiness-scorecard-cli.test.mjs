@@ -10,7 +10,7 @@ const script = path.resolve("scripts/release-readiness-scorecard.mjs")
 const headSha = "a".repeat(40)
 const digest = bytes => createHash("sha256").update(bytes).digest("hex")
 const requiredStates = {
-  W1: "ACADEMIC-ITEM-REVIEW-PASS",
+  W1: "AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS",
   W2: "ACCESSIBILITY-UX-PASS",
   W3: "PRIVACY-OFFLINE-PASS",
   W4: "RUNTIME-LIFECYCLE-PASS",
