@@ -369,3 +369,18 @@ No feature branches or PRs; no Vercel deployment, production Neon/Blob writes, l
 | W9 | NOT RUN / NOT READY | Complete W1–W8 immutable evidence bundle and release scorecard. |
 
 **Release posture remains PARTIAL / NOT RELEASE-READY.** No deployment, production storage mutation, live worker, paid provider, OAuth publication or external publishing is authorized. No branches/PRs; work remains on `main`.
+
+
+## 16. Marathon 37 — M01 video/session objective reconciliation (22 December 2026)
+
+**Corrected code head:** `22033c945d714087e6fb3b992f4388cbbcc11232`.  
+**Code CI #1973 / run `51039790809`:** pending/queued at this checkpoint.  
+**Final documentation SHA:** this sync commit; its exact-head CI must be checked separately.
+
+- CI #1969 found M01 O2 session-objective mismatch and two video/session objective comparator mismatches. The deterministic content-quality report consequently showed only 8/9 structural passes.
+- Fixes landed on main: `5b9078e8e342c10072fa1fdbfff5e519a86ac1be` aligns O3/clinic; `22033c945d714087e6fb3b992f4388cbbcc11232` aligns video O1/O2 and delivery O2 to canonical outcomes.
+- M01 lesson/session/video objective traceability assertions remain strict. No assertion was weakened. Existing lesson and session activities were preserved.
+- #1969 browser E2E passed; validate failed on the objective mismatches. Video-render was still running at the last inspection. #1969 is not a green acceptance run.
+- #1970–#1972 were superseded/cancelled. #1973 is the required exact-head code run. Check validate (including all G04 content-quality tests, typecheck/build and measured chunks), browser E2E and video-render/artifact evidence.
+- W1 stays **AUTOMATED-PASS CANDIDATE / CI PENDING** until #1973 succeeds. Source limitations remain 3/9 dossier crosswalk-verified, 6/9 source-mapped only, and 9/9 item-level content unverified.
+- Product status remains **PARTIAL / NOT RELEASE-READY**. W2/W3/W4/W5/W6/W7/W8/W9 are not promoted by these M01 corrections. No deployment or production mutation is authorized.
