@@ -1,0 +1,119 @@
+# Edu3D Studio — Master Implementation Plan
+
+**Baseline:** `main`  
+**Last reconciled:** 22 December 2026  
+**Current decision:** **PARTIAL / NOT RELEASE-READY**  
+**Execution policy:** integrate directly to `main`; no feature branches or pull requests. No Vercel deployment, production Neon/Blob mutation, live worker activation, paid-provider calls, or external publishing during this finalization program.
+
+This is the single execution plan for the W0–W9 finalization program. `docs/ROADMAP.md` remains the dated execution log; this document defines scope, dependencies, acceptance gates, parallel workstreams, and release decision rules.
+
+## 1. Product and architecture invariants
+
+1. A Project is the unit of work; pages, learning content, scenes, assets, storyboard, renders, and publication packages belong to it.
+2. The versioned Project Manifest is the canonical source consumed by HTML, 3D, and video pipelines.
+3. AI output is a proposal, not an approval. Validation, provenance, user review, and explicit release intent remain mandatory.
+4. Provider adapters isolate AI, TTS, image, storage, render, Canva, and YouTube integrations. Provider availability must be shown honestly.
+5. Secrets remain server-side; never expose keys, OAuth tokens, signing secrets, or privileged credentials in Vite bundles, browser storage, public HTML, or logs.
+6. Keep verification claims distinct: implemented, unit/CI verified, browser verified, live-provider verified, and deployed.
+7. Evidence is immutable and tied to the exact commit SHA and workflow/job that produced it.
+8. A green CI run does not prove live storage, AI-provider, OAuth, worker, or deployment acceptance.
+
+## 2. Workstream register (W0–W9)
+
+| Lane | Scope | Verified baseline | Remaining acceptance gate |
+|---|---|---|---|
+| W0 — Build/CI integrity | dependency gate, tests, typecheck, build, exact-head CI | CI #1940 passed 3/3 on `cbf5836...`; #1941 is running on `881ae06...` with validate and browser jobs successful at last poll, video render still active | all required jobs SUCCESS on one final SHA; archive job logs and artifact digests |
+| W1 — Learning/content correctness | source provenance, objectives, item schemas, answer keys, worked examples, scope | structural report: 9 chapters, 36 online sessions, 12 teacher-clinic sessions; 3/9 crosswalk-verified, 6/9 source-mapped-only | item-level source and pedagogical review; keep all chapters DRAFT-ITEM-LEVEL-UNVERIFIED until each item passes |
+| W2 — UX/browser/accessibility | Admin and teacher journeys, project context, save/reopen, failure recovery, keyboard/focus, accessibility | 13 browser E2E tests passed on #1940; #1941 browser job successful at last poll | full role-based journeys, axe/accessibility-tree evidence, keyboard/focus and recovery matrix |
+| W3 — privacy/offline/responsive | learner data isolation, offline/network failure, export safety, touch and viewport behavior | existing privacy/safety tests pass | cross-browser/touch/offline matrix; prove progress isolation and safe failure behavior |
+| W4 — 3D/runtime lifecycle | GLTF fixtures, WebGL context loss/restore, repeated mount/unmount, resource cleanup | synthetic lifecycle tests pass | fixture-driven failure/recovery and repeated lifecycle/resource-leak assertions; do not claim physical GPU coverage |
+| W5 — video/render quality | canonical manifest render, frame snapshots, RV-03 metadata, RV-04 audio/video, cue/caption parity | #1940 render and RV-04 stream verification passed; reported audio/video duration 75s each; #1941 render still running at last poll | exact-head artifact verification, independent visual review, cue/caption/checkpoint parity |
+| W6 — evidence aggregation | normalize lane evidence, hashes, source SHA, test command, workflow/job identity | partial aggregation only | reject missing, stale-SHA, duplicate, malformed, unsafe-path, or unverifiable evidence |
+| W7 — worker correctness (local simulation) | deterministic CAS/ETag races, fencing, concurrency, retry/reclaim, cancellation, idempotency | simulated/in-memory baseline only | deterministic competing-process tests and restart/reclaim evidence; no production worker or queue |
+| W8 — bounded orchestration (RV-05) | exercise existing canonical job/orchestrator after W7 | simulated/partial | bounded local orchestration test only after W7 passes; flags OFF; no live dispatch/provider |
+| W9 — release scorecard | immutable evidence bundle, exact-head CI, defect gate, CLI verification | scorecard code exists; complete bundle not yet assembled/run | execute `npm run scorecard:release -- <release-evidence.json>`; only verified complete evidence and zero critical/high defects may yield TECHNICAL-READY |
+
+## 3. Dependency graph and parallel execution
+
+```text
+Wave A (parallel independent work)
+  W1 content/source ─┐
+  W2 UX/accessibility ├──> Wave B: W6 evidence aggregation ──┐
+  W3 privacy/offline ┤                                      │
+  W4 3D lifecycle ───┤                                      ├──> W9 scorecard
+  W5 video parity ───┤                                      │
+  W7 local concurrency┘──> W8 bounded RV-05 ───────────────┘
+
+W0 exact-head CI runs after each integrated candidate and again at final freeze.
+Shared-file integration is serialized on main; independent audits/tests may proceed in parallel.
+```
+
+### Wave A — independent lanes
+
+Run W1, W2, W3, W4, W5, and W7 as independent audits/test tasks where their files do not overlap. Each lane must emit:
+- exact source commit SHA;
+- commands and environment class (unit, browser, synthetic, local emulator);
+- pass/fail totals and skipped cases;
+- evidence file(s), byte size, and SHA-256;
+- unresolved defects and explicit NOT-VERIFIED claims.
+
+Do not fabricate parallel execution when a lane has not actually run. If two tasks touch a shared file, serialize the write and rerun affected tests immediately.
+
+### Integration — main only
+
+1. Confirm the current `main` head before every write.
+2. Integrate one shared-file change at a time, directly on `main`.
+3. Run focused tests for the touched lane immediately.
+4. Run typecheck/build and full CI for the integrated candidate.
+5. Never reuse an artifact from a different SHA as evidence for the candidate SHA.
+
+### Wave B — W6 and W8
+
+W6 accepts only evidence that identifies the exact candidate SHA, lane, command, job, status, artifact path, and digest. Reject stale or unverifiable material. W8 may begin only after W7's deterministic local tests pass; use the existing canonical orchestrator with bounded test data and all worker/operator flags OFF.
+
+### Wave C — W9
+
+1. Freeze the candidate `main` SHA.
+2. Require `validate`, `browser-e2e`, and `video-render` SUCCESS on that same SHA.
+3. Collect W1–W8 evidence and CI artifacts; recompute SHA-256 from actual bytes.
+4. Assemble the schema-conformant release evidence JSON with safe relative paths.
+5. Run `npm run scorecard:release -- <release-evidence.json>`.
+6. Remediate every NOT-READY result; repeat affected lane tests and exact-head CI.
+7. Record the scorecard output, final SHA, artifact digests, and unresolved limitations.
+
+## 4. Marathon execution schedule
+
+| Marathon | Work | Exit criterion |
+|---|---|---|
+| 28 | Reconcile #1941 exact-head CI; inspect render/browser logs and artifact publication | all three jobs complete and artifact metadata recorded, or a specific failure diagnosed |
+| 29 | Parallel W1/W2/W3 audits | item-level status report; accessibility/role journey and privacy/offline evidence |
+| 30 | Parallel W4/W5/W7 audits | lifecycle, video parity, and deterministic concurrency evidence |
+| 31 | Integrate lane fixes; W6 evidence manifest; bounded W8 only after W7 gate | focused tests pass; evidence manifest rejects stale/missing material |
+| 32 | Freeze final SHA; full CI; W9 CLI scorecard; defect remediation loop | TECHNICAL-READY only if all evidence and zero-critical/high gates pass |
+
+This schedule is dependency-aware, not a promise that all lanes can be safely merged simultaneously. Parallelize analysis and isolated tests; serialize shared repository writes.
+
+## 5. Current CI checkpoint
+
+- Last fully green baseline: CI #1940 / run `50937059676`, SHA `cbf5836090271367bfb2366808fcaa8ea64893c7`, 3/3 jobs SUCCESS.
+- Artifacts on #1940:
+  - `rv-03-remotion-acceptance`, ID `17495783930`, SHA-256 `f208e6e8353130ddef73ab32454bb2cdcbe81de19d34737051a6300849db8213`.
+  - `video-render-package-lock`, ID `17496479013`, SHA-256 `0e47a101e353e98de334ad6a9e430d848831488528a7e3a5da157d793b48b39d`.
+- Roadmap commit `881ae064c2417ec68f355b5602d484d3d0be8702` triggered CI #1941 / run `50939676888`. At last poll: validate SUCCESS; browser-e2e SUCCESS; video-render IN_PROGRESS at canonical acceptance MP4 rendering; no artifacts published yet.
+- Warnings observed: Node `punycode` and `url.parse()` deprecations, plus GitHub Actions Node 20 runtime deprecation. Track separately; no broad untested dependency/action upgrade.
+
+## 6. Non-negotiable safety and release controls
+
+- No new branches, no pull requests; work directly on `main`.
+- No Vercel deployment or production promotion.
+- No production Neon/Blob writes or destructive data changes.
+- No live worker, queue consumer, paid AI/TTS/provider call, OAuth publication, or external publishing.
+- No claim of live verification based only on mocks, synthetic fixtures, or CI.
+- Do not promote learning content to verified while item-level source and correctness review is incomplete.
+- TECHNICAL-READY is a technical evidence decision, not deployment authorization.
+
+## 7. Final acceptance definition
+
+The project is **TECHNICAL-READY** only when W0–W9 are closed with exact-SHA evidence, all three required CI jobs pass on the same final SHA, W1 content has item-level sign-off, W6 has complete validated evidence, W7/W8 have deterministic bounded acceptance, W9 CLI returns the required ready result, and there are zero unresolved critical/high defects.
+
+Until then the truthful status remains **PARTIAL / NOT RELEASE-READY**. Deployment remains a separate explicit owner decision after technical acceptance.
