@@ -2216,3 +2216,11 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 3. Wave B: W6 integrates all lane evidence. W8 then exercises RV-05 only through the existing orchestrator and canonical job record, with bounded runtime and flags OFF.
 4. Wave C: build the immutable evidence bundle, run `npm run scorecard:release`, resolve every NOT-READY item, then rerun all CI on the exact final SHA.
 5. Technical-ready is not deployed. Deployment remains separately disabled.
+
+
+## W1 correction — exact-head CI #1934 (22 December 2026)
+
+- CI #1934 / run `50935544972` on documentation SHA `db929b32713b51fa188a2ed0487bf938b5dc178a` exposed one stale test expectation: `g04-session-delivery-map.test.mjs` still expected M03 to be `draft-from-mapping`, while the pinned references dossier supports `crosswalk-verified` for the crosswalk only.
+- Validate result: 266 passed, 1 failed. The failure was the stale M03 status assertion, not a content or source-reference failure. The assertion was corrected in code commit `c8c434529404f8ce7bf4981ee23adb816a01c61e`; M04–M09 remain draft-from-mapping.
+- Browser E2E and video-render for #1934 were still running at this checkpoint. They apply to the pre-correction docs SHA and cannot verify `c8c4345`.
+- Latest code SHA `c8c434529404f8ce7bf4981ee23adb816a01c61e` requires fresh exact-head CI after this documentation update. No lane is promoted based on #1934.
