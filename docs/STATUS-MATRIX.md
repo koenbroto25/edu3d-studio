@@ -2202,3 +2202,24 @@ The scorecard builder can return only `STRUCTURE-VALID`. The CLI returns `TECHNI
 - Validate result: 266 passed, 1 failed. The failure was the stale M03 status assertion, not a content or source-reference failure. The assertion was corrected in code commit `c8c434529404f8ce7bf4981ee23adb816a01c61e`; M04–M09 remain draft-from-mapping.
 - Browser E2E and video-render for #1934 were still running at this checkpoint. They apply to the pre-correction docs SHA and cannot verify `c8c4345`.
 - Latest code SHA `c8c434529404f8ce7bf4981ee23adb816a01c61e` requires fresh exact-head CI after this documentation update. No lane is promoted based on #1934.
+
+
+## CURRENT EXECUTION DASHBOARD — Marathon 35 W1 finalization candidate (22 December 2026)
+
+**Implementation:** thematic plan and deterministic assessment baseline added on `main`.  
+**New commits:** test `0c5c5d914b1d30173dd48612b4b805c906a36620`; thematic plan `ae78256aa28b857ae65e4ba41c4e99839decb41e`.  
+**Exact-head CI:** NOT YET VERIFIED for the consolidated W1 documentation state; run/poll required after this dashboard update.
+
+| W1 component | Evidence / status |
+|---|---|
+| Thematic plan | Added course-level Kota Numeria story bible, nine chapter missions, guide/learner-role map, continuity rules, concept progression and M09 integration boundary in `docs/G04-W1-THEMATIC-PLAN.md`. |
+| Coverage | 9 chapters; 27 lessons; 36 online sessions; 12 teacher clinics; 29 assessment items, encoded as expected regression counts. |
+| Objective traceability | New test asserts thematic mechanics, lesson objectives and online-session objectives belong to each chapter's objective set; each online session links to a video plan and has three staged hints. |
+| Assessment backtest | New test locks all 29 existing answer keys and independently recomputes representative arithmetic, remainder, conversion, fraction/percent and integrative calculations. This is regression validation, not a general-purpose proof checker. |
+| Source authority | Official JDIH Permendikdasmen No.12/2025 supports broad mathematics domains. Exact Fase B item/page traceability is not inferred from that standard alone. |
+| Unverified source scope | M04–M09 remain `UNVERIFIED-SOURCE-CROSSWALK`; do not silently promote mapping-only chapters. M01–M03 crosswalk labels remain limited to the dossiers' recorded mapping, not item-by-item official certification. |
+| Answer-key privacy | Existing G04 quality report continues to assert student projection has no `correctAnswer`/explanation leakage; full suite must re-run. |
+| Human approval | Not a gate. This follows the 21 December no-external-approval policy. |
+| W1 disposition | **AUTOMATED-PASS CANDIDATE / exact-head CI pending.** Mark W1 GREEN only after all required CI jobs pass on the final main SHA. Preserve source limitations in the report. |
+
+**Unchanged global posture:** PARTIAL / NOT RELEASE-READY. No branch/PR, Vercel deploy, production Neon/Blob write, worker activation, paid provider call or external publishing.
