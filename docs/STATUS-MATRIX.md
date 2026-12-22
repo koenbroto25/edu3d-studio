@@ -2408,3 +2408,55 @@ W1 remains 3/9 dossier crosswalk-verified, 6/9 source-mapped only and 9/9 item-l
 Artifacts from run #1994: RV-03 ID `17543355805` (3,119,932 bytes; ZIP SHA-256 `dca1e29215ef6bd82dfcc502985930de37c415a9c54ba6b896af8da050c49b1f`); render-lock ID `17543540623` (31,502 bytes; ZIP SHA-256 `5a9b7cc9b932a5b98166e3ccb7ff1ed6d3b43f2505d67a11e1c6f36fc0e57c8d`). RV-04: 75s audio + 75s video, 15 audio cues.
 
 **Release: NO-GO / NOT RELEASE-READY.** Do not interpret green CI as full UAT or deployment approval. Production boundaries remain: no Vercel deployment, production Neon/Blob writes, live workers/queues, paid providers or external publishing.
+
+
+---
+
+## CURRENT EXECUTION DASHBOARD — Marathon 46 (22 December 2026)
+
+**Exact code SHA:** `6aa055bf1513dc0220e01494a7c35697fb0ae0e9` on `main`.  
+**CI #2025 / run `51058163879`: SUCCESS 4/4 jobs.**  
+**Release scorecard:** `TECHNICAL-READY`, `unresolvedCount: 0`, no scorecard errors.
+
+| Job / lane | Verified result | Boundary / remaining work |
+|---|---|---|
+| W0 / validate | PASS; 274 tests, 0 failures; dependency security, typecheck and build pass | New documentation commit requires its own exact-head CI |
+| W0 / browser-e2e | PASS; 17 passed, 0 failed, 0 skipped | Chromium run only; no cross-engine certification inferred |
+| W0 / video-render | PASS; Remotion checks, RV-03 render/frames/metadata and RV-04 audio/video stream verification | Automated render evidence, not independent visual sign-off |
+| W1 | AUTOMATED STRUCTURAL PASS; answer-key isolation PASS | 3/9 dossier crosswalk-verified; 6/9 source-mapped only; 9/9 item-level content not independently verified; report review signals remain |
+| W2 | Chromium editor save/new/reopen/source restoration and failure-recovery journeys PASS in the 17-test suite | Accessibility-tree/axe and broader cross-engine coverage remain bounded |
+| W3 | Learner-safe export, answer-key separation and offline/browser assertions included in CI | Physical device, assistive-technology and full cross-engine claims remain unverified |
+| W4 | Synthetic WebGL context restoration and resource lifecycle assertions included in CI | No physical GPU/device certification; synthetic skips/limits must remain disclosed |
+| W5 | RV-03/RV-04 automated media and stream acceptance PASS | No independent human/visual approval claim |
+| W6 | Immutable W1–W8 evidence bundle generated; SHA-256 digests recomputed and verified | Bundle is exact-head evidence, not proof of live service operation |
+| W7 | Local deterministic Blob/CAS and worker simulations represented in evidence | No live private Blob, autonomous production worker, or production activation |
+| W8 | Bounded simulated RV-05/orchestrator evidence represented in evidence | Production feature flags remain OFF |
+| W9 | PASS — `TECHNICAL-READY` | Technical scorecard only; deployment remains separately disabled |
+
+### Exact-head evidence and artifacts
+
+- CI run: https://github.com/koenbroto25/edu3d-studio/actions/runs/51058163879
+- Release evidence artifact ID: `17548250585`; 9,628 bytes; ZIP SHA-256 `cfcdd758b303c568e95df49aa42a3504d2a3e8076d81988b1e4b46179a80e9f2`.
+- RV-03 artifact ID: `17547940439`; 3,119,932 bytes; ZIP SHA-256 `5e023223dd8c25a37468ecdd8fa1b24e0f3117fdc36899f228082b6dc5bad03b`.
+- Validate evidence artifact ID: `17547845643`; 15,404 bytes; ZIP SHA-256 `7ca6613456277e07c5fa4e115fecac8f6784f46f43375e9d609e4f22a0131e55`.
+
+### Three.js chunk optimization
+
+- `three-core`: 221.41 kB; `three-renderer`: 351.55 kB; `three-addons`: 66.93 kB; `SceneCanvas`: 8.68 kB.
+- No emitted chunk exceeds the unchanged 500 kB warning threshold.
+- **OPEN:** Rollup still reports `three-renderer -> three-core -> three-renderer`. The chunk-size blocker is closed for this build, but circular dependency/chunk warning cleanup is not closed. Do not increase the warning limit or claim a warning-free build.
+
+### Finalization decision
+
+**Technical scorecard: READY on SHA `6aa055bf1513dc0220e01494a7c35697fb0ae0e9`.**  
+**Repository release/deployment: NOT AUTHORIZED / NOT DEPLOYED.**
+
+No Vercel deployment, production Neon/Blob mutation, live worker/queue activation, paid provider call, OAuth publication, or external publishing was performed. W7/W8 remain simulation-only. W1 retains its source-verification limitations. The subsequent roadmap/status documentation commits must trigger and pass exact-head CI before the documentation freeze is considered verified.
+
+### Next execution
+
+1. Re-run all four CI jobs on the final documentation SHA.
+2. Investigate the Three.js circular chunk warning using the current emitted dependency graph; preserve the 500 kB warning threshold and current chunk-size improvements.
+3. If the circular warning can be removed without bundle regression, integrate the smallest safe change on `main`, then re-run exact-head CI and W9.
+4. Keep production deployment, database/storage writes, live worker activation and external publishing disabled.
+
