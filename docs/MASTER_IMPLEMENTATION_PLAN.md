@@ -506,3 +506,21 @@ Latest implementation head: `8adcbe2f3541cbeb2d59d39812bb59781c62b7ab`. Exact-he
 - M45 is blocked by incomplete W1 academic source crosswalk and incomplete consolidated W1–W8 evidence. Current W1 boundary is 3/9 dossier crosswalk-verified, 6/9 source-mapped only and 9/9 item-level content unverified.
 
 No branch/PR, Vercel deployment, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing. Feature flags remain OFF. Final release decision remains **NO-GO**.
+
+
+
+## MARATHON 41–45 — CI RETEST RECORD (22 December 2026)
+
+**Code SHA:** `9b1d9b0b57563d6d083f942ec5367f996befe40d` (`main`).  
+**Exact-head CI #1994 / run `51048678846`: PASS 3/3** (validate, browser-e2e, video-render).
+
+- CI #1993 exposed an E2E test-selector defect: duplicate matching title elements. The test was corrected to target the saved project title's `strong` element. No application code changed in this correction.
+- Browser E2E: **14 passed, 2 skipped**. The skips remain open limitations.
+- Build: SceneCanvas 8.60 kB; three-addons 66.89 kB; main entry 248.15 kB; HTML panel 166.92 kB; three-core 549.03 kB / gzip 140.52 kB. Large-chunk warning persists; M40 not closed.
+- RV-03 artifact ID `17543355805`, 3,119,932 bytes, uploaded ZIP SHA-256 `dca1e29215ef6bd82dfcc502985930de37c415a9c54ba6b896af8da050c49b1f`.
+- Render-lock artifact ID `17543540623`, 31,502 bytes, uploaded ZIP SHA-256 `5a9b7cc9b932a5b98166e3ccb7ff1ed6d3b43f2505d67a11e1c6f36fc0e57c8d`.
+- RV-04: 75-second video and 75-second muxed audio; 15 cues; audio track SHA-256 `031ac546b9adad2e168b11ef0880c31c5aa1e44d231a578b4d3bdc5840bc1d9c`.
+
+M41's added save/new/reopen/source restoration E2E and accessibility-name assertion are now CI-accepted in Chromium, but broader Admin/teacher recovery and accessibility coverage remain. M42 remains partial due to two skips and absent physical-device/cross-engine proof. M43 automated render/parity checks pass. M44 remains fake-storage/worker simulation only; no production worker or Blob evidence. M45 remains blocked: W1 is still 3/9 crosswalk-verified, 6/9 source-mapped only and 9/9 item-level unverified; W1–W8 have not been consolidated into a complete immutable exact-head bundle.
+
+**Overall decision: NO-GO / NOT RELEASE-READY.** CI success does not close academic, physical hardware, production operations or release scorecard gates. No Vercel deploy, production Neon/Blob mutation, live workers/queues, paid provider calls or external publication.
