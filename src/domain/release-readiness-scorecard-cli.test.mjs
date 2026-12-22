@@ -10,13 +10,13 @@ const script = path.resolve("scripts/release-readiness-scorecard.mjs")
 const headSha = "a".repeat(40)
 const digest = bytes => createHash("sha256").update(bytes).digest("hex")
 function evidence() {
-  const lanes = Object.fromEntries(["W1","W2","W3","W4","W5","W6","W7","W8"].map(lane => [lane, {
-    status: "AUTOMATED-PASS", headSha, evidenceRef: `ci://${lane}/run/1`,
-    evidencePath: `${lane}-evidence.txt`, evidenceDigest: ""
-  }]))
+  const lanes = Object.fromEntries(["W1","W2","W3","W4","W5","W6","W7","W8"].map(lane => {
+    const evidenceRef = `https://github.com/koenbroto25/edu3d-studio/actions/runs/1#${lane}`
+    return [lane, { status: "AUTOMATED-PASS", headSha, evidenceRef, evidencePath: `${lane}-evidence.json`, evidenceDigest: "" }]
+  }))
   return {
     headSha,
-    ci: { headSha, jobs: { validate: "success", "browser-e2e": "success", "video-render": "success" }, evidenceRef: "ci://main/run/1", evidencePath: "ci-evidence.txt", evidenceDigest: "" },
+    ci: { headSha, jobs: { validate: "success", "browser-e2e": "success", "video-render": "success" }, evidenceRef: "https://github.com/koenbroto25/edu3d-studio/actions/runs/1", evidencePath: "ci-evidence.json", evidenceDigest: "" },
     lanes,
     criticalHighDefects: 0
   }
@@ -25,7 +25,10 @@ async function writeBundle(directory, payload) {
   const entries = [["CI", payload.ci], ...Object.entries(payload.lanes ?? {})]
   for (const [label, entry] of entries) {
     if (!entry?.evidencePath || entry.evidencePath.split(/[\\/]/).includes("..")) continue
-    const bytes = Buffer.from(`immutable evidence for ${label}\\n`)
+    const artifact = label === "CI"
+      ? { schemaVersion: "edu3d.release-evidence.v1", kind: "ci", headSha: payload.headSha, evidenceRef: entry.evidenceRef, jobs: entry.jobs }
+      : { schemaVersion: "edu3d.release-evidence.v1", kind: "lane", lane: label, headSha: payload.headSha, status: entry.status, evidenceRef: entry.evidenceRef }
+    const bytes = Buffer.from(JSON.stringify(artifact))
     await writeFile(path.join(directory, entry.evidencePath), bytes)
     entry.evidenceDigest = digest(bytes)
   }
@@ -47,7 +50,7 @@ test("release scorecard CLI emits NOT-READY and nonzero exit for incomplete evid
   } finally { await rm(directory, { recursive: true, force: true }) }
 })
 
-test("release scorecard CLI verifies actual SHA-256 bytes for CI and every lane", async () => {
+test("release scorecard CLI verifies exact-head CI and W1-W8 artifact bytes and metadata", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "edu3d-scorecard-"))
   const input = await writeBundle(directory, evidence())
   try {
@@ -68,6 +71,24 @@ test("release scorecard CLI rejects evidence bytes changed after the digest was 
     const result = spawnSync(process.execPath, [script, input], { encoding: "utf8" })
     assert.equal(result.status, 1)
     assert.match(result.stdout, /W3 evidence SHA-256 does not match/)
+    assert.match(result.stdout, /NOT-READY/)
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+test("release scorecard CLI rejects artifact metadata that claims a different head", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "edu3d-scorecard-"))
+  const payload = evidence()
+  const input = await writeBundle(directory, payload)
+  const artifactPath = path.join(directory, payload.lanes.W2.evidencePath)
+  const wrongHead = { schemaVersion: "edu3d.release-evidence.v1", kind: "lane", lane: "W2", headSha: "b".repeat(40), status: "AUTOMATED-PASS", evidenceRef: payload.lanes.W2.evidenceRef }
+  const bytes = Buffer.from(JSON.stringify(wrongHead))
+  await writeFile(artifactPath, bytes)
+  payload.lanes.W2.evidenceDigest = digest(bytes)
+  await writeFile(input, JSON.stringify(payload))
+  try {
+    const result = spawnSync(process.execPath, [script, input], { encoding: "utf8" })
+    assert.equal(result.status, 1)
+    assert.match(result.stdout, /W2 evidence metadata does not match/)
     assert.match(result.stdout, /NOT-READY/)
   } finally { await rm(directory, { recursive: true, force: true }) }
 })
