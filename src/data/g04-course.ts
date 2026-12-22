@@ -232,7 +232,7 @@ const M03: G04ChapterSeed = (() => {
     {prompt:"28 benda dibagi rata kepada 4 anak. Berapa tiap anak menerima?",answer:"7 benda",explanation:"28÷4=7 secara partitif.",objective:objectives[1]},
     {prompt:"26 benda dimasukkan ke kantong berisi 6. Berapa kantong penuh dan berapa sisanya?",answer:"4 kantong penuh, sisa 2 benda",explanation:"4×6+2=26; sisa ditafsirkan menurut kebutuhan.",objective:objectives[2]}
   ],sessions})
-  return {code,title,studentTitle,theme:studentTitle,guide:"Dira",scope,boundary,sourceStatus:"draft-from-mapping",onlineSessions:6,manualSessions:2,experience:exp,sources:[
+  return {code,title,studentTitle,theme:studentTitle,guide:"Dira",scope,boundary,sourceStatus:"crosswalk-verified",onlineSessions:6,manualSessions:2,experience:exp,sources:[
     source(code,"cadas-g04-m03-raw","CADAS G04-M03 — Raw Materials","raw-materials.md"),
     source(code,"cadas-g04-m03-references","CADAS G04-M03 — References","references.md"),
     source(code,"cadas-g04-m03-theme","CADAS G04-M03 — Thematic Concept","thematic-concept.md")
