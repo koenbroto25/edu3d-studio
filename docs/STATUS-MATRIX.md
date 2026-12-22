@@ -2324,3 +2324,40 @@ Artifacts:
 **Release decision: NO-GO / NOT RELEASE-READY.** Next marathons: M40 performance; M41 W2/W3; M42 W4/W5; M43 W6 plus bounded W7/W8 evidence; M44 W9 scorecard.
 
 No Vercel deploy, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing. Main only; no branches or PRs.
+
+
+## CURRENT EXECUTION DASHBOARD — Marathon 40 (22 December 2026)
+
+**Code SHA:** `69255420a985c13291ada67cb4c837e2e6048abc` (`main`).  
+**CI #1985 / run `51042531071`: SUCCESS 3/3** (validate, browser-e2e, video-render).  
+**Release posture: NO-GO / NOT RELEASE-READY.**
+
+### Verified M40 results
+
+- Rollup chunk isolation implemented. Build output: SceneCanvas 8.60 kB; three-addons 66.89 kB; three-core 549.03 kB / gzip 140.52 kB; app entry 248.15 kB; HTML panel 166.92 kB.
+- Three.js core still exceeds 500 kB; Vite large-chunk warning remains. M40 performance work is PARTIAL; no warning-limit increase is accepted as a fix.
+- CI #1985 validate, browser smoke and video-render jobs all succeeded. Render job completed canonical MP4, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification.
+- Artifact RV-03 ID `17541231489`, 3,119,932 bytes, SHA-256 `66748c3bc596bbed564f903081195de65586f68fbb96724bf36cb0cb4c6b22fa`; lock artifact ID `17541196486`, 31,502 bytes, SHA-256 `87a2aba6d7759f0908e34436b37e3efe86bf01ab4c58963c00a6195a966a67a5`.
+
+| Lane | Status | Required closeout |
+|---|---|---|
+| W0 | GREEN on code SHA | Exact-head CI after docs sync / freeze |
+| W1 | AUTOMATED STRUCTURAL PASS | Preserve 3/9 crosswalk, 6/9 mapped-only, 9/9 item-level-unverified limits |
+| W2 | PARTIAL | Admin/teacher journeys, axe/accessibility-tree, keyboard/focus, save/reopen/recovery |
+| W3 | PARTIAL | Browser-engine, offline/network, touch, privacy and learner-progress isolation |
+| W4 | PARTIAL — synthetic | Broader injected WebGL/GLTF lifecycle coverage; no physical GPU claim |
+| W5 | AUTOMATED RENDER/STREAM PASS | Cue/caption/checkpoint parity and evidence manifest |
+| W6 | PARTIAL | Immutable W1–W8 evidence aggregation and digest verification |
+| W7 | SIMULATED-PASS / PARTIAL | Local CAS/worker simulation only; no live storage or worker claim |
+| W8 | SIMULATED / PARTIAL | Bounded RV-05 against fake storage; production flags OFF |
+| W9 | NOT RUN / NOT READY | Complete W1–W8 evidence and release scorecard |
+
+### Next marathon sequence
+
+- M41: W2 complete authoring UX journeys and accessibility automation.
+- M42: W3 learner safety matrix plus W4 WebGL/GLTF lifecycle regression expansion.
+- M43: W5 media parity and W6 immutable evidence aggregation.
+- M44: W7 local Blob/CAS and worker-process race/recovery simulations, then bounded W8 RV-05.
+- M45: W9 scorecard, exact-head freeze and GO/NO-GO.
+
+Parallelize independent audit/test work; serialize shared-file integration directly to `main`. No branches/PRs, Vercel deployment, production Neon/Blob writes, live workers/queues, paid providers or external publishing. Simulated results must remain explicitly labelled.
