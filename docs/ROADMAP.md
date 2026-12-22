@@ -2531,3 +2531,49 @@ A targeted review of the release scorecard found that the previous gate accepted
 8. **Release decision:** remains **PARTIAL / NOT RELEASE-READY** until W1–W9 acceptance is actually evidenced. CI success is not deployment authorization.
 
 No branches/PRs, Vercel deployment, production Neon/Blob mutation, live worker activation, paid-provider calls, OAuth publication or external publishing were performed.
+
+
+
+## MARATHON 32 — on-demand GLB loader and deeper W4/W7 audit (22 December 2026)
+
+### Code change on main
+- Commit `97f414fffbcb83008306b121a921e05a7e2a247d` — `perf(3d): lazy-load GLTF loader on demand`.
+- `SceneCanvas` no longer statically imports `GLTFLoader`. It loads the GLB parser module only when a scene node actually references a GLB asset, and checks component activity/abort state before starting the asset load.
+- Import failure is surfaced through the scene runtime status instead of leaving the asset request silently unresolved.
+- Exact-head CI for this code commit is queued as run #1955 / `50986644241`, behind the preceding video-render run #1953. Do not treat it as passed until all three jobs complete.
+
+### Test inventory audit — evidence already present in repository
+- W7 local/synthetic worker coverage is materially broader than the previous short summary:
+  - `job-blob-lease-store.test.mjs`: 9 scenarios, including competing ETag writers, stale ETag rejection, restart recovery/fencing, persisted checkpoint, dependency ordering, and max-concurrency.
+  - `job-lease-runtime.test.mjs`: 8 scenarios, including authenticated identity, competing CAS claims, expired-lease fencing, terminal immutability, operator cancellation/recovery, and bounded retries.
+  - `job-worker.test.mjs`: 13 scenarios, including independent workers, stale fencing, duplicate completion, workspace scoping, operator reclaim, and dependent render DAG.
+  - `job-orchestrator.test.mjs`: 5 scenarios, including dependency DAG, bounded retry/dead-letter, cancel/resume, and concurrency/payload bounds.
+  - Total inspected W7 test cases: **35**. This is test-source inventory; execution status must still be taken from exact-head CI.
+- W4 local lifecycle coverage:
+  - `gltf-asset-lifecycle.test.mjs`: 3 scenarios for abort/unmount and disposal after late parse.
+  - `threejs-resource-lifecycle.test.mjs`: 4 scenarios for nested/shared resources, line/points/sprite, shader uniforms and cyclic metadata.
+  - `webgl-context-restore.test.mjs`: 8 scenarios for lost/restored context, repeated cycles, GPU bookkeeping and material/texture reinitialization.
+  - Total inspected W4 test cases: **15**. This is synthetic/unit coverage, not physical GPU/browser fleet acceptance.
+- The earlier roadmap's short W4/W7 labels are refined by this inventory. W7 remains local/synthetic and does not authorize or verify a live worker. W4 remains synthetic/unit-level and does not claim physical GPU coverage.
+
+### W4/W7 current disposition
+- W7: **LOCAL SIMULATION COVERAGE IMPLEMENTED; exact-head execution and release evidence still required**. Tests cover CAS, fencing, retry/reclaim, duplicate completion/idempotency and dependency-aware concurrency.
+- W4: **SYNTHETIC LIFECYCLE COVERAGE IMPLEMENTED; expanded browser/device evidence still required**. Tests cover resource disposal, GLTF abort/unmount and WebGL context restoration.
+- Neither lane is promoted to release acceptance solely because test files exist. CI must execute them on the final SHA, and W4 still needs real-browser/device QA where applicable.
+
+### Updated bundle/performance follow-up
+- Previous exact-head #1952 measured the entry chunk at 248.07 kB / 77.33 kB gzip, HTML panel 166.56 kB / 47.69 kB gzip, and 3D canvas 623.15 kB / 161.61 kB gzip.
+- Marathon 32 defers the GLTF parser to an on-demand import. Actual new chunk sizes are **not yet measured**; read them from #1955 logs after it runs. Do not claim the 623.15 kB warning is resolved until measured.
+
+### Parallel execution plan — Marathon 33–37
+1. **W1:** item-level academic review remains a human/source decision gate; create a reviewed-item ledger with pinned source, objective, expected answer, reviewer and decision. Keep draft status until actual reviewer sign-off.
+2. **W2/W3:** run Admin/teacher end-to-end, accessibility tree/keyboard/focus, recovery, offline/network failure, learner-progress isolation, touch and viewport matrix. Record every skip.
+3. **W4:** execute the existing 15 lifecycle tests on exact-head CI, then expand browser-level WebGL loss/restore, repeated mount/unmount and resource cleanup without claiming hardware coverage from mocks.
+4. **W5:** independently inspect canonical render frames/video and compare cue, caption and checkpoint timestamps; automated RV-03/RV-04 is not a substitute for human visual QA.
+5. **W7:** execute the existing 35 deterministic local worker tests on exact-head CI; add a multi-runtime/process stress harness only if it tests a gap not already covered. Keep worker/operator flags OFF.
+6. **Performance:** measure #1955 chunk output; if GLTF split is effective, retain it with regression coverage; then profile the remaining 3D core/controls chunk. Do not suppress Vite's 500 kB warning.
+7. **W6/W8/W9:** aggregate only exact-SHA evidence; W8 remains blocked until W7 execution is green and bounded orchestration has a separate test; freeze one SHA and run the real release scorecard.
+8. **Integration:** independent audits may proceed in parallel; all shared repository writes remain serialized on `main`, with focused tests and exact-head CI.
+9. **Decision:** product remains **PARTIAL / NOT RELEASE-READY** until all W0–W9 gates are evidenced. No deployment or production mutation is implied.
+
+No branches/PRs, Vercel deployment, production Neon/Blob mutation, live workers, paid-provider calls, OAuth publication or external publishing were performed.
