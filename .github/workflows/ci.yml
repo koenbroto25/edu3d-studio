@@ -33,6 +33,17 @@ jobs:
           npm audit --omit=dev --audit-level=high
       - name: API helper tests
         run: npm test
+      - name: Generate deterministic W1 content-quality evidence
+        run: |
+          mkdir -p artifacts
+          npm run report:g04 > artifacts/g04-content-quality-report.json
+          cat artifacts/g04-content-quality-report.json
+      - name: Upload W1 content-quality evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: w1-content-quality-report
+          path: artifacts/g04-content-quality-report.json
+          if-no-files-found: error
       - name: Typecheck
         run: npm run typecheck
       - name: Build
