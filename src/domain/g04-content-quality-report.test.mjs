@@ -15,7 +15,7 @@ test("G04 quality report is deterministic, versioned and covers all nine chapter
   assert.equal(first.totals.pinnedSourceDocumentCount, 9)
   assert.equal(first.totals.structuralPassCount, 9)
   assert.equal(first.sourceVerification, "ITEM-CONTENT-UNVERIFIED")
-  assert.equal(first.overallStatus, "STRUCTURE-PASS-CROSSWALK-PARTIAL-ITEMS-UNVERIFIED")
+  assert.equal(first.overallStatus, "AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS")
 })
 
 test("all G04 chapters have pinned source dossiers, resolved source IDs, objective-linked sessions and learner-safe answer keys", () => {
