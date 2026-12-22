@@ -149,3 +149,31 @@ The scorecard must not accept a generic `AUTOMATED-PASS` or `SIMULATED-PASS` lab
 The scorecard policy was hardened in Marathon 29 after identifying that the prior generic status allowlist could permit a simulation or structural check to be represented as closure for an unrelated lane. Domain tests reject generic W1 status and simulated-only W8 status; CLI fixtures now use lane-specific metadata.
 
 A status label and matching digest are not a reviewer signature. W1 evidence must identify the pinned source basis, item inventory reviewed, reviewer, and decision. W2 and W5 evidence must include relevant accessibility/visual QA findings. Synthetic test fixtures validate the scorecard implementation only and must never be submitted as actual release evidence.
+
+
+## 10. Exact-head reconciliation — Marathon 30 (22 December 2026)
+
+The earlier CI checkpoint table above is historical. The latest verified exact-head checkpoint superseding it is:
+
+- **SHA:** `cea1ececc29ae080e88f7bb4cff9529445b0e552` on `main`.
+- **CI #1949 / run `50941496658`: SUCCESS 3/3** — `validate`, `browser-e2e`, and `video-render`.
+- Validate: **268 API/helper tests passed, 0 failed, 0 skipped**; TypeScript typecheck and production build succeeded.
+- Browser E2E: job SUCCESS; **2 skipped**. Keep skipped cases explicit; browser success does not mean all accessibility and role-journey acceptance is complete.
+- Video render: renderer unit tests, typecheck/build, canonical MP4, frame snapshots, RV-03 metadata, and RV-04 stream verification succeeded. ffprobe reports **75s video and 75s audio** (0.033375s tolerance).
+- Exact-SHA artifacts:
+  - RV-03 artifact ID `17498062391`, 3,119,932 bytes, SHA-256 `b748bc76ae269f6088098043d9c119cda8aabb208d537e11bdb8788d1dc7d5cb`.
+  - Render lockfile artifact ID `17498416648`, 31,502 bytes, SHA-256 `d0048ac6e6bf69f1d3c3f8b0845f4291cccd66460f3bd86c42021a726f034ebd`.
+- Build performance warning remains: main JS chunk **1,070.26 kB minified / 294.75 kB gzip**, above the 500 kB warning threshold. Profile and code-split with regression coverage; do not silence the warning.
+- Maintenance warnings remain: Node `punycode`, Zod/Rollup annotation positions, and GitHub Actions Node 20 runtime deprecation.
+
+### Current lane decision
+W0 is green on the SHA above. W1 remains item-level unverified; W2 browser evidence is partial with 2 skips; W3 and W4 need expanded privacy/offline and runtime lifecycle evidence; W5 still needs independent visual and cue/caption/checkpoint QA; W6 evidence aggregation is incomplete; W7 is simulation-only and needs deterministic concurrency tests; W8 is gated on W7; W9 scorecard CLI has not been run against a real immutable W1–W8 evidence bundle. Overall remains **PARTIAL / NOT RELEASE-READY**.
+
+### Marathon 31–35 execution order
+1. Parallelize independent W1/W2/W3/W4/W5/W7 audits and evidence collection; do not claim a lane ran unless its actual command and outputs are recorded.
+2. Profile and reduce the main bundle using safe route/feature lazy-loading; separately review pinned Actions/dependency maintenance warnings.
+3. Integrate on `main` only, serialize shared-file writes, run focused tests immediately, then exact-head CI.
+4. Aggregate evidence in W6; only start bounded W8 after W7 deterministic acceptance. Keep all worker flags OFF.
+5. Freeze one final SHA, verify all artifact bytes/digests, run `npm run scorecard:release -- <release-evidence.json>`, and require zero critical/high defects plus all lane-specific evidence before TECHNICAL-READY.
+
+No branch/PR, Vercel deploy, production Neon/Blob mutation, live worker activation, paid-provider use, OAuth publication, or external publishing is authorized by this plan. TECHNICAL-READY remains separate from deployment approval.
