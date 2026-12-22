@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react"
 import * as THREE from "three"
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { applySceneNodeTransform, validateProjectScene, type ProjectScene, type ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
@@ -142,17 +141,26 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       const parent = node.parentId ? objects.get(node.parentId) : world
       ;(parent ?? world).add(object)
       if (node.type === "gltf-model" && node.assetId) {
-        void loadGltfAsset({
-          assetId: node.assetId,
-          signal: assetAbortController.signal,
-          isActive: () => active,
-          parse: (bytes, path, onLoad, onError) => new GLTFLoader().parse(bytes, path, onLoad, onError),
-          onLoaded: loadedScene => object.add(loadedScene),
-          onError: (detail, stage) => {
-            status.textContent = stage === "parse" ? `File GLB gagal diproses: ${detail}` : "Aset GLB tidak tersedia. Periksa koneksi dan izin aset."
+        void import("three/addons/loaders/GLTFLoader.js")
+          .then(({ GLTFLoader }) => {
+            if (!active || assetAbortController.signal.aborted) return
+            return loadGltfAsset({
+              assetId: node.assetId,
+              signal: assetAbortController.signal,
+              isActive: () => active,
+              parse: (bytes, path, onLoad, onError) => new GLTFLoader().parse(bytes, path, onLoad, onError),
+              onLoaded: loadedScene => object.add(loadedScene),
+              onError: (detail, stage) => {
+                status.textContent = stage === "parse" ? `File GLB gagal diproses: ${detail}` : "Aset GLB tidak tersedia. Periksa koneksi dan izin aset."
+                status.hidden = false
+              }
+            })
+          })
+          .catch(error => {
+            if (!active || assetAbortController.signal.aborted) return
+            status.textContent = error instanceof Error ? error.message : "Modul GLB tidak dapat dimuat."
             status.hidden = false
-          }
-        })
+          })
       }
     }
 
