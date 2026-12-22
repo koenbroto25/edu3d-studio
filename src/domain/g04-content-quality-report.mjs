@@ -187,7 +187,7 @@ export function buildG04ContentQualityReport(chapters = G04_CHAPTERS) {
     sourceRepository: SOURCE_REPOSITORY,
     sourceCommit: SOURCE_COMMIT,
     sourceVerification: "ITEM-CONTENT-UNVERIFIED",
-    overallStatus: structuralPassCount === chapterReports.length ? "STRUCTURE-PASS-CROSSWALK-PARTIAL-ITEMS-UNVERIFIED" : "STRUCTURE-FAIL",
+    overallStatus: structuralPassCount === chapterReports.length ? "AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS" : "STRUCTURE-FAIL",
     totals: {
       chapterCount: chapterReports.length,
       structuralPassCount,
