@@ -2162,3 +2162,57 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 - W9: executable scorecard CLI and tests pass. Actual evidence bundle remains incomplete because W1, W7 and live W8 acceptance are open; do not mark TECHNICAL-READY.
 
 **Release decision: PARTIAL / NOT RELEASE-READY.**
+
+## MARATHON 24 — W1 source reconciliation and W9 evidence integrity (22 December 2026)
+
+### Pre-work alignment
+- Canonical branch: `main`; code head before this documentation sync: `d782d4e00f84a748fa97fbf1c4626b1678b2a2f9`.
+- Re-read `AGENTS.md`, current ROADMAP, STATUS-MATRIX, RELEASE-REPORT, ARCHITECTURE and the W1/W9 implementation contracts.
+- Scope: W1 deterministic G04 content audit and W9 evidence integrity. No AI provider, paid service, database, private storage, deployment, worker activation or external publication.
+
+### W0 — exact-head CI baseline
+- CI #1909 / run `50883725207` completed **SUCCESS 3/3** on `9a561185d4915722ae77d059837592e877111ef8`: validate, browser-e2e and video-render all completed successfully.
+- RV-03/RV-04 artifact `rv-03-remotion-acceptance`: artifact ID `17473896468`, SHA-256 `f90ee2fc02edbc2d6cdd12b7e17589f56727bb150f291ce287da846eaa8502ee`.
+- This is the last completed exact-head baseline, not evidence for the later W1/W9 code commits. A new exact-head run is required after this documentation sync.
+
+### W1 — source dossier pinning and content-quality report
+- Added `src/domain/g04-content-quality-report.mjs`, deterministic tests, and `scripts/generate-g04-content-quality-report.mjs`; command: `npm run report:g04`.
+- Report schema/version: `1.1.0`. It covers all nine G04 chapters, source-reference ID resolution, pinned raw-material/reference blobs, source URI protocol, lesson/session/video objective linkage, session activity/hints, assessment item identifiers/answers, scope/uncertainty lint, and learner-facing answer-key isolation.
+- Source dossier snapshot is pinned to `saintmi/cadas-video-production@0a1061eea58b8111f04d61c5d98190345f53998b`; raw-material and references blob SHAs are embedded per chapter in the report.
+- Reconciliation: M01–M03 are **crosswalk-verified only**; M04–M09 remain **source-mapped only**. M03 was corrected from `draft-from-mapping` to `crosswalk-verified` because its pinned `references.md` explicitly records the official G–H crosswalk and the 100-number boundary. This does not mark M03 item content as approved.
+- All nine raw-material dossiers remain draft at item level. Every chapter's `academicContentStatus` remains `DRAFT-ITEM-LEVEL-UNVERIFIED`; structural lint does not prove every worked example, assessment, answer, hint or feedback item mathematically correct.
+- M01 session/video objective wording was not forced into exact string equality. The report now checks meaningful shared learning concepts; the first test run exposed the wording mismatch and the comparator was corrected without weakening the objective-link requirement.
+- Expected report disposition after successful tests: `STRUCTURE-PASS-CROSSWALK-PARTIAL-ITEMS-UNVERIFIED`. Do not change any item-level source status automatically.
+
+### W9 — evidence integrity
+- `buildReleaseReadinessScorecard()` now returns `STRUCTURE-VALID`, not `TECHNICAL-READY`; structural validation alone cannot declare readiness.
+- `npm run scorecard:release -- <release-evidence.json>` is the only readiness command. It recomputes SHA-256 from actual CI/W1–W8 artifact bytes, checks safe relative paths (including symlink resolution), parses the artifact JSON, and matches schema, exact head SHA, lane/status and HTTPS evidence reference.
+- Added tests for byte tampering, metadata/head mismatch, parent-path traversal, incomplete evidence and exact-head checks.
+- The real W1–W8 evidence bundle is not yet complete. W9 remains **IMPLEMENTED / NOT RUN against complete release evidence**; do not claim TECHNICAL-READY.
+
+### Exact-head correction history
+- CI #1923 / run `50934716177` was run on older code SHA `ffd9f700ed756e3fedc117d59443855dbeb328dc`. Browser E2E passed; validate failed two newly added W1 report assertions: M01's video/session objective wording was semantically aligned but not exact, and the report therefore counted only eight structural passes. The objective comparator was corrected and source crosswalk metadata was reconciled afterward. This failure is retained as historical evidence, not hidden.
+- Code head `d782d4e00f84a748fa97fbf1c4626b1678b2a2f9` contains those corrections plus the pinned-source report, M03 status correction, report command and W9 evidence-byte verification. It requires fresh exact-head CI; earlier green runs do not verify it.
+
+### Lane disposition at this checkpoint
+| Lane | Status | Current evidence / remaining gate |
+|---|---|---|
+| W0 | BASELINE GREEN; CURRENT HEAD PENDING | #1909 passed 3/3 on its exact SHA; rerun on final documentation head. |
+| W1 | IMPLEMENTED / CI PENDING | Versioned report, nine pinned source dossiers, 3/9 crosswalk verified, 6/9 source-mapped only; all nine remain item-level draft. Exact-head validate required. |
+| W2 | AUTOMATED-PASS FOR COVERED CASES | 360/375/768/1440 viewport matrix, keyboard focus, visible-button accessible names and simulated save failure covered. Full axe/accessibility-tree and complete Admin/teacher journeys remain. |
+| W3 | AUTOMATED-PASS FOR COVERED CASES | Learner revision isolation, blocked-localStorage fallback, offline export and answer-key stripping covered. Broader browser-engine/touch/accessibility matrix remains. |
+| W4 | AUTOMATED-PASS FOR SYNTHETIC CASES | GLTF abort/late-parse/body-read race, resource disposal and injected WebGL restoration covered. Additional real-asset failure and repeated lifecycle matrix remains; no physical GPU claim. |
+| W5 | AUTOMATED-PASS ON #1909 SHA | MP4, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification passed; rerun required on latest head and caption/checkpoint parity remains. |
+| W6 | PARTIAL | #1909 integrated CI green on its exact SHA; final-head integrated CI and evidence aggregation remain. |
+| W7 | SIMULATED-PASS | In-memory Blob/CAS, competing claims, ETag race, fencing, restart/reclaim, cancellation, retry and duplicate-completion tests. No live private Blob or production worker. |
+| W8 | SIMULATED-PASS / PARTIAL | Existing source→render DAG runs through canonical job record and worker route in fake storage. No autonomous dispatcher or production worker activation. |
+| W9 | IMPLEMENTED / NOT RUN | Artifact-byte SHA-256 and metadata verification added; complete immutable evidence bundle is still missing. |
+
+**Release decision: PARTIAL / NOT RELEASE-READY.** Worker/operator flags remain OFF. No branch/PR, Vercel deployment, production Neon/Blob mutation, paid provider request or external publishing.
+
+### Next dependency-aware parallel finalization
+1. Parallel wave A: W1 item-level content/answer/scope backtest; W2 Admin/teacher journeys and accessibility-tree; W3 offline/touch/progress privacy; W4 GLTF failure/repeated lifecycle; W5 cue/caption/checkpoint parity; W7 deterministic CAS/worker concurrency and artifact idempotency.
+2. Serialize shared-file integration to `main`; do not create branches or PRs. Run exact-head CI after coherent integration.
+3. Wave B: W6 integrates all lane evidence. W8 then exercises RV-05 only through the existing orchestrator and canonical job record, with bounded runtime and flags OFF.
+4. Wave C: build the immutable evidence bundle, run `npm run scorecard:release`, resolve every NOT-READY item, then rerun all CI on the exact final SHA.
+5. Technical-ready is not deployed. Deployment remains separately disabled.
