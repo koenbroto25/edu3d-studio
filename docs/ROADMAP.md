@@ -2794,3 +2794,53 @@ W0 is pending. W2/W3/W4/W5/W6/W7/W8/W9 remain partial or not run as recorded in 
 5. Marathon 44: execute W9 release scorecard and produce go/no-go decision. Release remains blocked if any evidence lane is incomplete.
 
 No Vercel deployment, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing was performed. Work remains on `main`; no branch or PR created.
+
+
+## MARATHON 40 — Bundle isolation and finalization reset (22 December 2026)
+
+**Canonical main SHA:** `69255420a985c13291ada67cb4c837e2e6048abc`  
+**CI #1985 / run `51042531071`: SUCCESS 3/3** on that exact SHA.  
+**Previous render run #1982 / run `51042385909`: SUCCESS 3/3**; both video-render jobs completed RV-03/RV-04 render and stream verification.
+
+### M40 implementation and measured result
+
+- Added Rollup `manualChunks` rules to isolate Three.js core and examples/addons.
+- Build output: `SceneCanvas` 8.60 kB; `three-addons` 66.89 kB; `three-core` 549.03 kB (gzip 140.52 kB); app entry 248.15 kB; HTML panel 166.92 kB; GLTFLoader 44.87 kB in the prior baseline.
+- **Outcome: PARTIAL.** The application-facing SceneCanvas chunk is now small and addons are separated, but the Three.js core chunk remains above 500 kB and Vite still emits the large-chunk warning. Do not raise `chunkSizeWarningLimit` to disguise it. Investigate import surface, feature necessity, and viable lighter rendering paths; preserve 3D functionality and test coverage.
+- CI #1985 jobs: validate PASS, browser-e2e PASS, video-render PASS. Build/typecheck, browser smoke, renderer unit/type/build, canonical render, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification all completed.
+- CI #1985 evidence artifacts: RV-03 bundle ID `17541231489`, 3,119,932 bytes, SHA-256 `66748c3bc596bbed564f903081195de65586f68fbb96724bf36cb0cb4c6b22fa`; render lock bundle ID `17541196486`, 31,502 bytes, SHA-256 `87a2aba6d7759f0908e34436b37e3efe86bf01ab4c58963c00a6195a966a67a5`.
+- This CI green result verifies the M40 code SHA only. Any subsequent documentation commit requires a new exact-head CI run.
+
+### M40 lane disposition
+
+| Lane | Current state | Remaining |
+|---|---|---|
+| W0 | GREEN on M40 code SHA | Re-run after documentation sync / final freeze |
+| W1 | AUTOMATED STRUCTURAL PASS | 3/9 dossier crosswalk-verified, 6/9 source-mapped only, 9/9 item-level content still unverified; retain explicit UNVERIFIED labels |
+| W2 | PARTIAL | Full scripted Admin/teacher journeys, axe/accessibility-tree, keyboard/focus, save/reopen/recovery |
+| W3 | PARTIAL | Offline/network, browser-engine, touch, privacy and learner-progress isolation matrix |
+| W4 | PARTIAL — synthetic lifecycle | Broader WebGL/resource failure matrix; do not claim physical GPU coverage |
+| W5 | AUTOMATED RENDER/STREAM PASS | Cue/caption/checkpoint parity and complete manifest evidence |
+| W6 | PARTIAL | Consolidated immutable evidence manifest on one exact SHA |
+| W7 | SIMULATED-PASS / PARTIAL | Local deterministic Blob/CAS/worker simulation only; no live storage/worker claim |
+| W8 | SIMULATED / PARTIAL | Bounded RV-05 simulation after W7; feature flags remain OFF |
+| W9 | NOT RUN / NOT READY | Complete W1–W8 evidence bundle and release scorecard |
+
+## MARATHON 41–45 — Remaining finalization program (dependency-aware parallel work)
+
+The work is split into independent lanes for parallel implementation, but shared files and integration to `main` remain serialized. No branch or PR is permitted.
+
+1. **M41 — W2 authoring UX:** implement and test complete Admin/teacher workflows from project creation through content/source editing, save, reopen, validation errors and recovery. Add axe/accessibility-tree assertions, keyboard/focus traversal and responsive viewport coverage. Acceptance: deterministic browser journeys and zero unresolved critical/high UX defects in the covered paths.
+2. **M42 — W3 learner safety and W4 3D lifecycle:** expand Chromium/WebKit/Firefox coverage where available; test offline/503/retry, touch/viewport emulation, progress isolation, answer-key privacy, GLTF abort/parse/error/disposal and WebGL context restoration. Label emulation and injected contexts as simulated; do not claim physical hardware coverage.
+3. **M43 — W5/W6 evidence integrity:** assert manifest-to-cue/caption/checkpoint parity; re-render canonical RV-03/RV-04; collect exact-head CI jobs, test counts, artifact IDs, byte sizes and SHA-256 into one immutable evidence manifest. Recompute hashes from actual downloaded/available artifact bytes before marking evidence verified.
+4. **M44 — W7/W8 bounded operational simulation:** strengthen local deterministic Blob/CAS emulator and competing worker-process tests for ETag races, lease fencing, restart/reclaim, cancellation, retries, idempotency and duplicate completion. Run bounded RV-05 against fake storage only after W7 passes. Keep workers, queues and feature flags disabled in production.
+5. **M45 — W9 release scorecard and freeze:** run scorecard only after W1–W8 evidence is complete, exact-main CI is green, no critical/high defects remain, and limitations are explicit. The scorecard may establish technical readiness only; deployment remains separately disabled. Freeze exact SHA and issue GO/NO-GO with evidence references.
+
+### Parallelization and merge protocol
+
+- Parallel audit/test design: W2, W3, W4, W5, W7 can proceed independently on a shared immutable source snapshot.
+- Serial integration: one coherent file group at a time directly to `main`; re-read `AGENTS.md` and canonical contracts before each lane; do not create branches or PRs.
+- Dependency order: W7 before W8; W1–W8 before W9; every code integration followed by exact-head CI; final docs sync followed by another exact-head CI.
+- No Vercel deployment, production Neon/Blob mutation, live worker/queue activation, paid provider call, OAuth publication or external publishing.
+
+**Global decision remains NO-GO / NOT RELEASE-READY.** CI green is not equivalent to product release readiness.
