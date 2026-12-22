@@ -384,3 +384,17 @@ No feature branches or PRs; no Vercel deployment, production Neon/Blob writes, l
 - #1970–#1972 were superseded/cancelled. #1973 is the required exact-head code run. Check validate (including all G04 content-quality tests, typecheck/build and measured chunks), browser E2E and video-render/artifact evidence.
 - W1 stays **AUTOMATED-PASS CANDIDATE / CI PENDING** until #1973 succeeds. Source limitations remain 3/9 dossier crosswalk-verified, 6/9 source-mapped only, and 9/9 item-level content unverified.
 - Product status remains **PARTIAL / NOT RELEASE-READY**. W2/W3/W4/W5/W6/W7/W8/W9 are not promoted by these M01 corrections. No deployment or production mutation is authorized.
+
+
+## 17. Marathon 38 — shared story-world consistency and current code head (22 December 2026)
+
+**Current corrected code head:** `4d85e00d4aa1fba43db41a30eb5ed3061067278a`.  
+**Exact-head CI:** pending for the final documentation SHA; no corrected-head CI pass is claimed.
+
+- #1976 / run `51040182833` exposed a W1 test failure because M02's thematic premise did not contain the required Kota Numeria story-world reference.
+- Main corrections: `6bc6ac4a3b2d266227a214028913a2471ac1fa98` updates M02; `4d85e00d4aa1fba43db41a30eb5ed3061067278a` updates M04 and M08.
+- A repository source scan confirms all nine chapter premise declarations now explicitly contain Numeria. The story-world test remains enabled and unchanged.
+- #1976 validate failed before these corrections; browser and video-render were still active. #1977 was superseded; #1978 was queued then superseded by documentation updates. None is acceptance evidence for the corrected code.
+- W1 remains **AUTOMATED-PASS CANDIDATE / CI PENDING**. The final exact-head CI must pass all three jobs and the G04 report must return 9/9 structural passes before W1 advances.
+- Source boundary unchanged: 3/9 dossier crosswalk-verified, 6/9 source-mapped only, and 9/9 item-level contents unverified.
+- W0 pending; W2/W3/W4/W5/W6/W7/W8/W9 remain partial/not run. Product remains **PARTIAL / NOT RELEASE-READY**. No deployment, production storage mutation, live worker, paid provider or external publication.
