@@ -141,11 +141,12 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       const parent = node.parentId ? objects.get(node.parentId) : world
       ;(parent ?? world).add(object)
       if (node.type === "gltf-model" && node.assetId) {
+        const assetId = node.assetId
         void import("three/addons/loaders/GLTFLoader.js")
           .then(({ GLTFLoader }) => {
             if (!active || assetAbortController.signal.aborted) return
             return loadGltfAsset({
-              assetId: node.assetId,
+              assetId,
               signal: assetAbortController.signal,
               isActive: () => active,
               parse: (bytes, path, onLoad, onError) => new GLTFLoader().parse(bytes, path, onLoad, onError),
