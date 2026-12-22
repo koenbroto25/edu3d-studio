@@ -64,10 +64,10 @@ if (!inputArgument) {
       verifiedArtifacts: artifactVerification.verifiedArtifacts,
       digestPolicy: "SHA-256 is recomputed from every CI/W1-W8 evidence artifact; unsafe paths, missing files and mismatched bytes are rejected."
     }
-    process.stdout.write(JSON.stringify(result, null, 2) + "\\n")
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n")
     if (result.result !== "TECHNICAL-READY") process.exitCode = 1
   } catch (error) {
-    process.stderr.write((error instanceof Error ? error.message : String(error)) + "\\n")
+    process.stderr.write((error instanceof Error ? error.message : String(error)) + "\n")
     process.exitCode = 2
   }
 }
