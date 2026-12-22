@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react"
-import * as THREE from "three"
+import {
+  AmbientLight, BoxGeometry, type BufferGeometry, Clock, Color, DirectionalLight, Group,
+  MathUtils, Mesh, MeshStandardMaterial, type Object3D, PerspectiveCamera, PlaneGeometry,
+  PointLight, Raycaster, Scene, SphereGeometry, TorusGeometry, Vector2, WebGLRenderer
+} from "three"
 import { TransformControls } from "three/addons/controls/TransformControls.js"
 import { applySceneNodeTransform, validateProjectScene, type ProjectScene, type ProjectSceneNode } from "../domain/project-manifest"
 import { demoThreeScene } from "../data/demo-three-scene"
@@ -7,42 +11,42 @@ import { disposeObjectResources } from "../domain/threejs-resource-lifecycle"
 import { loadGltfAsset } from "../domain/gltf-asset-lifecycle"
 import { createWebGLContextRestoreController } from "../domain/webgl-context-restore"
 
-function createSceneObject(node: ProjectSceneNode): THREE.Object3D {
-  if (node.type === "group" || node.type === "gltf-model") return new THREE.Group()
-  if (node.type === "ambient-light") return new THREE.AmbientLight(node.color ?? "#ffffff", node.intensity ?? 1)
-  if (node.type === "point-light") return new THREE.PointLight(node.color ?? "#ffffff", node.intensity ?? 1)
-  if (node.type === "directional-light") return new THREE.DirectionalLight(node.color ?? "#ffffff", node.intensity ?? 1)
+function createSceneObject(node: ProjectSceneNode): Object3D {
+  if (node.type === "group" || node.type === "gltf-model") return new Group()
+  if (node.type === "ambient-light") return new AmbientLight(node.color ?? "#ffffff", node.intensity ?? 1)
+  if (node.type === "point-light") return new PointLight(node.color ?? "#ffffff", node.intensity ?? 1)
+  if (node.type === "directional-light") return new DirectionalLight(node.color ?? "#ffffff", node.intensity ?? 1)
 
-  let geometry: THREE.BufferGeometry
+  let geometry: BufferGeometry
   switch (node.type) {
     case "sphere":
-      geometry = new THREE.SphereGeometry(node.radius ?? 0.5, 32, 24)
+      geometry = new SphereGeometry(node.radius ?? 0.5, 32, 24)
       break
     case "box":
-      geometry = new THREE.BoxGeometry(node.width ?? 1, node.height ?? 1, node.depth ?? 1)
+      geometry = new BoxGeometry(node.width ?? 1, node.height ?? 1, node.depth ?? 1)
       break
     case "torus":
-      geometry = new THREE.TorusGeometry(node.majorRadius ?? 1, node.minorRadius ?? 0.05, 12, 96)
+      geometry = new TorusGeometry(node.majorRadius ?? 1, node.minorRadius ?? 0.05, 12, 96)
       break
     case "plane":
-      geometry = new THREE.PlaneGeometry(node.width ?? 1, node.height ?? 1)
+      geometry = new PlaneGeometry(node.width ?? 1, node.height ?? 1)
       break
     default:
-      geometry = new THREE.SphereGeometry(0.5, 24, 16)
+      geometry = new SphereGeometry(0.5, 24, 16)
   }
-  const material = new THREE.MeshStandardMaterial({
+  const material = new MeshStandardMaterial({
     color: node.color ?? "#94a3b8",
     emissive: node.emissive ?? "#000000",
     emissiveIntensity: node.emissiveIntensity ?? 1,
     roughness: node.roughness ?? 0.72,
     metalness: node.metalness ?? 0.08
   })
-  return new THREE.Mesh(geometry, material)
+  return new Mesh(geometry, material)
 }
 
 export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode = "translate", selectedNodeId: selectedNodeIdProp = "", onSceneChange, onSelectionChange }: { sceneSpec?: ProjectScene; transformMode?: "translate" | "rotate" | "scale"; selectedNodeId?: string; onSceneChange?: (scene: ProjectScene) => void; onSelectionChange?: (nodeId: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
-  const objectsRef = useRef<Map<string, THREE.Object3D>>(new Map())
+  const objectsRef = useRef<Map<string, Object3D>>(new Map())
   const controlsRef = useRef<TransformControls | null>(null)
   const selectedIdRef = useRef("")
 
@@ -56,15 +60,15 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       return () => { el.textContent = "" }
     }
 
-    const scene = new THREE.Scene()
-    scene.background = new THREE.Color(sceneSpec.background)
-    const camera = new THREE.PerspectiveCamera(sceneSpec.camera.fov, 1, 0.1, 200)
+    const scene = new Scene()
+    scene.background = new Color(sceneSpec.background)
+    const camera = new PerspectiveCamera(sceneSpec.camera.fov, 1, 0.1, 200)
     camera.position.fromArray(sceneSpec.camera.position)
     camera.lookAt(0, 0, 0)
 
-    let renderer: THREE.WebGLRenderer
+    let renderer: WebGLRenderer
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+      renderer = new WebGLRenderer({ antialias: true, alpha: false })
     } catch {
       el.textContent = "WebGL tidak tersedia pada browser ini."
       return () => { el.textContent = "" }
@@ -102,9 +106,9 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     renderer.domElement.addEventListener("webglcontextlost", onContextLost)
     renderer.domElement.addEventListener("webglcontextrestored", onContextRestored)
 
-    const world = new THREE.Group()
+    const world = new Group()
     scene.add(world)
-    const objects = new Map<string, THREE.Object3D>()
+    const objects = new Map<string, Object3D>()
     for (const node of sceneSpec.nodes) objects.set(node.id, createSceneObject(node))
     objectsRef.current = objects
     const transformControls = new TransformControls(camera, renderer.domElement)
@@ -165,8 +169,8 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       }
     }
 
-    const raycaster = new THREE.Raycaster()
-    const pointer = new THREE.Vector2()
+    const raycaster = new Raycaster()
+    const pointer = new Vector2()
     let dragging = false
     let pointerMoved = false
     let downX = 0
@@ -215,7 +219,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       lastX = event.clientX
     }
     const onWheel = (event: WheelEvent) => {
-      camera.position.z = THREE.MathUtils.clamp(camera.position.z + event.deltaY * 0.008, 3, 40)
+      camera.position.z = MathUtils.clamp(camera.position.z + event.deltaY * 0.008, 3, 40)
     }
     renderer.domElement.addEventListener("pointerdown", onDown)
     window.addEventListener("pointerup", onUp)
@@ -234,7 +238,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
     const observer = new ResizeObserver(resize)
     observer.observe(el)
 
-    const clock = new THREE.Clock()
+    const clock = new Clock()
     const animatedNodes = sceneSpec.nodes.filter(node => node.rotationSpeed)
     renderLoop = () => {
       const delta = Math.min(clock.getDelta(), 0.05)
