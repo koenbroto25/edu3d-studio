@@ -2608,3 +2608,35 @@ No branches/PRs, Vercel deployment, production Neon/Blob mutation, live workers,
 5. Overall status remains **PARTIAL / NOT RELEASE-READY**; W1 human review, W2/W3 expanded acceptance, W4 browser/device evidence, W5 independent QA, W6 evidence aggregation, W8 bounded orchestration and W9 scorecard remain open.
 
 No branches/PRs, Vercel deployment, production Neon/Blob mutation, live worker activation, paid-provider calls, OAuth publication or external publishing were performed.
+
+
+
+## MARATHON 34 — reconcile completed #1953 and corrected GLB candidate (22 December 2026)
+
+### Completed exact-head run for roadmap
+- CI **#1953 / run `50986276027`** on roadmap commit `32d92af7052fd3979638db0ba6c52f02e2a770ac`: **SUCCESS 3/3**.
+  - `validate`: **268 passed, 0 failed, 0 skipped**, typecheck and build SUCCESS.
+  - `browser-e2e`: **13 passed, 2 skipped**.
+  - `video-render`: SUCCESS; RV-03 render, frame snapshots, RV-04 render and stream verification all completed.
+- RV-04: **75s video + 75s audio**, tolerance 0.033375s.
+- Exact-SHA artifacts:
+  - RV-03 ID `17517750012`, 3,119,932 bytes, SHA-256 `6cc95382edc06c3307beab8c16b181d55d08ac822847899e204108ddb2e50970`.
+  - Render lockfile ID `17516044682`, 31,502 bytes, SHA-256 `d7108e048fe92be61179668fff9c309e505b08c5d6b52f25b2d919c67c8cb44f`.
+- This run validates the roadmap SHA only; it does not validate the subsequent GLB lazy-loader code or latest master-plan commit.
+
+### GLB lazy-loader regression and correction
+- Candidate `97f414fffbcb83008306b121a921e05a7e2a247d` (CI #1955 / `50986644241`) failed `validate` and browser build due TypeScript narrowing loss for optional `node.assetId` inside a promise callback. The video-render job continued independently; its result is not needed to diagnose the code failure.
+- Fixed on main in `c84b51d30db6ec298742d506beeaa67fd3e4d97e`: capture the narrowed ID in a local constant before the dynamic import and pass that constant to the loader.
+- The failed #1955 is a useful regression finding, not an acceptance run. Do not count its partial video artifact as release evidence for the corrected SHA.
+- The latest documentation SHA after this reconciliation is `dbe35d357c3bab918eb4910b5bf717c268e3b795`. Its exact-head CI was queued as #1960 / run `50987101298` at the time of inspection; this reconciliation commit itself will need a newer exact-head CI run.
+
+### Current measurable performance status
+- Last fully measured build remains #1953 / SHA `32d92af...`: entry 248.07 kB / 77.33 kB gzip; HTML panel 166.56 kB / 47.69 kB gzip; SceneCanvas 623.15 kB / 161.61 kB gzip.
+- The dynamic GLTF parser import is not yet measured on a successful build. The 500 kB warning remains open until a corrected exact-head build shows otherwise.
+
+### Corrected lane inventory and next wave
+- W4 source inventory: **15 tests** (GLTF lifecycle 3, resource lifecycle 4, WebGL restore 8).
+- W7 source inventory: **35 tests** (blob lease store 9, lease runtime 8, worker route 13, orchestrator 5).
+- These are declared test cases; only successful execution on the corrected exact SHA counts as a pass. W4 remains synthetic/unit-level pending browser/device checks; W7 remains local/synthetic and does not authorize a live worker.
+- Next: run exact-head CI for corrected code + both documents; capture measured chunks and exact artifact digests; then proceed W1 human item review, W2/W3 expanded UX/privacy, W4 browser lifecycle, W5 independent media QA, W6 evidence manifest, W8 bounded orchestration after W7, and W9 real scorecard.
+- Overall status remains **PARTIAL / NOT RELEASE-READY**. No branch/PR, Vercel deploy, production Neon/Blob mutation, live worker, paid provider, OAuth publication or external publishing.
