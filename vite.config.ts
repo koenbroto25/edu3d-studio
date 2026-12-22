@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 
-const threeSourceEntry = fileURLToPath(new URL('./node_modules/three/src/Three.js', import.meta.url))
+const threeSourceEntry = fileURLToPath(new URL('./node_modules/three/src/Three.Core.js', import.meta.url))
 
 export default defineConfig({
   plugins: [react],
