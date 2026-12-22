@@ -252,3 +252,72 @@ test("worker route executes a dependent render DAG on the existing canonical job
   assert.equal(finalJob.workspaceId, workspaceId)
   assert.equal(finalJob.ownerId, "owner-a")
 })
+
+test("RV-05 bounded simulation runs a dependency-gated DAG with one retry and terminal idempotency", async () => {
+  const workflow = createWorkflow([
+    { id: "ingest", maxAttempts: 1 },
+    { id: "render", dependsOn: ["ingest"], maxAttempts: 2 },
+    { id: "package", dependsOn: ["render"], maxAttempts: 1 }
+  ], 1, t0)
+  const { handler, state, getSuccessfulWrites } = fixture({ workflow })
+
+  const blockedRender = await call(handler, { jobId, taskId: "render", action: "claim" })
+  assert.equal(blockedRender.statusCode, 409)
+  assert.equal(state().workflow.tasks.find(task => task.id === "render").status, "queued")
+
+  const ingestClaim = await call(handler, { jobId, taskId: "ingest", action: "claim" })
+  assert.equal(ingestClaim.statusCode, 200)
+  const ingestLease = ingestClaim.body.result.lease
+  const ingestDone = await call(handler, {
+    jobId, taskId: "ingest", action: "complete",
+    leaseId: ingestLease.leaseId, generation: ingestLease.generation,
+    output: { sourceRevision: 4 }
+  })
+  assert.equal(ingestDone.statusCode, 200)
+
+  const renderClaim = await call(handler, { jobId, taskId: "render", action: "claim" })
+  assert.equal(renderClaim.statusCode, 200)
+  const firstRenderLease = renderClaim.body.result.lease
+  const retry = await call(handler, {
+    jobId, taskId: "render", action: "fail",
+    leaseId: firstRenderLease.leaseId, generation: firstRenderLease.generation,
+    error: "Transient render worker interruption", retryable: true
+  })
+  assert.equal(retry.statusCode, 200)
+  assert.equal(state().workflow.tasks.find(task => task.id === "render").status, "queued")
+
+  const retryClaim = await call(handler, { jobId, taskId: "render", action: "claim" })
+  assert.equal(retryClaim.statusCode, 200)
+  const retryLease = retryClaim.body.result.lease
+  assert.equal(retryLease.generation, firstRenderLease.generation + 1)
+  const renderDone = await call(handler, {
+    jobId, taskId: "render", action: "complete",
+    leaseId: retryLease.leaseId, generation: retryLease.generation,
+    output: { artifact: "simulated://rv05/render.mp4", checksum: "sha256:render-fixture" }
+  })
+  assert.equal(renderDone.statusCode, 200)
+
+  const packageClaim = await call(handler, { jobId, taskId: "package", action: "claim" })
+  assert.equal(packageClaim.statusCode, 200)
+  const packageLease = packageClaim.body.result.lease
+  const packageDone = await call(handler, {
+    jobId, taskId: "package", action: "complete",
+    leaseId: packageLease.leaseId, generation: packageLease.generation,
+    output: { artifact: "simulated://rv05/package.zip", checksum: "sha256:package-fixture" }
+  })
+  assert.equal(packageDone.statusCode, 200)
+
+  const final = state()
+  assert.equal(final.workflow.status, "completed")
+  assert.equal(final.progress, 100)
+  assert.deepEqual(final.workflow.tasks.map(task => task.status), ["completed", "completed", "completed"])
+  assert.equal(final.workflow.tasks.find(task => task.id === "render").attempt, 2)
+  const writesAtCompletion = getSuccessfulWrites()
+  const duplicate = await call(handler, {
+    jobId, taskId: "package", action: "complete",
+    leaseId: packageLease.leaseId, generation: packageLease.generation,
+    output: { artifact: "simulated://rv05/package.zip", checksum: "sha256:package-fixture" }
+  })
+  assert.equal(duplicate.statusCode, 409)
+  assert.equal(getSuccessfulWrites(), writesAtCompletion)
+})
