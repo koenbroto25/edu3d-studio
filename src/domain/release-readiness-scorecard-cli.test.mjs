@@ -9,10 +9,20 @@ import { spawnSync } from "node:child_process"
 const script = path.resolve("scripts/release-readiness-scorecard.mjs")
 const headSha = "a".repeat(40)
 const digest = bytes => createHash("sha256").update(bytes).digest("hex")
+const requiredStates = {
+  W1: "ACADEMIC-ITEM-REVIEW-PASS",
+  W2: "ACCESSIBILITY-UX-PASS",
+  W3: "PRIVACY-OFFLINE-PASS",
+  W4: "RUNTIME-LIFECYCLE-PASS",
+  W5: "MEDIA-QA-PASS",
+  W6: "EVIDENCE-AGGREGATED",
+  W7: "SIMULATED-PASS",
+  W8: "BOUNDED-ORCHESTRATION-PASS"
+}
 function evidence() {
   const lanes = Object.fromEntries(["W1","W2","W3","W4","W5","W6","W7","W8"].map(lane => {
     const evidenceRef = `https://github.com/koenbroto25/edu3d-studio/actions/runs/1#${lane}`
-    return [lane, { status: "AUTOMATED-PASS", headSha, evidenceRef, evidencePath: `${lane}-evidence.json`, evidenceDigest: "" }]
+    return [lane, { status: requiredStates[lane], headSha, evidenceRef, evidencePath: `${lane}-evidence.json`, evidenceDigest: "" }]
   }))
   return {
     headSha,
@@ -80,7 +90,7 @@ test("release scorecard CLI rejects artifact metadata that claims a different he
   const payload = evidence()
   const input = await writeBundle(directory, payload)
   const artifactPath = path.join(directory, payload.lanes.W2.evidencePath)
-  const wrongHead = { schemaVersion: "edu3d.release-evidence.v1", kind: "lane", lane: "W2", headSha: "b".repeat(40), status: "AUTOMATED-PASS", evidenceRef: payload.lanes.W2.evidenceRef }
+  const wrongHead = { schemaVersion: "edu3d.release-evidence.v1", kind: "lane", lane: "W2", headSha: "b".repeat(40), status: requiredStates.W2, evidenceRef: payload.lanes.W2.evidenceRef }
   const bytes = Buffer.from(JSON.stringify(wrongHead))
   await writeFile(artifactPath, bytes)
   payload.lanes.W2.evidenceDigest = digest(bytes)
