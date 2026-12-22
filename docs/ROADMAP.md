@@ -2355,3 +2355,50 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 6. **Maintenance warnings:** assess Actions runtime and transitive deprecations as a separate, pinned dependency maintenance task with focused tests and CI. Do not mix opportunistic dependency upgrades into unrelated lane changes.
 
 **Current acceptance decision:** CI green on `cbf5836...`, but the roadmap update below will create a new head and must receive its own CI run. Product remains **PARTIAL / NOT RELEASE-READY** because W1 item verification, expanded W2–W5/W7 evidence, W6 aggregation, W8 closeout and the real W9 evidence bundle are outstanding.
+
+
+## MARATHON 28 — exact-head CI completion and master-plan baseline (22 December 2026)
+
+### Exact-head CI closeout
+- Master plan commit `9bd5b3eff675eff4c2e1a0185b009679dd7133a4` on `main` triggered CI **#1942 / run `50939991774`** on that exact SHA. Final result: **SUCCESS 3/3**.
+  - `validate`: SUCCESS; **267 tests passed, 0 failed**; typecheck and production build completed.
+  - `browser-e2e`: SUCCESS; **13 passed, 2 skipped** (15 total). Skips remain explicit and must not be represented as passed.
+  - `video-render`: SUCCESS; canonical acceptance MP4, first/middle/last frame snapshots, RV-03 metadata, and RV-04 stream checks completed.
+  - RV-04 logs report **75 seconds video and 75 seconds audio**.
+- Artifacts on #1942, both bound to SHA `9bd5b3e...`:
+  - `rv-03-remotion-acceptance`, ID `17497816521`, 3,119,932 bytes, SHA-256 `83437caecea21d8d32e50ae97c496ea20d1a332ce34400c922147c41143c899d`.
+  - `video-render-package-lock`, ID `17497013079`, 31,502 bytes, SHA-256 `6b0bd31f0f9f758ee9cfd2df9c5e0281e855cc1e8de755f601d6c296b800a6cb`.
+- CI #1941 / run `50939676888` on SHA `881ae064...` also subsequently completed SUCCESS 3/3:
+  - `validate`: SUCCESS; typecheck/build and tests completed.
+  - `browser-e2e`: SUCCESS; **13 passed, 2 skipped**.
+  - `video-render`: SUCCESS; RV-03/RV-04 artifact generation completed.
+  - Artifacts: RV-03 ID `17496818676`, SHA-256 `c491b477cf9d3d52279e024161f74c5981d520379e1adc7a792fd9828bfe36ce`; lockfile ID `17498270250`, SHA-256 `13e61c6fa7ec30785787bf8e0c088246466e11e1732dbbf8ecee203e26c28056`.
+- These runs establish repeatable W0 automation across the roadmap and master-plan documentation commits. They do **not** establish item-level learning correctness, complete accessibility/privacy acceptance, live provider/storage behavior, production worker correctness, or W9 release readiness.
+
+### W0–W9 disposition after #1942
+| Lane | State | Evidence / next gate |
+|---|---|---|
+| W0 | **GREEN on SHA 9bd5b3e** | #1942 3/3 SUCCESS; 267/267 unit/API tests; browser 13 PASS + 2 SKIP; render artifacts and RV-04 stream check. Any later code or roadmap commit needs its own exact-head CI. |
+| W1 | STRUCTURAL AUTOMATED-PASS / ITEM CONTENT UNVERIFIED | Nine chapters, 36 online sessions, 12 teacher-clinic sessions; 3/9 crosswalk-verified, 6/9 source-mapped-only; all remain DRAFT-ITEM-LEVEL-UNVERIFIED pending item-level academic sign-off. |
+| W2 | COVERED BROWSER CASES PASS / PARTIAL | 13 browser cases pass; 2 skipped. Expand complete Admin/teacher journeys, accessibility tree/axe, keyboard/focus, context switch, save/reopen, and recovery. |
+| W3 | EXISTING SAFETY TESTS PASS / PARTIAL | Extend offline/network-failure, privacy, learner-progress isolation, touch and viewport matrix. |
+| W4 | SYNTHETIC LIFECYCLE PASS / PARTIAL | Existing tests include aborting GLTF fetch on unmount and restoring GPU-owned bookkeeping; expand fixture-driven failures and repeated lifecycle/resource cleanup. No physical GPU coverage claim. |
+| W5 | **AUTOMATED RENDER + RV-04 STREAM PASS** | #1942 has 75s audio/video verification and RV-03 artifact; cue/caption/checkpoint parity and independent visual review remain open. |
+| W6 | PARTIAL | Aggregate evidence across W1–W8 with exact SHA, command, workflow/job, status, and verified digest. |
+| W7 | SIMULATED / PARTIAL | Deterministic competing-process CAS/fencing/retry/reclaim/idempotency evidence remains required. |
+| W8 | SIMULATED / PARTIAL | Bounded RV-05 orchestration only after W7 local acceptance; flags OFF, no live worker. |
+| W9 | NOT RUN / NOT READY | Build actual immutable evidence bundle and run CLI scorecard on a frozen exact SHA. |
+
+### Newly confirmed maintenance findings
+- Browser E2E command ran **15 tests: 13 passed, 2 skipped**.
+- Production build succeeds but Vite reports the main minified JS chunk at approximately **1,070.26 kB** (294.75 kB gzip), above the 500 kB warning threshold. Add a measured code-splitting/performance lane; do not silence the warning by merely increasing the threshold.
+- CI logs include Node `punycode` and `url.parse()` deprecations and GitHub Actions Node 20 runtime deprecation for checkout/setup-node/upload-artifact actions. Treat as a separate pinned maintenance task; no broad untested upgrade.
+- Rollup emits non-fatal annotation-position warnings in Zod v4 dependency source. Track with dependency review; do not patch vendored node_modules.
+
+### Marathon 29–33 — next dependency-aware execution
+1. **Parallel audit wave:** W1 item/source verification; W2 Admin/teacher accessibility and recovery; W3 offline/privacy/touch; W4 lifecycle fixture expansion; W5 cue/caption parity and visual review; W7 deterministic local concurrency tests. Each lane records exact candidate SHA and actual commands/results.
+2. **Performance and maintenance lane:** profile the 1,070 kB bundle; identify heavy modules and lazy-load only routes/features with safe boundaries. Review Actions runtime/dependency deprecations separately with pinned versions and CI.
+3. **Serialized main integration:** one shared-file write at a time; run focused tests immediately. No branches or PRs.
+4. **W6/W8:** aggregate exact-SHA evidence; run bounded RV-05 only after W7 passes. Worker flags remain OFF.
+5. **W9:** freeze final SHA, require all three CI jobs on that SHA, verify artifact bytes/digests, assemble evidence JSON, execute `npm run scorecard:release -- <release-evidence.json>`, remediate every NOT-READY result, and repeat affected tests.
+6. **Decision boundary:** status remains **PARTIAL / NOT RELEASE-READY** until W1–W9 gates are truly closed. CI success alone is not release readiness and is not deployment authorization.
