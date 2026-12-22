@@ -777,7 +777,7 @@ test("Admin can save a private project revision, start a new project, and reopen
   await page.getByLabel("Raw material / referensi (opsional)").fill("Sumber referensi uji: konsep pecahan dan representasi visual.")
   await page.getByRole("button", { name: /Simpan proyek privat/ }).click()
   await expect(page.getByRole("status").filter({ hasText: /Tersimpan · revision 1/ })).toBeVisible()
-  await expect(page.getByText("Admin Teacher Save Reopen Acceptance", { exact: true })).toBeVisible()
+  await expect(page.locator("strong").filter({ hasText: "Admin Teacher Save Reopen Acceptance" })).toBeVisible()
   expect(storedManifest?.sources?.[0]?.text).toContain("konsep pecahan")
 
   await page.getByRole("button", { name: "+ Proyek baru" }).click()
