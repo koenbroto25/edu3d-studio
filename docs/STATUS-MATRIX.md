@@ -2287,3 +2287,40 @@ The strict objective membership and video/session comparator checks remain enabl
 | W9 | NOT RUN / NOT READY | Complete W1–W8 evidence and release scorecard |
 
 **Release posture: PARTIAL / NOT RELEASE-READY.** No Vercel deploy, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing. Main only; no feature branches or PRs.
+
+
+## CURRENT EXECUTION DASHBOARD — Marathon 39 (22 December 2026)
+
+**CI acceptance SHA:** `086d71d5fc2ce2e327fe01f41ff01ddd8aa9ff55`  
+**CI #1981 / run `51040744345`: SUCCESS 3/3** on the exact SHA.
+
+| Job | Result | Evidence |
+|---|---|---|
+| validate | PASS | 271 passed, 0 failed, 0 skipped; TS/build pass |
+| browser-e2e | PASS | 13 passed, 2 skipped |
+| video-render | PASS | RV-03 render + metadata + frame snapshots; RV-04 stream/duration verification |
+
+G04: all nine chapter structural audit, session-objective/staged-hint, deterministic quality report, source dossier/objective/session/answer-key gate, and Numeria continuity checks passed. RV-03 is 75.000000s / 512,421 bytes. RV-04 audio/video are both 75s with 0.033375s tolerance.
+
+Artifacts:
+- RV-03 bundle `17540017261`, 3,119,932 bytes, SHA-256 `a234b87bb9b6b5020aa12a9dcc34c942d68e680be189d1f7696667b9d5e7523f`.
+- Render lock bundle `17540006249`, 31,502 bytes, SHA-256 `08239a1e229687a924cff266136030e383cef5a14618ac84e81f18405eb82197`.
+
+**Open performance blocker:** SceneCanvas 579.95 kB; Vite warns above 500 kB. App entry 248.09 kB, HTML panel 166.92 kB, GLTFLoader 44.87 kB. Do not raise the warning limit to claim success.
+
+| Lane | Status | Remaining acceptance |
+|---|---|---|
+| W0 | GREEN — CI #1981 exact SHA | Re-run on any new final freeze SHA |
+| W1 | AUTOMATED STRUCTURAL PASS | Human/source crosswalk; 3/9 dossier verified, 6/9 mapped-only, 9/9 item-level content unverified |
+| W2 | PARTIAL | Full Admin/teacher journeys, accessibility-tree/axe, keyboard/focus, save/reopen/recovery |
+| W3 | PARTIAL | Offline/network, browser-engine, touch, privacy, learner-progress isolation |
+| W4 | PARTIAL — synthetic lifecycle | Browser/device lifecycle and physical GPU acceptance |
+| W5 | PARTIAL — automated media pass | Independent visual QA and cue/caption/checkpoint parity |
+| W6 | PARTIAL | Consolidated immutable evidence manifest |
+| W7 | SIMULATED-PASS / PARTIAL | No production worker or external storage acceptance |
+| W8 | SIMULATED / PARTIAL | Bounded RV-05 evidence |
+| W9 | NOT RUN / NOT READY | Complete W1–W8 evidence and release scorecard |
+
+**Release decision: NO-GO / NOT RELEASE-READY.** Next marathons: M40 performance; M41 W2/W3; M42 W4/W5; M43 W6 plus bounded W7/W8 evidence; M44 W9 scorecard.
+
+No Vercel deploy, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing. Main only; no branches or PRs.
