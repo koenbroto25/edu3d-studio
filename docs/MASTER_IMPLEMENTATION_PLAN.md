@@ -22,7 +22,7 @@ This is the single execution plan for the W0–W9 finalization program. `docs/RO
 
 | Lane | Scope | Verified baseline | Remaining acceptance gate |
 |---|---|---|---|
-| W0 — Build/CI integrity | dependency gate, tests, typecheck, build, exact-head CI | CI #1940 passed 3/3 on `cbf5836...`; #1941 is running on `881ae06...` with validate and browser jobs successful at last poll, video render still active | all required jobs SUCCESS on one final SHA; archive job logs and artifact digests |
+| W0 — Build/CI integrity | dependency gate, tests, typecheck, build, exact-head CI | CI #1940 passed 3/3 on `cbf5836...`; #1941 is running on `881ae06...` with validate and browser jobs successful at last poll, video render still active | all required jobs SUCCESS on one final SHA; archive job logs and artifact digests; rerun after every subsequent commit |
 | W1 — Learning/content correctness | source provenance, objectives, item schemas, answer keys, worked examples, scope | structural report: 9 chapters, 36 online sessions, 12 teacher-clinic sessions; 3/9 crosswalk-verified, 6/9 source-mapped-only | item-level source and pedagogical review; keep all chapters DRAFT-ITEM-LEVEL-UNVERIFIED until each item passes |
 | W2 — UX/browser/accessibility | Admin and teacher journeys, project context, save/reopen, failure recovery, keyboard/focus, accessibility | 13 browser E2E tests passed on #1940; #1941 browser job successful at last poll | full role-based journeys, axe/accessibility-tree evidence, keyboard/focus and recovery matrix |
 | W3 — privacy/offline/responsive | learner data isolation, offline/network failure, export safety, touch and viewport behavior | existing privacy/safety tests pass | cross-browser/touch/offline matrix; prove progress isolation and safe failure behavior |
@@ -117,3 +117,15 @@ This schedule is dependency-aware, not a promise that all lanes can be safely me
 The project is **TECHNICAL-READY** only when W0–W9 are closed with exact-SHA evidence, all three required CI jobs pass on the same final SHA, W1 content has item-level sign-off, W6 has complete validated evidence, W7/W8 have deterministic bounded acceptance, W9 CLI returns the required ready result, and there are zero unresolved critical/high defects.
 
 Until then the truthful status remains **PARTIAL / NOT RELEASE-READY**. Deployment remains a separate explicit owner decision after technical acceptance.
+
+
+## 8. Latest reconciliation — Marathon 28 (22 December 2026)
+
+- CI #1941 / run `50939676888` on `881ae064c2417ec68f355b5602d484d3d0be8702`: **SUCCESS 3/3**; browser 13 passed / 2 skipped; render and artifacts complete.
+- CI #1942 / run `50939991774` on `9bd5b3eff675eff4c2e1a0185b009679dd7133a4`: **SUCCESS 3/3**; validate 267 passed / 0 failed; browser 13 passed / 2 skipped; RV-04 audio/video both 75 seconds.
+- #1942 artifacts: RV-03 ID `17497816521`, SHA-256 `83437caecea21d8d32e50ae97c496ea20d1a332ce34400c922147c41143c899d`; render lockfile ID `17497013079`, SHA-256 `6b0bd31f0f9f758ee9cfd2df9c5e0281e855cc1e8de755f601d6c296b800a6cb`.
+- Browser skips are reported as skips, not passes. Current browser suite does not by itself close accessibility or complete role journey gates.
+- Newly tracked performance issue: Vite main chunk approximately 1,070.26 kB minified / 294.75 kB gzip. Profile and introduce route/feature-level lazy loading only where validated; do not raise warning threshold to conceal the issue.
+- Maintenance backlog: Node `punycode`/ `url.parse()`, GitHub Actions Node 20 runtime, Rollup annotation warnings. Address separately with pinned dependency/action changes and exact-head regression.
+- Latest roadmap commit: `13233ca73c95c841f811df4aa3f465dbd591f1d8`. This documentation commit requires its own exact-head CI run; prior #1942 evidence is not transferable to this SHA.
+- Decision remains **PARTIAL / NOT RELEASE-READY**. W1 item-level review, expanded W2–W5/W7, W6 evidence aggregation, W8 bounded RV-05, and W9 actual CLI scorecard remain open.
