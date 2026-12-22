@@ -2744,3 +2744,53 @@ The latest code change also leaves the performance claim open: compare the actua
 W1 remains **AUTOMATED-PASS CANDIDATE / exact-head CI pending**. The objective mappings and all nine thematic premises have source corrections in place; the full content-quality report and thematic-plan tests must still execute successfully on the final main SHA. Source confidence remains 3/9 crosswalk-verified at dossier level, 6/9 source-mapped only, and 9/9 item-level contents unverified.
 
 W0 is pending. W2/W3/W4/W5/W6/W7/W8/W9 remain partial or not run as recorded in Marathon 37. **Product remains PARTIAL / NOT RELEASE-READY.** No deployment, production storage mutation, live worker, paid provider, OAuth publication or external publishing.
+
+
+## MARATHON 39 — exact-head CI acceptance and finalization checkpoint (22 December 2026)
+
+**Accepted main SHA:** `086d71d5fc2ce2e327fe01f41ff01ddd8aa9ff55`  
+**CI:** #1981 / run `51040744345` — **SUCCESS 3/3** on the exact accepted SHA.
+
+### Verified CI evidence
+
+| Job | Result | Evidence |
+|---|---|---|
+| validate | SUCCESS | 271 tests passed, 0 failed, 0 skipped; TypeScript/build passed |
+| browser-e2e | SUCCESS | 13 passed, 2 skipped |
+| video-render | SUCCESS | RV-03 render and metadata check; frame snapshots; RV-04 audio/video stream and duration verification |
+
+- G04 structural audit: all nine chapters passed the automated structural gate (test 111); objective-linked online sessions and three-stage hints passed (test 112); deterministic/versioned nine-chapter quality report passed (test 113); pinned source dossiers, resolved source IDs, objective-linked sessions and learner-safe answer-key checks passed (test 114).
+- G04 thematic continuity: all nine chapter plans maintain the shared Numeria story world (test 133).
+- RV-03 acceptance MP4: 75.000000 seconds; file size 512,421 bytes.
+- RV-04: video 75 seconds, audio 75 seconds; synchronization tolerance 0.033375 seconds.
+- Artifacts:
+  - RV-03 render bundle ID `17540017261`, 3,119,932 bytes, SHA-256 `a234b87bb9b6b5020aa12a9dcc34c942d68e680be189d1f7696667b9d5e7523f`.
+  - Video-render lock bundle ID `17540006249`, 31,502 bytes, SHA-256 `08239a1e229687a924cff266136030e383cef5a14618ac84e81f18405eb82197`.
+- Build chunks: app entry 248.09 kB; HTML panel 166.92 kB; GLTFLoader 44.87 kB; SceneCanvas 579.95 kB. Vite still reports a chunk over 500 kB. GLTFLoader is independently split, but SceneCanvas remains above the warning threshold. Performance optimization is **OPEN**, not closed.
+
+### Updated workstream disposition
+
+| Lane | Status | Closeout evidence still required |
+|---|---|---|
+| W0 | **GREEN — exact-head CI** | Re-run after any subsequent source/docs commit intended as final freeze |
+| W1 | **AUTOMATED STRUCTURAL PASS** | Human/source crosswalk review remains; 3/9 dossier crosswalk-verified, 6/9 mapped-only, 9/9 item-level contents unverified |
+| W2 | PARTIAL | Complete Admin/teacher journeys, accessibility-tree/axe, keyboard/focus and save/reopen/recovery |
+| W3 | PARTIAL | Offline/network, browser-engine, touch, privacy and learner-progress isolation matrix |
+| W4 | PARTIAL — synthetic lifecycle pass | Browser/device lifecycle and physical GPU acceptance; do not infer hardware acceptance from unit tests |
+| W5 | PARTIAL — automated render/stream pass | Independent visual QA and cue/caption/checkpoint parity |
+| W6 | PARTIAL | One immutable release evidence manifest consolidating all lane evidence on a single SHA |
+| W7 | SIMULATED-PASS / PARTIAL | Production-grade external worker/storage acceptance is not run; no live worker activated |
+| W8 | SIMULATED / PARTIAL | Bounded RV-05 integration evidence after W7 |
+| W9 | NOT RUN / NOT READY | Run release scorecard only after W1–W8 evidence is complete and immutable |
+
+**Overall: TECHNICAL CI GREEN; PRODUCT RELEASE NOT READY.** CI #1981 is a green integration result, not proof of complete product readiness or deployment authorization.
+
+### Remaining finalization sequence
+
+1. Marathon 40: reduce SceneCanvas chunk below 500 kB without regressions; measure exact before/after build and CI.
+2. Marathon 41: complete W2/W3 Admin, teacher and learner accessibility/offline/privacy acceptance.
+3. Marathon 42: complete W4/W5 browser/device and media parity acceptance.
+4. Marathon 43: consolidate immutable W1–W8 evidence into W6; close W7/W8 only within their authorized non-production boundaries.
+5. Marathon 44: execute W9 release scorecard and produce go/no-go decision. Release remains blocked if any evidence lane is incomplete.
+
+No Vercel deployment, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing was performed. Work remains on `main`; no branch or PR created.
