@@ -46,7 +46,7 @@ async function verifyEvidenceArtifacts(evidence, baseDirectory) {
 }
 
 if (!inputArgument) {
-  process.stderr.write("Usage: npm run scorecard:release -- <release-evidence.json>\\n")
+  process.stderr.write("Usage: npm run scorecard:release -- <release-evidence.json>\n")
   process.exitCode = 2
 } else {
   const inputPath = path.resolve(inputArgument)
