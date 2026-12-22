@@ -398,3 +398,48 @@ No feature branches or PRs; no Vercel deployment, production Neon/Blob writes, l
 - W1 remains **AUTOMATED-PASS CANDIDATE / CI PENDING**. The final exact-head CI must pass all three jobs and the G04 report must return 9/9 structural passes before W1 advances.
 - Source boundary unchanged: 3/9 dossier crosswalk-verified, 6/9 source-mapped only, and 9/9 item-level contents unverified.
 - W0 pending; W2/W3/W4/W5/W6/W7/W8/W9 remain partial/not run. Product remains **PARTIAL / NOT RELEASE-READY**. No deployment, production storage mutation, live worker, paid provider or external publication.
+
+
+## 18. Marathon 39 — exact-head CI acceptance and release gates (22 December 2026)
+
+**Accepted code/documentation SHA before this plan sync:** `086d71d5fc2ce2e327fe01f41ff01ddd8aa9ff55`.  
+**CI #1981 / run `51040744345`: SUCCESS 3/3** on that exact SHA.
+
+### CI acceptance record
+
+- validate: 271/271 tests passed, zero failed, zero skipped; TypeScript and production build succeeded.
+- browser-e2e: 13 passed, 2 skipped.
+- video-render: successful RV-03 render/metadata, frame snapshots, RV-04 audio/video stream and duration verification.
+- G04 tests: nine-chapter structural audit passed; online session objective linkage and staged hints passed; deterministic nine-chapter quality report passed; source dossier/objective/session/learner-safe answer-key gate passed; nine-chapter Numeria story continuity passed.
+- RV-03 MP4: 75.000000 seconds, 512,421 bytes.
+- RV-04: 75 seconds video and 75 seconds audio, tolerance 0.033375 seconds.
+- Artifact ID `17540017261`: 3,119,932 bytes, SHA-256 `a234b87bb9b6b5020aa12a9dcc34c942d68e680be189d1f7696667b9d5e7523f`.
+- Artifact ID `17540006249`: 31,502 bytes, SHA-256 `08239a1e229687a924cff266136030e383cef5a14618ac84e81f18405eb82197`.
+
+### Performance result — open blocker
+
+The exact-head production build reports app entry 248.09 kB, HTML panel 166.92 kB, GLTFLoader 44.87 kB and SceneCanvas 579.95 kB. Vite still warns about a chunk larger than 500 kB. The GLTF loader is split into its own chunk, but SceneCanvas remains above the threshold. Do not mark performance complete or suppress the warning by raising the limit.
+
+### W0–W9 release disposition
+
+- W0: GREEN for CI #1981 exact SHA.
+- W1: automated structural pass. Source verification remains incomplete: 3/9 dossier crosswalk-verified, 6/9 source-mapped only, 9/9 item-level contents unverified.
+- W2/W3: PARTIAL; complete role journeys, accessibility, keyboard/focus, save/reopen, offline/network, touch, privacy and learner-progress isolation.
+- W4: PARTIAL; synthetic lifecycle tests do not constitute physical GPU/browser fleet acceptance.
+- W5: PARTIAL; automated render and stream acceptance passed, but independent visual and cue/caption/checkpoint parity review remains.
+- W6: PARTIAL; immutable consolidated evidence manifest not yet complete.
+- W7: simulated-pass only; no production worker or external storage acceptance.
+- W8: simulated/partial; bounded RV-05 acceptance remains.
+- W9: NOT RUN; release scorecard requires complete immutable W1–W8 evidence.
+
+**Overall release decision: NO-GO / NOT RELEASE-READY.** CI green must not be conflated with product sign-off.
+
+### Finalization marathons
+
+- M40: optimize SceneCanvas chunk below 500 kB with measured bundle comparison and full regression.
+- M41: complete W2/W3 UX, accessibility, offline and privacy acceptance.
+- M42: complete W4/W5 browser/device lifecycle and media parity acceptance.
+- M43: consolidate W1–W8 immutable evidence; maintain non-production worker/storage boundaries.
+- M44: execute W9 scorecard and issue final go/no-go.
+
+No Vercel deployment, production Neon/Blob mutation, live worker, paid provider, OAuth publication or external publishing. No feature branches or PRs; use `main` only.
