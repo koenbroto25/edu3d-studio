@@ -2640,3 +2640,14 @@ No branches/PRs, Vercel deployment, production Neon/Blob mutation, live worker a
 - These are declared test cases; only successful execution on the corrected exact SHA counts as a pass. W4 remains synthetic/unit-level pending browser/device checks; W7 remains local/synthetic and does not authorize a live worker.
 - Next: run exact-head CI for corrected code + both documents; capture measured chunks and exact artifact digests; then proceed W1 human item review, W2/W3 expanded UX/privacy, W4 browser lifecycle, W5 independent media QA, W6 evidence manifest, W8 bounded orchestration after W7, and W9 real scorecard.
 - Overall status remains **PARTIAL / NOT RELEASE-READY**. No branch/PR, Vercel deploy, production Neon/Blob mutation, live worker, paid provider, OAuth publication or external publishing.
+
+
+## MARATHON 35 — W1 G04 thematic plan and deterministic assessment backtest (22 December 2026)
+
+- Added `docs/G04-W1-THEMATIC-PLAN.md` as the course-level story bible and thematic sequence for G04-M01–G04-M09. It defines the shared Kota Numeria world, chapter themes, guides/learner roles, concept-to-mission progression, visual continuity and the M09 integration boundary.
+- Added `src/domain/g04-w1-thematic-plan.test.mjs` to lock all nine chapter themes, internal objective links, lesson/session coverage, 27 lessons, 36 online sessions, 12 clinics, 29 assessment answer-key baselines and independent arithmetic backtests.
+- Thematic and answer-key baselines are deterministic regression evidence, not a claim that every sentence or source claim has been independently certified.
+- Normative source research: Permendikdasmen No. 12 Tahun 2025, Lampiran II, Matematika (official JDIH) supports the broad domains of number, operations, patterns, geometry, measurement/estimation and data interpretation. It does not alone establish every Fase B detail or every item.
+- Source disposition remains explicit: M01–M03 retain their recorded crosswalk status; M04–M09 remain `UNVERIFIED-SOURCE-CROSSWALK` until a precise official CP/textbook locator is evidenced. CADAS commit pinning identifies a source version; it is not official-source validation.
+- W1 closeout target is `AUTOMATED-PASS WITH EXPLICIT SOURCE LIMITATIONS` after the new test, full validate suite, typecheck/build and exact-main CI pass. No teacher/reviewer sign-off is a prerequisite under the 21 December policy override.
+- Do not upgrade the product-wide release posture. W1 closure does not close W2/W3/W5/W6/W7/W8/W9 and does not authorize deployment or production mutation.
