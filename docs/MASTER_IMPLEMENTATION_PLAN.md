@@ -443,3 +443,43 @@ The exact-head production build reports app entry 248.09 kB, HTML panel 166.92 k
 - M44: execute W9 scorecard and issue final go/no-go.
 
 No Vercel deployment, production Neon/Blob mutation, live worker, paid provider, OAuth publication or external publishing. No feature branches or PRs; use `main` only.
+
+
+## MARATHON 40–45 — Execution baseline and finalization contract (22 December 2026)
+
+**Current verified code SHA:** `69255420a985c13291ada67cb4c837e2e6048abc` on `main`.  
+**Exact-head CI #1985 / run `51042531071`: SUCCESS 3/3.**  
+**Release decision:** PARTIAL / NOT RELEASE-READY.
+
+### M40 result — Three.js chunk isolation
+
+Rollup now emits separate `three-core` and `three-addons` chunks. Verified build sizes: SceneCanvas 8.60 kB; three-addons 66.89 kB; three-core 549.03 kB (gzip 140.52 kB); main app entry 248.15 kB; HTML panel 166.92 kB. Vite still warns because the Three.js core chunk exceeds 500 kB. This workstream is PARTIAL, not closed. Do not increase the warning threshold as a substitute for optimization.
+
+CI #1985 validate, browser-e2e and video-render all passed on the exact code SHA. Artifact records:
+- RV-03: ID `17541231489`, 3,119,932 bytes, SHA-256 `66748c3bc596bbed564f903081195de65586f68fbb96724bf36cb0cb4c6b22fa`.
+- Render lock: ID `17541196486`, 31,502 bytes, SHA-256 `87a2aba6d7759f0908e34436b37e3efe86bf01ab4c58963c00a6195a966a67a5`.
+
+### Execution sequence
+
+| Marathon | Workstream | Required outputs / acceptance |
+|---|---|---|
+| M41 | W2 authoring UX | Complete Admin/teacher scripted journeys; create/edit/source management/save/reopen/error/recovery; axe/accessibility-tree; keyboard/focus; responsive matrix |
+| M42 | W3 learner + W4 3D | Browser-engine and touch/viewport emulation; offline/network failure; progress isolation and answer-key privacy; GLTF/WebGL failure, abort, restore and resource lifecycle |
+| M43 | W5 media + W6 evidence | Manifest-to-cue/caption/checkpoint parity; canonical render/frames/metadata/audio-video checks; immutable evidence manifest with exact SHA, test counts, artifact IDs, sizes and verified digests |
+| M44 | W7 worker simulation + W8 RV-05 | Local Blob/CAS emulator, ETag race, fencing, restart/reclaim, retry/cancel/idempotency; bounded RV-05 against fake storage only |
+| M45 | W9 scorecard + freeze | Complete W1–W8 evidence; exact-head CI; no critical/high defects; evidence rehash; explicit limitations; technical GO/NO-GO |
+
+### Parallel execution rules
+
+- Parallel work is allowed for independent audits and tests across W2/W3/W4/W5/W7.
+- Changes to shared renderer, manifest, orchestrator, tests or roadmap are integrated serially to `main`.
+- W8 is dependency-blocked until W7 simulation passes. W9 is dependency-blocked until W1–W8 evidence is complete.
+- Every integration commit requires exact-head CI; final documentation commit also requires exact-head CI.
+- W1 must preserve the existing confidence boundary: 3/9 source dossiers crosswalk-verified, 6/9 source-mapped only, and 9/9 item-level content not verified. Automated structural pass must not be described as academic certification.
+- Simulated browser/device/GPU/storage/worker behavior must be labelled simulated. No external approval is required under the 21 December policy, but no evidence may be fabricated.
+
+### Non-negotiable safety boundary
+
+No branch/PR; no Vercel deploy; no production Neon or Blob mutation; no live worker/queue activation; no paid provider calls; no OAuth publication or external publishing. Production feature flags remain OFF. A technical scorecard pass does not authorize deployment.
+
+**Next immediate action:** complete M41/M42 coverage, then consolidate M43, run bounded M44, and only then evaluate W9. Do not declare finalization complete until the final documentation SHA itself has all required CI jobs green and the scorecard returns technical readiness.
