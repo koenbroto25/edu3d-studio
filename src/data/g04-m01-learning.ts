@@ -133,12 +133,12 @@ export const G04_M01_LEARNING_EXPERIENCE: LearningExperience = {
   },
   videoPlan: [
     { id: "V-G04-M01-C1-O1", title: "Kode yang Salah Rak", objective: "Membaca dan menulis bilangan sampai 10.000 serta memahami nol penjaga posisi", narrationOutline: "Hook Kota Numeria; empat posisi untuk 0–9.999 dan lima posisi khusus untuk 10.000; contoh 3.286 dan 7.003; tulis 1.025 dan 8.070; jeda prediksi 9.005; lanjut ke latihan HTML baru.", durationMinutes: 6 },
-    { id: "V-G04-M01-C1-O2", title: "Nilai di Balik Digit", objective: "Menentukan nilai digit serta komposisi dan dekomposisi bilangan", narrationOutline: "Retrieval 7.003; nilai digit 5 pada 2.150; uraikan 6.849; rakit 7.304; jeda prediksi 4.062; lanjut ke latihan HTML baru.", durationMinutes: 5 },
-    { id: "V-G04-M01-C1-O3", title: "Gerbang Duel Kode", objective: "Membandingkan, mengurutkan dan mengestimasi dengan alasan", narrationOutline: "Bandingkan 4.582 dengan 4.528; non-contoh 7.406/7.409; urut kode arsip; estimasi kontekstual 4.860; jeda 5.308/5.380; lanjut ke latihan HTML baru.", durationMinutes: 6 }
+    { id: "V-G04-M01-C1-O2", title: "Nilai di Balik Digit", objective: "Menentukan nilai digit berdasarkan posisi satuan, puluhan, ratusan, ribuan, dan puluh ribuan pada bilangan 10.000.", narrationOutline: "Retrieval 7.003; nilai digit 5 pada 2.150; uraikan 6.849; rakit 7.304; jeda prediksi 4.062; lanjut ke latihan HTML baru.", durationMinutes: 5 },
+    { id: "V-G04-M01-C1-O3", title: "Gerbang Duel Kode", objective: "Membandingkan dan mengurutkan bilangan dengan alasan nilai tempat.", narrationOutline: "Bandingkan 4.582 dengan 4.528; non-contoh 7.406/7.409; urut kode arsip; estimasi kontekstual 4.860; jeda 5.308/5.380; lanjut ke latihan HTML baru.", durationMinutes: 6 }
   ],
   deliveryPlan: [
     {
-      id: "M01-C1-O1", mode: "online", objective: "Membaca dan menulis bilangan sampai 10.000 dengan nol penjaga posisi",
+      id: "M01-C1-O1", mode: "online", objective: "Membaca dan menulis bilangan cacah sampai 10.000, termasuk nol pada posisi tengah dan akhir.",
       videoId: "V-G04-M01-C1-O1",
       guidedActivity: "Baca 6.004 dan jelaskan dua nol internal.",
       independentPractice: "Baca 6.080.",
