@@ -2224,3 +2224,49 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 - Validate result: 266 passed, 1 failed. The failure was the stale M03 status assertion, not a content or source-reference failure. The assertion was corrected in code commit `c8c434529404f8ce7bf4981ee23adb816a01c61e`; M04–M09 remain draft-from-mapping.
 - Browser E2E and video-render for #1934 were still running at this checkpoint. They apply to the pre-correction docs SHA and cannot verify `c8c4345`.
 - Latest code SHA `c8c434529404f8ce7bf4981ee23adb816a01c61e` requires fresh exact-head CI after this documentation update. No lane is promoted based on #1934.
+
+
+## MARATHON 25 — exact-head CI recheck and W1 backtest correction (22 December 2026)
+
+### CI audit on current code+documentation head
+- Main head at start of this checkpoint: `85897c0b031df4dd6569e6c5da662f54360bed85`.
+- CI #1938 / run `50935787709` is running against that exact head.
+- Validate: **SUCCESS**; test runner summary **267 passed / 0 failed**; TypeScript typecheck completed in the successful validate job.
+- Browser E2E: **SUCCESS, 13 passed**.
+- Video-render: still **IN_PROGRESS** at the last poll; Remotion acceptance MP4 render had advanced to first/middle/last frame snapshot generation. No RV-03/RV-04 artifact was listed yet, so the render lane is not accepted until the job completes and the artifact is present.
+- Therefore #1938 is **2/3 jobs complete successfully; overall run remains IN_PROGRESS**, not green yet.
+
+### Failed-run diagnosis and correction
+- CI #1934 / run `50935544972` failed validate 1/267. Exact failure: `src/domain/g04-session-delivery-map.test.mjs` still expected M03 `draft-from-mapping`, while the pinned references dossier establishes `crosswalk-verified` for the crosswalk only.
+- The stale assertion was corrected in commit `c8c434529404f8ce7bf4981ee23adb816a01c61e`: M03 now expects `crosswalk-verified`; M04–M09 continue to expect `draft-from-mapping`. No item-level academic status was promoted.
+- The exact-head validate job on #1938 then passed all 267 tests, confirming the correction in the latest tested head. Browser E2E also passed 13/13.
+- #1934 video-render passed, but its run had the stale failing validate and is not a release acceptance run. Keep its render result as diagnostic evidence only.
+
+### Work completed this session
+- Reconciled the historical CI failure from its actual job log rather than treating it as a generic test flake.
+- Verified exact-head #1938 validate (267/267) and browser E2E (13/13).
+- Rechecked artifact listing: no #1938 artifact had been published at the last poll; wait for video-render completion and verify RV-03/RV-04 artifact metadata/checksum before acceptance.
+- No deployment, branch creation, PR, production database/storage mutation, worker activation or external publication.
+
+### Lane status at this checkpoint
+| Lane | Status | Gate |
+|---|---|---|
+| W0 | PARTIAL GREEN — 2/3 | #1938 validate + browser pass; video-render pending. |
+| W1 | STRUCTURAL REPORT / ITEM-LEVEL UNVERIFIED | 267 tests pass; source confidence M01–M03 crosswalk-verified, M04–M09 source-mapped only; all nine chapters remain draft at item level. |
+| W2 | COVERED E2E PASS | #1938 browser E2E 13/13; full axe/accessibility-tree and Admin/teacher journey remain. |
+| W3 | COVERED TESTS PASS | Revision isolation, storage-blocked fallback and learner-safe export tests; expanded touch/browser/accessibility matrix remains. |
+| W4 | SYNTHETIC TESTS PASS | GLTF lifecycle and WebGL recovery covered; broader real-asset/repeated lifecycle matrix remains. |
+| W5 | PENDING FINAL RENDER | #1938 video-render still running; require MP4, snapshots, metadata, RV-04 audio/video verification and uploaded artifact. |
+| W6 | PARTIAL | Integrated CI not complete until all #1938 jobs finish and lane evidence is aggregated. |
+| W7 | SIMULATED PASS | Fake/in-memory storage only; no production worker or private Blob activation. |
+| W8 | SIMULATED / PARTIAL | Existing source→render DAG only; RV-05 live acceptance and autonomous dispatch remain out of scope. |
+| W9 | IMPLEMENTED / NOT READY | Scorecard code exists; complete immutable W1–W8 evidence bundle not assembled or verified. |
+
+### Parallel finalization plan — next marathon
+1. **Wave A, parallel audits:** W1 academic item-level sampling and source resolution; W2 Admin/teacher accessibility-tree + axe + journey tests; W3 touch/offline/progress privacy; W4 real fixture failures and repeated lifecycle; W5 caption/cue/checkpoint parity; W7 deterministic concurrency, CAS, fencing and idempotency.
+2. **Serialized integration to main:** resolve shared files one at a time, run the relevant lane tests immediately, then one exact-head CI. Do not create branches or PRs.
+3. **Wave B:** W6 aggregates signed/hashed lane evidence; W8 verifies RV-05 through the existing canonical job record and orchestrator only, bounded and flags OFF.
+4. **Wave C:** collect immutable evidence files, verify exact-head SHA and artifact bytes, run `npm run scorecard:release -- <release-evidence.json>`, remediate every NOT-READY item, and rerun final CI.
+5. **Release gate:** require all three CI jobs SUCCESS on one exact final SHA, zero critical/high defects, W1 item-level academic sign-off, complete W1–W8 evidence and W9 `TECHNICAL-READY`. Deployment is a separate decision and remains disabled.
+
+**Release decision remains PARTIAL / NOT RELEASE-READY.** A successful validate and browser job do not substitute for the pending video-render job or the missing W1–W9 acceptance evidence.
