@@ -2223,3 +2223,38 @@ The scorecard builder can return only `STRUCTURE-VALID`. The CLI returns `TECHNI
 | W1 disposition | **AUTOMATED-PASS CANDIDATE / exact-head CI pending.** Mark W1 GREEN only after all required CI jobs pass on the final main SHA. Preserve source limitations in the report. |
 
 **Unchanged global posture:** PARTIAL / NOT RELEASE-READY. No branch/PR, Vercel deploy, production Neon/Blob write, worker activation, paid provider call or external publishing.
+
+
+## CURRENT EXECUTION DASHBOARD — Marathon 37 (22 December 2026)
+
+**Corrected code head:** `22033c945d714087e6fb3b992f4388cbbcc11232` on `main`.  
+**Exact-head code CI:** #1973 / run `51039790809` pending/queued at this checkpoint.  
+**Latest documentation sync:** roadmap and master plan now record the M01 traceability corrections; this status-matrix update completes the documentation sync. Exact-head CI for the final documentation SHA remains required.
+
+### W1 correction ledger
+
+| Finding | Correction | Verification state |
+|---|---|---|
+| M01 thematic mechanics used shortened objective labels | Mechanics now reference canonical chapter outcomes | Implemented; exact-head CI pending |
+| M01 Lesson 2 objective omitted the final scope phrase | Lesson objective aligned to canonical chapter objective | Implemented; exact-head CI pending |
+| M01 online O1–O3 and clinic objectives did not map exactly | Delivery objectives aligned to chapter outcomes | Implemented; exact-head CI pending |
+| M01 video/session objective comparator reported two mismatches | Video O1/O2 and session O2 aligned to canonical outcomes; O3 already aligned | Implemented; exact-head CI pending |
+
+The strict objective membership and video/session comparator checks remain enabled. No test was weakened. Existing learning activities were preserved. CI #1969 browser E2E passed, but validate failed on the M01 mismatches; its video-render job was still active at last inspection. #1969 is not a green run. #1970–#1972 were superseded/cancelled. #1973 is the current code acceptance run.
+
+### Current W0–W9 state
+
+| Lane | Status | Remaining acceptance |
+|---|---|---|
+| W0 | PENDING exact-head CI | All three required jobs on final documentation SHA |
+| W1 | AUTOMATED-PASS CANDIDATE | #1973 validate/browser/video all green; preserve 3/9 crosswalk and 6/9 mapped-only limits; all nine item-level contents remain unverified |
+| W2 | PARTIAL — covered browser cases pass | Complete Admin/teacher journeys, deeper axe/accessibility-tree, save/reopen and recovery |
+| W3 | PARTIAL — covered learner-safety cases pass | Browser-engine, offline/network, touch, accessibility, privacy and progress-isolation matrix |
+| W4 | PARTIAL — synthetic lifecycle cases | Exact-head execution and broader browser lifecycle evidence; no physical GPU claim |
+| W5 | PARTIAL — automated render baseline | Exact-head render/stream evidence and cue/caption/checkpoint parity |
+| W6 | PARTIAL | Immutable evidence aggregation on one exact SHA with sizes and recomputed digests |
+| W7 | SIMULATED-PASS / PARTIAL | Exact-head execution of 35 local test cases; no live worker or storage claim |
+| W8 | SIMULATED / PARTIAL | Bounded RV-05 evidence after W7; flags OFF |
+| W9 | NOT RUN / NOT READY | Complete W1–W8 evidence bundle and release scorecard |
+
+**Release posture: PARTIAL / NOT RELEASE-READY.** No Vercel deploy, production Neon/Blob mutation, live worker/queue, paid provider, OAuth publication or external publishing. No feature branches or PRs; all changes are on `main`.
