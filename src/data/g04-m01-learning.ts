@@ -60,7 +60,7 @@ export const G04_M01_LEARNING_EXPERIENCE: LearningExperience = {
         title: "Nilai Tempat dan Bongkar-Pasang Bilangan",
         content: "Nilai digit bergantung pada tempatnya. Digit 5 pada posisi puluhan bernilai 50, sedangkan pada ratusan bernilai 500 dan pada satuan bernilai 5. Komposisi dan dekomposisi harus mempertahankan nilai total.",
         objectives: [
-          "Menentukan nilai digit berdasarkan posisi satuan, puluhan, ratusan, ribuan, dan puluh ribuan.",
+          "Menentukan nilai digit berdasarkan posisi satuan, puluhan, ratusan, ribuan, dan puluh ribuan pada bilangan 10.000.",
           "Menyusun dan mengurai bilangan berdasarkan nilai tempat."
         ],
         activities: [
