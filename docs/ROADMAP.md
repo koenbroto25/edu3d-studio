@@ -39,7 +39,7 @@ All gates are owned by repository automation and evidence. No external person, d
 
 **Document status:** Current roadmap with authoritative 20 December 2026 Creative Learning Production Engine addendum
 **Supersedes:** every prior revision of `docs/ROADMAP.md`, including the AI Work & Creative Intelligence phase, the 16 December worker-acceptance addenda, and all P0–P4 status language that lived in the roadmap file itself. `docs/STATUS-MATRIX.md` remains the live execution dashboard and is not replaced by this document; this document replaces the roadmap's *planning* content and resets the P3 video workstream direction specifically.
-**Last revised:** 21 December 2026 (Marathon 18 — external approval-free policy)
+**Last revised:** 22 December 2026 (Marathon 46 — exact-head W9 technical scorecard and Three.js chunk follow-up)
 
 ## MARATHON 17 — exact-head CI confirmation and finalization control (21 December 2026)
 
@@ -2900,3 +2900,48 @@ Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/51048678846
 | M45 / W9 | BLOCKED / NOT RUN | W1 academic crosswalk and consolidated exact-head W1–W8 evidence remain incomplete |
 
 W1 remains 3/9 dossiers crosswalk-verified, 6/9 source-mapped only, and 9/9 item-level content unverified. **Release decision remains NO-GO / NOT RELEASE-READY.** CI #1994 is a code/automation pass, not full product or academic acceptance. No Vercel deployment, production Neon/Blob mutation, live worker/queue activation, paid provider, OAuth publication or external publishing.
+
+
+---
+
+## MARATHON 46 — exact-head W9 technical scorecard and Three.js chunk follow-up (22 December 2026)
+
+**Canonical branch:** `main`  
+**Exact code SHA:** `6aa055bf1513dc0220e01494a7c35697fb0ae0e9`  
+**CI run:** #2025 / `51058163879` — SUCCESS, all four jobs completed.
+
+### Exact-head evidence
+
+- `validate`: PASS; 274 tests passed, 0 failed; dependency security, TypeScript and production build passed.
+- `browser-e2e`: PASS; 17 passed, 0 failed, 0 skipped in Chromium.
+- `video-render`: PASS; Remotion tests/typecheck/build, canonical RV-03 render, frame snapshots, RV-03 metadata and RV-04 audio/video stream checks passed.
+- `release_scorecard`: PASS; immutable W1–W8 evidence bundle generated, SHA-256 digests recomputed, `unresolvedCount: 0`, result `TECHNICAL-READY` for this exact SHA.
+- Release evidence artifact: ID `17548250585`, 9,628 bytes, ZIP SHA-256 `cfcdd758b303c568e95df49aa42a3504d2a3e8076d81988b1e4b46179a80e9f2`.
+- CI run URL: https://github.com/koenbroto25/edu3d-studio/actions/runs/51058163879
+
+### W1 evidence boundary
+
+The deterministic content-quality report passes structural validation and answer-key isolation. It still records source-confidence limitations: 3/9 chapter dossiers crosswalk-verified, 6/9 source-mapped only, and 9/9 item-level claims not independently content-verified. Review signals remain visible in the report; ambiguous source claims remain UNVERIFIED and are not silently promoted.
+
+### Three.js performance delta
+
+- The narrow Three.js runtime entry and revised chunk routing reduced the emitted `three-core` chunk to 221.41 kB, `three-renderer` to 351.55 kB, `three-addons` to 66.93 kB, and `SceneCanvas` to 8.68 kB.
+- No emitted chunk exceeds the existing 500 kB warning threshold; the warning limit was not raised.
+- Build still reports a Rollup circular-chunk warning: `three-renderer -> three-core -> three-renderer`. Therefore chunk-size optimization is materially improved, but dependency-cycle cleanup remains OPEN. Do not describe the Three.js build as warning-free.
+- The next performance task is to remove or structurally resolve the cycle without increasing the warning threshold, weakening tree-shaking, or regressing the emitted chunk sizes. Require exact-head CI and compare bundle output before closure.
+
+### W0–W9 disposition at this checkpoint
+
+- W0: exact-head CI PASS (all four jobs).
+- W1: AUTOMATED STRUCTURAL PASS; source-confidence limits and review signals retained.
+- W2: Chromium browser journey suite PASS (17/17); broader accessibility-tree/axe and browser-engine coverage remain bounded by the evidence actually present.
+- W3: learner-safe export and offline/browser assertions are CI-covered; do not claim physical-device or cross-engine certification.
+- W4: synthetic WebGL/resource lifecycle assertions are CI-covered; no physical GPU claim.
+- W5: RV-03/RV-04 automated render and stream evidence PASS.
+- W6: immutable evidence bundle and digest verification PASS.
+- W7: local deterministic Blob/CAS/worker simulation only; no live worker or private-storage claim.
+- W8: bounded simulated RV-05/orchestrator evidence only; production flags remain OFF.
+- W9: `TECHNICAL-READY` scorecard PASS on this exact SHA.
+
+**Release posture:** technical scorecard READY at this checkpoint. Deployment and external publishing remain disabled under the standing no-deploy instruction. This result is not a production deployment, live-provider verification, live storage verification, or physical-device certification. No Vercel deployment, production Neon/Blob mutation, worker activation, paid provider call, OAuth publication, or external publishing was performed.
+
