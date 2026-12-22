@@ -2402,3 +2402,37 @@ Read-only review completed for all nine \`raw-materials.md\` files. The followin
 4. **W6/W8:** aggregate exact-SHA evidence; run bounded RV-05 only after W7 passes. Worker flags remain OFF.
 5. **W9:** freeze final SHA, require all three CI jobs on that SHA, verify artifact bytes/digests, assemble evidence JSON, execute `npm run scorecard:release -- <release-evidence.json>`, remediate every NOT-READY result, and repeat affected tests.
 6. **Decision boundary:** status remains **PARTIAL / NOT RELEASE-READY** until W1–W9 gates are truly closed. CI success alone is not release readiness and is not deployment authorization.
+
+
+
+## MARATHON 29 — W9 lane-specific release gate hardening (22 December 2026)
+
+### Audit finding
+A targeted review of the release scorecard found that the previous gate accepted the same generic `AUTOMATED-PASS` or `SIMULATED-PASS` status for every W1–W8 lane. That was too permissive: a structural or simulated result could be represented as closure for academic review, accessibility, privacy, media QA, evidence aggregation, or bounded orchestration. The CLI verified SHA-256 bytes and exact-head metadata, but the domain gate did not enforce lane-specific acceptance semantics.
+
+### Corrective change integrated on main
+- `src/domain/release-readiness-scorecard.mjs` now defines exact required states:
+  - W1 `ACADEMIC-ITEM-REVIEW-PASS`
+  - W2 `ACCESSIBILITY-UX-PASS`
+  - W3 `PRIVACY-OFFLINE-PASS`
+  - W4 `RUNTIME-LIFECYCLE-PASS`
+  - W5 `MEDIA-QA-PASS`
+  - W6 `EVIDENCE-AGGREGATED`
+  - W7 `SIMULATED-PASS`
+  - W8 `BOUNDED-ORCHESTRATION-PASS`
+- Domain tests now reject generic automated status for W1 and simulated-only status for W8, while preserving exact-SHA validation for W7.
+- CLI fixture metadata now uses lane-specific status labels so the end-to-end artifact verifier exercises the stricter contract.
+- Commits:
+  - `ab57b6762ddbcc263884ab95b8c95f18b797ae1d` — domain gate
+  - `a6b2f996e3be1cfb6e9ac1a61d0937c965e33fee` — domain regression tests
+  - `8fc4437bd5722aba56bca1074bdd4d91e53212f5` — CLI evidence fixtures
+
+### Interpretation and limits
+- This closes a **scorecard policy weakness**, not the underlying workstream evidence. W1 remains item-level unverified; W2–W5 still require their expanded acceptance suites; W6–W8 evidence is not yet assembled or executed.
+- Lane status strings are assertions backed by SHA-bound evidence artifacts; they are not cryptographic reviewer signatures. W1 review evidence must identify its source basis, reviewed item inventory, reviewer, and decision. W2/W5 should include accessibility/visual QA observations, not just a green automation summary.
+- The scorecard must never be populated with synthetic fixtures as if they were production acceptance evidence. Fixtures only test the validator.
+
+### Current execution state
+- The latest code head is `8fc4437...`; roadmap and master-plan documentation commits follow and each requires exact-head CI.
+- The next run must pass `npm run test:scorecard`, the full validation suite, browser E2E and video render. Any failing gate blocks W9.
+- Overall decision remains **PARTIAL / NOT RELEASE-READY**. No deployment or production mutation is authorized.
