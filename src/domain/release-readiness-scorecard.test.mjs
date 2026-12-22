@@ -13,7 +13,7 @@ test("validates exact-head CI, W1-W8 evidence structure, safe artifact paths and
 test("rejects CI from another SHA", () => { const input = fixture(); input.ci.headSha = "b".repeat(40); const result = buildReleaseReadinessScorecard(input); assert.equal(result.result, "NOT-READY"); assert.ok(result.errors.some(x => x.includes("exact scorecard head SHA"))); });
 test("rejects generic automated status for W1 and simulated-only status for W8", () => {
   const input = fixture();
-  input.lanes.W1.status = "ACADEMIC-ITEM-REVIEW-PASS";
+  input.lanes.W1.status = "AUTOMATED-PASS";
   input.lanes.W8.status = "SIMULATED-PASS";
   const result = buildReleaseReadinessScorecard(input);
   assert.equal(result.result, "NOT-READY");
