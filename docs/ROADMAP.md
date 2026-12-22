@@ -2436,3 +2436,45 @@ A targeted review of the release scorecard found that the previous gate accepted
 - The latest code head is `8fc4437...`; roadmap and master-plan documentation commits follow and each requires exact-head CI.
 - The next run must pass `npm run test:scorecard`, the full validation suite, browser E2E and video render. Any failing gate blocks W9.
 - Overall decision remains **PARTIAL / NOT RELEASE-READY**. No deployment or production mutation is authorized.
+
+
+## MARATHON 30 — Exact-head CI #1949 closeout and next parallel wave (22 December 2026)
+
+### Verified checkpoint
+- Current integrated candidate: `cea1ececc29ae080e88f7bb4cff9529445b0e552` on `main`.
+- GitHub Actions **#1949 / run `50941496658`: SUCCESS, 3/3 jobs**:
+  - `validate` — SUCCESS; API helper test suite **268 passed, 0 failed, 0 skipped**; typecheck and production build completed.
+  - `browser-e2e` — SUCCESS; browser suite reports **2 skipped**. The job is green, but skipped cases are not counted as passes; existing observed suite baseline remains 13 passed / 2 skipped.
+  - `video-render` — SUCCESS; renderer unit tests/typecheck/build, canonical acceptance MP4, frame snapshots, RV-03 metadata, RV-04 stream verification and uploads all completed.
+- RV-04 ffprobe verification reports **75 seconds video + 75 seconds audio**, tolerance 0.033375 seconds.
+- Artifacts for this exact SHA:
+  - `rv-03-remotion-acceptance`, ID `17498062391`, 3,119,932 bytes, ZIP SHA-256 `b748bc76ae269f6088098043d9c119cda8aabb208d537e11bdb8788d1dc7d5cb`.
+  - `video-render-package-lock`, ID `17498416648`, 31,502 bytes, ZIP SHA-256 `d0048ac6e6bf69f1d3c3f8b0845f4291cccd66460f3bd86c42021a726f034ebd`.
+- Browser job output confirms 2 skipped. Preserve that status; do not inflate pass totals.
+- Production build still emits a main JS chunk of **1,070.26 kB minified / 294.75 kB gzip**, above Vite's 500 kB warning. Performance profiling and route/feature lazy-loading remain open.
+- Non-blocking maintenance warnings remain: Node `punycode` deprecation, Zod/Rollup annotation warnings, and GitHub Actions Node 20 runtime deprecation for checkout/setup-node/upload-artifact.
+
+### W0–W9 disposition (supersedes earlier CI checkpoint wording)
+| Lane | Current disposition | Next concrete acceptance |
+|---|---|---|
+| W0 | **GREEN on `cea1ececc29ae080e88f7bb4cff9529445b0e552`**, CI #1949 3/3 | Keep exact-head CI after every future commit; final freeze requires all jobs on one frozen SHA. |
+| W1 | OPEN — item-level content not academically signed off | Inventory every learning item against pinned source, objective, answer key and pedagogy; reviewer decision and source references required. |
+| W2 | PARTIAL — browser job green, 2 skipped | Resolve/justify skips; complete Admin/teacher journeys, accessibility tree/axe, keyboard/focus, context switch, save/reopen and recovery evidence. |
+| W3 | PARTIAL | Execute offline/network-failure, privacy, learner-progress isolation, touch and viewport matrix. |
+| W4 | PARTIAL — synthetic tests only | Fixture-driven runtime failure/recovery, repeated mount/unmount, GPU resource cleanup and context restoration evidence. |
+| W5 | PARTIAL — automated render/stream verified | Independently inspect frames/video; verify cue, caption and checkpoint parity. |
+| W6 | PARTIAL | Build immutable evidence manifest with exact SHA, command, workflow/job, status, path, byte size and recomputed digest; reject stale or missing evidence. |
+| W7 | PARTIAL — local simulation only | Deterministic competing-process CAS/fencing/retry/reclaim/idempotency tests. |
+| W8 | BLOCKED BY W7 | Run bounded RV-05 only after W7 passes; worker flags OFF, no live dispatch or provider. |
+| W9 | NOT RUN / NOT READY | Assemble actual evidence bundle and execute `npm run scorecard:release -- <release-evidence.json>`; remediate every failure. |
+
+### Parallel marathon plan 31–35
+1. **Parallel evidence work:** W1 source/item review; W2 accessibility and role journey; W3 offline/privacy/responsive; W4 runtime lifecycle; W5 independent media QA; W7 deterministic local concurrency. Keep evidence isolated by lane and label simulated/browser/manual scope accurately.
+2. **Performance lane:** profile the 1,070.26 kB main chunk; identify heavy imports; lazy-load route/feature boundaries with regression coverage. Do not raise `chunkSizeWarningLimit` as a substitute for optimization.
+3. **Maintenance lane:** identify exact dependency/action owners for deprecation warnings; update pinned versions only with focused tests and exact-head CI.
+4. **Serialized integration on main:** confirm head before each write; do not create branches/PRs; one shared-file change at a time; run focused tests, then full CI.
+5. **W6/W8:** aggregate only real exact-SHA evidence; W8 waits for W7.
+6. **W9 freeze:** freeze candidate SHA, verify all artifacts and digests, execute scorecard CLI, and require zero critical/high defects before declaring TECHNICAL-READY.
+
+### Release decision
+**PARTIAL / NOT RELEASE-READY.** CI #1949 closes the current W0 checkpoint only. It does not close W1–W9, does not establish live provider/storage behavior, and does not authorize deployment. Existing constraints remain: main only, no Vercel deployment, no production Neon/Blob mutation, no live workers, no paid-provider calls, and no external publishing.
