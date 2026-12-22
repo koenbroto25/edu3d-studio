@@ -2870,3 +2870,33 @@ The work is split into independent lanes for parallel implementation, but shared
 | M45 | SCORECARD IMPLEMENTED — BLOCKED | W1 evidence not closed: 3/9 dossiers crosswalk-verified, 6/9 source-mapped only, 9/9 item-level content unverified; W2–W8 evidence must also be consolidated on one exact SHA |
 
 **Release posture remains NO-GO / NOT RELEASE-READY.** This pass advances tests and closes some code-level gaps, but does not certify academic content, physical devices, production storage, live workers or deployment.
+
+
+
+## MARATHON 41–45 — CI RETEST AND FINALIZATION UPDATE (22 December 2026)
+
+**Current code SHA:** `9b1d9b0b57563d6d083f942ec5367f996befe40d` on `main`.  
+**CI #1994 / run `51048678846`: PASS 3/3** — validate, browser-e2e, video-render.  
+Run: https://github.com/koenbroto25/edu3d-studio/actions/runs/51048678846
+
+### Failure correction and retest
+- CI #1993 on `163f973057ff5ca02bda0b072894db0dfb407613` failed only in the new M41 browser test: the title text locator matched both the saved-project title and a duplicate bold label (Playwright strict-mode violation).
+- Fixed the assertion to target the project title's `strong` element; no application behavior was changed.
+- CI #1994 passed: browser suite **14 passed, 2 skipped**; validate passed; video-render passed. The two skips remain explicit and are not counted as passes.
+
+### Verified build and render evidence
+- Build output: SceneCanvas 8.60 kB; three-addons 66.89 kB; main entry 248.15 kB; HTML panel 166.92 kB; three-core 549.03 kB (gzip 140.52 kB). **Vite >500 kB warning remains**; M40 is still PARTIAL.
+- RV-03 artifact ID `17543355805`, 3,119,932 bytes; uploaded ZIP SHA-256 `dca1e29215ef6bd82dfcc502985930de37c415a9c54ba6b896af8da050c49b1f`.
+- Render lock artifact ID `17543540623`, 31,502 bytes; uploaded ZIP SHA-256 `5a9b7cc9b932a5b98166e3ccb7ff1ed6d3b43f2505d67a11e1c6f36fc0e57c8d`.
+- RV-04 verification: video 75 seconds, audio 75 seconds, audio muxed; audio track SHA-256 `031ac546b9adad2e168b11ef0880c31c5aa1e44d231a578b4d3bdc5840bc1d9c`; 15 audio cues.
+
+### Updated gate disposition
+| Workstream | State after CI #1994 | Remaining boundary |
+|---|---|---|
+| M41 / W2 | CI PASS; PARTIAL | Save/new/reopen/source restoration and accessible-name checks pass in Chromium; broader Admin/teacher error/recovery and accessibility audit remain |
+| M42 / W3–W4 | PARTIAL | 2 browser tests skipped; physical GPU/device and cross-engine evidence not established |
+| M43 / W5 | AUTOMATED CI PASS | RV-03 cue/render parity and RV-03/RV-04 render checks pass; independent visual QA and full immutable W1–W8 evidence aggregation remain |
+| M44 / W7–W8 | SIMULATION ONLY / PARTIAL | Existing fake-storage/CAS/worker tests; bounded RV-05 evidence not yet consolidated; no live worker/storage |
+| M45 / W9 | BLOCKED / NOT RUN | W1 academic crosswalk and consolidated exact-head W1–W8 evidence remain incomplete |
+
+W1 remains 3/9 dossiers crosswalk-verified, 6/9 source-mapped only, and 9/9 item-level content unverified. **Release decision remains NO-GO / NOT RELEASE-READY.** CI #1994 is a code/automation pass, not full product or academic acceptance. No Vercel deployment, production Neon/Blob mutation, live worker/queue activation, paid provider, OAuth publication or external publishing.
