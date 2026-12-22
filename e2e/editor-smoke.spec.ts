@@ -722,3 +722,61 @@ test("editor remains keyboard-reachable and horizontally contained at a narrow v
       `the editor must remain horizontally contained at ${viewport.width}px: ${JSON.stringify(dimensions)}`).toBe(true)
   }
 })
+
+
+test("Admin can save a private project revision, start a new project, and reopen the saved source context", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  let storedManifest: Record<string, any> | null = null
+  const revisions: Record<string, any>[] = []
+  await page.route("**/api/projects**", async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (request.method() === "POST" || request.method() === "PATCH") {
+      const body = request.postDataJSON() as { manifest?: Record<string, any> }
+      if (!body.manifest) {
+        await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "manifest required" }) })
+        return
+      }
+      const nextRevision = (storedManifest?.revision ?? 0) + 1
+      storedManifest = { ...body.manifest, revision: nextRevision }
+      revisions.push(structuredClone(storedManifest))
+      await route.fulfill({ status: request.method() === "POST" ? 201 : 200, contentType: "application/json", body: JSON.stringify({ manifest: storedManifest }) })
+      return
+    }
+    if (request.method() === "GET" && url.searchParams.has("id")) {
+      if (url.searchParams.get("history") === "1") {
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ revisions }) })
+        return
+      }
+      if (!storedManifest || storedManifest.project.id !== url.searchParams.get("id")) {
+        await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "project not found" }) })
+        return
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ manifest: storedManifest }) })
+      return
+    }
+    const projects = storedManifest ? [{ project: storedManifest.project, revision: storedManifest.revision }] : []
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ projects, cursor: null, hasMore: false }) })
+  })
+
+  await page.goto("/")
+  await page.getByLabel("Nama proyek").fill("Admin Teacher Save Reopen Acceptance")
+  await page.getByLabel("Brief proyek").fill("Acceptance flow for private project persistence and source restoration.")
+  await page.getByLabel("Raw material / referensi (opsional)").fill("Sumber referensi uji: konsep pecahan dan representasi visual.")
+  await page.getByRole("button", { name: /Simpan proyek privat/ }).click()
+  await expect(page.getByRole("status").filter({ hasText: /Tersimpan · revision 1/ })).toBeVisible()
+  await expect(page.getByText("Admin Teacher Save Reopen Acceptance", { exact: true })).toBeVisible()
+  expect(storedManifest?.sources?.[0]?.text).toContain("konsep pecahan")
+
+  await page.getByRole("button", { name: "+ Proyek baru" }).click()
+  await expect(page.getByLabel("Nama proyek")).toHaveValue("")
+  await expect(page.getByLabel("Brief proyek")).toHaveValue("")
+
+  const projectCard = page.locator(".project-library-item").filter({ hasText: "Admin Teacher Save Reopen Acceptance" })
+  await projectCard.getByRole("button", { name: "Buka" }).click()
+  await expect(page.getByLabel("Nama proyek")).toHaveValue("Admin Teacher Save Reopen Acceptance")
+  await expect(page.getByLabel("Brief proyek")).toHaveValue("Acceptance flow for private project persistence and source restoration.")
+  await expect(page.getByLabel("Raw material / referensi (opsional)")).toHaveValue("Sumber referensi uji: konsep pecahan dan representasi visual.")
+  await expect(page.getByRole("status").filter({ hasText: /Proyek dibuka · revision 1/ })).toBeVisible()
+  expect(revisions).toHaveLength(1)
+})
