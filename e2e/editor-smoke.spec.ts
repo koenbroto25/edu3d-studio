@@ -779,3 +779,56 @@ test("Admin can save a private project revision, start a new project, and reopen
   await expect(page.getByRole("status").filter({ hasText: /Proyek dibuka · revision 1/ })).toBeVisible()
   expect(revisions).toHaveLength(1)
 })
+
+test("Admin recovers from a transient private-save failure without creating a phantom revision", async ({ page }) => {
+  await mockWorkspaceApi(page)
+  let failWrites = true
+  let storedManifest: Record<string, any> | null = null
+  await page.route("**/api/projects**", async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (request.method() === "POST" || request.method() === "PATCH") {
+      if (failWrites) {
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Simulated transient private-storage outage" }) })
+        return
+      }
+      const body = request.postDataJSON() as { manifest?: Record<string, any> }
+      if (!body.manifest) {
+        await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "manifest required" }) })
+        return
+      }
+      storedManifest = { ...body.manifest, revision: 1 }
+      await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ manifest: storedManifest }) })
+      return
+    }
+    if (url.searchParams.has("id") && url.searchParams.get("history") === "1") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ revisions: storedManifest ? [storedManifest] : [] }) })
+      return
+    }
+    if (url.searchParams.has("id")) {
+      await route.fulfill(storedManifest
+        ? { status: 200, contentType: "application/json", body: JSON.stringify({ manifest: storedManifest }) }
+        : { status: 404, contentType: "application/json", body: JSON.stringify({ error: "project not found" }) })
+      return
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      projects: storedManifest ? [{ project: storedManifest.project, revision: storedManifest.revision }] : [],
+      cursor: null,
+      hasMore: false
+    }) })
+  })
+
+  await page.goto("/")
+  await page.getByLabel("Nama proyek").fill("Admin Save Recovery")
+  await page.getByLabel("Brief proyek").fill("Recover cleanly after a temporary private storage error.")
+  await page.getByRole("button", { name: /Simpan proyek privat/ }).click()
+  await expect(page.getByRole("alert")).toContainText("Simulated transient private-storage outage")
+  await expect(page.locator(".project-library-item")).toHaveCount(0)
+  expect(storedManifest).toBeNull()
+
+  failWrites = false
+  await page.getByRole("button", { name: /Simpan proyek privat/ }).click()
+  await expect(page.getByRole("status").filter({ hasText: /Tersimpan · revision 1/ })).toBeVisible()
+  await expect(page.locator(".project-library-item")).toContainText("Admin Save Recovery")
+  expect(storedManifest?.revision).toBe(1)
+})
