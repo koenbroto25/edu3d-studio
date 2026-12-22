@@ -5,7 +5,7 @@ import { validateLearningStoryQuality } from "./learning-story-quality.ts"
 export const G04_CONTENT_QUALITY_REPORT_VERSION = "1.0.0"
 
 const text = value => typeof value === "string" && value.trim().length > 0
-const normalize = value => String(value ?? "").normalize("NFKC").toLocaleLowerCase("id-ID").replace(/\\s+/g, " ").trim()
+const normalize = value => String(value ?? "").normalize("NFKC").toLocaleLowerCase("id-ID").replace(/\s+/g, " ").trim()
 
 function questionInventory(learning) {
   const nested = learning.lessons.flatMap(lesson => lesson.activities.flatMap(activity => activity.questions ?? []))
