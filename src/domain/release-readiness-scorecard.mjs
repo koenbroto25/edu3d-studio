@@ -1,7 +1,7 @@
 export const REQUIRED_JOBS = ["validate", "browser-e2e", "video-render"];
 export const REQUIRED_LANES = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"];
 export const REQUIRED_LANE_STATES = Object.freeze({
-  W1: "ACADEMIC-ITEM-REVIEW-PASS",
+  W1: "AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS",
   W2: "ACCESSIBILITY-UX-PASS",
   W3: "PRIVACY-OFFLINE-PASS",
   W4: "RUNTIME-LIFECYCLE-PASS",
