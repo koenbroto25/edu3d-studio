@@ -32,17 +32,19 @@ jobs:
           npm audit --audit-level=high
           npm audit --omit=dev --audit-level=high
       - name: API helper tests
-        run: npm test
-      - name: Generate deterministic W1 content-quality evidence
         run: |
           mkdir -p artifacts
+          set -o pipefail
+          npm test 2>&1 | tee artifacts/unit-tests.log
+      - name: Generate deterministic W1 content-quality evidence
+        run: |
           npm run report:g04 > artifacts/g04-content-quality-report.json
           cat artifacts/g04-content-quality-report.json
-      - name: Upload W1 content-quality evidence
+      - name: Upload validate and W1 evidence
         uses: actions/upload-artifact@v4
         with:
-          name: w1-content-quality-report
-          path: artifacts/g04-content-quality-report.json
+          name: validate-evidence
+          path: artifacts/*
           if-no-files-found: error
       - name: Typecheck
         run: npm run typecheck
@@ -65,7 +67,16 @@ jobs:
       - name: Build application
         run: npm run build
       - name: Browser smoke tests
-        run: npm run test:e2e
+        run: |
+          mkdir -p artifacts
+          set -o pipefail
+          npm run test:e2e -- --reporter=line 2>&1 | tee artifacts/browser-tests.log
+      - name: Upload browser acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: artifacts/browser-tests.log
+          if-no-files-found: error
 
 
   video-render:
@@ -128,3 +139,46 @@ jobs:
           name: video-render-package-lock
           path: video-render/package-lock.json
           if-no-files-found: error
+
+  release-scorecard:
+    needs: [validate, browser-e2e, video-render]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Download validate and W1 evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: validate-evidence
+          path: artifacts/ci-input/validate
+      - name: Download browser acceptance evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: browser-evidence
+          path: artifacts/ci-input/browser
+      - name: Download RV-03/RV-04 render evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: rv-03-remotion-acceptance
+          path: artifacts/ci-input/video
+      - name: Generate immutable exact-head W1-W8 evidence bundle
+        env:
+          CI_VALIDATE_RESULT: ${{ needs.validate.result }}
+          CI_BROWSER_RESULT: ${{ needs.browser-e2e.result }}
+          CI_VIDEO_RESULT: ${{ needs.video-render.result }}
+        run: node scripts/generate-release-evidence.mjs artifacts/ci-input artifacts/release-evidence
+      - name: Run W9 release readiness scorecard
+        run: npm run scorecard:release -- artifacts/release-evidence/release-evidence.json
+      - name: Upload exact-head release evidence bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-readiness-evidence
+          path: artifacts/release-evidence/**
+          if-no-files-found: error
+
