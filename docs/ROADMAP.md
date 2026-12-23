@@ -1,3 +1,19 @@
+## MARATHON 67 — exact-head CI remediation and evidence consolidation (23 December 2026)
+
+**Canonical branch:** `main`  
+**Verified code SHA:** `4a69d51e90316c009d190e081b37e1b56d5d2860`  
+**CI:** [#2077 / run 51367622064](https://github.com/koenbroto25/edu3d-studio/actions/runs/51367622064) — terminal SUCCESS, 4/4 required jobs.  
+**Automated evidence:** validate 282/282 unit/helper tests, typecheck and build PASS; browser E2E 18/18 PASS; renderer tests 15/15 PASS; RV-03/RV-04 render and stream verification PASS; W9 `TECHNICAL-READY`, `unresolvedCount=0`, `errors=[]`.  
+**Disposition:** `PRODUCT=ACCEPTANCE_PENDING`; `CONTENT=CONTINUOUS_REVIEW`; `DEPLOYMENT=NOT_DEPLOYED`.  
+**Safety boundary:** no production migration, production data/storage mutation, deployment, live worker activation, paid provider call or external publishing was performed.
+
+- Corrected the missing closing parenthesis in the `restore_revision` request validation in `api/projects.ts` exposed by CI #2075.
+- Added a defensive workspace-consistency check to `buildRestoredProjectRevision`; added a regression test that rejects historical snapshots from another workspace.
+- Corrected the existing ownership-preservation fixture so the historical/current snapshots share the same workspace while retaining different owner IDs. This preserves the intended owner-transfer assertion without weakening the new workspace-isolation test.
+- CI remediation history: #2075 failed typecheck/build because of the syntax error; #2076 passed browser/video but failed one helper test because the old fixture crossed workspace boundaries; #2077 passed all four jobs on the exact SHA above.
+- Evidence artifacts from #2077: validate-evidence ID `17678380062` (SHA-256 `d73c44cb6cbd818197c81fa41f893abbdd6138ec35d4de9a9f0913a4208d337d`); browser-evidence ID `17676673245` (SHA-256 `90f9ec1e932e7a1b17733fdcc575629102899ca0e0c7008c06a6d3816c196e0b`); RV-03/RV-04 ID `17678130785` (SHA-256 `021e7c6fd9cd43716810c2eed77005e7f8345a3b478bf6bac15dda2a5291f749`); release-readiness-evidence ID `17678310633` (SHA-256 `4f9ffcca311ad942a5a352d842dbb029857af2bdcb05aaa7b152ba8114628c25`).
+- Product acceptance remains open: PFA-01–PFA-04 still require authenticated review persistence/queue, server-owned publication enforcement, role/capability guards and Admin membership provisioning; PFA-06 requires an explicit learner-delivery scope; PFA-07 still requires closure of portable offline-package acceptance. The current CI pass is engineering evidence, not proof those workflows exist.
+- M03/M09/Q07 and item-level academic review remain continuous content assurance and are not product-release blockers. Unapproved content must remain unpublishable.
 ## MARATHON 66 — consolidated finalization and exact-head closeout (23 December 2026)
 
 **Canonical branch:** `main`  

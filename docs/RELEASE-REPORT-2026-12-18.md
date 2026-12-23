@@ -1,3 +1,28 @@
+# Release report — Marathon 67 exact-head verification (23 December 2026)
+
+**Canonical branch:** `main`  
+**Verified code SHA:** `4a69d51e90316c009d190e081b37e1b56d5d2860`  
+**CI:** [#2077 / run 51367622064](https://github.com/koenbroto25/edu3d-studio/actions/runs/51367622064) — terminal SUCCESS, 4/4 required jobs.  
+**Automated evidence:** validate 282/282 unit/helper tests, typecheck and build PASS; browser E2E 18/18 PASS; renderer tests 15/15 PASS; RV-03/RV-04 render and stream verification PASS; W9 `TECHNICAL-READY`, `unresolvedCount=0`, `errors=[]`.  
+**Disposition:** `PRODUCT=ACCEPTANCE_PENDING`; `CONTENT=CONTINUOUS_REVIEW`; `DEPLOYMENT=NOT_DEPLOYED`.  
+**Safety boundary:** no production migration, production data/storage mutation, deployment, live worker activation, paid provider call or external publishing was performed.
+
+CI #2077 remediation summary:
+- #2075 failed typecheck and browser build because `api/projects.ts` omitted the closing parenthesis in `restore_revision` input validation. Video-render passed; release scorecard was skipped.
+- #2076 passed browser E2E and video-render but failed one helper test because the pre-existing owner-preservation fixture used different workspace IDs. The new workspace-isolation regression test itself passed.
+- #2077 passed all four required jobs after correcting that fixture to same-workspace while preserving the owner-change assertion.
+
+Final evidence on exact SHA `4a69d51e90316c009d190e081b37e1b56d5d2860`:
+- Validate: 282 passed, 0 failed, 0 skipped; typecheck/build PASS.
+- Browser E2E: 18 passed.
+- Renderer: 15 passed, 0 failed, 0 skipped; canonical MP4, frame snapshots, RV-03 metadata and RV-04 audio/video stream checks PASS.
+- W9: `TECHNICAL-READY`, unresolvedCount 0, errors [].
+- Artifact IDs/digests are recorded in the Marathon 67 roadmap/status addendum.
+
+**Release decision:** `PRODUCT=ACCEPTANCE_PENDING / CONTENT=CONTINUOUS_REVIEW / DEPLOYMENT=NOT_DEPLOYED`. The automated scorecard is technical evidence only. PFA-01–PFA-04, PFA-06 and PFA-07 remain open as documented in the acceptance audit. No production migration or deployment was performed.
+
+---
+
 # Release report — product-first parallel checkpoint (23 December 2026)
 
 **Source SHA:** `48739abfd727cca85e5f503c02e7d84f75a8c6a3`  

@@ -1,3 +1,26 @@
+## CURRENT EXECUTION DASHBOARD — Marathon 67 (23 December 2026)
+
+**Canonical branch:** `main`  
+**Verified code SHA:** `4a69d51e90316c009d190e081b37e1b56d5d2860`  
+**CI:** [#2077 / run 51367622064](https://github.com/koenbroto25/edu3d-studio/actions/runs/51367622064) — terminal SUCCESS, 4/4 required jobs.  
+**Automated evidence:** validate 282/282 unit/helper tests, typecheck and build PASS; browser E2E 18/18 PASS; renderer tests 15/15 PASS; RV-03/RV-04 render and stream verification PASS; W9 `TECHNICAL-READY`, `unresolvedCount=0`, `errors=[]`.  
+**Disposition:** `PRODUCT=ACCEPTANCE_PENDING`; `CONTENT=CONTINUOUS_REVIEW`; `DEPLOYMENT=NOT_DEPLOYED`.  
+**Safety boundary:** no production migration, production data/storage mutation, deployment, live worker activation, paid provider call or external publishing was performed.
+
+| Lane | Current disposition | Evidence / remaining work |
+|---|---|---|
+| W0 exact-head CI | PASS | CI #2077, run 51367622064, exact SHA `4a69d51e90316c009d190e081b37e1b56d5d2860`, all four required jobs SUCCESS. |
+| W1 review workflow | OPEN | Domain state machine/tests exist; authenticated persistence, assignment/queue UI and durable review audit are not yet integrated. |
+| W2 publication safety | PARTIAL | G04 client export is preview-only; server-owned approval and protected learner delivery remain open. |
+| W3 roles/security | OPEN | Existing API principal remains admin/service; do not widen role access without route-level capability guards. |
+| W4 Admin provisioning | OPEN | Membership provisioning and role-aware Admin UI remain unimplemented. |
+| W5 project revision/recovery | IMPLEMENTED / CI-VERIFIED | Restore-as-new-revision path, ETag guard, workspace consistency guard and regression tests; API-level cross-workspace acceptance remains to be extended. |
+| W6 learner delivery | OPEN | Static/offline export versus authenticated learner workspace scope still needs an explicit product decision and matching access/progress acceptance. |
+| W7 Three.js/offline | PARTIAL | Existing synthetic lifecycle tests pass; portable package closure/reopen evidence remains incomplete. |
+| W8 integration/regression | PASS FOR CURRENT CI | 282 helper/unit tests, 18 browser E2E and 15 renderer tests pass; limitations remain per lane. |
+| W9 evidence/scorecard | PASS | W9 `TECHNICAL-READY`, unresolvedCount 0, errors []; not equivalent to product FINAL or deployment. |
+
+**Next implementation priority:** complete the authenticated review/publication workflow and its role guards; then Admin provisioning, learner-delivery scope, and offline package acceptance. Keep production migration and deployment disabled unless separately authorized.
 ## MARATHON 66 — consolidated finalization and exact-head closeout (23 December 2026)
 
 **Canonical branch:** `main`  

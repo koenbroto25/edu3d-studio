@@ -1,3 +1,26 @@
+# Superseding verification checkpoint — 23 December 2026
+
+**Verified source SHA:** `4a69d51e90316c009d190e081b37e1b56d5d2860`  
+**CI:** #2077 / run 51367622064 — terminal SUCCESS, 4/4 jobs.  
+**Engineering evidence:** 282/282 unit/helper tests, 18/18 browser E2E, 15/15 renderer tests; typecheck/build PASS; W9 TECHNICAL-READY with unresolvedCount 0 and errors [].  
+**Product disposition:** ACCEPTANCE_PENDING. Content remains CONTINUOUS_REVIEW. Deployment remains NOT_DEPLOYED.
+
+### PFA-05 revision recovery update
+
+- The restore endpoint syntax defect found in CI #2075 was corrected.
+- The revision helper now rejects a historical snapshot whose workspace differs from the current project workspace.
+- A regression test covers cross-workspace snapshot rejection.
+- The owner-preservation test now keeps both snapshots in the same workspace while retaining different owner IDs, matching the intended invariant that ownership metadata is taken from the current project.
+- CI #2077 passed all required jobs on the exact SHA. This verifies the helper and focused browser flow, but does not replace API-level authorization tests for stale revision and cross-workspace access.
+
+### Remaining product acceptance
+
+PFA-01–PFA-04 remain OPEN: persistent authenticated review workflow/queue, server-owned publication, complete route-level capability model and Admin membership provisioning are not yet implemented. PFA-06 learner delivery scope remains unresolved. PFA-07 portable offline package closure/reopen remains open. The current W9 technical scorecard does not override these product gaps.
+
+No production migration, deployment, production data/storage mutation, live worker activation, paid provider call or external publishing occurred.
+
+---
+
 # Product-first acceptance audit — 23 December 2026
 
 **Audited branch:** `main`  

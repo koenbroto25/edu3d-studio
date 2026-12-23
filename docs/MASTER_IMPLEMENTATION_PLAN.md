@@ -1,3 +1,23 @@
+## Marathon 67 — exact-head verification and next execution sequence (23 December 2026)
+
+**Canonical branch:** `main`  
+**Verified code SHA:** `4a69d51e90316c009d190e081b37e1b56d5d2860`  
+**CI:** [#2077 / run 51367622064](https://github.com/koenbroto25/edu3d-studio/actions/runs/51367622064) — terminal SUCCESS, 4/4 required jobs.  
+**Automated evidence:** validate 282/282 unit/helper tests, typecheck and build PASS; browser E2E 18/18 PASS; renderer tests 15/15 PASS; RV-03/RV-04 render and stream verification PASS; W9 `TECHNICAL-READY`, `unresolvedCount=0`, `errors=[]`.  
+**Disposition:** `PRODUCT=ACCEPTANCE_PENDING`; `CONTENT=CONTINUOUS_REVIEW`; `DEPLOYMENT=NOT_DEPLOYED`.  
+**Safety boundary:** no production migration, production data/storage mutation, deployment, live worker activation, paid provider call or external publishing was performed.
+
+**Completed in this checkpoint:** fixed the project restore validation syntax defect found by CI #2075; added workspace-consistency enforcement to revision restoration; added a cross-workspace snapshot regression test; corrected the ownership-preservation fixture to represent a same-workspace owner change. CI #2077 verified the resulting exact SHA.
+
+**Required next work, not yet closed:**
+1. PFA-01: authenticated review persistence, reviewer assignment/queue, comments, resubmission, approval/rejection and audit history.
+2. PFA-02: server-owned approval state and deny-by-default learner publication endpoint; preserve G04 preview-only export.
+3. PFA-03: explicit role/capability model and route-level guards before admitting author/reviewer/learner principals to any API.
+4. PFA-04: Admin membership provisioning for verified users, with role boundaries and audit trail.
+5. PFA-06: settle static/offline learner delivery versus authenticated learner workspace and implement the corresponding progress/access boundary.
+6. PFA-07: portable package asset closure/checksum and fresh-context offline reopen tests.
+
+Do not apply the reviewer-role SQL migration to production in this phase. Current Neon membership schema was inspected read-only; the migration remains source-only and requires separate controlled authorization. Do not claim product FINAL based only on CI/W9.
 # Edu3D Studio — Master Implementation Plan
 
 **Baseline:** `main`  
