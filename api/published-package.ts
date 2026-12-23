@@ -35,12 +35,13 @@ export default async function handler(req:ApiRequest,res:ApiResponse):Promise<vo
   const review=rows[0];
   if(!review||review.status!=="approved"||!review.published||Number(review.contentVersion)!==manifest.revision||review.approvedVersion!==manifest.revision)return jsonError(res,403,"Paket learner ditolak: project harus memiliki approval dan publication server-side untuk revision aktif.");
   const files=await buildPublishedProjectFiles(manifest,async(url)=>{
-   const id=new URL(url,"https://edu3d.internal").searchParams.get("id")??"";
+   const sourceUrl=typeof url==="string"?url:url instanceof URL?url.toString():url.url;
+   const id=new URL(sourceUrl,"https://edu3d.internal").searchParams.get("id")??"";
    const record=await readPrivateAssetRecord(id);
    if(!record||!canAccessResource(record.metadata,principal))return new Response(null,{status:404});
    const bytes=await readPrivateAssetBytes(record);
    if(!bytes)return new Response(null,{status:502});
-   return new Response(bytes,{status:200,headers:{"Content-Type":record.contentType}});
+   return new Response(bytes.slice().buffer as ArrayBuffer,{status:200,headers:{"Content-Type":record.contentType}});
   });
   const zip=createStoredZip(files);
   const filename=(manifest.project.title||"edu3d-project").replace(/[^a-z0-9-_]+/gi,"-").slice(0,70)||"edu3d-project";
