@@ -2595,3 +2595,44 @@ The 21 December **NO EXTERNAL APPROVAL DEPENDENCIES** policy supersedes older ma
 4. Review Node 20 action deprecation and upstream `punycode` / `url.parse()` warnings.
 
 **Current disposition:** W0–W9 automated technical acceptance PASS on exact main SHA above. Academic content limits remain explicit. Production deployment is separate and has not been performed.
+
+
+---
+
+## CURRENT AUTHORITATIVE DASHBOARD — CI #2063 (23 December 2026)
+
+**Canonical branch:** `main`  
+**Exact code + documentation SHA tested:** `5ac28e0882da67e4590b0c22cc62821d8435a96d`  
+**CI:** [#2063 / run 51287683441](https://github.com/koenbroto25/edu3d-studio/actions/runs/51287683441) — terminal SUCCESS, 4/4 jobs PASS.
+
+| Lane / job | Exact result | Remaining boundary |
+|---|---|---|
+| W0 validate | PASS; 274 unit tests, 0 failed/skipped; dependency audit 0 vulnerabilities; typecheck/build passed | New documentation HEAD must be retested |
+| W2/W3 browser | PASS; 17 browser tests, 0 failed/skipped | Chromium automation only; no cross-engine/physical-device/human screen-reader certification |
+| W4 Three.js | Synthetic lifecycle/context-restoration coverage included in automated validation | Synthetic tests are not physical GPU/device acceptance |
+| W5 media | RV-03 render/snapshots and RV-04 audio/video stream verification PASS | Automated render proof, not human pedagogical/media approval |
+| W6 evidence | Immutable exact-head W1–W8 evidence bundle generated; SHA-256 checks verified | Artifact retention is time-limited |
+| W7/W8 worker | Deterministic simulation evidence included | Production worker/storage flags remain OFF; no live runtime acceptance claimed |
+| W9 release | PASS — `TECHNICAL-READY`, unresolved 0, errors 0 | Technical scorecard only; deployment remains separate |
+
+### W1 report — exact CI #2063
+
+- 9/9 chapters structural PASS; 0 structural failures.
+- 8/9 section-level crosswalks verified; 1/9 source-mapped-only (M09).
+- 9/9 chapters remain item-content-unverified.
+- 31/31 source references resolved; 9/9 answer-key isolation checks pass.
+- M03 CP-versus-essential-material scope discrepancy remains; working ceiling 100.
+- M07 Q07 remains HOLD and excluded from learner assets/scoring.
+- 21 alignment review signals remain open.
+
+### Release evidence artifacts
+
+| Artifact | ID | SHA-256 |
+|---|---:|---|
+| release-readiness-evidence | `17644006121` | `9cf34e40c6bdfbbb616da55cd6321a4be5f030018f3724860d632a0ac21437e9` |
+| validate-evidence | `17641584220` | `ca668912fa134fbdea9b3463d92933ddbe5ed909e631079b4f50a8cb00dd2d74` |
+| browser-evidence | `17642603498` | `237c3d9c3efb0d85e8db07b4843909fd7a6de66d3e6689cc4b21b1b7226896d2` |
+| RV-03/RV-04 acceptance | `17642438680` | `d1d883e0c701d4e0d5a80553c0649d4e3ce1944f423ea1ba990ad6336373a543` |
+| video-render package lock | `17642193933` | `76eee34de9de0c5f06adc7e807e990646597f1a604c6afbe13821225fd9fd632` |
+
+**Current disposition:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`. No Vercel deployment, production data/storage mutation, live worker activation, paid provider call, OAuth publication or external publishing occurred. The next docs commit requires a fresh exact-head CI run.

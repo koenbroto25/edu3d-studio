@@ -3735,3 +3735,54 @@ The next exact-head CI must confirm the generated report counts (crosswalk-verif
 - Academic limitations remain intentionally open: M03 CP-vs-essential-material discrepancy retains working ceiling 100 pending formal resolution; M09 remains draft integration mapping; M07 Q07 remains HOLD; all 9 chapters still require item-level academic verification. `TECHNICAL-READY` is not a claim of full academic-content sign-off.
 - This closeout records the passing CI result for the exact SHA above. Because this roadmap-only commit will produce a new HEAD and CI run, overall exact-HEAD closure must be reconfirmed on that resulting commit before final sign-off.
 - No Vercel deployment, production data/storage mutation, worker activation, paid provider call, OAuth publication, or external publishing.
+
+
+---
+
+## MARATHON 64 — exact-head technical closeout and product disposition (23 December 2026)
+
+**Canonical branch:** `main`  
+**Verified HEAD:** `5ac28e0882da67e4590b0c22cc62821d8435a96d`  
+**Workflow:** [CI #2063 / run 51287683441](https://github.com/koenbroto25/edu3d-studio/actions/runs/51287683441) — terminal **SUCCESS**, all four required jobs passed on this exact SHA.
+
+| Required job | Result |
+|---|---|
+| validate | PASS |
+| browser-e2e | PASS |
+| video-render | PASS |
+| release_scorecard | PASS |
+
+### Exact-head evidence
+
+- W9 scorecard: `TECHNICAL-READY`; `unresolvedCount=0`; `errors=[]`.
+- Evidence generator: `EVIDENCE-BUNDLE-STRUCTURE-VALID`; all required CI and W1–W8 lanes were included and SHA-256 re-computed.
+- Unit tests: 274 passed, 0 failed, 0 skipped.
+- Browser tests: 17 passed, 0 failed, 0 skipped (Chromium automation).
+- G04 content report: 9/9 structural pass; 0 structural fail; 8/9 section-level crosswalk verified; 1/9 source-mapped-only (M09); 9/9 remain item-content-unverified; 9/9 answer-key isolation pass; 31/31 source references resolved.
+- RV-03 render and snapshots passed. RV-04 audio/video stream verification passed.
+- Dependency install/audit in the release job reported 0 vulnerabilities.
+
+### Retained evidence
+
+| Artifact | GitHub artifact ID | SHA-256 |
+|---|---:|---|
+| release-readiness-evidence | `17644006121` | `9cf34e40c6bdfbbb616da55cd6321a4be5f030018f3724860d632a0ac21437e9` |
+| validate-evidence | `17641584220` | `ca668912fa134fbdea9b3463d92933ddbe5ed909e631079b4f50a8cb00dd2d74` |
+| browser-evidence | `17642603498` | `237c3d9c3efb0d85e8db07b4843909fd7a6de66d3e6689cc4b21b1b7226896d2` |
+| RV-03/RV-04 acceptance | `17642438680` | `d1d883e0c701d4e0d5a80553c0649d4e3ce1944f423ea1ba990ad6336373a543` |
+| video-render package lock | `17642193933` | `76eee34de9de0c5f06adc7e807e990646597f1a604c6afbe13821225fd9fd632` |
+
+Release bundle ZIP digest is the digest reported by GitHub Actions artifact metadata. Artifact retention is time-limited; preserve separately if long-term archival is required.
+
+### Product disposition and explicit boundaries
+
+**Overall: TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED.**
+
+- Automated engineering gates W0–W9 are green on the exact SHA above.
+- W1 is not full academic approval: every chapter remains item-level unverified. M03 multiplication/division working ceiling remains 100 because the CP and essential-material guide conflict; M09 remains draft integration mapping; M07 Q07 remains HOLD/excluded; 21 alignment review signals remain open.
+- Browser evidence is Chromium automation, not Firefox/WebKit, physical-device or human screen-reader certification.
+- W7/W8 remain deterministic simulation evidence only; production worker/storage flags remain OFF.
+- This is not a production release or deployment authorization. No Vercel deployment/promotion, production Neon/Blob mutation, live worker activation, paid provider call, OAuth publication or external publishing was performed.
+- The release job emitted upstream Node 20 deprecation and Node package deprecation warnings; these did not fail CI and are maintenance backlog, not concealed as warning-free.
+- Because this addendum changes the documentation HEAD, the resulting new HEAD requires its own exact-head CI before it can be called CI-verified.
+
