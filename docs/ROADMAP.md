@@ -3343,3 +3343,48 @@ One wording defect was found in G04-M01 assessment 02:
 - This addendum and the G04-M01 wording correction are being committed together. The resulting new HEAD must receive its own full exact-head CI and W9 scorecard.
 
 **Disposition:** CI #2049 is closed PASS. The W1 audit found and corrected one high-confidence wording ambiguity. W1 remains **AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS**, not fully academic-verified.
+
+
+
+## MARATHON 54 — CI #2050 closure, W1 correction and browser coverage checkpoint (23 December 2026)
+
+### Workflow reconciliation
+
+| CI | Exact head | Result |
+|---|---|---|
+| #2050 | `b0c011494f060ecbb70f3fdef40eed517e676f19` | **PASS 4/4** — W9 `TECHNICAL-READY`, unresolved 0, errors empty |
+| #2051 | `c4651f101940599f5e2f298bfa50053780e52111` | **FAIL** — validate caught a mismatch between the updated regression expectation (`50`) and the still-verbose app answer; browser and video-render passed; W9 skipped |
+| #2052 | `33db1f58128cf98d6fd46bd7f797e99360674501` | **IN PROGRESS at checkpoint** — validate PASS (274/274, typecheck/build PASS), browser-e2e PASS (17/17); video-render active at FFmpeg metadata-tool installation |
+
+CI #2051 is an intermediate, known mismatch, not the accepted candidate. It is transparently retained in history; the follow-up #2052 aligns the app answer with the regression baseline and corrected explanation. Do not treat #2051 as a final release result.
+
+### W1 correction — G04-M01 assessment 02
+
+- Corrected the question to ask **“Berapa nilai digit 5 pada posisi puluhan dalam bilangan 2.150?”**
+- Correct answer: `50`; explanation: digit 5 is in the tens place, so (5 × 10 = 50).
+- Updated the 29-item regression baseline to assert the unambiguous prompt and answer.
+- The source raw-material document confirms the intended construct is *nilai digit* (not merely identifying the digit). The original ambiguity was wording, not an arithmetic error.
+- Exact-head verification is pending on CI #2052; do not mark the change accepted until its video-render and W9 jobs pass.
+
+### W1 status — retain the real boundary
+
+The deterministic W1 report on #2052 remains:
+- 9/9 chapters structurally PASS; 0 structural failures.
+- 31/31 in-app source references resolve; 9/9 source dossier pairs are pinned.
+- 3/9 source crosswalks verified; 6/9 source-mapped only.
+- 9/9 chapter contents remain item-level `UNVERIFIED`.
+- 29 assessment items and their answer-key regression baseline are present; 9/9 learner projections pass answer-key isolation.
+- 21 assessment alignment review signals remain. These are heuristic review outputs, not 21 confirmed pedagogical defects. The assessment builder currently discards explicit objective metadata supplied for many chapter assessments; lexical-overlap checks then raise review flags. Preserve all flags until a traceable objective-mapping implementation and separate semantic review are available.
+
+### UX/browser evidence boundary
+
+The current Playwright suite contains 17 Chromium E2E tests across four spec files. It covers protected-workspace login/trial/recovery UI, Admin editor and private-save flows, scene transforms, software WebGL, GLB import, offline ZIP export, learner-safe answer-key exclusion, G04 chapter save/reopen and revision-scoped progress, keyboard reachability and a 375px viewport. CI installs Chromium only. Firefox/WebKit coverage, physical-device certification and human screen-reader certification are not established. These are coverage limitations, not reasons to invent external approval gates.
+
+### Remaining sequence
+
+1. **M54 — exact-head closure:** wait for CI #2052 terminal success; verify RV-03/RV-04, artifacts and W9 against `33db1f58128cf98d6fd46bd7f797e99360674501`.
+2. **M55 — assessment traceability:** preserve assessment-to-objective metadata through normalization; add deterministic tests for all 29 mappings. Keep semantic content review separate and do not silently clear the 21 existing signals.
+3. **M56 — browser/UX expansion:** assess whether Firefox/WebKit can be installed and supported reliably in CI; add only reproducible coverage. Retain the physical-device and screen-reader certification caveats.
+4. **M57 — evidence freeze and release boundary:** regenerate/rehash W1–W8, verify W9 exact-head scorecard, and publish separate technical, academic-source and deployment dispositions.
+
+**Operational boundary:** no Vercel deploy/promotion, production data/storage mutation, live worker activation, paid provider calls, OAuth publication or external publishing. W7/W8 remain simulation-only. The 21 December 2026 NO EXTERNAL APPROVAL DEPENDENCIES policy remains authoritative.
