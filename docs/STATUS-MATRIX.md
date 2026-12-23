@@ -2460,3 +2460,41 @@ No Vercel deployment, production Neon/Blob mutation, live worker/queue activatio
 3. If the circular warning can be removed without bundle regression, integrate the smallest safe change on `main`, then re-run exact-head CI and W9.
 4. Keep production deployment, database/storage writes, live worker activation and external publishing disabled.
 
+
+## FINALIZATION RECONCILIATION — 22 December 2026
+
+This section is the authoritative current disposition and supersedes older release-posture statements above it.
+
+### Verified repository state
+- `main` documentation HEAD before this reconciliation: `bf4fac98e2618cb0a3d3f17d8098b02b293da253`.
+- Latest code/evidence SHA: `6aa055bf1513dc0220e01494a7c35697fb0ae0e9`; CI #2025 / run `51058163879` passed all 4 jobs: validate (274/274), Chromium E2E (17/17), video-render, and W9 scorecard.
+- W9 result `TECHNICAL-READY` applies only to the exact code SHA above. It is not a blanket production release approval.
+- W1's machine report still records 3/9 chapter dossiers crosswalk-verified, 6/9 source-mapped only, and 9/9 item-level content claims not independently verified. Preserve those confidence labels; do not publish unverified claims as confirmed curriculum content.
+- Build output remains below the unchanged 500 kB chunk warning threshold, but Rollup emits `Circular chunk: three-renderer -> three-core -> three-renderer`. This warning is OPEN. No warning threshold was raised.
+
+### CI evidence gap
+The two documentation commits `9de6e6410b9328ec24181d2604e6a03295a6d144` and `bf4fac98e2618cb0a3d3f17d8098b02b293da253` do not have an associated push or pull-request workflow run visible through the GitHub Actions run lookup. Therefore the exact documentation HEAD is not yet CI-verified. This reconciliation is submitted through a pull request specifically so the repository's pull-request CI can validate the final documentation snapshot.
+
+### Vercel preparation — no deployment triggered
+Existing Vercel project `edu3d-studio` is `prj_GsC3AqqLsm9ophsMMwCQnBS9gaFv` in team `apphubsite`. Project settings have been aligned with repository CI:
+- Framework: Vite.
+- Node.js: `22.x` (matches GitHub Actions).
+- Install command: `npm ci`.
+- Build command: `npm run build`.
+- Output directory: `dist`.
+- Repository root is the project root (Vite config and package manifest are at repository root).
+- Deployment Protection SSO remains enabled; it has not been weakened.
+- Existing Vercel deployment history shows previous canceled attempts; no current production deployment was confirmed.
+- Vercel project lookup by repository returns no Git-linked project association. The existing project can still be deployed from an explicit GitHub source SHA using Vercel's deployment API, but automatic Git push integration must not be assumed.
+
+### Release / deployment gate
+**Current decision: HOLD — NOT FINAL / NO PRODUCTION DEPLOYMENT.**
+
+Required before a deployment:
+1. Pass all four CI jobs on the exact final main SHA, including the documentation reconciliation.
+2. Resolve the Three.js circular-chunk warning, or explicitly accept it as a documented non-blocking warning only after dependency graph review and a passing exact-head bundle comparison. Never raise the 500 kB threshold to hide it.
+3. Keep W1's unverified academic content clearly labelled and excluded from any claim of full curriculum verification.
+4. Create a Vercel Preview deployment from the exact CI-passing SHA, inspect build logs, then validate sign-in, protected APIs, asset upload/read, and core editor journeys without exposing secrets.
+5. Only after Preview acceptance, stage/approve Production deployment. Do not silently promote a Preview build to Production.
+
+No Vercel deployment, production Neon/Blob mutation, live worker activation, paid provider call, OAuth publication, or external publication was performed in this reconciliation.
