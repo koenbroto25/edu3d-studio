@@ -1,23 +1,23 @@
-## Production migration & exact-head validation — 24 December 2026
+## Production migration & final code validation — 24 December 2026
 
 **Repository:** `koenbroto25/edu3d-studio`  
 **Branch:** `main`  
-**Exact HEAD validated:** `57a0bc717f8f8a08aacd4948a781dde4eb3e7aaf`  
-**CI #2110:** [run 51436318772](https://github.com/koenbroto25/edu3d-studio/actions/runs/51436318772) — **SUCCESS, 4/4 jobs**.
+**Latest validated code HEAD:** `c3a21d1987e8e6a6b24e3fc324b7cc7fa4a9f447`  
+**CI #2113:** [run 51438411326](https://github.com/koenbroto25/edu3d-studio/actions/runs/51438411326) — **SUCCESS, 4/4 jobs** on that exact code SHA.
 
 | Job / gate | Result |
 |---|---|
-| validate | PASS — dependency/security checks, unit/helper tests, typecheck and production build |
+| validate | PASS — dependency/security checks, API helper tests, W1 evidence, typecheck and build |
 | browser-e2e | PASS — Chromium install, application build and browser smoke/acceptance tests |
 | video-render | PASS — renderer tests/typecheck/build, RV-03 MP4 and metadata, RV-04 audio/video stream verification |
 | release_scorecard | PASS — W1–W8 exact-head evidence bundle and W9 scorecard PASS |
 
-**CI evidence artifacts (run #2110)**
-- `validate-evidence`: `53c5c5760fcd13a6518c95d259b872af5fbf97a62dbb382d6e8fc047f97a994d`
-- `browser-evidence`: `aae88f5660512e289586ab5a5aabed63ad0354f9da760329e8e54f1fc23509e8`
-- `release-readiness-evidence`: `6c6d8f00571d2baa710767696e661ee30d277a9350446ebb260cd327a61adf5e`
-- `rv-03-remotion-acceptance`: `7ed8b37abb33323eeb1ae27ebd0aeaa2f041fdb69e3091cca8b82d8ae44a9254`
-- `video-render-package-lock`: `e6ffce381e94995e1f9e017a78e7314c3784e858b9ee0aea06e174245541ca19`
+**CI evidence artifacts (run #2113)**
+- `validate-evidence`: `9699ac4841803887770707ce2e274dc0edee741514ef7df465f66aef17d03f59`
+- `browser-evidence`: `e2d6d6c8e98dd233d605fb7df686c66fad15ab3c619f43887a3e95d953e58af2`
+- `release-readiness-evidence`: `e63d4ffa375801d9f36c343fdb475380e212111ec7d4b52e56d262916c5b2791`
+- `rv-03-remotion-acceptance`: `a441b86cc97c64acdc9dbfc830fe627de8e57ac4f805fd36ffd9c410b6471eff`
+- `video-render-package-lock`: `769daa90530648187aa9611fd3ff7108f035c163b710803e2358e993117e930a`
 
 ### Neon Production migration record
 
@@ -39,16 +39,14 @@ Both new tables have `relrowsecurity=true`, no RLS policies, and no PUBLIC table
 - **PFA-01 schema:** PASS — review and membership audit migrations are applied to Neon Production.
 - **PFA-02 membership audit DB smoke:** PASS; authenticated API/browser lifecycle acceptance remains pending.
 - **PFA-03 content review DB smoke:** PASS; authenticated API/browser review lifecycle acceptance remains pending.
-- **PFA-04 authorization/RLS enforcement:** PARTIAL — RLS flags and PUBLIC revocations verified; policy/least-privilege enforcement remains open as described above.
+- **PFA-04 authorization/RLS enforcement:** PARTIAL — RLS flags and PUBLIC revocations verified; policy/least-privilege enforcement remains open.
 - **PFA-05:** revision restore and cross-workspace snapshot protection still require final post-change acceptance evidence.
 - **PFA-06:** static/offline package only; fresh-context download/reopen acceptance remains pending. No authenticated course assignment or server-side learner progress; downloaded copies cannot be remotely revoked.
 - **PFA-07:** fresh-context offline scene reopen, responsive/touch acceptance, and physical WebGL device/browser evidence remain pending.
-- **Release disposition:** `CI=PASS`, `W9=PASS` for the validated HEAD above; `DB_MIGRATIONS=APPLIED`, `DB_SMOKE=PASS`, `RLS_ENFORCEMENT=HARDENING_PENDING`, `PRODUCT=ACCEPTANCE_PENDING`, `DEPLOYMENT=NOT_DEPLOYED`.
+- **Release disposition:** `CI=PASS`, `W9=PASS` for code HEAD above; `DB_MIGRATIONS=APPLIED`, `DB_SMOKE=PASS`, `RLS_ENFORCEMENT=HARDENING_PENDING`, `PRODUCT=ACCEPTANCE_PENDING`, `DEPLOYMENT=NOT_DEPLOYED`.
 
 **Operational boundaries:** no Vercel deployment, production Blob mutation, live worker activation, paid provider call, OAuth publication, or external publishing was performed.  
  
-## MARATHON 69 — superseding implementation and CI checkpoint (24 December 2026)
-
 **Repository:** `koenbroto25/edu3d-studio`  
 **Branch:** `main`  
 **Code + CI workflow checkpoint:** `4306c1a752cba878bc1cd2e31a8997d4a0ff5493`  
