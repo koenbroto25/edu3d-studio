@@ -3621,3 +3621,41 @@ Artifact retention is controlled by GitHub Actions and is not permanent archival
 - No Vercel deployment/promotion, production data/storage mutation, live worker activation, paid provider call or external publishing was performed.
 
 **Overall release boundary:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`. This closeout supersedes the pending-CI note in Marathon 57 for the exact commit verified above. The remaining W1 and accessibility items are genuine evidence backlog and must not be marked PASS without evidence. This documentation commit is subject to its own exact-head CI validation.
+
+
+---
+
+## MARATHON 59 — Exact-head CI #2057 observation (23 December 2026)
+
+**Canonical branch:** `main`  
+**Commit under validation:** `1c83f8b841df51aed477c6a8e74f5d4742073a41`  
+**Workflow:** Edu3D CI #2057 / run `51281995133` — **IN PROGRESS at documentation update**.
+
+### Verified job state
+
+| Required job | State at verification |
+|---|---|
+| validate | **PASS** |
+| browser-e2e | **PASS** |
+| video-render | **IN PROGRESS** — `Render RV-04 audio acceptance MP4` |
+| release_scorecard | Not yet scheduled/visible; depends on preceding jobs |
+
+The workflow run and `main` both point to the exact commit above. The workflow has not returned a terminal conclusion, so this run is not counted as a complete exact-head PASS. No failure is inferred from unavailable in-progress job logs.
+
+### Evidence already uploaded for this HEAD
+
+| Evidence | GitHub artifact ID | SHA-256 | Status |
+|---|---:|---|---|
+| browser-evidence | `17640843589` | `0f4b3065451a5a9b11a68df46978dd4a97c9154cddea069e5b9930d5167d961e` | Uploaded; not expired |
+| validate-evidence | `17640224071` | `1fa51bc5a22185e244655d59497ac9463b6b7f1a3baf7e04c7d4a65e7580828d` | Uploaded; not expired |
+
+### Finalization boundary
+
+- This is a progress record, **not** a final CI closeout.
+- Do not mark video-render or W9 release scorecard PASS until the workflow reaches terminal success and the scorecard is inspected.
+- W1 academic/source assurance remains PARTIAL: 3/9 crosswalks verified; 6/9 source-mapped only; all 9 chapters remain item-level `UNVERIFIED`; 21 alignment review signals retained.
+- Browser/accessibility assurance remains PARTIAL beyond Chromium automation; Firefox/WebKit, physical-device and human screen-reader certification remain unverified.
+- W7/W8 remain simulation-only; live worker/storage flags OFF.
+- No Vercel deployment/promotion, production data/storage mutation, live worker activation, paid provider call or external publishing was performed.
+
+**Overall release boundary remains:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`, with exact-head CI #2057 pending. This documentation update itself requires its own exact-head CI run.
