@@ -21,7 +21,8 @@ test("rebuilds scene rendering observably after a WebGL context restore", async 
   await mockWorkspaceApi(page)
   await page.goto("/")
   const canvas = page.locator(".scene-canvas canvas")
-  await expect(canvas).toBeVisible()
+  // Software WebGL can initialize more slowly under concurrent CI workers.
+  await expect(canvas).toBeVisible({ timeout: 15_000 })
   await expect(page.locator(".scene-canvas")).toHaveAttribute("data-webgl-restore-count", "0")
 
   const recovery = await canvas.evaluate(element => {
