@@ -3251,3 +3251,58 @@ A further exact-head workflow is therefore required for this new roadmap commit.
 6. Preserve the no-deploy boundary: no Vercel deployment/promotion, production data mutation, live worker activation, paid provider calls, OAuth publication or external publishing.
 
 **Disposition:** CI #2047 is fully PASS and exact-head technical readiness is established for SHA `2d998fd901a79b9470c2c7b5a9a5a62ea3c6ee7d`. Newer documentation revisions remain subject to their own exact-head CI. W1 academic/source limitations remain explicit; no production deployment is implied.
+
+
+
+## MARATHON 53 — Exact-head CI closure and roadmap checkpoint (23 December 2026)
+
+**Roadmap starting point:** Marathon 52 was recorded on main at `24747383ee879a26ed170d46cb8f5cdbdd46ec48`.  
+**CI #2048:** [SUCCESS — all four required jobs](https://github.com/koenbroto25/edu3d-studio/actions/runs/51247140256), exact head `8c500f52053f452bef9c37b0d688d5709867c301`.  
+**CI #2049:** [IN PROGRESS](https://github.com/koenbroto25/edu3d-studio/actions/runs/51247785337), exact head `24747383ee879a26ed170d46cb8f5cdbdd46ec48`.
+
+### CI #2048 — terminal evidence
+
+| Required job | Conclusion |
+|---|---|
+| validate | **PASS** |
+| browser-e2e | **PASS** |
+| video-render | **PASS** |
+| release_scorecard / W9 | **PASS** |
+
+The release scorecard log confirms `headSha=8c500f52053f452bef9c37b0d688d5709867c301`, `result=TECHNICAL-READY`, `unresolvedCount=0`, and `errors=[]`. This closes the previous checkpoint's pending FFmpeg/RV-03/RV-04 workflow on that exact SHA. The run is terminal-success; it must not be conflated with CI #2049 or the later roadmap revision.
+
+### CI #2049 — current live observation
+
+| Job | Latest observed state |
+|---|---|
+| validate | **PASS** |
+| browser-e2e | **PASS** |
+| video-render | **IN PROGRESS** — acceptance MP4 render |
+| release_scorecard / W9 | Not yet created; awaits video-render completion |
+
+No failure or terminal conclusion is present at this checkpoint. Do not cancel the run, skip the canonical acceptance render, or infer a W9 result before GitHub reports completion.
+
+### W1 academic/source assurance — unchanged, accurately bounded
+
+- 9/9 chapter structures pass; 31/31 pinned source references resolve.
+- 9/9 answer-key isolation checks pass.
+- Only 3/9 chapter dossiers have verified crosswalks; 6/9 are source-mapped only.
+- Item-level academic content remains **UNVERIFIED** across 9/9 chapters.
+- The 21 `STORY_ASSESSMENT_ALIGNMENT_REVIEW` signals remain visible and must not be suppressed without item-level evidence.
+
+### Execution plan — M53 through M57
+
+1. **M53 — exact-head CI closure:** allow CI #2049 to finish; verify all four jobs, exact SHA, W9 scorecard, RV-03/RV-04 checks and uploaded artifact hashes. If a job fails, inspect its terminal logs and fix the root cause without bypassing gates.
+2. **M54 — W1 deterministic item-level assurance:** trace each assessment item to its pinned source and learning objective; record evidence and disposition; preserve `UNVERIFIED` and review flags where evidence is insufficient.
+3. **M55 — UX/browser expansion:** improve Admin, teacher and learner critical journeys with repository-controlled automation; add supported browser coverage where the workflow permits. Do not claim physical-device or human screen-reader certification.
+4. **M56 — evidence freeze:** regenerate W1–W8 evidence, verify SHA-256 digests and artifact references, and bind the W9 scorecard to the exact candidate HEAD. Update this roadmap once after the evidence freeze to avoid unnecessary queued CI runs.
+5. **M57 — final release boundary review:** publish a concise PASS/PARTIAL/BLOCKED matrix separating automated technical readiness, W1 academic assurance and deployment readiness. Production deployment remains a separate decision.
+
+### Operational and authorization boundaries
+
+- W7/W8 remain simulation-only; production worker/storage flags stay OFF.
+- No Vercel deployment/promotion, production data or storage mutation, live worker activation, paid provider calls, OAuth publication or external publishing is performed.
+- The 21 December 2026 **NO EXTERNAL APPROVAL DEPENDENCIES** policy remains authoritative. Do not turn private credentials, device access, pilot approvals or human sign-off into technical closeout dependencies.
+- CI #2048 is PASS for its own SHA only. CI #2049 remains the exact-head verification required for the Marathon 52 roadmap commit; this new Marathon 53 roadmap update will in turn require its own exact-head CI.
+
+**Checkpoint disposition:** CI #2048 is closed successfully. The latest verified workflow on the Marathon 52 commit is still in progress at CI #2049; therefore the newest main documentation revision is not yet certified. W1 academic limitations remain open and explicit.
