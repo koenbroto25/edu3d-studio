@@ -383,7 +383,7 @@ export default function App() {
         </div>
         {manifestErrors.length > 0 && <ul className="manifest-errors">{manifestErrors.map((error, index) => <li key={index}>{error}</li>)}</ul>}
       </section>
-      <footer><span>EDU3D STUDIO · ADMIN WORKSPACE</span><span>Job records are stored in private Blob storage</span></footer>
+      <footer><span>EDU3D STUDIO · {(principalRole ?? "ADMIN").toUpperCase()} WORKSPACE</span><span>Job records are stored in private Blob storage</span></footer>
     </main>
   )
 }

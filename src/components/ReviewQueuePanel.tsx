@@ -65,6 +65,7 @@ export default function ReviewQueuePanel({role}:{role:Role}){
     {role==="author"&&r.status==="changes_requested"&&<button className="secondary" onClick={()=>void act(r.projectId,"resubmit")}>Kirim ulang</button>}
     {role==="admin"&&r.status==="approved"&&!r.published&&<button className="secondary" onClick={()=>void act(r.projectId,"publish")}>Terbitkan versi disetujui</button>}
     {role==="admin"&&r.published&&<button className="secondary" onClick={()=>void act(r.projectId,"unpublish")}>Tarik publikasi</button>}
+    {(role==="admin"||role==="author")&&r.published&&<a href={"/api/published-package?projectId="+encodeURIComponent(r.projectId)}>Unduh paket learner offline</a>}
    </article>)}
   </div>}
  </section>

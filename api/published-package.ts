@@ -34,7 +34,7 @@ export default async function handler(req:ApiRequest,res:ApiResponse):Promise<vo
   const rows=await sql`SELECT status,content_version AS "contentVersion",approved_version AS "approvedVersion",published FROM public.content_reviews WHERE workspace_id=${principal.workspaceId}::uuid AND project_id=${projectId}::uuid LIMIT 1` as Array<{status:string;contentVersion:number;approvedVersion:number|null;published:boolean}>;
   const review=rows[0];
   if(!review||review.status!=="approved"||!review.published||Number(review.contentVersion)!==manifest.revision||review.approvedVersion!==manifest.revision)return jsonError(res,403,"Paket learner ditolak: project harus memiliki approval dan publication server-side untuk revision aktif.");
-  const files=await buildPublishedProjectFiles(manifest,async(url,init)=>{
+  const files=await buildPublishedProjectFiles(manifest,async(url)=>{
    const id=new URL(url,"https://edu3d.internal").searchParams.get("id")??"";
    const record=await readPrivateAssetRecord(id);
    if(!record||!canAccessResource(record.metadata,principal))return new Response(null,{status:404});

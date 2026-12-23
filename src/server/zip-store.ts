@@ -25,7 +25,7 @@ export function createStoredZip(files:Record<string,ZipFileValue>):Uint8Array{
   const crc=crc32(data),header=new Uint8Array(30+nameBytes.length),view=new DataView(header.buffer);
   u32(view,0,0x04034b50);u16(view,4,20);u16(view,6,0x0800);u16(view,8,0);u16(view,10,0);u16(view,12,0x21);
   u32(view,14,crc);u32(view,18,data.length);u32(view,22,data.length);u16(view,26,nameBytes.length);u16(view,28,0);header.set(nameBytes,30);
-  local.push(header,data);entries.push({name:nameBytes,data,crc,offset});offset+=header.length+data.length;
+  local.push(header,data);entries.push({name:nameBytes,data,crc,offset});offset+=header.length+data.length;if(offset>0xffffffff)throw new Error("Arsip ZIP melewati batas ZIP32.");
  }
  const centralOffset=offset;
  for(const entry of entries){

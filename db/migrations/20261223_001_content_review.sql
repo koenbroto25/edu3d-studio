@@ -34,3 +34,6 @@ CREATE INDEX content_reviews_workspace_status_updated_idx
 
 CREATE INDEX content_reviews_assignee_status_idx
   ON public.content_reviews (workspace_id, assigned_reviewer_id, status);
+
+ALTER TABLE public.content_reviews ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.content_reviews FROM PUBLIC;
