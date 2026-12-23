@@ -146,13 +146,13 @@ function relativeRoute(fromRoute: string, toRoute: string): string {
  * The export is emitted only when the current manifest is demonstrably linked to G04.
  */
 export function renderG04ChapterPlayerFiles(manifest: ProjectManifest, options?: { mode: "preview" }): Record<string, string> {
-  if (options?.mode !== "preview") throw new Error("G04 learner publication is disabled until server-side review approval and publication are implemented.");
   const persistedSourceIds = new Set([
     ...manifest.sources.map(source => source.id),
     ...(manifest.learningExperience?.sourceDossier.sourceRefs ?? []).map(ref => ref.sourceId)
   ])
   const isG04Project = G04_CHAPTERS.some(chapter => chapter.sources.some(source => persistedSourceIds.has(source.id)))
   if (!isG04Project) return {}
+  if (options?.mode !== "preview") throw new Error("G04 learner publication is disabled until server-side review approval and publication are implemented.");
 
   const files: Record<string, string> = {}
   for (const chapter of G04_CHAPTERS) {
