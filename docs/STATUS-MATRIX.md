@@ -1,25 +1,35 @@
-## Exact-head CI closeout — 24 December 2026
+## Exact-head CI closeout — 24 December 2026 (final documentation snapshot)
 
-**Verified branch:** `main`  
-**Verified HEAD:** `c9c5b35d0fa9a314064ca8b31703c41067f15034`  
-**CI #2103:** [run 51383090021](https://github.com/koenbroto25/edu3d-studio/actions/runs/51383090021) — **SUCCESS, 4/4 jobs**: validate, video-render, browser-e2e, release_scorecard.  
-**CI #2101:** [run 51381876992](https://github.com/koenbroto25/edu3d-studio/actions/runs/51381876992) — **SUCCESS, 4/4 jobs**. Browser acceptance is 20/20; validate includes 288 unit/helper tests plus typecheck/build; video-render completed MP4 metadata and audio/video stream verification; release scorecard completed W9 and uploaded the exact-head evidence bundle.  
-**CI #2102:** [run 51382735868](https://github.com/koenbroto25/edu3d-studio/actions/runs/51382735868) — **CANCELLED**, superseded by #2103. This is not a failed validation of final HEAD.
+**Repository:** `koenbroto25/edu3d-studio`  
+**Branch:** `main`  
+**Exact HEAD validated:** `c5e128d14035e0f1514a5a6a3883edcd3f9c0174`  
+**CI #2109:** [run 51434685719](https://github.com/koenbroto25/edu3d-studio/actions/runs/51434685719) — **SUCCESS, 4/4 jobs** on the exact HEAD above.
 
-### Evidence artifacts from CI #2103
+| Job / gate | Final result |
+|---|---|
+| validate | PASS — dependency security gate, API helper tests, W1 deterministic content-quality evidence, typecheck, build |
+| video-render | PASS — renderer tests/typecheck/build; RV-03 MP4 and metadata; RV-04 audio MP4 and audio/video stream verification; render/frame evidence uploaded |
+| browser-e2e | PASS — browser smoke and acceptance suite |
+| release_scorecard | PASS — W1–W8 immutable evidence bundle generated; W9 release-readiness scorecard passed; exact-head evidence uploaded |
 
-- `validate-evidence` — SHA-256 `d8ed2c6cd79bd427bf9e11908e19cef806a10b7628166347293b83e243bdb2dd`.
-- `browser-evidence` — SHA-256 `ec0a9f353102818f98a5fe866c07b0e33b6edeca8eb43a479105bef4eabf49b1`.
-- `rv-03-remotion-acceptance` — SHA-256 `0f3c151905acf9fdaf5f0c1da320da3a66728041e3fab9e61963fe521151c727`.
-- `release-readiness-evidence` — SHA-256 `15fdb3a764f1d80fb1b3e8094f63bec667d25da22cea6cb2ecb6bbebf18ab6ab`.
+**CI artifacts and SHA-256**
+- `validate-evidence`: `d9fe068579b9b3ac219d01125e35cc66d0ccbf05b152faf7748be40599ba1d04`
+- `browser-evidence`: `5f0b7f730cdd9c1de1ae80be23b78f513f375833cffbc9b9a9643072be1ee839`
+- `release-readiness-evidence`: `3ff1056bbad8f0a6dd35eb45fe767de78f64ee7d54aa1f9af387ab4718024d20`
+- `rv-03-remotion-acceptance`: `eed02c30051805c926e62711c4c0db93c35f12ac5d20fc1906557732cdb528f6`
+- `video-render-package-lock`: `e33c9f98ca7e8b544e0a56dfc8183ab3fdfd342e667ecdc1fca3d69ae4d5c1d3`
 
-**Technical CI disposition:** `W9=PASS` for this exact HEAD. The W9 result is a technical release-readiness scorecard, not a waiver of product acceptance requirements.
+**Interpretation:** CI and W9 are fully green for exact HEAD `c5e128d...`. This proves the automated gates and uploaded evidence for that commit; it does not waive the remaining product, database, or physical-device acceptance gates.
 
-### Product acceptance remains gated
+### Remaining product closure gates (do not mark as passed)
 
-Keep `PRODUCT=ACCEPTANCE_PENDING`, `CONTENT=CONTINUOUS_REVIEW`, and `DEPLOYMENT=NOT_DEPLOYED`. PFA-01–PFA-04 still require separately authorized production schema application and DB-backed/API/browser acceptance; no production migration was applied. PFA-06 is static/offline delivery only, not an authenticated LMS. PFA-07 still requires fresh-context offline reopen, responsive/touch acceptance and physical WebGL-device evidence. Do not claim product 100% or production-ready until those gates have verifiable evidence.
+- **PFA-01–PFA-04:** review, publication, membership provisioning, and authorization integration still require the separately authorized production schema migration, then DB-backed API and browser acceptance. Temporary-branch SQL checks are not production integration proof. No production migration or data mutation was performed.
+- **PFA-05:** verify revision restore and cross-workspace snapshot protections on the final post-documentation SHA.
+- **PFA-06:** static/offline package only; perform fresh-context download/reopen acceptance. This release does not provide authenticated course assignments or server-side learner progress; downloaded copies cannot be remotely revoked.
+- **PFA-07:** perform fresh-context offline scene reopen, responsive/touch acceptance, and physical WebGL-capable device/browser verification. CI browser tests do not replace physical-device evidence.
+- **Release disposition:** `CI=PASS`, `W9=PASS`, `PRODUCT=ACCEPTANCE_PENDING`, `CONTENT=CONTINUOUS_REVIEW`, `DEPLOYMENT=NOT_DEPLOYED`.
 
-**Safety boundary unchanged:** no production Neon migration/data mutation, Vercel deployment, production Blob mutation, live worker activation, paid provider call, OAuth publication or external publishing was performed.
+**Operational boundaries:** no production Neon migration/data mutation, Vercel deployment, production Blob mutation, live worker activation, paid provider call, OAuth publication, or external publishing was performed. Keep these controls unchanged unless separately authorized.
  
 ---
 
