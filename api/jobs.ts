@@ -1,7 +1,7 @@
 import { get, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
-import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
+import { belongsToWorkspace, hasCapability, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { createWorkflow, claimNextTask, completeTask, failTask, cancelWorkflow, resumeWorkflow, saveTaskCheckpoint, type WorkflowState, type TaskDefinition } from "./_lib/job-orchestrator.js";
 import { readJsonSnapshot, writeJsonSnapshot } from "./_lib/job-blob-cas.js";
 
@@ -39,6 +39,8 @@ async function readJob(id: string): Promise<Job | null> {
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   const principal = await resolvePrincipal(req);
   if (!principal) return jsonError(res, 401, "Unauthorized.");
+  if (req.method === "GET" && !hasCapability(principal, "job:read")) return jsonError(res, 403, "Akses membaca job tidak diizinkan untuk role ini.");
+  if (["POST", "PATCH"].includes(req.method ?? "") && !hasCapability(principal, "job:write")) return jsonError(res, 403, "Akses mengubah job tidak diizinkan untuk role ini.");
   if (req.method === "POST") {
     const body = readBody(req);
     const title = typeof body?.title === "string" ? body.title.trim() : "";

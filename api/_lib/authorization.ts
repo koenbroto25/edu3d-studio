@@ -7,12 +7,34 @@ export const DEFAULT_WORKSPACE_ID = "workspace:single-admin";
 export const ADMIN_PRINCIPAL_ID = "principal:admin-bootstrap";
 export const SERVICE_PRINCIPAL_ID = "principal:server-api-token";
 
-export type Principal = { id: string; role: "admin" | "service"; workspaceId: string };
+export type PrincipalRole = "admin" | "author" | "reviewer" | "learner" | "service";
+export type Principal = { id: string; role: PrincipalRole; workspaceId: string };
+export type Capability =
+  | "project:read" | "project:write" | "asset:read" | "asset:write"
+  | "job:read" | "job:write" | "ai:read" | "ai:generate"
+  | "review:read" | "review:submit" | "review:decide"
+  | "publication:manage" | "learner:read";
+
+const ROLE_CAPABILITIES: Record<PrincipalRole, ReadonlySet<Capability>> = {
+  admin: new Set(["project:read","project:write","asset:read","asset:write","job:read","job:write","ai:read","ai:generate","review:read","review:submit","review:decide","publication:manage","learner:read"]),
+  author: new Set(["project:read","project:write","asset:read","asset:write","job:read","job:write","ai:read","ai:generate","review:submit"]),
+  reviewer: new Set(["review:read","review:decide"]),
+  learner: new Set(["learner:read"]),
+  service: new Set(["project:read","project:write","asset:read","asset:write","job:read","job:write"])
+};
+
+export function hasCapability(principal: Principal, capability: Capability): boolean {
+  return ROLE_CAPABILITIES[principal.role].has(capability);
+}
 
 export function neonStateToPrincipal(state: NeonAuthorizationState): Principal | null {
   if (!state.identityVerified || !state.membershipActive || !state.userId || !state.workspaceId) return null;
-  if (state.membershipRole !== "owner" && state.membershipRole !== "admin") return null;
-  return { id: "user:" + state.userId, role: "admin", workspaceId: state.workspaceId };
+  const roleByMembership: Record<string, PrincipalRole | null> = {
+    owner: "admin", admin: "admin", editor: "author", reviewer: "reviewer", student: "learner", viewer: null
+  };
+  const role = roleByMembership[state.membershipRole ?? ""] ?? null;
+  if (!role) return null;
+  return { id: "user:" + state.userId, role, workspaceId: state.workspaceId };
 }
 
 export async function resolvePrincipal(req: ApiRequest): Promise<Principal | null> {

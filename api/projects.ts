@@ -1,7 +1,7 @@
 import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
-import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
+import { belongsToWorkspace, hasCapability, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
 import { buildRestoredProjectRevision, mergeProjectRevisionHistory, persistProjectUpdate } from "./_lib/project-revision-history.js";
 
@@ -55,6 +55,8 @@ async function saveCurrent(manifest: ProjectManifest, etag?: string): Promise<vo
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   const principal = await resolvePrincipal(req);
   if (!principal) return jsonError(res, 401, "Unauthorized.");
+  if (req.method === "GET" && !hasCapability(principal, "project:read")) return jsonError(res, 403, "Akses membaca project tidak diizinkan untuk role ini.");
+  if (["POST", "PATCH"].includes(req.method ?? "") && !hasCapability(principal, "project:write")) return jsonError(res, 403, "Akses mengubah project tidak diizinkan untuk role ini.");
 
   if (req.method === "POST") {
     const body = readBody(req);

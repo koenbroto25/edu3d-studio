@@ -69,7 +69,9 @@ test("Neon membership grants the current API only to active owner/admin roles", 
   const base = { identityVerified: true, userId: "11111111-1111-4111-8111-111111111111", membershipActive: true,
     membershipRole: "owner", workspaceId: "1fd74cb7-94af-4b1e-947a-34953af91f08", authorizationAvailable: true };
   assert.deepEqual(neonStateToPrincipal(base), { id: "user:11111111-1111-4111-8111-111111111111", role: "admin", workspaceId: base.workspaceId });
-  assert.equal(neonStateToPrincipal({ ...base, membershipRole: "editor" }), null);
+  assert.deepEqual(neonStateToPrincipal({ ...base, membershipRole: "editor" }), { id: "user:" + base.userId, role: "author", workspaceId: base.workspaceId });
+  assert.deepEqual(neonStateToPrincipal({ ...base, membershipRole: "reviewer" }), { id: "user:" + base.userId, role: "reviewer", workspaceId: base.workspaceId });
+  assert.deepEqual(neonStateToPrincipal({ ...base, membershipRole: "student" }), { id: "user:" + base.userId, role: "learner", workspaceId: base.workspaceId });
   assert.equal(neonStateToPrincipal({ ...base, membershipRole: "viewer" }), null);
   assert.equal(neonStateToPrincipal({ ...base, membershipActive: false }), null);
   assert.equal(neonStateToPrincipal({ ...base, identityVerified: false }), null);
@@ -150,4 +152,18 @@ test("legacy recovery endpoints are closed by default", async () => {
     if (previousSecret === undefined) delete process.env.EDU3D_SESSION_SECRET;
     else process.env.EDU3D_SESSION_SECRET = previousSecret;
   }
+});
+
+test("capability matrix separates Admin, author, reviewer, learner and service", async () => {
+  const { hasCapability } = await import("./authorization.ts");
+  const principal = role => ({ id: "user:" + role, role, workspaceId: "workspace-a" });
+  assert.equal(hasCapability(principal("admin"), "publication:manage"), true);
+  assert.equal(hasCapability(principal("author"), "ai:generate"), true);
+  assert.equal(hasCapability(principal("author"), "publication:manage"), false);
+  assert.equal(hasCapability(principal("reviewer"), "review:decide"), true);
+  assert.equal(hasCapability(principal("reviewer"), "project:write"), false);
+  assert.equal(hasCapability(principal("learner"), "learner:read"), true);
+  assert.equal(hasCapability(principal("learner"), "asset:read"), false);
+  assert.equal(hasCapability(principal("service"), "job:write"), true);
+  assert.equal(hasCapability(principal("service"), "publication:manage"), false);
 });

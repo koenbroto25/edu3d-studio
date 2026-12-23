@@ -1,7 +1,7 @@
 import { get, list } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
-import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
+import { belongsToWorkspace, hasCapability, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { validateProjectManifest } from "../src/domain/project-manifest.js";
 import { persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets.js";
 
@@ -14,6 +14,8 @@ const MAX_BYTES = 3 * 1024 * 1024;
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   const principal = await resolvePrincipal(req);
   if (!principal) return jsonError(res, 401, "Unauthorized.");
+  if (req.method === "GET" && !hasCapability(principal, "asset:read")) return jsonError(res, 403, "Akses membaca aset tidak diizinkan untuk role ini.");
+  if (req.method === "POST" && !hasCapability(principal, "asset:write")) return jsonError(res, 403, "Akses mengunggah aset tidak diizinkan untuk role ini.");
   if (req.method === "POST") {
     const body = readBody(req);
     if (!body) return jsonError(res, 400, "Request body harus berupa JSON object.");
