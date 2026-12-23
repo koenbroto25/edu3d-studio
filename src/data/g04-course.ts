@@ -267,7 +267,7 @@ const M04: G04ChapterSeed = (() => {
     {prompt:"Tuliskan lima kelipatan positif pertama dari 7.",answer:"7, 14, 21, 28, 35",explanation:"Hasil 7×1 sampai 7×5.",objective:objectives[1]},
     {prompt:"Lengkapi 27+□=40 dan periksa jawabanmu.",answer:"13",explanation:"27+13=40.",objective:objectives[2]}
   ],sessions})
-  return {code,title,studentTitle,theme:studentTitle,guide:"Bima",scope,boundary,sourceStatus:"draft-from-mapping",onlineSessions:3,manualSessions:1,experience:exp,sources:[
+  return {code,title,studentTitle,theme:studentTitle,guide:"Bima",scope,boundary,sourceStatus:"crosswalk-verified",onlineSessions:3,manualSessions:1,experience:exp,sources:[
     source(code,"cadas-g04-m04-raw","CADAS G04-M04 — Raw Materials","raw-materials.md"),
     source(code,"cadas-g04-m04-references","CADAS G04-M04 — References","references.md"),
     source(code,"cadas-g04-m04-theme","CADAS G04-M04 — Thematic Concept","thematic-concept.md")
@@ -306,7 +306,7 @@ const M05: G04ChapterSeed = (() => {
     {prompt:"Bandingkan 5/8 dan 3/8 pada keseluruhan yang sama.",answer:"5/8 lebih besar daripada 3/8",explanation:"Penyebut dan keseluruhan sama, sehingga bandingkan pembilang.",objective:objectives[1]},
     {prompt:"Kisi 100 kotak memiliki 25 kotak diarsir. Tuliskan pecahan per seratus dan persen.",answer:"25/100 dan 25%",explanation:"25 dari 100 bagian.",objective:objectives[2]}
   ],sessions})
-  return {code,title,studentTitle,theme:studentTitle,guide:"Lila",scope,boundary,sourceStatus:"draft-from-mapping",onlineSessions:6,manualSessions:2,experience:exp,sources:[
+  return {code,title,studentTitle,theme:studentTitle,guide:"Lila",scope,boundary,sourceStatus:"crosswalk-verified",onlineSessions:6,manualSessions:2,experience:exp,sources:[
     source(code,"cadas-g04-m05-raw","CADAS G04-M05 — Raw Materials","raw-materials.md"),
     source(code,"cadas-g04-m05-references","CADAS G04-M05 — References","references.md"),
     source(code,"cadas-g04-m05-theme","CADAS G04-M05 — Thematic Concept","thematic-concept.md")
@@ -341,7 +341,7 @@ const M06: G04ChapterSeed = (() => {
     {prompt:"Ubah 2 kilogram 300 gram menjadi gram.",answer:"2.300 g",explanation:"2.000+300.",objective:objectives[1]},
     {prompt:"Bidang ditutupi 12 ubin persegi sama ukuran. Apa yang diukur?",answer:"Luas, sebanyak 12 satuan persegi",explanation:"Ubin menutup bidang tanpa celah atau tumpang tindih.",objective:objectives[2]}
   ],sessions})
-  return {code,title,studentTitle,theme:studentTitle,guide:"Raka",scope,boundary,sourceStatus:"draft-from-mapping",onlineSessions:3,manualSessions:1,experience:exp,sources:[
+  return {code,title,studentTitle,theme:studentTitle,guide:"Raka",scope,boundary,sourceStatus:"crosswalk-verified",onlineSessions:3,manualSessions:1,experience:exp,sources:[
     source(code,"cadas-g04-m06-raw","CADAS G04-M06 — Raw Materials","raw-materials.md"),
     source(code,"cadas-g04-m06-references","CADAS G04-M06 — References","references.md"),
     source(code,"cadas-g04-m06-theme","CADAS G04-M06 — Thematic Concept","thematic-concept.md")
@@ -376,7 +376,7 @@ const M07: G04ChapterSeed = (() => {
     {prompt:"Sebutkan satu cara menyusun rumah dari satu persegi panjang dan satu segitiga.",answer:"Letakkan segitiga sebagai atap dan persegi panjang sebagai badan rumah.",explanation:"Komponen membentuk satu bangun gabungan tanpa celah.",objective:objectives[1]},
     {prompt:"Benda mana yang menyerupai tabung: kaleng, bola, atau dadu?",answer:"Kaleng",explanation:"Ini retrieval visual bentuk ruang yang sudah dikenal.",objective:objectives[2]}
   ],sessions})
-  return {code,title,studentTitle,theme:studentTitle,guide:"Timo",scope,boundary,sourceStatus:"draft-from-mapping",onlineSessions:3,manualSessions:1,experience:exp,sources:[
+  return {code,title,studentTitle,theme:studentTitle,guide:"Timo",scope,boundary,sourceStatus:"crosswalk-verified",onlineSessions:3,manualSessions:1,experience:exp,sources:[
     source(code,"cadas-g04-m07-raw","CADAS G04-M07 — Raw Materials","raw-materials.md"),
     source(code,"cadas-g04-m07-references","CADAS G04-M07 — References","references.md"),
     source(code,"cadas-g04-m07-theme","CADAS G04-M07 — Thematic Concept","thematic-concept.md")
@@ -411,7 +411,7 @@ const M08: G04ChapterSeed = (() => {
     {prompt:"Piktogram menunjukkan 4 simbol dengan legenda 1 simbol=2 buku. Berapa buku?",answer:"8 buku",explanation:"4×2=8.",objective:objectives[1]},
     {prompt:"Diagram batang skala satu memiliki batang setinggi 6 interval mulai dari nol. Berapa nilainya?",answer:"6 unit",explanation:"Nilai dibaca dari interval satu satuan.",objective:objectives[2]}
   ],sessions})
-  return {code,title,studentTitle,theme:studentTitle,guide:"Sita",scope,boundary,sourceStatus:"draft-from-mapping",onlineSessions:3,manualSessions:1,experience:exp,sources:[
+  return {code,title,studentTitle,theme:studentTitle,guide:"Sita",scope,boundary,sourceStatus:"crosswalk-verified",onlineSessions:3,manualSessions:1,experience:exp,sources:[
     source(code,"cadas-g04-m08-raw","CADAS G04-M08 — Raw Materials","raw-materials.md"),
     source(code,"cadas-g04-m08-references","CADAS G04-M08 — References","references.md"),
     source(code,"cadas-g04-m08-theme","CADAS G04-M08 — Thematic Concept","thematic-concept.md")

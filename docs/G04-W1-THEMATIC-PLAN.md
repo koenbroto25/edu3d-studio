@@ -79,19 +79,22 @@ Baseline test adalah regresi atas isi yang ada, bukan bukti bahwa seluruh narasi
   - Dokumen Standar Isi ini tidak dengan sendirinya membuktikan setiap detail urutan, batas bilangan, strategi, atau butir soal Fase B.
 - **Buku Matematika untuk SD/MI Kelas IV (Hobri dkk., 2022)** disebut sebagai referensi bab pada dossier proyek. Kesesuaian halaman/aktivitas per butir tidak dinyatakan terverifikasi hanya karena judul buku tercantum. Portal buku resmi: https://buku.kemdikbud.go.id/
 
-### Status source-to-objective
+### Status source-to-objective — reconciled against official references
 
-- G04-M01 sampai G04-M03: dossier menyatakan crosswalk-verified. Tetap perlu dibedakan antara keberadaan crosswalk dan verifikasi setiap butir.
-- G04-M04 sampai G04-M09: status sumber pada data saat audit adalah draft-from-mapping. Tandai `UNVERIFIED-SOURCE-CROSSWALK`; jangan menaikkan status hanya berdasarkan kemiripan topik dengan Standar Isi.
-- Sembilan dossier CADAS dipin ke commit `0a1061eea58b8111f04d61c5d98190345f53998b`. Pin commit menjamin identitas versi sumber, bukan validitas akademik atau otoritas normatif.
-- Jika CP Fase B resmi, halaman buku, atau klaim spesifik belum dapat dilacak sampai locator yang dapat diperiksa, pertahankan `UNVERIFIED`. Jangan menebak nomor halaman atau mengarang kutipan.
+- G04-M01 sampai G04-M03: `crosswalk-verified` pada data chapter.
+- G04-M04 sampai G04-M08: source crosswalk sekarang `crosswalk-verified` pada level bagian/ruang lingkup setelah dicocokkan dengan CP Fase B 2025 dan daftar isi/bagian buku siswa resmi: M04 = Bab 1 bagian I (hlm. cetak 48–54) + Bab 3 (85–102); M05 = Bab 2 (55–84); M06 = CP Fase B untuk panjang/massa dan Bab 4 (103–138) untuk luas/volume; M07 = Bab 5 (139–176); M08 = Bab 6 (177–194). Ini mengesahkan crosswalk sumber, bukan setiap kalimat, contoh, asesmen, kunci atau seluruh cakupan rinci.
+- G04-M09 tetap `draft-from-mapping`: tidak ada satu bab buku yang menjadi sumber langsung; setiap butir integrasi harus ditelusuri ke kompetensi terdahulu sebelum dinaikkan.
+- Sembilan dossier CADAS tetap dipin ke commit `0a1061eea58b8111f04d61c5d98190345f53998b`. Pin commit menjamin identitas versi sumber, bukan validitas akademik atau otoritas normatif.
+- **Batas M03 belum ditutup:** CP Fase B pada halaman cetak 13 menetapkan perkalian/pembagian sampai 100, sedangkan uraian materi esensial Fase B pada halaman cetak 58 menyebut sampai 1.000. Untuk saat ini pertahankan batas 100 sesuai CP sebagai capaian fase; jangan memperluas materi/asesmen ke 1.000 sebelum konflik normatif diselesaikan.
+- **Batas M07:** bangun ruang hanya retrieval Fase A; Q07 tetap HOLD dan tidak boleh masuk aset siswa/skoring.
+- Jika klaim per butir belum dapat dilacak sampai locator resmi yang dapat diperiksa, pertahankan status item `UNVERIFIED`; jangan menebak nomor halaman atau mengarang kutipan.
 
 ## 6. Keputusan W1
 
 W1 dapat ditutup sebagai **AUTOMATED-PASS WITH EXPLICIT SOURCE LIMITATIONS** setelah test baru dan test suite utama lulus pada exact `main` SHA. Tidak ada persetujuan manusia sebagai gate teknis. Penutupan ini berarti struktur tematik, keterlacakan internal, inventaris, isolasi kunci dan baseline 29 assessment lolos otomasi; **bukan** klaim bahwa seluruh konten telah disahkan oleh sumber resmi.
 
 Batas yang tetap terlihat:
-- 6/9 crosswalk sumber berstatus `UNVERIFIED`;
+- 8/9 chapter source crosswalk berstatus `crosswalk-verified` pada level bagian/ruang lingkup; M09 tetap draft integration mapping. Ini tidak mengubah 9/9 chapter item content yang masih `UNVERIFIED`.
 - 27 lesson dan seluruh hint/feedback telah diperiksa secara struktural dan objective-linked, tetapi bukan seluruh kalimat diverifikasi terhadap halaman sumber;
 - visual/media, aksesibilitas dan kualitas render berada pada W2/W3/W5;
 - W1 GREEN tidak mengubah status keseluruhan produk menjadi release-ready.

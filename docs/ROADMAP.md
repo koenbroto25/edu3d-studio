@@ -3625,37 +3625,85 @@ Artifact retention is controlled by GitHub Actions and is not permanent archival
 
 ---
 
-## MARATHON 59 — Exact-head CI #2057 observation (23 December 2026)
+## MARATHON 59 — Exact-head closeout for CI #2057 (23 December 2026)
 
 **Canonical branch:** `main`  
-**Commit under validation:** `1c83f8b841df51aed477c6a8e74f5d4742073a41`  
-**Workflow:** Edu3D CI #2057 / run `51281995133` — **IN PROGRESS at documentation update**.
+**Verified commit:** `1c83f8b841df51aed477c6a8e74f5d4742073a41`  
+**Workflow:** Edu3D CI #2057 / run `51281995133` — terminal **SUCCESS**, all four required jobs passed.
 
-### Verified job state
-
-| Required job | State at verification |
+| Required job | Conclusion |
 |---|---|
 | validate | **PASS** |
 | browser-e2e | **PASS** |
-| video-render | **IN PROGRESS** — `Render RV-04 audio acceptance MP4` |
-| release_scorecard | Not yet scheduled/visible; depends on preceding jobs |
+| video-render | **PASS** |
+| release_scorecard | **PASS** |
 
-The workflow run and `main` both point to the exact commit above. The workflow has not returned a terminal conclusion, so this run is not counted as a complete exact-head PASS. No failure is inferred from unavailable in-progress job logs.
+RV-03 render, frame snapshots and metadata validation passed. RV-04 audio acceptance render and audio/video stream verification also passed. Browser smoke tests passed and all evidence upload steps completed.
 
-### Evidence already uploaded for this HEAD
+The exact-head W9 scorecard reports:
+- `result=TECHNICAL-READY`
+- `unresolvedCount=0`
+- `errors=[]`
+- `STRUCTURE-VALID` evidence bundle
+- Unit tests: 274 passed / 0 failed / 0 skipped
+- Browser tests: 17 passed / 0 failed / 0 skipped
+- G04 report: 9/9 structural pass, 0 structural fail; 31/31 source references resolved; 27 lessons; 29 assessment items; 36 online sessions; 12 teacher clinics; 9/9 answer-key isolation pass.
+- At this exact HEAD, the G04 report still recorded 3/9 crosswalk-verified and 6/9 source-mapped-only. The subsequent Marathon 60 review reconciles five additional section-level crosswalks; the new status must be verified by the next exact-head CI and must not be retroactively attributed to this run.
 
-| Evidence | GitHub artifact ID | SHA-256 | Status |
+CI run: https://github.com/koenbroto25/edu3d-studio/actions/runs/51281995133
+
+### Retained artifacts
+
+| Evidence | GitHub artifact ID | SHA-256 | Status at verification |
 |---|---:|---|---|
+| release-readiness evidence | `17641156420` | `a4e7c06e9d2b45782f2f5c7550822a43828b9e9a14484c0472489b8cfb2f6d3e` | Uploaded; not expired |
 | browser-evidence | `17640843589` | `0f4b3065451a5a9b11a68df46978dd4a97c9154cddea069e5b9930d5167d961e` | Uploaded; not expired |
+| video-render package lock | `17640719382` | `7456b02ac23edc330de44293ff68c50d891297fb96f601c81ec3ad460312c30d` | Uploaded; not expired |
+| RV-03 Remotion acceptance package (includes RV-04 acceptance output) | `17640418440` | `d2d232e5481172daae771b55e574b8cf6516ba9aab316d5ff82048e7b4a77002` | Uploaded; not expired |
 | validate-evidence | `17640224071` | `1fa51bc5a22185e244655d59497ac9463b6b7f1a3baf7e04c7d4a65e7580828d` | Uploaded; not expired |
 
-### Finalization boundary
+Artifact retention is controlled by GitHub Actions and is not permanent archival. Preserve the release bundle separately if long-term retention is required.
 
-- This is a progress record, **not** a final CI closeout.
-- Do not mark video-render or W9 release scorecard PASS until the workflow reaches terminal success and the scorecard is inspected.
-- W1 academic/source assurance remains PARTIAL: 3/9 crosswalks verified; 6/9 source-mapped only; all 9 chapters remain item-level `UNVERIFIED`; 21 alignment review signals retained.
+### Disposition
+
+- Exact-head automated engineering acceptance: **PASS** on `1c83f8b841df51aed477c6a8e74f5d4742073a41`.
+- W9 release scorecard: **TECHNICAL-READY**, unresolved 0, errors 0.
+- W1 academic/source assurance remains **PARTIAL**; section-level crosswalk updates are recorded separately below and item-level review remains incomplete.
 - Browser/accessibility assurance remains PARTIAL beyond Chromium automation; Firefox/WebKit, physical-device and human screen-reader certification remain unverified.
-- W7/W8 remain simulation-only; live worker/storage flags OFF.
+- W7/W8 remain simulation-only; live worker/storage flags remain OFF.
 - No Vercel deployment/promotion, production data/storage mutation, live worker activation, paid provider call or external publishing was performed.
 
-**Overall release boundary remains:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`, with exact-head CI #2057 pending. This documentation update itself requires its own exact-head CI run.
+**Overall release boundary:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`.
+
+---
+
+## MARATHON 60 — W1 official crosswalk reconciliation (23 December 2026)
+
+**Scope:** `src/data/g04-course.ts` and `docs/G04-W1-THEMATIC-PLAN.md`.  
+**Evidence basis:** official 2025 Mathematics Phase A–F guide and official Grade IV student textbook, cross-checked against the pinned CADAS references.
+
+### Change made
+
+The chapter source-status field is corrected for G04-M04 through G04-M08 from `draft-from-mapping` to `crosswalk-verified`, because their official section-level references are explicitly documented and independently checked:
+- M04: textbook Chapter 1 section I (printed pp. 48–54) and Chapter 3 (pp. 85–102); Fase B CP includes factors/multiples and additive patterns.
+- M05: textbook Chapter 2 (printed pp. 55–84); Fase B CP includes unit fractions, same-denominator fractions, equivalent fractions, decimal intuition and percent.
+- M06: Fase B CP supports standard length/mass units and relations; textbook Chapter 4 (printed pp. 103–138) supports area and volume. The book alone is not cited for length/mass.
+- M07: textbook Chapter 5 (printed pp. 139–176) and Fase B CP support plane-shape properties and composition/decomposition. Solid-shape recognition remains Fase A retrieval only.
+- M08: textbook Chapter 6 (printed pp. 177–194) and Fase B CP support tables, picture diagrams, pictographs and one-unit bar charts.
+- M09 remains `draft-from-mapping` because it is an integration chapter, not a direct textbook-chapter crosswalk; each assessment item still needs traceability to prior competencies.
+
+### Academic boundaries retained
+
+- This is a **section-level crosswalk correction**, not item-level academic approval. All nine chapters remain item-content-unverified until definitions, worked examples, assessment items and answer keys have been audited.
+- M03's scope conflict is explicitly retained: Fase B CP page 13 states multiplication/division to 100, while the guide's essential-material elaboration page 58 says up to 1,000. The working limit remains 100 under the CP boundary; do not silently expand it.
+- M07 Q07 remains HOLD and excluded from student assets/scoring until direct evidence and approval exist.
+- The 21 alignment review signals remain open until each has an evidence-backed disposition.
+
+### Retest requirement
+
+This source-status correction changes generated W1 quality-report counts. The next exact-head CI must confirm the expected report delta (crosswalk-verified 8/9; source-mapped-only 1/9) while retaining item-content-unverified 9/9, structural checks 9/9 and answer-key isolation 9/9. If the generated report disagrees, revert or correct the status mapping rather than overriding the report.
+
+### Current release boundary
+
+`TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`. No deployment, production mutation, live worker activation, paid provider call or external publishing was performed. The new source-status changes are not CI-verified until the exact-head workflow completes successfully.
+
