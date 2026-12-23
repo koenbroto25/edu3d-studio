@@ -84,3 +84,8 @@ The nine chapter reference dossiers were read, not merely enumerated. The follow
 | G04-M09 | No single textbook chapter; this is a transfer/integration unit derived from earlier M01–M08 competencies. | Every assessment must trace to at least two taught domains and introduce no new formula or prerequisite. |
 
 The course code currently keeps M03–M09 marked draft-from-mapping. The new automated boundary test guards the M03 limit, M05/M06 draft state, M07 retrieval-only assessment projection/Q07 exclusion, and M09 integration boundary. This is an automated scope guard, not a substitute for teacher review of all individual items, worked examples, answers, media and assessment reliability.
+
+
+## Product-first policy clarification — 23 December 2026
+
+This file records academic source provenance and content-quality findings. It is not a product-release gate. The M03 scope discrepancy, M09 mapping, M07 Q07 hold and per-item source verification remain content-assurance work. Preserve all findings and statuses; do not promote content to approved without evidence. These reviews continue after the application is finalized. The application must enforce the approved/review-required boundary at publication time.

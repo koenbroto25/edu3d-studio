@@ -105,3 +105,8 @@ P1 VISUAL, P1 MEDIA expansion, P1 LINKAGE runtime lifecycle, P1 QA human sign-of
 ## Status policy
 
 Source code presence is only IMPLEMENTED. CI-VERIFIED requires passing exact-head CI. Teacher/academic/source approval remains a human gate and cannot be inferred from automated tests.
+
+
+## Product release versus story/content approval — 23 December 2026
+
+The release gates in this contract apply to an individual generated learning/story artifact, not to release of the Edu3D Studio application. A generated artifact may remain pending teacher/source review and must not be learner-published until the required human approval is recorded. This does not block product finalization. The application's ability to retain the pending state, route review, capture comments/revisions/approval and prevent premature publication is itself a product acceptance requirement. Model output or automated tests must never impersonate teacher approval.

@@ -65,3 +65,8 @@ P1 STORY is not accepted, released, or teacher-approved. Deterministic checks ca
 - These are warnings/follow-ups, not failures in run #1665.
 
 This run verifies the exact implementation SHA above. It does not constitute teacher/academic acceptance or release approval. P1 STORY remains **CI-VERIFIED / HUMAN ACCEPTANCE OPEN**.
+
+
+## Product-first disposition clarification — 23 December 2026
+
+This execution log records P1 STORY artifact-level validation. Its HUMAN ACCEPTANCE OPEN status means the specific generated content is not approved for learner release; it does not mean the Edu3D Studio application cannot be finalized. Content review is a continuous operational workflow. The product must support the review and publication guard, while each artifact retains its own approval state. Do not convert content review to a global application release blocker or mark an artifact approved without a human decision.
