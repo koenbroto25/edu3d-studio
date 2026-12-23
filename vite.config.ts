@@ -15,7 +15,7 @@ export default defineConfig({
         manualChunks(id) {
           if (id.endsWith('/src/three-runtime-entry.ts')) return 'three-core'
           if (id.includes('/node_modules/three/examples/jsm/')) return 'three-addons'
-          if (id.includes('/node_modules/three/src/renderers/')) return 'three-renderer'
+          if (id.endsWith('/node_modules/three/src/renderers/WebGLRenderer.js')) return 'three-renderer'
           if (id.includes('/node_modules/three/src/')) return 'three-core'
         }
       }
