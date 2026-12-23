@@ -3388,3 +3388,89 @@ The current Playwright suite contains 17 Chromium E2E tests across four spec fil
 4. **M57 — evidence freeze and release boundary:** regenerate/rehash W1–W8, verify W9 exact-head scorecard, and publish separate technical, academic-source and deployment dispositions.
 
 **Operational boundary:** no Vercel deploy/promotion, production data/storage mutation, live worker activation, paid provider calls, OAuth publication or external publishing. W7/W8 remain simulation-only. The 21 December 2026 NO EXTERNAL APPROVAL DEPENDENCIES policy remains authoritative.
+
+
+---
+
+## MARATHON 55 — Final exact-main verification and gap disposition (23 December 2026)
+
+**Canonical branch:** `main`  
+**Prior roadmap revision:** `145ba578e280ff137ab5d21f28b2186255169312`  
+**Exact-head verification:** CI #2053 / run `51250966915` — SUCCESS, all four required jobs passed on the roadmap commit itself.
+
+### Exact-head CI #2053 evidence
+
+| Required job | Result | Verified scope |
+|---|---|---|
+| validate | **PASS** | dependency security gate, API helper tests, deterministic W1 report, typecheck and application build |
+| browser-e2e | **PASS** | Chromium installation, application build, browser smoke/E2E and evidence upload |
+| video-render | **PASS** | isolated Remotion tests/typecheck/build, canonical acceptance MP4, frame snapshots, FFmpeg metadata tools, RV-03 and RV-04 checks, evidence upload |
+| release_scorecard | **PASS** | W1–W8 evidence download, immutable exact-head bundle generation, SHA-256 recomputation, W9 scorecard and bundle upload |
+
+The W9 log binds the result to exact `headSha=145ba578e280ff137ab5d21f28b2186255169312` and reports:
+- `result=TECHNICAL-READY`
+- `unresolvedCount=0`
+- `errors=[]`
+- Digest policy: SHA-256 is recomputed from every CI/W1–W8 evidence artifact; unsafe paths, missing files and mismatched bytes are rejected.
+
+CI #2052 / run `51249609031` is also terminal SUCCESS (4/4) on code/fix SHA `33db1f58128cf98d6fd46bd7f797e99360674501`. It verifies the G04-M01 correction and full media chain on that code SHA. CI #2053 is the authoritative exact-head verification for the subsequent roadmap commit.
+
+**Evidence references**
+- CI #2052: https://github.com/koenbroto25/edu3d-studio/actions/runs/51249609031
+- CI #2053: https://github.com/koenbroto25/edu3d-studio/actions/runs/51250966915
+- CI #2053 release-readiness artifact ID: `17629192751` (uploaded successfully; GitHub artifact retention applies).
+- CI #2053 RV-03/RV-04 render artifact ID: `17629625518`.
+- CI #2053 browser artifact ID: `17627949337`.
+- CI #2053 validate/W1 artifact ID: `17627613862`.
+- CI #2053 renderer lockfile artifact ID: `17628433844`.
+- RV-03/RV-04 artifact contents include acceptance MP4, RV-04 audio track, ffprobe metadata and frame snapshots with SHA-256 entries in the immutable release evidence manifest.
+
+### Final W0–W9 disposition
+
+| Lane | Disposition | Evidence boundary / remaining gap |
+|---|---|---|
+| W0 CI/build/security | **PASS** | Exact-main four-job CI; 274 unit tests and 17 Chromium E2E from the validated code baseline; no dependency vulnerabilities reported in the previous exact code acceptance. |
+| W1 curriculum/content | **PARTIAL — AUTOMATED PASS WITH SOURCE LIMITATIONS** | 9/9 structures pass; 31/31 source references resolve; 9/9 answer-key isolation checks pass; 3/9 crosswalk-verified, 6/9 source-mapped only; 9/9 chapter item-content claims remain unverified; 21 alignment review signals retained. |
+| W2 authoring UX | **AUTOMATED PASS — BROWSER BOUNDARY** | Admin/teacher create/edit/save/reopen and recovery flows, keyboard reachability and narrow viewport checks pass in Chromium. Firefox/WebKit, physical-device and human screen-reader certification are not evidenced. |
+| W3 learner/player | **AUTOMATED PASS — EMULATION BOUNDARY** | Export privacy, answer-key isolation, offline/export and progress-isolation paths pass under automated browser/device emulation. No physical-device certification is claimed. |
+| W4 visual/3D | **AUTOMATED PASS — SYNTHETIC GPU BOUNDARY** | WebGL context-loss/restore, nested texture restoration, resource disposal and software-WebGL checks pass. Physical GPU/browser-driver behavior is not certified. |
+| W5 media | **PASS** | Deterministic Remotion render, snapshots, RV-03 metadata and RV-04 audio/video stream checks pass. This is render/stream integrity evidence, not a pedagogical or editorial quality certification. |
+| W6 integrated QA/evidence | **PASS** | Exact-head immutable W1–W8 evidence bundle assembled; per-artifact SHA-256 recomputation and mismatch rejection are active in scorecard. |
+| W7 worker | **SIMULATION PASS / LIVE RUNTIME NOT ENABLED** | Local fake Blob/CAS, lease/fencing, retry/recovery and bounded worker simulations only. No production storage or worker activation. |
+| W8 worker integration | **SIMULATION PASS / LIVE INTEGRATION DISABLED** | Bounded dependency-gated RV-05 DAG simulation only; production flags remain OFF. |
+| W9 release readiness | **TECHNICAL-READY** | Exact-head CI #2053 scorecard PASS; unresolved 0; errors 0. This does not mean academic W1 is fully verified or production deployment is authorized. |
+
+### Remaining gaps — explicit classification
+
+**A. Content-quality backlog (not a CI blocker)**
+1. Crosswalk coverage: 6/9 chapter dossiers still source-mapped only. Raise verified coverage only when direct source-to-objective evidence is recorded.
+2. Item-level academic verification: 9/9 chapters remain `UNVERIFIED`. The 29 assessment regression cases prove deterministic behavior and key correctness for the asserted cases, not the academic correctness of every learning claim.
+3. 21 `STORY_ASSESSMENT_ALIGNMENT_REVIEW` signals remain. They are heuristic review signals, not 21 confirmed defects. Preserve them until objective metadata is retained end-to-end and evidence justifies each disposition.
+4. G04-M03 source conflict remains: current lesson boundary is 100 while the source dossier records wording up to 1,000 in a 2025 elaboration. Do not change scope without authoritative source evidence.
+5. G04-M07 held formal solid-property item Q07 remains excluded from learner export pending support; retrieval/bridging coverage must not be represented as formal mastery.
+
+**B. Browser/accessibility coverage backlog (not a CI blocker)**
+1. CI currently installs Chromium only; Firefox/WebKit results are absent.
+2. Physical mobile/touch device certification is absent; responsive emulation is the evidence boundary.
+3. Human screen-reader certification is absent; keyboard reachability and automated browser assertions do not replace it.
+
+**C. Runtime/deployment boundary (intentional HOLD, not a broken test)**
+1. W7/W8 remain simulation-only and feature flags remain OFF.
+2. No Vercel deployment or promotion, production data/storage mutation, paid provider call, OAuth publication or external publishing was performed.
+3. Deployment is a separately authorized activity and is not implied by `TECHNICAL-READY`.
+
+**D. Maintenance notices**
+1. Review GitHub Actions Node 20 deprecation notices and upstream Node deprecation notices (`punycode`, `url.parse()`, `Buffer()`) as routine maintenance. They did not fail CI #2053.
+2. Do not raise the existing bundle-size warning threshold to conceal chunk regressions; retain the existing budget and investigate any future breach.
+
+### Closeout decision
+
+- **Automated engineering acceptance:** PASS on exact main SHA `145ba578e280ff137ab5d21f28b2186255169312`.
+- **W9:** TECHNICAL-READY; zero unresolved scorecard items and zero scorecard errors.
+- **Academic/source assurance:** PARTIAL; 9/9 chapters retain item-level UNVERIFIED status.
+- **Cross-browser/physical accessibility assurance:** PARTIAL, with Chromium-only and emulation boundaries documented.
+- **Live worker/storage:** intentionally disabled; simulation evidence only.
+- **Production deployment:** NOT PERFORMED; separate authorization required.
+
+No further code or production mutation is necessary to close the exact-head technical CI gate. Remaining work is the explicitly listed quality backlog and any separately authorized deployment phase. Do not describe the product as fully curriculum-verified, physical-device-certified, live-worker-accepted or production-deployed.
+
