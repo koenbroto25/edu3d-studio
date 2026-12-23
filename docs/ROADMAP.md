@@ -3033,3 +3033,55 @@ No Vercel deployment, production Neon/Blob mutation, live worker activation, pai
 - Production remains **HOLD** until authenticated Preview UAT is accepted and the content-evidence limitations are either resolved or explicitly accepted by the release owner.
 - No production promotion, production data mutation, live worker activation, paid provider calls, OAuth publication, or external publishing.
 - Next sequence: (1) authorized authenticated Preview UAT; (2) resolve any UAT defects and rerun exact-head CI; (3) obtain explicit Production release approval; (4) only then create/promote a Production deployment and verify production health.
+
+
+## MARATHON 49 — Exact-head W1–W9 evidence reconciliation (23 December 2026)
+
+**Canonical branch:** `main`  
+**Exact verified SHA:** `d6a2803a26157d2c06e3e8a7899f854a4d44e4a4`  
+**GitHub Actions:** CI #2045 / run `51227035901` — all four jobs PASS: `validate`, `browser-e2e`, `video-render`, and `release_scorecard`.  
+**W9:** `TECHNICAL-READY`; `unresolvedCount: 0`; no scorecard errors; zero unresolved automated critical/high findings.
+
+### Exact-head evidence
+
+- Unit tests: **274 passed, 0 failed, 0 skipped**.
+- Browser E2E: **17 passed, 0 failed, 0 skipped** (Chromium).
+- Dependency audit: **0 vulnerabilities** reported by the CI install/audit step.
+- Video: Remotion acceptance render, first/middle/last frame snapshots, RV-03 metadata and RV-04 audio/video stream verification passed; 50 video evidence files were included in the evidence bundle.
+- Immutable release evidence: artifact ID `17618716878`, ZIP SHA-256 `ec16615bb4d2e35a77d09a487369bba9d0a14e3c772b8e147e9535970ef0b452`.
+- Validate/W1 evidence: artifact ID `17619125173`, ZIP SHA-256 `4529ea3d3022eae026f7cd0b84da1b1eebb0d1abf7297f313c2759b700287296`.
+- Browser evidence: artifact ID `17619195328`, ZIP SHA-256 `42c098f947c68a27a538ad31fe0be7a6b8c7ba6f72ede80f628f040cb3dc97b1`.
+- RV-03/RV-04 evidence: artifact ID `17619245286`, ZIP SHA-256 `fc6309bee3ad0870372bcb0bc3fff1341c069225b3c85492f3992cb758a1fdd0`.
+
+### W1–W9 disposition under the 21 December no-external-approval policy
+
+| Lane | Exact-head status | Evidence / boundary |
+|---|---|---|
+| W0 | **PASS** | Exact-main CI 4/4; 274 unit + 17 browser tests; no skips. |
+| W1 | **AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS** | 9/9 chapters structurally pass; 31/31 source references resolve; 9/9 answer-key isolation checks pass; 27 lessons, 29 assessment items and 36 online sessions. Only 3/9 chapter dossiers are crosswalk-verified; 6/9 are source-mapped only; item-level claims for all 9 chapters remain unverified. |
+| W2 | **ACCESSIBILITY-UX-PASS** | Admin save/new/reopen, transient save-failure recovery, keyboard reachability and narrow-viewport containment pass in Chromium. No physical-device or human screen-reader certification claimed. |
+| W3 | **PRIVACY-OFFLINE-PASS** | Learner-safe offline export, answer-key exclusion, project reopen and revision-scoped progress tests pass. Offline/network behavior is browser-simulated. |
+| W4 | **RUNTIME-LIFECYCLE-PASS** | Synthetic WebGL loss/restore, nested texture restoration, resource disposal and Chromium software-WebGL checks pass. No physical GPU certification claimed. |
+| W5 | **MEDIA-QA-PASS** | Deterministic render, frame snapshots, MP4 metadata and RV-04 audio/video stream checks pass. No human narration approval claim. |
+| W6 | **EVIDENCE-AGGREGATED** | Exact-head W1–W8 bundle generated; SHA-256 digests recomputed and verified. |
+| W7 | **SIMULATED-PASS** | Local fake Blob/CAS and worker simulations cover ETag contention, lease fencing/recovery, concurrency and bounded retries. Production workers remain disabled. |
+| W8 | **BOUNDED-ORCHESTRATION-PASS** | RV-05 dependency-gated DAG simulation, one retry and terminal idempotency pass on fake storage. |
+| W9 | **TECHNICAL-READY** | All required jobs/lanes present, no unresolved scorecard findings, critical/high count 0. Technical scorecard is not a deployment event. |
+
+### Policy reconciliation and release boundary
+
+- The 21 December 2026 **NO EXTERNAL APPROVAL DEPENDENCIES** policy is authoritative. Authenticated Preview UAT, teacher/reviewer sign-off, physical-device access, private-Blob credentials and product-owner pilot approval are **not active technical closeout gates**. Older roadmap references to these items are historical and superseded.
+- Source ambiguity is retained as explicit `UNVERIFIED`; automation must not invent curriculum correctness. Structural W1 pass must not be described as item-level academic verification.
+- W7/W8 are simulation evidence only. Production worker activation and live private storage operation are not claimed.
+- Existing Vercel Preview remains protected by SSO. Its deployed source SHA is `963194dd18eb16c4f6153be4c50a4e43fde80459`, not this exact documentation HEAD. No claim is made that the current `main` SHA is deployed to Preview.
+- No Production deployment/promotion, production data mutation, live worker activation, paid provider call, OAuth publication or external publishing was performed.
+
+### Remaining work — quality improvements, not external-approval blockers
+
+1. Continue item-level W1 verification through deterministic source matching and explicit uncertainty classification; do not upgrade the nine chapter contents to verified until evidence supports it.
+2. Extend browser coverage beyond Chromium where supported and preserve the emulation boundary in reports.
+3. Keep W7/W8 feature flags OFF until any future real-storage/worker activation is separately designed, authorized and tested; current simulated evidence is sufficient for the automated technical scorecard only.
+4. Review the non-blocking GitHub Actions Node 20 deprecation notice and third-party Rollup annotation notice as maintenance items; neither caused a CI failure.
+5. Re-run exact-head CI after this roadmap/status reconciliation commit. The new documentation SHA, not the prior code SHA, becomes the next verification target.
+
+**Disposition:** W0–W9 automated technical scorecard PASS on the exact code SHA above. Evidence limitations remain explicit. Deployment is separate and has not been performed.
