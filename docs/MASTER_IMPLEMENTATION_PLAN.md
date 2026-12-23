@@ -5,6 +5,12 @@
 **Current decision:** **PARTIAL / NOT RELEASE-READY**  
 **Execution policy:** integrate directly to `main`; no feature branches or pull requests. No Vercel deployment, production Neon/Blob mutation, live worker activation, paid-provider calls, or external publishing during this finalization program.
 
+## Authoritative closeout update — 23 December 2026
+
+The current exact-main technical evidence supersedes the historical W0–W9 baseline below. CI #2065 passed all four jobs on `dcaf7231b6f8edd4ef5cb62f776b2d9a00dbf518`; W9 returned `TECHNICAL-READY`, unresolvedCount 0, errors []. The resulting state is technical-ready only. W1 remains content-assurance-partial: 9/9 chapters item-level unverified, M03 scope conflict retained at 100, M09 draft integration mapping, M07 Q07 HOLD/excluded, and 21 alignment review signals open. W2/W3 evidence is Chromium automation, W4 synthetic/headless, and W7/W8 deterministic simulation; production worker/storage flags remain OFF. Deployment and production mutations remain unauthorized and unperformed.
+
+Any documentation commit after this evidence must receive a fresh exact-head four-job CI. Historical workstream baselines below are retained as audit history, not current statuses.
+
 This is the single execution plan for the W0–W9 finalization program. `docs/ROADMAP.md` remains the dated execution log; this document defines scope, dependencies, acceptance gates, parallel workstreams, and release decision rules.
 
 ## 1. Product and architecture invariants

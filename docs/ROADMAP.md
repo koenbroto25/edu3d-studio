@@ -1,3 +1,35 @@
+## MARATHON 66 — consolidated finalization and exact-head closeout (23 December 2026)
+
+**Canonical branch:** `main`  
+**Pre-work SHA:** `dcaf7231b6f8edd4ef5cb62f776b2d9a00dbf518`  
+**Finalization action:** reconcile the current exact-head evidence across roadmap, status matrix, master plan and release report. No source-code changes were needed: the current four-job CI is green.  
+**Latest workflow:** [CI #2065 / run 51318480712](https://github.com/koenbroto25/edu3d-studio/actions/runs/51318480712), exact HEAD `dcaf7231b6f8edd4ef5cb62f776b2d9a00dbf518`, terminal SUCCESS, all four required jobs PASS.
+
+| Gate | Result | Evidence boundary |
+|---|---|---|
+| validate | PASS | API/helper tests, deterministic W1 report, typecheck, application build and dependency audit completed |
+| browser-e2e | PASS | Chromium browser smoke suite; not Firefox/WebKit, physical device or human screen-reader certification |
+| video-render | PASS | Remotion tests/typecheck/build, canonical MP4, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification |
+| release_scorecard | PASS | W1–W8 evidence aggregation and W9 scorecard; `TECHNICAL-READY`, unresolvedCount 0, errors [] |
+
+**W1 exact report boundary:** 9/9 chapters structurally PASS; 8/9 section-level crosswalks verified; M09 1/9 source-mapped-only; 9/9 chapter contents remain item-level UNVERIFIED; 31/31 pinned source references resolve; 9/9 answer-key isolation checks PASS. M03 CP-versus-essential-material conflict remains (working ceiling 100); M07 Q07 remains HOLD/excluded; 21 assessment-alignment review signals remain open. Structural validation and reference resolution do not certify item-level mathematical correctness or source fidelity.
+
+**Retained CI #2065 artifacts (expire 23 March 2027):**
+
+| Artifact | ID | SHA-256 |
+|---|---:|---|
+| release-readiness-evidence | 17657021489 | `249adf9e1738836cde28b375b91497e1a4d6f1d3d5ae678c77d57c9f92680355` |
+| validate-evidence | 17656991229 | `683d5b44a23cf55a87ec10214be3c07a7b3301f2c1ed86728a435f7d277c39fc` |
+| browser-evidence | 17655208390 | `8764ed0a1be24e19276e718b98d9b335fa9ca4eb83985a5569e1bb1b47e5e7a9` |
+| RV-03/RV-04 acceptance | 17656249360 | `e483a1ade08705ae260ea4d0f7be24533a409e17709e4a94bee8c82e3633c709` |
+| video-render package lock | 17656787933 | `6daba1cbb4ab742e8b09d7a2c75bf1c2075bead4c4750e7a152b72a7f8a9a070` |
+
+**Final disposition at this verified SHA:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`. W7/W8 are deterministic simulation only; worker/storage flags remain OFF. No Vercel deployment, production Neon/Blob mutation, live worker activation, paid provider call, OAuth publication or external publishing occurred.
+
+**Closeout rule:** this addendum is documentation and therefore advances HEAD. CI must be rerun on the resulting documentation SHA; only that exact-head run can certify the documentation freeze. Do not alter academic statuses to make the scorecard look complete. Remaining content assurance is a quality backlog, not a CI failure.
+
+---
+
 ## MARATHON 65 — finalization reconciliation and exact-head evidence (23 December 2026)
 
 **Pre-work alignment:** re-read `AGENTS.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/RELEASE-REPORT-2026-12-18.md`, and `docs/ARCHITECTURE.md` from canonical `main`. Work remained on `main`; no branch, PR, deployment, production mutation, paid provider call, worker activation, or external publication was performed.
