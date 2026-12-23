@@ -2498,3 +2498,48 @@ Required before a deployment:
 5. Only after Preview acceptance, stage/approve Production deployment. Do not silently promote a Preview build to Production.
 
 No Vercel deployment, production Neon/Blob mutation, live worker activation, paid provider call, OAuth publication, or external publication was performed in this reconciliation.
+
+
+## CURRENT EXECUTION DASHBOARD — Marathon 49 (23 December 2026)
+
+**Exact code SHA:** `d6a2803a26157d2c06e3e8a7899f854a4d44e4a4`  
+**CI #2045 / run `51227035901`: SUCCESS 4/4** (`validate`, `browser-e2e`, `video-render`, `release_scorecard`).  
+**W9:** `TECHNICAL-READY`, `unresolvedCount: 0`, errors 0, automated critical/high findings 0.
+
+### Verified results
+
+- Unit: 274/274 passed, 0 skipped.
+- Browser: 17/17 passed, 0 skipped (Chromium).
+- W1 content report v1.1.0: 9/9 structural pass; 31/31 source references resolved; 9/9 answer-key isolation pass; 27 lessons; 29 assessment items; 36 online sessions. Source confidence remains 3/9 crosswalk-verified, 6/9 source-mapped only; 9/9 item-level content claims unverified.
+- W2: Admin save/new/reopen and transient save-failure recovery; keyboard reachability and narrow viewport containment passed.
+- W3: learner-safe offline export, answer-key isolation, project reopen and revision-scoped progress passed using browser simulation.
+- W4: synthetic WebGL context-loss/restore, nested texture restoration, resource disposal and Chromium software-WebGL tests passed.
+- W5: deterministic Remotion render, frame snapshots, RV-03 metadata and RV-04 audio/video streams passed.
+- W6: immutable W1–W8 evidence bundle and SHA-256 verification passed.
+- W7: local fake Blob/CAS, ETag contention, lease fencing/recovery and bounded retry simulations passed; production workers remain disabled.
+- W8: bounded dependency-gated RV-05 DAG simulation with retry and terminal idempotency passed on fake storage.
+- W9: technical scorecard PASS; no unresolved automated findings.
+
+### Evidence references
+
+- CI: https://github.com/koenbroto25/edu3d-studio/actions/runs/51227035901
+- Release evidence artifact: `17618716878` — SHA-256 `ec16615bb4d2e35a77d09a487369bba9d0a14e3c772b8e147e9535970ef0b452`.
+- W1/validate artifact: `17619125173` — SHA-256 `4529ea3d3022eae026f7cd0b84da1b1eebb0d1abf7297f313c2759b700287296`.
+- Browser artifact: `17619195328` — SHA-256 `42c098f947c68a27a538ad31fe0be7a6b8c7ba6f72ede80f628f040cb3dc97b1`.
+- RV-03/RV-04 artifact: `17619245286` — SHA-256 `fc6309bee3ad0870372bcb0bc3fff1341c069225b3c85492f3992cb758a1fdd0`.
+
+### Current policy and boundaries
+
+The 21 December **NO EXTERNAL APPROVAL DEPENDENCIES** policy supersedes older rows requiring teacher/reviewer sign-off, physical devices, private-Blob credentials, authenticated Preview UAT or product-owner pilot approval as technical prerequisites. These are not active blockers. Simulated results remain labelled as simulated; item-level source correctness is not inferred from structural lint. W7/W8 do not imply live storage or production workers.
+
+Existing Vercel Preview is SSO-protected and was built from source SHA `963194dd18eb16c4f6153be4c50a4e43fde80459`; it is not asserted to be the current exact `main` SHA. No Production deployment/promotion or production mutation was performed.
+
+### Remaining work (non-blocking quality backlog)
+
+1. Improve deterministic item-level source verification; preserve `UNVERIFIED-SOURCE` for claims without a direct match.
+2. Add supported non-Chromium browser coverage where practical; keep device emulation clearly labelled.
+3. Maintain W7/W8 flags OFF unless a separately authorized live-runtime phase is undertaken.
+4. Review the non-blocking GitHub Actions Node 20 deprecation and third-party Rollup annotation notices.
+5. Re-run exact-head CI after the documentation update; this docs SHA must be independently verified.
+
+**Disposition:** automated W0–W9 technical scorecard PASS on code SHA `d6a2803a26157d2c06e3e8a7899f854a4d44e4a4`. The documented limitations are not concealed and are not external-approval blockers.
