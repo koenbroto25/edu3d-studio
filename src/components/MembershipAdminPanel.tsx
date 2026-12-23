@@ -39,12 +39,11 @@ export default function MembershipAdminPanel(){
    {rows.map(row=><article className="job-history-item" key={row.userId}>
     <b>{row.name} · {row.email}</b><small>{row.userId}</small><small>{row.role} · {row.status}</small>
     <div className="review-actions">
-     <select aria-label={"Role baru untuk "+row.email} defaultValue={row.role} onChange={e=>void act("change_role",row.userId,{role:e.target.value})}>
+     <select aria-label={"Role baru untuk "+row.email} defaultValue={row.role} disabled={row.role==="owner"||row.role==="admin"} onChange={e=>void act("change_role",row.userId,{role:e.target.value})}>
       <option value="editor">Author</option><option value="reviewer">Reviewer</option><option value="student">Learner</option><option value="viewer">Viewer</option>
       {row.role==="owner"||row.role==="admin"?<option value={row.role}>{row.role}</option>:null}
      </select>
-     {row.status==="active"?<button className="secondary" onClick={()=>void act("suspend",row.userId)}>Suspend</button>:<button className="secondary" onClick={()=>void act("reactivate",row.userId)}>Aktifkan</button>}
-     {row.status!=="revoked"&&<button className="secondary" onClick={()=>void act("revoke",row.userId)}>Cabut akses</button>}
+     {row.role!=="owner"&&row.role!=="admin"&&<>{row.status==="active"?<button className="secondary" onClick={()=>void act("suspend",row.userId)}>Suspend</button>:<button className="secondary" onClick={()=>void act("reactivate",row.userId)}>Aktifkan</button>}{row.status!=="revoked"&&<button className="secondary" onClick={()=>void act("revoke",row.userId)}>Cabut akses</button>}</>}
     </div>
    </article>)}
    {rows.length===0&&<p className="muted">Belum ada membership yang dapat ditampilkan.</p>}

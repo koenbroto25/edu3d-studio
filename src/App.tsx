@@ -124,11 +124,11 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (authState === 'signed-in') {
+    if (authState === 'signed-in' && (principalRole === 'admin' || principalRole === 'author')) {
       void refreshJobs()
       void refreshAssets()
     }
-  }, [authState])
+  }, [authState, principalRole])
 
   async function refreshAuthorizationAfterAuth() {
     const status = await getAuthStatus()

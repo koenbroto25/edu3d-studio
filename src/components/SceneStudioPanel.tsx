@@ -72,7 +72,7 @@ export default function SceneStudioPanel({ scene, onChange, assetSources = {}, o
     try {
       const decoded = await decodePortableScenePackage(JSON.parse(await file.text()))
       const sources: Record<string,string> = {}
-      for (const asset of decoded.assets) sources[asset.id] = URL.createObjectURL(new Blob([asset.bytes], { type: asset.contentType }))
+      for (const asset of decoded.assets) sources[asset.id] = URL.createObjectURL(new Blob([asset.bytes.slice().buffer as ArrayBuffer], { type: asset.contentType }))
       onAssetSourcesChange(sources)
       onChange(decoded.scene)
       onSelectedIdChange(decoded.scene.nodes[0]?.id ?? "")

@@ -31,7 +31,8 @@ function fromBase64(value: string): Uint8Array {
   return bytes;
 }
 async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const copy = new Uint8Array(bytes.byteLength); copy.set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", copy.buffer);
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2,"0")).join("");
 }
 export async function encodePortableSceneAsset(id:string,filename:string,contentType:string,bytes:Uint8Array):Promise<PortableSceneAsset>{
@@ -46,6 +47,7 @@ export async function decodePortableScenePackage(value:unknown):Promise<DecodedP
   if(sceneErrors.length)throw new Error("Scene package tidak valid: "+sceneErrors.join(" "));
   const scene=input.scene as ProjectScene;
   const ids=new Set<string>();
+  let totalEncodedBytes=0;
   const assets:DecodedPortableSceneAsset[]=[];
   for(const item of input.assets){
     if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("Metadata aset portable tidak valid.");
@@ -53,6 +55,8 @@ export async function decodePortableScenePackage(value:unknown):Promise<DecodedP
     if(typeof asset.id!=="string"||!asset.id||ids.has(asset.id)||typeof asset.filename!=="string"||
       asset.contentType!=="model/gltf-binary"||typeof asset.sha256!=="string"||!/^[a-f0-9]{64}$/i.test(asset.sha256)||
       typeof asset.base64!=="string"||asset.base64.length>8*1024*1024)throw new Error("Metadata aset portable tidak valid.");
+    totalEncodedBytes+=asset.base64.length;
+    if(totalEncodedBytes>64*1024*1024)throw new Error("Portable package melewati batas total 48 MiB.");
     ids.add(asset.id);
     const bytes=fromBase64(asset.base64);
     if(await sha256(bytes)!==asset.sha256.toLowerCase())throw new Error("Checksum aset portable tidak cocok: "+asset.id);
