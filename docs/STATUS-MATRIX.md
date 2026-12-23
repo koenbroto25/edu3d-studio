@@ -2543,3 +2543,55 @@ Existing Vercel Preview is SSO-protected and was built from source SHA `963194dd
 5. Re-run exact-head CI after the documentation update; this docs SHA must be independently verified.
 
 **Disposition:** automated W0–W9 technical scorecard PASS on code SHA `d6a2803a26157d2c06e3e8a7899f854a4d44e4a4`. The documented limitations are not concealed and are not external-approval blockers.
+
+
+## MARATHON 50 — CURRENT EXACT-MAIN ACCEPTANCE (23 December 2026)
+
+**Current main SHA:** `0b06b0302ca1f081d6171d9a61a4431ef42763e2`  
+**CI #2046:** [SUCCESS](https://github.com/koenbroto25/edu3d-studio/actions/runs/51244135766) — all four jobs PASS.  
+**CI #2045:** [SUCCESS](https://github.com/koenbroto25/edu3d-studio/actions/runs/51244125907) — all four jobs PASS on preceding docs commit.  
+**W9 scorecard on current exact SHA:** `TECHNICAL-READY`, `unresolvedCount: 0`, `errors: []`.
+
+### Exact-head evidence summary
+
+- Unit: **274 passed, 0 failed**.
+- Chromium E2E: **17 passed, 0 failed**.
+- Dependency audit: **0 vulnerabilities**.
+- Typecheck and application build PASS.
+- Three.js chunks: runtime 490.90 kB; math 74.55 kB; loaders 7.60 kB; addons 66.97 kB. No circular-chunk warning; no chunk above 500 kB.
+- Remotion renderer tests, typecheck, build, acceptance render, snapshots, RV-03 metadata and RV-04 audio/video stream verification PASS. RV-04 audio/video duration both 75 seconds.
+- Release evidence bundle regenerated and all CI/W1–W8 evidence digests recomputed.
+
+### W1 exact report
+
+`edu3d-g04-content-quality` v1.1.0, deterministic:
+- 9/9 chapters structural PASS; 0 structural failures.
+- 31/31 source references resolved; 9 pinned source documents.
+- 9/9 answer-key isolation PASS.
+- 27 lessons; 29 assessment items; 36 online sessions; 12 teacher-clinic sessions.
+- 3/9 chapter dossiers crosswalk-verified; 6/9 source-mapped only.
+- 9/9 chapters remain draft / item-level academic content unverified.
+- 21 assessment-alignment review signals remain visible. Do not suppress these or treat them as academic verification.
+
+### Evidence artifacts (CI #2046)
+
+| Artifact | ID | SHA-256 |
+|---|---:|---|
+| release-readiness-evidence | 17624424432 | `83f7c7046226a790db1aee06fd2ae75f24a1cd06655c3f86e11ce33c0f023ce4` |
+| validate-evidence | 17625534525 | `5a62738dea22fbfa841213e2aaa905bb7370465c5d9490ad2ec191b0b87339b0` |
+| browser-evidence | 17625167876 | `8e69a11c2c83fa96d9c34580c1164025d50d2fefcbb0a9e45a278b4ad36c7678` |
+| rv-03-remotion-acceptance | 17626286490 | `6c99d90a0c6172aaab9d652144591cba7d0c6988ae42a535ccf2fc71f9c234c0` |
+| video-render-package-lock | 17626407362 | `b8e8810cc784707520fd9bd8f44a044fe29a94da0ee2b1cf32062141238a81ff` |
+
+### Policy and release boundary
+
+The 21 December **NO EXTERNAL APPROVAL DEPENDENCIES** policy supersedes older manual-UAT / reviewer / physical-device / private-Blob credential requirements as technical gates. W7/W8 remain simulated only. Existing Vercel Preview remains SSO-protected and was not redeployed from this main SHA. No Production deployment or production mutation occurred.
+
+### Remaining quality backlog (not CI blockers)
+
+1. Item-level W1 source verification; retain `UNVERIFIED` until supported.
+2. Non-Chromium browser coverage where supported.
+3. Keep live W7/W8 worker/storage flags OFF absent a separate runtime authorization.
+4. Review Node 20 action deprecation and upstream `punycode` / `url.parse()` warnings.
+
+**Current disposition:** W0–W9 automated technical acceptance PASS on exact main SHA above. Academic content limits remain explicit. Production deployment is separate and has not been performed.

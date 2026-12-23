@@ -3085,3 +3085,73 @@ No Vercel deployment, production Neon/Blob mutation, live worker activation, pai
 5. Re-run exact-head CI after this roadmap/status reconciliation commit. The new documentation SHA, not the prior code SHA, becomes the next verification target.
 
 **Disposition:** W0–W9 automated technical scorecard PASS on the exact code SHA above. Evidence limitations remain explicit. Deployment is separate and has not been performed.
+
+
+## MARATHON 50 — Exact-main CI closure and release evidence freeze (23 December 2026)
+
+**Canonical branch:** `main`  
+**Verified documentation HEAD:** `0b06b0302ca1f081d6171d9a61a4431ef42763e2`  
+**Exact-head CI:** [run #2046](https://github.com/koenbroto25/edu3d-studio/actions/runs/51244135766) — **SUCCESS, 4/4 required jobs PASS**.  
+**Preceding documentation commit:** [run #2045](https://github.com/koenbroto25/edu3d-studio/actions/runs/51244125907) — **SUCCESS, 4/4 required jobs PASS**.  
+**W9:** `TECHNICAL-READY`, `unresolvedCount: 0`, `errors: []`.
+
+### Exact-head test and build results
+
+- Unit tests: **274 passed, 0 failed**.
+- Chromium browser E2E: **17 passed, 0 failed** (2 workers).
+- Dependency audit: **0 vulnerabilities** in both dependency audit gates.
+- Typecheck and application build: PASS.
+- Three.js emitted chunks: `three-runtime` **490.90 kB**, `three-math` **74.55 kB**, `three-loaders` **7.60 kB**, `three-addons` **66.97 kB**. All remain below the unchanged 500 kB warning threshold; no circular-chunk warning was emitted.
+- Video renderer: isolated dependency audit, renderer unit tests, typecheck, build, acceptance MP4, first/middle/last frame snapshots, RV-03 metadata and RV-04 audio/video stream verification all PASS.
+- RV-04 stream report: video duration **75 seconds**, audio duration **75 seconds**.
+- Release evidence generator recomputed SHA-256 digests for CI and W1–W8 evidence. W9 found zero unresolved evidence entries.
+
+### W1 content-quality evidence — report v1.1.0
+
+- Chapters: **9/9 structural PASS**, 0 structural failures.
+- Source references: **31/31 resolve**; pinned source documents: 9.
+- Answer-key isolation: **9/9 PASS**.
+- Learning inventory: 27 lessons, 29 assessment items, 36 online sessions, 12 teacher-clinic sessions.
+- Source confidence: **3/9 crosswalk-verified**, **6/9 source-mapped only**.
+- Academic content: **9/9 chapters remain draft / item-level unverified**. The report explicitly states that mathematical correctness and curriculum alignment of every authored item are not established by structural lint.
+- Review signals: **21** `STORY_ASSESSMENT_ALIGNMENT_REVIEW` signals. They are retained as quality-review signals, not suppressed or treated as a structural failure. Item-level claims must remain labelled `UNVERIFIED` until supported by direct source evidence.
+- Report source commit: `0a1061eea58b8111f04d61c5d98190345f53998b` in `saintmi/cadas-video-production`.
+
+### W0–W9 disposition
+
+| Lane | Status | Verified boundary |
+|---|---|---|
+| W0 | **PASS** | Exact-main CI 4/4; unit 274/274; Chromium E2E 17/17; audit 0 vulnerabilities. |
+| W1 | **AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS** | 9/9 structural; 31/31 references resolved; 9/9 answer-key isolation; item-level academic correctness remains unverified. |
+| W2 | **ACCESSIBILITY-UX-PASS** | Admin save/new/reopen, transient save-failure recovery, keyboard reachability and narrow viewport checks pass in Chromium. No human screen-reader or physical-device certification claimed. |
+| W3 | **PRIVACY-OFFLINE-PASS** | Learner-safe export, answer-key exclusion, reopen and revision-scoped progress pass in browser simulation. |
+| W4 | **RUNTIME-LIFECYCLE-PASS** | Synthetic WebGL context loss/restore, texture restoration, disposal and Chromium software-WebGL checks pass. No physical GPU certification claimed. |
+| W5 | **MEDIA-QA-PASS** | Acceptance render, snapshots, RV-03 metadata, RV-04 audio/video stream checks pass. |
+| W6 | **EVIDENCE-AGGREGATED** | Immutable exact-head W1–W8 evidence bundle generated; SHA-256 recomputed and checked. |
+| W7 | **SIMULATED-PASS** | Fake Blob/CAS, ETag contention, lease fencing/recovery, concurrency and bounded retries pass; no live worker operation claimed. |
+| W8 | **BOUNDED-ORCHESTRATION-PASS** | RV-05 dependency-gated DAG simulation, retry and terminal idempotency pass on fake storage. |
+| W9 | **TECHNICAL-READY** | Required jobs and lanes present; unresolved count 0; errors empty. |
+
+### Evidence artifacts — CI #2046
+
+- Release-readiness evidence artifact `17624424432`, SHA-256 `83f7c7046226a790db1aee06fd2ae75f24a1cd06655c3f86e11ce33c0f023ce4`.
+- W1/validate artifact `17625534525`, SHA-256 `5a62738dea22fbfa841213e2aaa905bb7370465c5d9490ad2ec191b0b87339b0`.
+- Browser artifact `17625167876`, SHA-256 `8e69a11c2c83fa96d9c34580c1164025d50d2fefcbb0a9e45a278b4ad36c7678`.
+- RV-03/RV-04 artifact `17626286490`, SHA-256 `6c99d90a0c6172aaab9d652144591cba7d0c6988ae42a535ccf2fc71f9c234c0`.
+- Video renderer lockfile artifact `17626407362`, SHA-256 `b8e8810cc784707520fd9bd8f44a044fe29a94da0ee2b1cf32062141238a81ff`.
+- W9 scorecard log records exact `headSha` `0b06b0302ca1f081d6171d9a61a4431ef42763e2`, `TECHNICAL-READY`, unresolved 0 and errors empty.
+
+### Authoritative policy and deployment boundary
+
+The 21 December 2026 **NO EXTERNAL APPROVAL DEPENDENCIES** policy remains authoritative. Authenticated Preview UAT, teacher/reviewer sign-off, physical-device access, private-Blob credentials and product-owner pilot approval are not technical closeout prerequisites. Older roadmap text describing these as mandatory gates is historical and superseded by this addendum.
+
+Existing Vercel Preview remains SSO-protected and is still associated with its previously recorded source SHA `963194dd18eb16c4f6153be4c50a4e43fde80459`; this CI does not deploy the current main SHA. No Production deployment/promotion, production data mutation, live worker activation, paid provider call, OAuth publication or external publishing occurred.
+
+### Remaining quality backlog — not a technical CI blocker
+
+1. Improve deterministic item-level source matching and reduce the 21 review signals only where content evidence supports a change; preserve explicit `UNVERIFIED` labels otherwise.
+2. Add non-Chromium coverage where supported and keep emulation boundaries explicit.
+3. Keep W7/W8 production worker/storage flags OFF; simulated PASS is not live-runtime proof.
+4. Review GitHub Actions Node 20 deprecation notices (actions are currently forced to Node 24) and upstream `punycode` / `url.parse()` deprecation notices as maintenance work.
+
+**Disposition:** exact-main W0–W9 automated technical acceptance PASS. W1 source/academic limitations remain visible and are not misrepresented. Production deployment remains a separate decision and was not performed.
