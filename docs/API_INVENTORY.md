@@ -117,3 +117,27 @@ Live Vercel Blob tests and GitHub branch protection/ruleset verification are als
 - New application tables: `public.workspaces`, `public.workspace_memberships`, `public.project_memberships`, and `public.auth_audit_events`. The initial workspace slug is `edu3d-studio`.
 - Email/password is enabled with required OTP email verification; password reset revokes sessions. Shared Neon sender is configured but email delivery is not yet verified. Trusted origins are empty; localhost is allowed. No admin user is mapped yet.
 - This infrastructure does not yet authenticate application API requests. The current HMAC admin session remains the only browser admin path until server-side JWT verification and workspace membership checks are implemented and tested.
+
+
+## Current API security and workflow checkpoint — Marathon 69 (24 December 2026)
+
+| Route | Method | Current authorization / behavior |
+|---|---|---|
+| `/api/projects` | GET/POST/PATCH | `project:read/write`; Authors are owner-scoped, Admin is workspace-scoped |
+| `/api/assets` | GET/POST | `asset:read/write`; asset and linked project ownership enforced |
+| `/api/jobs` | GET/POST/PATCH | `job:read/write`; Authors are owner-scoped |
+| `/api/ai/[action]` | GET/POST | Admin/Author AI capability gate; model discovery uses `ai:read` |
+| `/api/reviews` | GET/POST | Neon Auth Admin/Author/Reviewer only; reviewer queue is assignment-scoped; domain state machine enforces separation of duties |
+| `/api/admin/memberships` | GET/POST | Admin only; verified existing Neon Auth identities; protected owner/Admin roles; membership audit events |
+| `/api/published-package` | GET | Admin or owning Author only; server checks approved + published + exact current revision before ZIP creation |
+| `/api/auth/session` | GET | Public session status; returns mapped role only for an active verified membership |
+| `/api/job-worker` | worker/operator protocol | Separate environment-gated worker authentication; not a user role |
+
+### Role mapping and migration boundary
+
+- `owner/admin → admin`, `editor → author`, `reviewer → reviewer`, `student → learner`, `viewer → no application capability`.
+- Service API credentials do not receive Admin, review, publication or learner capabilities.
+- Reviewer role and the `content_reviews` / `workspace_membership_events` tables exist in source migrations only. Both migrations passed disposable-branch schema/SQL checks and were discarded. The default Neon branch was not modified.
+- Admin provisioning attaches an already registered and email-verified Neon Auth user. It does not send an invitation email or create a Neon Auth identity.
+- Learner delivery for this wave is a static/offline package. There is no authenticated course assignment or server-synced progress service. A downloaded offline copy cannot be remotely revoked.
+- The inventory is code-derived; live API acceptance remains pending until migration authorization and exact-head tests.

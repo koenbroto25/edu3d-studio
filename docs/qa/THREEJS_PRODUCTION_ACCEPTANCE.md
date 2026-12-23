@@ -73,3 +73,14 @@ The earlier PR validation run #50025968564 failed because its merge candidate st
 This renderer acceptance contract governs the Three.js subsystem only. Its test limitations must be classified against actual product requirements and declared support targets; do not use unperformed physical-device tests as generic academic/content blockers. G04 item-level verification, M03/M09/Q07 and curriculum review are outside this renderer's release gates. The overall application must separately pass its supported 3D creation, save/reopen, asset-failure/recovery and export journeys. Synthetic tests must remain labelled synthetic; do not claim physical GPU acceptance without it.
 
 The human content-review lifecycle is a separate product acceptance requirement. It is not part of this renderer contract, but it must be functional at application level. A content item awaiting review after product release does not reopen the renderer or product release decision.
+
+
+## Marathon 69 — portable package implementation checkpoint (24 December 2026)
+
+- Added `edu3d-portable-scene` JSON packages that embed referenced GLB bytes, record SHA-256 checksums, validate the scene contract and verify byte integrity on import.
+- Imported GLB files are loaded through local Blob URLs; renderer loading no longer requires a private API fetch for embedded assets.
+- Added a server-side approved-only static package route. It combines learner-safe HTML, G04 chapter pages where applicable, offline Three.js viewer/runtime files and referenced GLB assets, then emits a ZIP32 archive.
+- The ZIP writer uses STORE/no compression, UTF-8 paths, CRC32, local headers and central-directory records; traversal and ZIP32 overflow are rejected.
+- Publication package generation is gated by a server-owned `content_reviews` record with `status=approved`, `published=true`, and approved/content version equal to the current project revision.
+- The offline package explicitly records that local progress is device-local and an already downloaded offline copy cannot be remotely revoked.
+- **Remaining:** exact-head CI, fresh-context offline reopen E2E, responsive/touch checks and real-device WebGL acceptance. Synthetic tests are not represented as physical-device proof.
