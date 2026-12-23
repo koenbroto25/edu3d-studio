@@ -1,4 +1,7 @@
--- Append-only audit records for Admin-managed workspace membership changes.
+-- Workspace membership audit records for Admin-managed membership changes.
+-- Applied to Neon Production branch main on 2026-12-24.
+-- Executed SQL SHA-256 before this metadata-only annotation: c861b9158879528656ea68f9d2c01eba47c58ae87ededf0ed030eec97e496b6d.
+-- Acceptance record: docs/qa/MARATHON-EXECUTION-LOG-2026-12-24.md.
 CREATE TABLE public.workspace_membership_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id uuid NOT NULL REFERENCES public.workspaces(id) ON DELETE CASCADE,

@@ -1,5 +1,7 @@
 -- Edu3D Studio: reviewer membership role and private content review state.
--- Tested on a disposable Neon branch on 2026-12-23; NOT applied to production.
+-- Applied to Neon Production branch main on 2026-12-24.
+-- Executed SQL SHA-256 before this metadata-only annotation: 1c87b3fdbda95259e735c97cc7afb079252f6c55a761c82781e905f9212530d0.
+-- Acceptance record: docs/qa/MARATHON-EXECUTION-LOG-2026-12-24.md.
 ALTER TABLE public.workspace_memberships
   DROP CONSTRAINT workspace_memberships_role_check;
 
