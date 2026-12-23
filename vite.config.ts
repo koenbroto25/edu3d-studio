@@ -17,7 +17,7 @@ export default defineConfig({
           if (id.includes('/node_modules/three/examples/jsm/')) return 'three-addons'
           if (id.includes('/node_modules/three/src/renderers/')) return 'three-renderer'
           const threeSourcePath = id.split('/node_modules/three/src/')[1]
-          if (threeSourcePath && /^(animation|cameras|extras|geometries|helpers|lights|loaders|materials|objects|scenes)\\//.test(threeSourcePath)) return 'three-scene'
+          if (threeSourcePath && /^(animation|cameras|extras|geometries|helpers|lights|loaders|materials|objects|scenes)\//.test(threeSourcePath)) return 'three-scene'
           if (id.includes('/node_modules/three/src/')) return 'three-core'
         }
       }
