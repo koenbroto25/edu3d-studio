@@ -6,7 +6,7 @@ const expectedCodes = Array.from({ length: 9 }, (_, index) => `G04-M${String(ind
 
 const answerChecks = [
   ["G04-M01", "Apa yang ditunjukkan oleh 7.003", "Tujuh ribu tiga; kedua nol menjaga posisi ratusan dan puluhan."],
-  ["G04-M01", "Digit mana yang menempati posisi puluhan pada 2.150", "50, karena digit 5 berada di posisi puluhan."],
+  ["G04-M01", "Berapa nilai digit 5 pada posisi puluhan dalam bilangan 2.150", "50"],
   ["G04-M01", "Saat membandingkan 4.582 dan 4.528", "4.582 lebih besar; posisi pertama yang berbeda adalah puluhan, 8 > 2."],
   ["G04-M01", "Bagaimana menempatkan digit 1 pada bilangan 10.000", "Digit 1 berada pada puluh ribuan dan empat nol menjaga posisi ribuan, ratusan, puluhan, dan satuan."],
   ["G04-M01", "Berapa jarak 4.860 ke 4.900 dan ke 4.800", "Jaraknya 40 ke 4.900 dan 60 ke 4.800."],

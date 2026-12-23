@@ -3306,3 +3306,40 @@ No failure or terminal conclusion is present at this checkpoint. Do not cancel t
 - CI #2048 is PASS for its own SHA only. CI #2049 remains the exact-head verification required for the Marathon 52 roadmap commit; this new Marathon 53 roadmap update will in turn require its own exact-head CI.
 
 **Checkpoint disposition:** CI #2048 is closed successfully. The latest verified workflow on the Marathon 52 commit is still in progress at CI #2049; therefore the newest main documentation revision is not yet certified. W1 academic limitations remain open and explicit.
+
+
+
+## MARATHON 53 ADDENDUM — CI #2049 PASS and W1 item-level spot-check (23 December 2026)
+
+### Exact-head CI closure
+
+- **CI #2049:** [SUCCESS — all four required jobs](https://github.com/koenbroto25/edu3d-studio/actions/runs/51247785337), exact head `24747383ee879a26ed170d46cb8f5cdbdd46ec48`.
+- `validate`, `browser-e2e`, `video-render`, and `release_scorecard`: **PASS**.
+- Unit tests: **274/274 PASS**; Chromium browser E2E: **17/17 PASS**.
+- W9 scorecard: `TECHNICAL-READY`, exact `headSha=24747383ee879a26ed170d46cb8f5cdbdd46ec48`, `unresolvedCount=0`, `errors=[]`.
+- RV-03 metadata verification and RV-04 stream verification completed. RV-04 ffprobe reports 75 seconds for the acceptance video; audio/video verification result is PASS.
+- Evidence artifacts uploaded: release-readiness-evidence `17627383465` (SHA-256 `98c4dbc2d5e1be8a7dc27c36aa0a034bab3db95d5d158929200f9b3ecdb38de0`); validate-evidence `17628030778` (SHA-256 `351595690a9896cca97c7706e032d2ce4958a23d3b3a6f83c1135d1e64a86847`); browser-evidence `17626909661` (SHA-256 `72ab98131bbc351babff80cc7d85ce57a0b4b59053ae761234a8c0df1066add3`); RV-03/RV-04 evidence `17627268640` (SHA-256 `684b36ddfc16ad39175b0d83fb2c6bf65f3ebe67a03d3a09c2fe4dacfee34876`); renderer lockfile `17628056405` (SHA-256 `4597d29237db1b4cf7c489e900aef1233f4e593ff2281568199a0899b3ea3381`).
+
+### W1 source pin and item-level spot-check
+
+The nine chapter raw-material and references documents were fetched from the pinned source commit `0a1061eea58b8111f04d61c5d98190345f53998b`. Their 18 blob SHAs match the report's pinned SHA inventory. The existing report still correctly records 31/31 resolved in-app source references; this confirms identity and availability, not that every authored claim is academically verified.
+
+One wording defect was found in G04-M01 assessment 02:
+- The source task and lesson teach the **nilai digit** of 5 in 2.150 as 50.
+- The app prompt said “Digit mana yang menempati posisi puluhan…”, which asks for the digit (5), while the stored answer was 50.
+- Corrected prompt: **“Berapa nilai digit 5 pada posisi puluhan dalam bilangan 2.150?”** The answer is now the concise value `50`, with explanation `5 × 10 = 50`.
+- The regression baseline was changed to assert the corrected prompt and answer. This removes the ambiguity without changing the intended mathematical concept or inflating the source-verification status.
+
+### Additional audit findings retained for next work
+
+- G04-M03 retains the documented boundary of 100 while the source dossier notes conflicting wording up to 1,000 in the 2025 essential-material elaboration. Do not widen the scope until the discrepancy is resolved by authoritative curriculum evidence.
+- G04-M07 solid-shape identification remains retrieval/bridging only; the held Q07 formal solid-property item is excluded from learner export and remains excluded.
+- The 21 assessment-alignment review signals are not 21 confirmed content errors. The checker currently uses lexical overlap between assessment prompts and lesson objectives; chapter construction has explicit objective metadata on assessment inputs but drops that metadata when constructing the normalized assessment objects. This likely explains many false-positive review flags. Preserve the flags; next work should retain explicit objective mapping as traceability evidence while keeping semantic content review separate.
+- No content is promoted to academic/source-verified solely because a deterministic answer baseline passes. All nine chapters remain item-level `UNVERIFIED`.
+
+### CI for the current and next HEAD
+
+- CI #2050 is running against prior roadmap SHA `b0c011494f060ecbb70f3fdef40eed517e676f19`; `validate` and `browser-e2e` have passed, while `video-render` is still completing RV-04.
+- This addendum and the G04-M01 wording correction are being committed together. The resulting new HEAD must receive its own full exact-head CI and W9 scorecard.
+
+**Disposition:** CI #2049 is closed PASS. The W1 audit found and corrected one high-confidence wording ambiguity. W1 remains **AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS**, not fully academic-verified.
