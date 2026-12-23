@@ -1,7 +1,7 @@
 import { get, list } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
-import { belongsToWorkspace, hasCapability, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
+import { canAccessResource, hasCapability, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { validateProjectManifest } from "../src/domain/project-manifest.js";
 import { persistPrivateAsset, readPrivateAssetBytes, readPrivateAssetRecord } from "./_lib/assets.js";
 
@@ -33,7 +33,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         if (!projectResult || projectResult.statusCode !== 200) return jsonError(res, 404, "Project tidak ditemukan.");
         const projectValue: unknown = JSON.parse(await new Response(projectResult.stream).text());
         if (validateProjectManifest(projectValue).length || !projectValue || typeof projectValue !== "object"
-          || !("project" in projectValue) || !belongsToWorkspace((projectValue as { project: { workspaceId?: unknown } }).project, principal)) {
+          || !("project" in projectValue) || !canAccessResource((projectValue as { project: { workspaceId?: unknown; ownerId?: unknown } }).project, principal)) {
           return jsonError(res, 404, "Project tidak ditemukan.");
         }
       }
@@ -57,7 +57,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     try {
       if (id) {
         const record = await readPrivateAssetRecord(id);
-        if (!record || !belongsToWorkspace(record.metadata, principal)) return jsonError(res, 404, "Aset tidak ditemukan.");
+        if (!record || !canAccessResource(record.metadata, principal)) return jsonError(res, 404, "Aset tidak ditemukan.");
         const bytes = await readPrivateAssetBytes(record);
         if (!bytes) return jsonError(res, 404, "Isi aset tidak ditemukan.");
         res.setHeader("Content-Type", record.contentType);
@@ -80,7 +80,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         .filter((value) => /^[0-9a-f-]{36}$/i.test(value));
       const assets = (await Promise.all(ids.map(readPrivateAssetRecord)))
         .filter((asset): asset is NonNullable<typeof asset> => asset !== null)
-        .filter((asset) => belongsToWorkspace(asset.metadata, principal))
+        .filter((asset) => canAccessResource(asset.metadata, principal))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       res.setHeader("Cache-Control", "no-store");
       res.status(200).json({ assets, cursor: page.cursor ?? null, hasMore: Boolean(page.hasMore) });

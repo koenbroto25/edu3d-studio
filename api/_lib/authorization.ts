@@ -65,3 +65,10 @@ export function belongsToWorkspace(resource: { workspaceId?: unknown } | null | 
 export function stampOwnership<T extends object>(resource: T, principal: Principal): T & { ownerId: string; workspaceId: string } {
   return { ...resource, ownerId: principal.id, workspaceId: principal.workspaceId } as T & { ownerId: string; workspaceId: string };
 }
+
+/** Enforce per-user ownership inside a shared workspace. Admin/service remain workspace-scoped. */
+export function canAccessResource(resource: { workspaceId?: unknown; ownerId?: unknown } | null | undefined, principal: Principal): boolean {
+  if (!belongsToWorkspace(resource, principal)) return false;
+  if (principal.role === "admin" || principal.role === "service") return true;
+  return principal.role === "author" && resource?.ownerId === principal.id;
+}

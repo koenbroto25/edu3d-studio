@@ -1,7 +1,7 @@
 import { get, head, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
-import { belongsToWorkspace, hasCapability, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
+import { canAccessResource, hasCapability, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
 import { buildRestoredProjectRevision, mergeProjectRevisionHistory, persistProjectUpdate } from "./_lib/project-revision-history.js";
 
@@ -69,14 +69,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       try {
         const snapshot = await readProjectSnapshot(currentPath(body.id));
         const current = snapshot?.manifest;
-        if (!current || !snapshot || !belongsToWorkspace(current.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
+        if (!current || !snapshot || !canAccessResource(current.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
         if (current.revision !== Number(body.expectedRevision)) return jsonError(res, 409, "Project memiliki revision lebih baru. Muat ulang sebelum memulihkan.");
         if (Number(body.revision) >= current.revision) return jsonError(res, 400, "Hanya revision terdahulu yang dapat dipulihkan.");
         const revisionPrefix = PREFIX + body.id + "/revisions/" + String(body.revision).padStart(8, "0") + "-";
         const page = await list({ prefix: revisionPrefix, limit: 10 });
         const candidates = (await Promise.all(page.blobs.map(blob => readJsonBlob(blob.pathname))))
           .filter((item): item is ProjectManifest => item !== null && item.revision === Number(body.revision)
-            && item.project.id === body.id && belongsToWorkspace(item.project, principal));
+            && item.project.id === body.id && canAccessResource(item.project, principal));
         if (!candidates.length) return jsonError(res, 404, "Snapshot revision yang diminta tidak ditemukan.");
         if (candidates.some(item => JSON.stringify(item) !== JSON.stringify(candidates[0]))) return jsonError(res, 409, "Terdapat snapshot revision yang saling bertentangan; pemulihan dibatalkan.");
         const restored = buildRestoredProjectRevision(candidates[0], current, new Date().toISOString());
@@ -120,7 +120,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       try {
         if (queryParam(req, "history") === "1") {
           const currentManifest = await readJsonBlob(currentPath(id));
-          if (!currentManifest || !belongsToWorkspace(currentManifest.project, principal)) {
+          if (!currentManifest || !canAccessResource(currentManifest.project, principal)) {
             return jsonError(res, 404, "Project tidak ditemukan.");
           }
           const historyCursor = queryParam(req, "cursor");
@@ -131,13 +131,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
             ...(historyCursor ? { cursor: historyCursor } : {})
           });
           const storedRevisions = (await Promise.all(historyPage.blobs.map(blob => readJsonBlob(blob.pathname))))
-            .filter((item): item is ProjectManifest => item !== null && belongsToWorkspace(item.project, principal));
+            .filter((item): item is ProjectManifest => item !== null && canAccessResource(item.project, principal));
           const revisions = mergeProjectRevisionHistory(storedRevisions, currentManifest);
           res.setHeader("Cache-Control", "no-store");
           return res.status(200).json({ revisions, cursor: historyPage.cursor ?? null, hasMore: Boolean(historyPage.hasMore) });
         }
         const manifest = await readJsonBlob(currentPath(id));
-        if (!manifest || !belongsToWorkspace(manifest.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
+        if (!manifest || !canAccessResource(manifest.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).json({ manifest });
       } catch {
@@ -154,7 +154,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         .map(path => path.slice(PREFIX.length, -"/current.json".length))
         .filter(id => ID_PATTERN.test(id)))];
       const projects = (await Promise.all(ids.map(id => readJsonBlob(currentPath(id)))))
-        .filter((item): item is ProjectManifest => item !== null && belongsToWorkspace(item.project, principal))
+        .filter((item): item is ProjectManifest => item !== null && canAccessResource(item.project, principal))
         .sort((a, b) => b.project.updatedAt.localeCompare(a.project.updatedAt));
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ projects, cursor: page.cursor ?? null, hasMore: Boolean(page.hasMore) });
@@ -178,7 +178,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       const path = currentPath(body.id);
       const snapshot = await readProjectSnapshot(path);
       const current = snapshot?.manifest;
-      if (!current || !snapshot || !belongsToWorkspace(current.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
+      if (!current || !snapshot || !canAccessResource(current.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
       manifest.project.ownerId = current.project.ownerId ?? principal.id;
       manifest.project.workspaceId = current.project.workspaceId ?? principal.workspaceId;
       if (current.revision !== body.expectedRevision) {

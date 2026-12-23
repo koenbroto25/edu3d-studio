@@ -167,3 +167,13 @@ test("capability matrix separates Admin, author, reviewer, learner and service",
   assert.equal(hasCapability(principal("service"), "job:write"), true);
   assert.equal(hasCapability(principal("service"), "publication:manage"), false);
 });
+
+test("authors are restricted to owned resources inside their workspace", async () => {
+  const { canAccessResource } = await import("./authorization.ts");
+  const author = { id: "user:11111111-1111-4111-8111-111111111111", role: "author", workspaceId: "workspace-a" };
+  const admin = { ...author, id: "user:admin", role: "admin" };
+  assert.equal(canAccessResource({ workspaceId: "workspace-a", ownerId: author.id }, author), true);
+  assert.equal(canAccessResource({ workspaceId: "workspace-a", ownerId: "user:other" }, author), false);
+  assert.equal(canAccessResource({ workspaceId: "workspace-b", ownerId: author.id }, author), false);
+  assert.equal(canAccessResource({ workspaceId: "workspace-a", ownerId: "user:other" }, admin), true);
+});

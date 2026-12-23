@@ -2,7 +2,7 @@ import { get } from "@vercel/blob";
 import { neon } from "@neondatabase/serverless";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
-import { belongsToWorkspace, resolvePrincipal } from "./_lib/authorization.js";
+import { canAccessResource, resolvePrincipal } from "./_lib/authorization.js";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
 import {
   createContentReviewRecord, invalidateContentReviewForRevision, transitionContentReview,
@@ -71,7 +71,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (!UUID.test(projectId)) return jsonError(res, 400, "Project ID tidak valid.");
     if (!["submit","assign","request_changes","resubmit","approve","reject","publish","unpublish"].includes(action)) return jsonError(res, 400, "Aksi review tidak valid.");
     const manifest = await readProject(projectId);
-    if (!manifest || !belongsToWorkspace(manifest.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
+    if (!manifest || !canAccessResource(manifest.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
     const assigneeId = typeof body?.assigneeId === "string" ? body.assigneeId : undefined;
     if (action === "assign") {
       if (!assigneeId || !UUID.test(assigneeId)) return jsonError(res, 400, "Reviewer ID tidak valid.");

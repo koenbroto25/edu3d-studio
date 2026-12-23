@@ -1,7 +1,7 @@
 import { get, list, put } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
-import { belongsToWorkspace, hasCapability, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
+import { canAccessResource, hasCapability, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { createWorkflow, claimNextTask, completeTask, failTask, cancelWorkflow, resumeWorkflow, saveTaskCheckpoint, type WorkflowState, type TaskDefinition } from "./_lib/job-orchestrator.js";
 import { readJsonSnapshot, writeJsonSnapshot } from "./_lib/job-blob-cas.js";
 
@@ -80,7 +80,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (id) {
       try {
         const job = await readJob(id);
-        if (!job || !belongsToWorkspace(job, principal)) return jsonError(res, 404, "Job tidak ditemukan.");
+        if (!job || !canAccessResource(job, principal)) return jsonError(res, 404, "Job tidak ditemukan.");
         res.setHeader("Cache-Control", "no-store");
         return res.status(200).json({ job });
       } catch {
@@ -96,7 +96,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         .map((path) => path.slice(PREFIX.length, -5))
         .filter((value) => /^[0-9a-f-]{36}$/i.test(value));
       const jobs = (await Promise.all(paths.map(readJob)))
-        .filter((job): job is Job => job !== null && belongsToWorkspace(job, principal))
+        .filter((job): job is Job => job !== null && canAccessResource(job, principal))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ jobs, cursor: page.cursor ?? null, hasMore: Boolean(page.hasMore) });
@@ -113,7 +113,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     try {
       const snapshot = await readJobSnapshot(id);
       const current = snapshot?.job;
-      if (!snapshot || !current || !belongsToWorkspace(current, principal)) return jsonError(res, 404, "Job tidak ditemukan.");
+      if (!snapshot || !current || !canAccessResource(current, principal)) return jsonError(res, 404, "Job tidak ditemukan.");
 
       if (typeof body.action === "string") {
         if (!current.workflow) return jsonError(res, 409, "Job ini belum memiliki workflow.");
