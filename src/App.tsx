@@ -257,6 +257,10 @@ export default function App() {
     )
   }
 
+  if (authState === 'signed-in' && !['admin', 'author', 'reviewer', 'learner'].includes(principalRole ?? '')) {
+    return <main className="shell"><header className="topbar"><div className="brand-mark">E3D</div><div><strong>Edu3D Studio</strong><small>Learning production workspace</small></div><span className="status">ROLE NOT VERIFIED</span><button className="logout" onClick={signOut}>Keluar</button></header><section className="panel"><h2>Akses workspace ditahan</h2><p className="muted">Server belum mengembalikan role aktif yang valid untuk sesi ini. Akses editor dan data workspace tidak diberikan.</p></section></main>
+  }
+
   if (principalRole === 'reviewer' || principalRole === 'learner') {
     return (
       <main className="shell">

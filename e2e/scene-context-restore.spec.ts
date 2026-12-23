@@ -7,7 +7,7 @@ async function mockWorkspaceApi(page: import("@playwright/test").Page) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify(
-        pathname === "/api/auth/session" ? { authenticated: true }
+        pathname === "/api/auth/session" ? { authenticated: true, role: 'admin' }
         : pathname === "/api/jobs" ? { jobs: [], cursor: null, hasMore: false }
         : pathname === "/api/assets" ? { assets: [], cursor: null, hasMore: false }
         : pathname === "/api/projects" ? { projects: [], cursor: null, hasMore: false }

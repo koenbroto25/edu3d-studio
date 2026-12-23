@@ -12,7 +12,7 @@ export default function MembershipAdminPanel(){
  const [userId,setUserId]=useState(""),[role,setRole]=useState("editor"),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
  const refresh=useCallback(async()=>{
   setBusy(true);setError("");
-  try{const [m,e]=await Promise.all([api<{memberships:Membership[]}>("/api/admin/memberships"),api<{events:Event[]}>("/api/admin/memberships?events=true")]);setRows(m.memberships);setEvents(e.events);}
+  try{const [m,e]=await Promise.all([api<{memberships:Membership[]}>("/api/admin/memberships"),api<{events:Event[]}>("/api/admin/memberships?events=true")]);setRows(Array.isArray(m.memberships)?m.memberships:[]);setEvents(Array.isArray(e.events)?e.events:[]);}
   catch(err){setError(err instanceof Error?err.message:"Membership gagal dimuat.");}
   finally{setBusy(false);}
  },[]);

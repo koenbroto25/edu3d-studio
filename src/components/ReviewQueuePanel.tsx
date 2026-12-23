@@ -22,10 +22,10 @@ export default function ReviewQueuePanel({role}:{role:Role}){
   setLoading(true);setError("");
   try{
    const reviewResult=await request<{reviews:Review[]}>("/api/reviews");
-   setReviews(reviewResult.reviews);
+   setReviews(Array.isArray(reviewResult.reviews) ? reviewResult.reviews : []);
    if(role!=="reviewer"){
     const projectResult=await request<{projects:Project[]}>("/api/projects");
-    setProjects(projectResult.projects);
+    setProjects(Array.isArray(projectResult.projects) ? projectResult.projects : []);
     if(!projectId&&projectResult.projects[0])setProjectId(projectResult.projects[0].project.id);
    }
   }catch(e){setError(e instanceof Error?e.message:"Antrean review gagal dimuat.");}

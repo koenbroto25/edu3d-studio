@@ -60,7 +60,7 @@ async function mockWorkspaceAndProjectApi(page: import("@playwright/test").Page,
     const request = route.request()
     const url = new URL(request.url())
     if (url.pathname === "/api/auth/session") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true }) })
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, role: 'admin' }) })
       return
     }
     if (url.pathname === "/api/projects") {
