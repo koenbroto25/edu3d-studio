@@ -45,7 +45,7 @@ function createSceneObject(node: ProjectSceneNode): Object3D {
   return new Mesh(geometry, material)
 }
 
-export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode = "translate", selectedNodeId: selectedNodeIdProp = "", onSceneChange, onSelectionChange }: { sceneSpec?: ProjectScene; transformMode?: "translate" | "rotate" | "scale"; selectedNodeId?: string; onSceneChange?: (scene: ProjectScene) => void; onSelectionChange?: (nodeId: string) => void }) {
+export default function SceneCanvas({ sceneSpec = demoThreeScene, assetSources = {}, transformMode = "translate", selectedNodeId: selectedNodeIdProp = "", onSceneChange, onSelectionChange }: { sceneSpec?: ProjectScene; assetSources?: Record<string,string>; transformMode?: "translate" | "rotate" | "scale"; selectedNodeId?: string; onSceneChange?: (scene: ProjectScene) => void; onSelectionChange?: (nodeId: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const objectsRef = useRef<Map<string, Object3D>>(new Map())
   const controlsRef = useRef<TransformControls | null>(null)
@@ -152,6 +152,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
             if (!active || assetAbortController.signal.aborted) return
             return loadGltfAsset({
               assetId,
+              sourceUrl: assetSources[assetId],
               signal: assetAbortController.signal,
               isActive: () => active,
               parse: (bytes, path, onLoad, onError) => new GLTFLoader().parse(bytes, path, onLoad, onError),
@@ -275,7 +276,7 @@ export default function SceneCanvas({ sceneSpec = demoThreeScene, transformMode 
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [sceneSpec, transformMode, onSceneChange, onSelectionChange])
+  }, [sceneSpec, assetSources, transformMode, onSceneChange, onSelectionChange])
 
   useEffect(() => {
     selectedIdRef.current = selectedNodeIdProp

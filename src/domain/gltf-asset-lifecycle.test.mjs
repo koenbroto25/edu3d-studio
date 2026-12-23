@@ -64,3 +64,17 @@ test("does not start GLTF parsing when unmount happens during response-body down
   assert.equal(parseCalls, 0)
   assert.equal(errors, 0)
 })
+
+test("loads a portable embedded GLB source without requesting private API storage", async () => {
+  const controller = new AbortController()
+  let requestedUrl = ""
+  let loaded = 0
+  await loadGltfAsset({ assetId: "embedded-asset", sourceUrl: "blob:https://studio.invalid/portable-glb",
+    signal: controller.signal, isActive: () => true,
+    fetchAsset: async url => { requestedUrl = String(url); return { ok: true, arrayBuffer: async () => new ArrayBuffer(4) } },
+    parse: (_bytes, _path, onLoad) => onLoad({ scene: { children: [] } }),
+    onLoaded: () => { loaded += 1 }, onError: () => { throw new Error("portable source should load") }
+  })
+  assert.equal(requestedUrl, "blob:https://studio.invalid/portable-glb")
+  assert.equal(loaded, 1)
+})

@@ -6,6 +6,7 @@ type LoadErrorStage = "fetch" | "parse"
 
 export async function loadGltfAsset(input: {
   assetId: string
+  sourceUrl?: string
   signal: AbortSignal
   isActive: () => boolean
   parse: ParseGltf
@@ -16,7 +17,7 @@ export async function loadGltfAsset(input: {
   let stage: LoadErrorStage = "fetch"
   try {
     const fetchAsset = input.fetchAsset ?? fetch
-    const response = await fetchAsset("/api/assets?id=" + encodeURIComponent(input.assetId), { credentials: "same-origin", cache: "no-store", signal: input.signal })
+    const response = await fetchAsset(input.sourceUrl ?? ("/api/assets?id=" + encodeURIComponent(input.assetId)), { credentials: "same-origin", cache: "no-store", signal: input.signal })
     if (!response.ok) throw new Error("Aset GLB tidak dapat dimuat.")
     const bytes = await response.arrayBuffer()
     if (!input.isActive() || input.signal.aborted) return

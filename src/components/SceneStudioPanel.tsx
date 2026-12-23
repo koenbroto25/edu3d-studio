@@ -1,10 +1,11 @@
 import { useEffect, useState, type ChangeEvent } from "react"
 import { uploadProductionAsset } from "../services/orchestrator"
+import { decodePortableScenePackage, encodePortableSceneAsset } from "../domain/portable-scene-package"
 import type { ProjectScene, ProjectSceneNode, SceneNodeType, Vector3Tuple } from "../domain/project-manifest"
 
 const nodeTypes: SceneNodeType[] = ["group", "sphere", "box", "torus", "plane", "ambient-light", "point-light", "directional-light"]
 
-export default function SceneStudioPanel({ scene, onChange, transformMode, onTransformModeChange, selectedId, onSelectedIdChange }: { scene: ProjectScene; onChange: (scene: ProjectScene) => void; transformMode: "translate" | "rotate" | "scale"; onTransformModeChange: (mode: "translate" | "rotate" | "scale") => void; selectedId: string; onSelectedIdChange: (id: string) => void }) {
+export default function SceneStudioPanel({ scene, onChange, assetSources = {}, onAssetSourcesChange, transformMode, onTransformModeChange, selectedId, onSelectedIdChange }: { scene: ProjectScene; onChange: (scene: ProjectScene) => void; assetSources?: Record<string,string>; onAssetSourcesChange: (sources: Record<string,string>) => void; transformMode: "translate" | "rotate" | "scale"; onTransformModeChange: (mode: "translate" | "rotate" | "scale") => void; selectedId: string; onSelectedIdChange: (id: string) => void }) {
   const [uploadingModel, setUploadingModel] = useState(false)
   const [modelError, setModelError] = useState("")
   const selected = scene.nodes.find(node => node.id === selectedId)
@@ -31,6 +32,53 @@ export default function SceneStudioPanel({ scene, onChange, transformMode, onTra
       setModelError(error instanceof Error ? error.message : "Upload GLB gagal.")
     } finally {
       setUploadingModel(false)
+      input.value = ""
+    }
+  }
+
+
+  async function exportPortablePackage() {
+    setModelError("")
+    try {
+      const assets = []
+      for (const assetId of scene.assetIds) {
+        const source = assetSources[assetId] ?? ("/api/assets?id=" + encodeURIComponent(assetId))
+        const response = await fetch(source, { credentials: "same-origin", cache: "no-store" })
+        if (!response.ok) throw new Error("Aset " + assetId + " tidak dapat dimasukkan ke package.")
+        const bytes = new Uint8Array(await response.arrayBuffer())
+        const disposition = response.headers.get("content-disposition") ?? ""
+        const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? (assetId + ".glb")
+        const contentType = response.headers.get("content-type")?.split(";")[0] ?? "model/gltf-binary"
+        assets.push(await encodePortableSceneAsset(assetId, filename, contentType, bytes))
+      }
+      const portable = { format: "edu3d-portable-scene", version: 1, createdAt: new Date().toISOString(), scene, assets }
+      const blob = new Blob([JSON.stringify(portable)], { type: "application/json" })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = (scene.title || "edu3d-scene").replace(/[^a-z0-9-_]+/gi, "-") + ".edu3d.json"
+      anchor.click()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      setModelError(error instanceof Error ? error.message : "Portable package gagal dibuat.")
+    }
+  }
+
+  async function importPortablePackage(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    setModelError("")
+    try {
+      const decoded = await decodePortableScenePackage(JSON.parse(await file.text()))
+      const sources: Record<string,string> = {}
+      for (const asset of decoded.assets) sources[asset.id] = URL.createObjectURL(new Blob([asset.bytes], { type: asset.contentType }))
+      onAssetSourcesChange(sources)
+      onChange(decoded.scene)
+      onSelectedIdChange(decoded.scene.nodes[0]?.id ?? "")
+    } catch (error) {
+      setModelError(error instanceof Error ? error.message : "Portable package tidak dapat dibuka.")
+    } finally {
       input.value = ""
     }
   }
@@ -98,6 +146,8 @@ export default function SceneStudioPanel({ scene, onChange, transformMode, onTra
         anchor.click()
         URL.revokeObjectURL(url)
       }}>Ekspor scene JSON</button>
+      <button className="text-button" type="button" onClick={() => void exportPortablePackage()}>Ekspor portable package</button>
+      <label className="text-button">Buka portable package<input type="file" accept=".json,.edu3d.json,application/json" onChange={event => void importPortablePackage(event)} /></label>
     </div>
     {modelError && <p className="auth-error" role="alert">{modelError}</p>}
     <div className="scene-editor-fields camera-fields">

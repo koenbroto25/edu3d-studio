@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 const SceneCanvas = lazy(() => import('./components/SceneCanvas'))
 const SceneStudioPanel = lazy(() => import('./components/SceneStudioPanel'))
 import type { ProjectScene } from './domain/project-manifest'
@@ -29,6 +29,8 @@ export default function App() {
   const [sceneTransformMode, setSceneTransformMode] = useState<"translate" | "rotate" | "scale">("translate")
   const [selectedSceneNodeId, setSelectedSceneNodeId] = useState(demoThreeScene.nodes[0]?.id ?? "")
   const [sceneReady, setSceneReady] = useState(false)
+  const [assetSources, setAssetSources] = useState<Record<string, string>>({})
+  const assetSourcesRef = useRef<Record<string, string>>({})
   const [password, setPassword] = useState('')
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
@@ -60,6 +62,9 @@ export default function App() {
     } catch { /* keep the safe built-in sample */ }
     setSceneReady(true)
   }, [])
+
+  useEffect(() => { assetSourcesRef.current = assetSources }, [assetSources])
+  useEffect(() => () => { Object.values(assetSourcesRef.current).forEach(url => URL.revokeObjectURL(url)) }, [])
 
   useEffect(() => {
     if (!sceneReady) return
@@ -319,8 +324,8 @@ export default function App() {
           <div className="panel-heading"><span>02 / THREE.JS SCENE PREVIEW</span><span className="live">● LIVE RENDER</span></div>
           <div className="scene-title"><div><h2>{manifest.title}</h2><p>Simulasi orbit sederhana · drag untuk memutar · scroll untuk zoom</p></div><span className="tag">INTERACTIVE</span></div>
           <Suspense fallback={<div className="scene-loading" role="status">Memuat editor scene 3D…</div>}>
-            <SceneCanvas sceneSpec={sceneSpec} transformMode={sceneTransformMode} selectedNodeId={selectedSceneNodeId} onSceneChange={setSceneSpec} onSelectionChange={setSelectedSceneNodeId} />
-            <SceneStudioPanel scene={sceneSpec} onChange={setSceneSpec} transformMode={sceneTransformMode} onTransformModeChange={setSceneTransformMode} selectedId={selectedSceneNodeId} onSelectedIdChange={setSelectedSceneNodeId} />
+            <SceneCanvas sceneSpec={sceneSpec} assetSources={assetSources} transformMode={sceneTransformMode} selectedNodeId={selectedSceneNodeId} onSceneChange={setSceneSpec} onSelectionChange={setSelectedSceneNodeId} />
+            <SceneStudioPanel scene={sceneSpec} onChange={setSceneSpec} assetSources={assetSources} onAssetSourcesChange={sources => { Object.values(assetSourcesRef.current).forEach(url => URL.revokeObjectURL(url)); assetSourcesRef.current = sources; setAssetSources(sources) }} transformMode={sceneTransformMode} onTransformModeChange={setSceneTransformMode} selectedId={selectedSceneNodeId} onSelectedIdChange={setSelectedSceneNodeId} />
           </Suspense>
           <div className="scene-legend"><span><i className="sun"/> Matahari</span><span><i className="planet"/> Planet</span><span><i className="moon"/> Satelit</span></div>
         </section>
