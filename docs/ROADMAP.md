@@ -3724,3 +3724,14 @@ The next exact-head CI must confirm the generated report counts (crosswalk-verif
 - Updated the fixture totals to 8 crosswalk-verified / 1 source-mapped-only, while retaining 9 item-content-unverified, 9 structural passes, and 9 answer-key-isolation passes. This makes the test data representative of the current evidence, without weakening generator assertions.
 - CI #2061 browser and video jobs were still running when this addendum was written; the next exact-head run is required to verify all four jobs, including release-scorecard evidence generation.
 - Do not mark W1/W9 final until exact-head CI passes. M03 boundary 100, M07 Q07 HOLD, and M09 draft status remain unchanged. No deployment or production mutation.
+
+## MARATHON 63 — exact-head CI #2062 technical closeout (23 December 2026)
+
+- Final exact-head validation completed on main SHA `8de4c6ebe52d44f62e031b9854c5cdc9b77fb963`; workflow run #2062 (`51286264212`) completed successfully with all four jobs: `validate`, `browser-e2e`, `video-render`, and `release_scorecard`.
+- W9 release readiness result: `TECHNICAL-READY`, `unresolvedCount=0`, `errors=[]`. Evidence bundle generation, W9 scorecard execution, and evidence upload all succeeded.
+- W1 report totals in the exact-head scorecard: `structuralPassCount=9`, `crosswalkVerifiedCount=8`, `sourceMappedOnlyCount=1`, `itemContentUnverifiedCount=9`, `answerKeyIsolationPassCount=9`. These are section-level source mapping results; all nine chapters remain item-level content-unverified.
+- Render acceptance passed for RV-03 and RV-04; RV-04 audio/video stream verification passed. Browser acceptance passed. Evidence artifacts were uploaded and their downloaded SHA-256 values were verified against artifact metadata.
+- Release-readiness evidence artifact ID `17641763834`, size `9625`, SHA-256 `c3ceed9f398a5df80bf12b23be39618cfb3fbdca2a3984297fc8085e4e037da4` (ZIP digest). Validate evidence ID `17642736531`, SHA-256 `deb02977d2a83116473973a5d0d0ba0b679eaed0791eaade651af94d77470ac7`; browser evidence ID `17643436751`, SHA-256 `267da3321e4d3fd7c15bddc007b3cd1358ccdb14c6fe893e7d76ec1c10b24cb0`; RV-03/RV-04 render evidence ID `17643337940`, SHA-256 `b79e14a25c04e3674d7f40ee8da9da2f7496c6de1b8dcda77c67a19cc3fc2e13`.
+- Academic limitations remain intentionally open: M03 CP-vs-essential-material discrepancy retains working ceiling 100 pending formal resolution; M09 remains draft integration mapping; M07 Q07 remains HOLD; all 9 chapters still require item-level academic verification. `TECHNICAL-READY` is not a claim of full academic-content sign-off.
+- This closeout records the passing CI result for the exact SHA above. Because this roadmap-only commit will produce a new HEAD and CI run, overall exact-HEAD closure must be reconfirmed on that resulting commit before final sign-off.
+- No Vercel deployment, production data/storage mutation, worker activation, paid provider call, OAuth publication, or external publishing.
