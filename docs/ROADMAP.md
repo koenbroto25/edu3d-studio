@@ -3699,9 +3699,11 @@ The chapter source-status field is corrected for G04-M04 through G04-M08 from `d
 - M07 Q07 remains HOLD and excluded from student assets/scoring until direct evidence and approval exist.
 - The 21 alignment review signals remain open until each has an evidence-backed disposition.
 
-### Retest requirement
+### Retest and regression correction
 
-This source-status correction changes generated W1 quality-report counts. The next exact-head CI must confirm the expected report delta (crosswalk-verified 8/9; source-mapped-only 1/9) while retaining item-content-unverified 9/9, structural checks 9/9 and answer-key isolation 9/9. If the generated report disagrees, revert or correct the status mapping rather than overriding the report.
+CI #2059 / run `51283522381` exposed five stale assertions, not a build/render regression: the academic-audit and quality-report tests still expected 3 verified / 6 mapped-only, while the session-delivery tests still expected M04–M08 to remain draft. The observed source-status totals are 8 crosswalk-verified and 1 mapped-only. The test expectations are updated to assert the new evidence-backed state while retaining M09 as draft and all nine chapters as item-content-unverified.
+
+The next exact-head CI must confirm the generated report counts (crosswalk-verified 8/9; source-mapped-only 1/9) while retaining item-content-unverified 9/9, structural checks 9/9 and answer-key isolation 9/9. If the generated report disagrees, correct the source-status mapping rather than overriding the report. The next exact-head CI must confirm the expected report delta (crosswalk-verified 8/9; source-mapped-only 1/9) while retaining item-content-unverified 9/9, structural checks 9/9 and answer-key isolation 9/9. If the generated report disagrees, revert or correct the status mapping rather than overriding the report.
 
 ### Current release boundary
 

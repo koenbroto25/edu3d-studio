@@ -36,7 +36,8 @@ test("source confidence remains explicit by chapter and never overstates draft m
  assert.equal(statusByCode["G04-M01"],"crosswalk-verified");
  assert.equal(statusByCode["G04-M02"],"crosswalk-verified");
  assert.equal(statusByCode["G04-M03"],"crosswalk-verified");
-  for(const code of ["G04-M04","G04-M05","G04-M06","G04-M07","G04-M08","G04-M09"])assert.equal(statusByCode[code],"draft-from-mapping",code);
+  for(const code of ["G04-M04","G04-M05","G04-M06","G04-M07","G04-M08"])assert.equal(statusByCode[code],"crosswalk-verified",code);
+ assert.equal(statusByCode["G04-M09"],"draft-from-mapping");
 });
 
 
@@ -50,8 +51,8 @@ test("G04 academic boundaries keep unresolved source decisions out of learner sc
  assert.ok(m03 && m05 && m06 && m07 && m09)
  assert.match(m03.scope, /sampai 100/)
  assert.match(m03.boundary, /jangan memperluas ke 1\.000/)
- assert.equal(m05.sourceStatus, "draft-from-mapping")
- assert.equal(m06.sourceStatus, "draft-from-mapping")
+ assert.equal(m05.sourceStatus, "crosswalk-verified")
+ assert.equal(m06.sourceStatus, "crosswalk-verified")
  assert.match(m07.boundary, /retrieval Fase A/)
  assert.match(m07.boundary, /HOLD Q07/)
  const m07LearnerContent = JSON.stringify(m07.experience.learning)
