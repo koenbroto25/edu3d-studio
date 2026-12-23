@@ -117,3 +117,20 @@ test("restores an old snapshot as a new revision without rolling back ownership 
   assert.equal(restored.project.updatedAt, "2026-12-23T12:00:00.000Z");
   assert.throws(() => buildRestoredProjectRevision(current, current, "2026-12-23T12:00:00.000Z"), /terdahulu/);
 });
+
+test("revision restore rejects a historical snapshot from another workspace", () => {
+  const old = {
+    project: { id: "project-1", title: "Old", workspaceId: "workspace-old" },
+    revision: 2,
+    content: "old"
+  };
+  const current = {
+    project: { id: "project-1", title: "Current", workspaceId: "workspace-current" },
+    revision: 5,
+    content: "current"
+  };
+  assert.throws(
+    () => buildRestoredProjectRevision(old, current, "2026-12-23T12:00:00.000Z"),
+    /Workspace tidak konsisten/
+  );
+});

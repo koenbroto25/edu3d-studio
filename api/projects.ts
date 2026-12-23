@@ -61,7 +61,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     if (body?.action === "restore_revision") {
       if (typeof body.id !== "string" || !ID_PATTERN.test(body.id)
         || typeof body.revision !== "number" || !Number.isSafeInteger(body.revision) || body.revision < 1
-        || typeof body.expectedRevision !== "number" || !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1 {
+        || typeof body.expectedRevision !== "number" || !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1) {
         return jsonError(res, 400, "ID, revision tujuan, dan expectedRevision wajib valid.");
       }
       try {

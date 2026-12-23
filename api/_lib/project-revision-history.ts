@@ -7,6 +7,10 @@ export function buildRestoredProjectRevision<T extends RevisionedProject & { pro
   snapshot: T, current: T, updatedAt: string
 ): T {
   if (snapshot.project.id !== current.project.id) throw new Error("Project ID tidak konsisten untuk pemulihan.");
+  if (snapshot.project.workspaceId && current.project.workspaceId
+    && snapshot.project.workspaceId !== current.project.workspaceId) {
+    throw new Error("Workspace tidak konsisten untuk pemulihan revision.");
+  }
   if (!Number.isSafeInteger(snapshot.revision) || snapshot.revision < 1 || snapshot.revision >= current.revision) throw new Error("Hanya snapshot revision terdahulu yang dapat dipulihkan.");
   if (!Number.isFinite(Date.parse(updatedAt))) throw new Error("Waktu pemulihan tidak valid.");
   const restored = structuredClone(snapshot);
