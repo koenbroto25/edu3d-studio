@@ -13,9 +13,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.endsWith('/src/three-runtime-entry.ts')) return 'three-core'
+          if (id.endsWith('/src/three-runtime-entry.ts')) return 'three-entry'
           if (id.includes('/node_modules/three/examples/jsm/')) return 'three-addons'
-          if (id.endsWith('/node_modules/three/src/renderers/WebGLRenderer.js')) return 'three-renderer'
+          if (id.includes('/node_modules/three/src/renderers/')) return 'three-renderer'
+          if (/\\/node_modules\\/three\\/src\\/(animation|cameras|extras|geometries|helpers|lights|loaders|materials|objects|scenes)\\//.test(id)) return 'three-scene'
           if (id.includes('/node_modules/three/src/')) return 'three-core'
         }
       }
