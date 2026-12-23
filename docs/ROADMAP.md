@@ -2983,3 +2983,25 @@ Required before a deployment:
 5. Only after Preview acceptance, stage/approve Production deployment. Do not silently promote a Preview build to Production.
 
 No Vercel deployment, production Neon/Blob mutation, live worker activation, paid provider call, OAuth publication, or external publication was performed in this reconciliation.
+
+
+## MARATHON 47 — Three.js chunk-cycle remediation candidate (23 December 2026)
+
+**Base `main` after documentation reconciliation:** `bfcd63d43a1bb1015c37ce25b8a85c73d545063f`  
+**Candidate branch:** `fix/three-core-renderer-chunk-cycle`  
+**Candidate source commits:** `6c74c3a4774fde16eb4a9e53607ff2eb977ca663` (narrow direct-module entry) and `663732d762087d795bcc4a3474e880c46cfcad19` (renderer chunk boundary adjustment).
+
+### Candidate change
+- Replace the broad `three/src/Three.Core.js` re-export with direct exports for the 79 symbols currently used by the editor, to avoid pulling unused render-target/WebXR re-exports into the core chunk.
+- Keep the renderer boundary limited to `three/src/renderers/WebGLRenderer.js`; the renderer's lower-level implementation modules are assigned with the core chunk to avoid a renderer/core cross-edge.
+- Preserve the existing 500 kB warning threshold. No warning limit increase, suppression, or chunk merging above threshold.
+
+### Verification state
+- The first candidate build (commit `6c74c3a`) still emitted `Circular chunk: three-renderer -> three-core -> three-renderer`; that attempt is **not accepted**.
+- The second candidate changes the manual chunk boundary at commit `663732d`. It has not yet produced an exact-head CI run or a verified bundle comparison. Treat it as **PENDING / UNVERIFIED**, not as a fix.
+- PR #31: https://github.com/koenbroto25/edu3d-studio/pull/31. Do not merge until the latest PR head has all four CI jobs PASS, the circular warning is absent, chunk sizes remain below the unchanged 500 kB threshold, and Chromium E2E/video evidence pass.
+- Main documentation reconciliation CI #2029 (run `51217059759`) is in progress at this update; do not mark exact-main CI complete until all four jobs, including W9, finish successfully.
+- W1 remains limited to 3/9 crosswalk-verified chapter dossiers, 6/9 source-mapped only, and 9/9 item-level claims not independently content-verified.
+
+### Deployment gate
+**HOLD — no Vercel deployment yet.** Preview is allowed only after the latest candidate exact-head CI proves the chunk warning is gone and the bundle comparison is acceptable. Production remains gated on Preview UAT for sign-in, protected APIs, asset upload/read, and core editor journeys. SSO Deployment Protection remains enabled. No production Neon/Blob mutation, live worker activation, paid provider call, OAuth publication, or external publishing.
