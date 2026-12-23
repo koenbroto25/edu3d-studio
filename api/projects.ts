@@ -3,7 +3,7 @@ import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
 import { belongsToWorkspace, resolvePrincipal, stampOwnership } from "./_lib/authorization.js";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
-import { mergeProjectRevisionHistory, persistProjectUpdate } from "./_lib/project-revision-history.js";
+import { buildRestoredProjectRevision, mergeProjectRevisionHistory, persistProjectUpdate } from "./_lib/project-revision-history.js";
 
 const PREFIX = "edu3d/projects/";
 const ID_PATTERN = /^[0-9a-f-]{36}$/i;
@@ -58,6 +58,38 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   if (req.method === "POST") {
     const body = readBody(req);
+    if (body?.action === "restore_revision") {
+      if (typeof body.id !== "string" || !ID_PATTERN.test(body.id)
+        || typeof body.revision !== "number" || !Number.isSafeInteger(body.revision) || body.revision < 1
+        || typeof body.expectedRevision !== "number" || !Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 1 {
+        return jsonError(res, 400, "ID, revision tujuan, dan expectedRevision wajib valid.");
+      }
+      try {
+        const snapshot = await readProjectSnapshot(currentPath(body.id));
+        const current = snapshot?.manifest;
+        if (!current || !snapshot || !belongsToWorkspace(current.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
+        if (current.revision !== Number(body.expectedRevision)) return jsonError(res, 409, "Project memiliki revision lebih baru. Muat ulang sebelum memulihkan.");
+        if (Number(body.revision) >= current.revision) return jsonError(res, 400, "Hanya revision terdahulu yang dapat dipulihkan.");
+        const revisionPrefix = PREFIX + body.id + "/revisions/" + String(body.revision).padStart(8, "0") + "-";
+        const page = await list({ prefix: revisionPrefix, limit: 10 });
+        const candidates = (await Promise.all(page.blobs.map(blob => readJsonBlob(blob.pathname))))
+          .filter((item): item is ProjectManifest => item !== null && item.revision === Number(body.revision)
+            && item.project.id === body.id && belongsToWorkspace(item.project, principal));
+        if (!candidates.length) return jsonError(res, 404, "Snapshot revision yang diminta tidak ditemukan.");
+        if (candidates.some(item => JSON.stringify(item) !== JSON.stringify(candidates[0]))) return jsonError(res, 409, "Terdapat snapshot revision yang saling bertentangan; pemulihan dibatalkan.");
+        const restored = buildRestoredProjectRevision(candidates[0], current, new Date().toISOString());
+        restored.project.ownerId = current.project.ownerId ?? principal.id;
+        restored.project.workspaceId = current.project.workspaceId ?? principal.workspaceId;
+        await persistProjectUpdate({ current: { manifest: current, etag: snapshot.etag }, next: restored,
+          expectedRevision: Number(body.expectedRevision), saveRevision, saveCurrent });
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(200).json({ manifest: restored, restoredFromRevision: Number(body.revision) });
+      } catch (error) {
+        const name = error instanceof Error ? error.name : "";
+        return jsonError(res, name.includes("Precondition") ? 409 : 502,
+          name.includes("Precondition") ? "Project berubah bersamaan. Muat ulang sebelum memulihkan." : "Revision gagal dipulihkan dari private storage.");
+      }
+    }
     const checked = validateIncoming(body?.manifest);
     if (!checked.manifest) return jsonError(res, 400, "Project Manifest tidak valid: " + checked.errors.join(" "));
     const manifest = checked.manifest;

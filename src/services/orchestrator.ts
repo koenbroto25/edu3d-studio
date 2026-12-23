@@ -173,6 +173,13 @@ export async function listProjectRevisions(id: string): Promise<ProjectManifest[
   return payload.revisions
 }
 
+export async function restoreProjectRevision(id: string, revision: number, expectedRevision: number): Promise<ProjectManifest> {
+  const response = await apiFetch('/api/projects', { method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'restore_revision', id, revision, expectedRevision }) })
+  const payload = await readJson<{ manifest: ProjectManifest }>(response)
+  return payload.manifest
+}
+
 export async function generateProjectDraft(input: {
   title: string
   brief: string

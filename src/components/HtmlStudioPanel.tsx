@@ -6,7 +6,7 @@ import { reconcileReferencedSourceText, restoreG04ProjectContext, updateReferenc
 import { demoThreeScene } from "../data/demo-three-scene"
 import { buildSceneAssetPackage, renderG04ChapterPlayerFiles, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer"
 import { createStoredZip } from "../services/zip-export"
-import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, saveProjectManifest } from "../services/orchestrator"
+import { generateProjectDraft, generateLearningDraft, generateLearningExperience, regenerateProjectSection, getProjectManifest, listProjectManifests, listProjectRevisions, migrateLegacyProjects, restoreProjectRevision, saveProjectManifest } from "../services/orchestrator"
 
 const kinds: Array<{ value: ProjectKind; label: string }> = [
   { value: "website", label: "Website" },
@@ -116,6 +116,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
   const [history, setHistory] = useState<Awaited<ReturnType<typeof listProjectRevisions>>>([])
   const [loadingProjects, setLoadingProjects] = useState(false)
   const [loadingProjectId, setLoadingProjectId] = useState("")
+  const [restoringRevision, setRestoringRevision] = useState<number | null>(null)
   const [migratingLegacy, setMigratingLegacy] = useState(false)
   const [migrationMessage, setMigrationMessage] = useState("")
   const [draftReady, setDraftReady] = useState(false)
@@ -277,7 +278,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     setError("")
   }
 
-  const projectContextLocked = Boolean(loadingProjectId || saving || generating || generatingExperience || generatingLearning || exportingZip || migratingLegacy || regeneratingSectionId)
+  const projectContextLocked = Boolean(loadingProjectId || restoringRevision !== null || saving || generating || generatingExperience || generatingLearning || exportingZip || migratingLegacy || regeneratingSectionId)
 
   const html = useMemo(() => {
     if (!title.trim() || !brief.trim()) return ""
@@ -617,6 +618,27 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     }
   }
 
+  async function restoreRevision(targetRevision: number) {
+    if (!projectId || !revision || targetRevision >= revision || restoringRevision !== null) return
+    setRestoringRevision(targetRevision); setError(""); setSavedMessage("")
+    try {
+      const restored = await restoreProjectRevision(projectId, targetRevision, revision)
+      setProjectId(restored.project.id); setCreatedAt(restored.project.createdAt); setRevision(restored.revision)
+      setTitle(restored.project.title); setBrief(restored.project.brief); setAudience(restored.audience.description); setKind(restored.project.kind)
+      setPages(restored.content.pages); setShots(restored.storyboard.shots)
+      setLearningArtifact(restored.learning ?? null); setLearningExperience(restored.learningExperience ?? null)
+      setLearningSubject(restored.learning?.subject ?? ""); setLearningGrade(restored.learning?.grade ?? ""); setLearningCurriculum(restored.learning?.curriculum ?? "")
+      const context = restoreG04ProjectContext(restored)
+      setG04ChapterCode(context.chapterCode); setSourceText(context.sourceText); setSourceRecords(context.sourceRecords)
+      onSceneChange(restored.threejs.scenes[0] ?? demoThreeScene); setSelectedPageId(restored.content.pages[0]?.id ?? "")
+      setHistory(await listProjectRevisions(projectId))
+      setSavedMessage(`Revision ${targetRevision} dipulihkan sebagai revision baru ${restored.revision}; riwayat lama tetap utuh.`)
+      await refreshProjects()
+    } catch (restoreError) {
+      setError(restoreError instanceof Error ? restoreError.message : "Revision gagal dipulihkan.")
+    } finally { setRestoringRevision(null) }
+  }
+
   async function downloadSiteZip() {
     if (!title.trim() || !brief.trim()) {
       setError("Isi judul dan brief terlebih dahulu.")
@@ -860,7 +882,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
         {savedMessage && <span className="feedback good" role="status" aria-live="polite">{savedMessage}</span>}
         {error && <span className="auth-error" role="alert" aria-live="assertive">{error}</span>}
       </div>
-      {history.length > 0 && <div className="project-history"><div className="panel-heading"><span>RIWAYAT REVISION</span><span className="tag">{history.length} snapshot</span></div>{history.slice(0, 5).map(item => <div className="project-history-item" key={item.revision}><b>Revision {item.revision}</b><small>{new Date(item.project.updatedAt).toLocaleString("id-ID")} · {item.project.title}</small></div>)}</div>}
+      {history.length > 0 && <div className="project-history"><div className="panel-heading"><span>RIWAYAT REVISION</span><span className="tag">{history.length} snapshot</span></div>{history.slice(0, 10).map(item => <div className="project-history-item" key={item.revision}><div><b>Revision {item.revision}</b><small>{new Date(item.project.updatedAt).toLocaleString("id-ID")} · {item.project.title}</small></div>{item.revision < revision && <button className="text-button" type="button" onClick={() => void restoreRevision(item.revision)} disabled={restoringRevision !== null || projectContextLocked}>{restoringRevision === item.revision ? "Memulihkan…" : "Pulihkan sebagai revisi baru"}</button>}</div>)}</div>}
       {html && <div className="html-preview"><div className="panel-heading"><span>PREVIEW TERISOLASI</span><span className="tag">SANDBOXED</span></div><iframe title="Pratinjau HTML hasil generator" sandbox="" srcDoc={html} /></div>}
     </section>
   )

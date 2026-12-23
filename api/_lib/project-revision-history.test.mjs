@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mergeProjectRevisionHistory, persistProjectUpdate } from "./project-revision-history.ts"
+import { buildRestoredProjectRevision, mergeProjectRevisionHistory, persistProjectUpdate } from "./project-revision-history.ts"
 
 function project(revision, title = "Project") {
   return { project: { id: "project-1", title }, revision }
@@ -107,3 +107,13 @@ test("history remains available when no immutable revision blob exists yet", () 
   const current = project(1, "Initial current")
   assert.deepEqual(mergeProjectRevisionHistory([], current), [current])
 })
+
+test("restores an old snapshot as a new revision without rolling back ownership metadata", () => {
+  const old = { project: { id: "project-1", title: "Old", ownerId: "old-owner", workspaceId: "old-workspace", updatedAt: "2026-01-01T00:00:00.000Z" }, revision: 2, content: "old" };
+  const current = { project: { id: "project-1", title: "Current", ownerId: "owner-current", workspaceId: "workspace-current", updatedAt: "2026-02-01T00:00:00.000Z" }, revision: 5, content: "current" };
+  const restored = buildRestoredProjectRevision(old, current, "2026-12-23T12:00:00.000Z");
+  assert.equal(restored.revision, 6); assert.equal(restored.content, "old");
+  assert.equal(restored.project.ownerId, "owner-current"); assert.equal(restored.project.workspaceId, "workspace-current");
+  assert.equal(restored.project.updatedAt, "2026-12-23T12:00:00.000Z");
+  assert.throws(() => buildRestoredProjectRevision(current, current, "2026-12-23T12:00:00.000Z"), /terdahulu/);
+});

@@ -3,6 +3,20 @@ export interface RevisionedProject {
   revision: number
 }
 
+export function buildRestoredProjectRevision<T extends RevisionedProject & { project: { id: string; updatedAt?: string; ownerId?: string; workspaceId?: string } }>(
+  snapshot: T, current: T, updatedAt: string
+): T {
+  if (snapshot.project.id !== current.project.id) throw new Error("Project ID tidak konsisten untuk pemulihan.");
+  if (!Number.isSafeInteger(snapshot.revision) || snapshot.revision < 1 || snapshot.revision >= current.revision) throw new Error("Hanya snapshot revision terdahulu yang dapat dipulihkan.");
+  if (!Number.isFinite(Date.parse(updatedAt))) throw new Error("Waktu pemulihan tidak valid.");
+  const restored = structuredClone(snapshot);
+  restored.revision = current.revision + 1;
+  restored.project = { ...restored.project, updatedAt,
+    ...(current.project.ownerId ? { ownerId: current.project.ownerId } : {}),
+    ...(current.project.workspaceId ? { workspaceId: current.project.workspaceId } : {}) } as T["project"];
+  return restored;
+}
+
 export interface ProjectSnapshot<T extends RevisionedProject> {
   manifest: T
   etag: string
