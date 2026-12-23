@@ -13,10 +13,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.endsWith('/src/three-runtime-entry.ts')) return 'three-core'
           if (id.includes('/node_modules/three/examples/jsm/')) return 'three-addons'
-          if (id.includes('/node_modules/three/src/renderers/')) return 'three-renderer'
-          if (id.includes('/node_modules/three/src/')) return 'three-core'
+          if (id.includes('/node_modules/three/src/math/') || id.endsWith('/node_modules/three/src/constants.js') || id.endsWith('/node_modules/three/src/utils.js')) return 'three-math'
+          if (id.includes('/node_modules/three/src/loaders/')) return 'three-loaders'
+          if (id.includes('/node_modules/three/src/')) return 'three-runtime'
         }
       }
     }
