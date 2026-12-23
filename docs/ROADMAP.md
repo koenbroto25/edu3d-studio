@@ -3474,3 +3474,64 @@ CI #2052 / run `51249609031` is also terminal SUCCESS (4/4) on code/fix SHA `33d
 
 No further code or production mutation is necessary to close the exact-head technical CI gate. Remaining work is the explicitly listed quality backlog and any separately authorized deployment phase. Do not describe the product as fully curriculum-verified, physical-device-certified, live-worker-accepted or production-deployed.
 
+
+
+---
+
+## MARATHON 56 — Exact-head closeout for CI #2054 (23 December 2026)
+
+**Canonical branch:** `main`  
+**Verified commit:** `4f435c3386569b20601764faacb812262fe37df5`  
+**Workflow:** Edu3D CI #2054 / run `51265775423` — terminal SUCCESS, all four required jobs passed.
+
+### Exact-head result
+
+| Required job | Conclusion |
+|---|---|
+| validate | **PASS** |
+| browser-e2e | **PASS** |
+| video-render | **PASS** |
+| release_scorecard | **PASS** |
+
+The release scorecard output is bound to the exact commit above and reports:
+- `result=TECHNICAL-READY`
+- `unresolvedCount=0`
+- `errors=[]`
+- SHA-256 is recomputed from every CI/W1–W8 evidence artifact; unsafe paths, missing files and mismatched bytes are rejected.
+
+CI run: https://github.com/koenbroto25/edu3d-studio/actions/runs/51265775423
+
+### Retained evidence artifacts
+
+| Evidence | GitHub artifact ID | Status at verification |
+|---|---:|---|
+| validate-evidence | `17634726650` | Uploaded; not expired |
+| video-render package lock | `17634149400` | Uploaded; not expired |
+| browser-evidence | `17633782724` | Uploaded; not expired |
+| RV-03 Remotion acceptance | `17633728886` | Uploaded; not expired |
+| release-readiness evidence | `17633004903` | Uploaded; not expired |
+
+Artifact retention is controlled by GitHub Actions and is not permanent archival. Preserve/download the release bundle separately if long-term retention is required.
+
+### Final disposition — supersedes earlier pending status for this SHA
+
+- **Exact-head automated engineering acceptance:** PASS on `4f435c3386569b20601764faacb812262fe37df5`.
+- **W9 release scorecard:** TECHNICAL-READY; zero unresolved scorecard items; zero errors.
+- **W1 academic/source assurance:** PARTIAL and intentionally unchanged. 3/9 crosswalks verified; 6/9 source-mapped only; 9/9 chapter content remains item-level `UNVERIFIED`; 21 alignment review signals retained.
+- **Browser assurance:** Chromium automation PASS; Firefox/WebKit, physical-device and human screen-reader certification remain unverified.
+- **W7/W8:** simulation-only; live worker/storage integration remains disabled.
+- **Production/deployment:** not performed. No Vercel deployment or promotion, production data/storage mutation, worker activation, paid provider call or external publishing was performed.
+
+### Remaining work and release boundary
+
+The automated technical CI gate is closed for the verified commit. The remaining items are quality/coverage work, not failed CI jobs:
+1. Complete source-backed crosswalk and item-level academic review; do not convert `UNVERIFIED` to PASS without evidence.
+2. Preserve all 21 alignment review signals until objective metadata is traceable end-to-end and each signal has an evidence-backed disposition.
+3. Resolve G04-M03 source-boundary conflict and G04-M07 held Q07 item only after authoritative curriculum/source review.
+4. Add Firefox/WebKit coverage only when reproducible in CI; separately plan physical-device and human accessibility testing.
+5. Keep W7/W8 production flags OFF until a separately approved live-runtime readiness and security review.
+6. Treat deployment/promotion as a separate authorized release decision.
+
+**Overall project label:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`. Do not describe this state as fully curriculum-verified, cross-browser certified, accessibility-certified, live-worker accepted or production deployed.
+
+A documentation-only commit following this section requires its own exact-head CI run before that newer documentation HEAD can be called CI-verified. The CI #2054 evidence above remains valid for the exact commit it tested.
