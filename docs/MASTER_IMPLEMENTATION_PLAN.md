@@ -637,3 +637,23 @@ These are application/workflow defects and therefore product blockers. M03/M09/Q
 **Neon schema discovery:** current membership role constraint permits owner/admin/editor/viewer/student, not reviewer. The reviewer-role + content_reviews schema migration was prepared, applied only to a temporary test branch, verified by catalog query, then discarded. No production schema/data mutation. The SQL is retained under `db/migrations/` for later controlled rollout.
 
 **Remaining parallel lanes:** authenticated review persistence/queue and role-aware access; Admin membership provisioning; learner delivery scope and progress controls; full restore conflict/isolation acceptance; portable 3D offline package and physical device acceptance. M03/M09/Q07 and item-level academic review remain continuous content operations.
+
+## MARATHON 68 — next implementation gate (23 December 2026)
+
+Pre-work documentation HEAD: `d56a65312e36635f42a32ef1c8b942361c0ea990`; CI #2078 / run 51368895276 terminal SUCCESS 4/4 (validate, browser-e2e, video-render, release_scorecard). This verifies the pre-work SHA only; this addendum advances documentation and requires a new exact-head CI.
+
+### Work package sequence
+
+1. **PFA-03 — verified identity/capabilities first.** Inspect Neon Auth JWT/JWKS integration and membership lookup. Define server-derived principal claims, active/suspended membership semantics, workspace scope and an explicit capability registry. Deny by default. Apply guards to projects, revisions, assets, jobs, AI, review and publication endpoints. Add route/method matrix tests for anonymous, invalid token, suspended membership, wrong role, wrong workspace, client-forged owner/workspace, IDOR and self-approval.
+2. **PFA-04 — Admin lifecycle.** Add Admin-only invite/bootstrap, member activation, role assignment/change, suspension/reactivation, workspace membership controls and immutable audit events. Test least-privilege and separation of duties.
+3. **PFA-01 — durable review.** Persist the already-tested state machine; bind every review to content/project revision; implement assignment queue, comments, change requests, resubmission, approve/reject and immutable actor/time/version audit. Connect author and reviewer UI only after API authorization is covered.
+4. **PFA-02 — server publication guard.** Publish only the exact approved revision; deny by default; reject unapproved/stale revision, revoke on unpublish, invalidate learner access and verify no client can set an approval flag. Retain preview label for G04 preview.
+5. **PFA-06 — learner delivery.** Decide and record authenticated course/assignment/progress delivery vs static/offline export; implement learner data isolation, answer-key exclusion, access revocation and progress semantics consistent with that scope.
+6. **PFA-07 — portable 3D/offline.** Close package dependencies/assets with provenance and checksums, test fresh browser context with network disabled, missing asset recovery, responsive/touch and browser coverage. Clearly distinguish emulated evidence from physical-device evidence.
+7. **W9 — final product gate.** Focused tests, full four-job CI, artifact digest verification, final W9 and same-SHA roadmap/status/release/audit alignment. `TECHNICAL-READY` alone does not close product acceptance.
+
+### Parallel work constraints
+
+Identity/capability contract is the shared prerequisite. Admin provisioning, durable review, publication and learner delivery may be developed in parallel only after that contract and schema ownership are frozen. Three.js offline packaging is an independent lane against frozen manifest/asset contracts. Integration and writes to shared files remain serialized on canonical main; no alternate branch/PR. CI failures require log inspection, root-cause repair, focused retest and full exact-head CI. Do not cancel active evidence workflows solely to reduce queue time.
+
+No production migration, live Neon/Blob mutation, deployment, worker activation, paid provider call or external publication is authorized. Any database change requires disposable non-production validation and explicit separate approval before production.
