@@ -19,7 +19,7 @@ test("exports nine chapter-scoped learner players with all 36 online sessions an
   manifest.learningExperience = selected.experience
   manifest.revision = 7
 
-  const files = renderG04ChapterPlayerFiles(manifest)
+  const files = renderG04ChapterPlayerFiles(manifest, { mode: "preview" })
   assert.equal(Object.keys(files).length, 9)
 
   let totalOnlineSessions = 0
@@ -62,5 +62,5 @@ test("does not add G04 chapter players to a generic project", () => {
     brief: "No CADAS source references",
     kind: "website"
   })
-  assert.deepEqual(renderG04ChapterPlayerFiles(manifest), {})
+  assert.deepEqual(renderG04ChapterPlayerFiles(manifest, { mode: "preview" }), {})
 })

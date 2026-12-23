@@ -145,7 +145,11 @@ function relativeRoute(fromRoute: string, toRoute: string): string {
  * Build one learner-safe chapter player per CADAS G04 chapter.
  * The export is emitted only when the current manifest is demonstrably linked to G04.
  */
-export function renderG04ChapterPlayerFiles(manifest: ProjectManifest): Record<string, string> {
+import { assertLearnerPublicationAllowed, type ContentReviewRecord } from "../domain/content-review.ts"
+
+export function renderG04ChapterPlayerFiles(manifest: ProjectManifest, options: { mode?: "preview" | "published"; publication?: ContentReviewRecord } = {}): Record<string, string> {
+ const mode=options.mode??"published";
+ if(mode==="published"){if(!options.publication)throw new Error("Publikasi learner ditolak: bukti persetujuan dan publikasi Admin wajib tersedia.");assertLearnerPublicationAllowed(options.publication);if(options.publication.contentVersion!==manifest.revision)throw new Error("Publikasi learner ditolak: versi persetujuan tidak cocok dengan revision manifest.");}
   const persistedSourceIds = new Set([
     ...manifest.sources.map(source => source.id),
     ...(manifest.learningExperience?.sourceDossier.sourceRefs ?? []).map(ref => ref.sourceId)
@@ -160,7 +164,7 @@ export function renderG04ChapterPlayerFiles(manifest: ProjectManifest): Record<s
       project: {
         ...manifest.project,
         title: chapter.studentTitle,
-        brief: `${chapter.scope} Batas materi: ${chapter.boundary} Status sumber: ${chapter.sourceStatus}. Status crosswalk bukan persetujuan akademik; semua bab tetap memerlukan review guru/pemilik sumber sebelum rilis. Bab M03–M09 masih materi kerja berbasis mapping.`
+        brief: `${mode === "preview" ? "PRATINJAU — BELUM DISETUJUI UNTUK LEARNER. Hanya untuk pemeriksaan internal; bukan materi terbit." : "VERSI TERBIT — persetujuan tercatat."} ${chapter.scope} Batas materi: ${chapter.boundary} Status sumber: ${chapter.sourceStatus}. Status crosswalk bukan persetujuan akademik; semua bab tetap memerlukan review guru/pemilik sumber sebelum rilis. Bab M03–M09 masih materi kerja berbasis mapping.`
       },
       outputs: ["html", "learning"],
       sources: chapter.sources,
