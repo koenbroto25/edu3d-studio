@@ -21,10 +21,13 @@ The exact-head engineering pipeline is green, but the application does **not** y
 
 ## Product-critical gaps (must close)
 
-### Implementation update — current source SHA 22ff043e3240a03b73fb7e4df56f77a03fcaf96c
+### Implementation update — current source SHA 48739abfd727cca85e5f503c02e7d84f75a8c6a3
 
 - Added a tested content-review domain state machine for submit, reviewer assignment, change requests, author resubmission, approval/rejection, publication and unpublication, with actor/time/version history and self-approval prevention. This is domain logic only; it is not yet persisted or exposed through authenticated API/UI, so PFA-01 remains OPEN.
-- G04 player generation is now preview-only in the client renderer. Calling it without explicit preview mode, or attempting a published mode, is denied. Preview HTML carries a visible “PRATINJAU — BELUM DISETUJUI UNTUK LEARNER” notice. This prevents the browser ZIP path from claiming learner publication, but is not yet a server-side approval/publishing service; PFA-02 remains OPEN until the server owns approval records and enforces publication.
+- G04 player generation is preview-only in the client renderer. It rejects calls without explicit preview mode and rejects any attempt to request a published mode. Preview HTML carries a visible “PRATINJAU — BELUM DISETUJUI UNTUK LEARNER” notice. This prevents the browser ZIP path from claiming learner publication, but is not yet a server-side approval/publishing service; PFA-02 remains OPEN until the server owns approval records and enforces publication.
+- Project create/save/reopen, private revision history, and recovery of local drafts were already present. A new restore-revision API and UI now restore an older snapshot as a new revision, preserving current owner/workspace metadata and using an ETag/expected-revision conflict check. A focused Playwright test was added; exact-head CI is still required before marking this workflow PASS.
+- Three.js already has synthetic unit coverage for scene validation, GLB fetch/parse/unmount races, WebGL context-loss/restoration, and resource disposal. The remaining PFA-07 work is portable package closure/reopen and real-device GPU/touch acceptance, not the absence of all renderer lifecycle tests.
+- Neon schema inspection confirmed membership role values are constrained to owner/admin/editor/viewer/student and there is currently no reviewer role. A migration adding reviewer and a private `content_reviews` table was tested on a temporary Neon branch and that branch was discarded. The migration is committed as source only; production schema was not changed.
 
 
 
@@ -34,7 +37,7 @@ The exact-head engineering pipeline is green, but the application does **not** y
 | PFA-02 | Publication guard absent | G04 learner-player export can be generated without checking an approved release state. A warning in the brief is not enforcement. | Server/domain-level deny-by-default publication gate; approved-only learner package tests; unpublish/revoke tests. |
 | PFA-03 | Role model incomplete | Current API principal is admin/service; teacher/reviewer/learner scopes and separation of duties are not represented. | Explicit role/capability matrix, server-side authorization tests, cross-workspace and self-approval denial tests. |
 | PFA-04 | Admin/user/workspace lifecycle incomplete | UI has no demonstrated Admin user/membership provisioning, role assignment, reviewer assignment, or workspace management journey. | Admin browser/API journey for invite/bootstrap, activation, role changes, suspension and workspace isolation. |
-| PFA-05 | Project lifecycle not fully integrated in primary workspace | Private project API and revision-history helpers exist, but the visible primary App workflow is job/scene/asset focused and does not demonstrate full create-save-reopen-recover lifecycle across roles. | Browser E2E from project creation through revision, conflict, restore/reopen and isolation. |
+| PFA-05 | Project revision recovery and cross-workspace acceptance | Project create/save/reopen, private revision history, and local draft recovery exist; restore-as-new-revision API/UI and focused E2E were added on the current branch. | Exact-head browser E2E for restore, plus stale-revision conflict and cross-workspace denial tests. |
 | PFA-06 | Learner delivery is export-centric | Static HTML player provides local device progress; no authenticated learner identity/course assignment/progress service is evidenced in the audited UI/API. | Learner access authorization, assignment, progress persistence/isolation and revoke tests, or explicitly scope the product as static-export tooling. |
 | PFA-07 | 3D portability and real-device acceptance incomplete | Existing CI covers Chromium/synthetic tests, not the full real-device and offline portable-package acceptance contract. | Fixture-backed asset closure/checksum, fresh-context offline reopen, responsive/touch and real WebGL device evidence; label synthetic tests accurately. |
 
@@ -57,3 +60,16 @@ The exact-head engineering pipeline is green, but the application does **not** y
 Do not expose G04 learner packages as approved/published until PFA-02 is implemented. Preview/testing must be visibly labelled as preview and remain distinct from publication. Do not change content records to approved to bypass the gate. Do not deploy or mutate production services as part of this audit.
 
 **Final audit conclusion:** technical CI is green; product acceptance is pending on PFA-01–PFA-07. This is a real product gap, not an academic-content backlog issue.
+
+
+## Parallel implementation checkpoint — 23 December 2026
+
+**Current source SHA:** `48739abfd727cca85e5f503c02e7d84f75a8c6a3`.
+
+- PFA-01: review transition domain and unit tests are implemented; authenticated persistence, membership-backed reviewer assignment, review queue UI and durable API audit remain OPEN.
+- PFA-02: client G04 export is preview-only and visibly marked unapproved. There is deliberately no browser-side published mode. Server-owned approval records and learner publication delivery remain OPEN.
+- PFA-03/PFA-04: read-only Neon inspection verified the membership schema and existing roles. Reviewer role + content-review table migration was successfully prepared and schema-checked on a temporary branch; temporary branch was discarded. Production DB was not changed. Admin membership provisioning and role-aware UI/API guards remain OPEN.
+- PFA-05: safe restore-as-new-revision API, service helper, UI action and focused E2E were added. Await exact-head CI.
+- PFA-07: current code already covers scene schema, GLB fetch/parse/unmount races, WebGL restore state and resource disposal with synthetic tests. Offline package closure and real-device checks remain OPEN.
+
+**No production migration, deployment, live worker activation or external publishing was performed.**

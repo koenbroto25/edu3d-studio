@@ -2746,3 +2746,12 @@ These are application/workflow defects and therefore product blockers. M03/M09/Q
 **Source SHA at checkpoint:** `22ff043e3240a03b73fb7e4df56f77a03fcaf96c` (CI #2070 was started for this SHA; see Actions run evidence). The pure domain review lifecycle now has automated transition tests. G04 learner packages are explicitly preview-only in the browser and visibly labelled unapproved; there is no client-side “published” escape hatch. These are partial closures only: PFA-01 still needs authenticated persistence/UI, reviewer identity and durable audit; PFA-02 still needs server-owned approval state and a protected publication endpoint. Do not call either complete.
 
 **Next parallel lanes:** (A) authenticated review API and membership role model, (B) Admin workflow UI and workspace provisioning, (C) project lifecycle and revision/recovery acceptance, (D) learner access/progress scope decision, (E) Three.js portability/device acceptance. No production data migration or deployment in this checkpoint.
+
+
+## Product-first parallel checkpoint — 23 December 2026
+
+**Source SHA:** `48739abfd727cca85e5f503c02e7d84f75a8c6a3`. Implemented: content-review domain state machine/tests; G04 browser export restricted to explicit, visibly marked preview; project revision restore as a new revision with ownership preservation and ETag conflict protection; UI restore action and E2E coverage. CI for this SHA and subsequent documentation-only updates must be verified independently.
+
+**Neon schema discovery:** current membership role constraint permits owner/admin/editor/viewer/student, not reviewer. The reviewer-role + content_reviews schema migration was prepared, applied only to a temporary test branch, verified by catalog query, then discarded. No production schema/data mutation. The SQL is retained under `db/migrations/` for later controlled rollout.
+
+**Remaining parallel lanes:** authenticated review persistence/queue and role-aware access; Admin membership provisioning; learner delivery scope and progress controls; full restore conflict/isolation acceptance; portable 3D offline package and physical device acceptance. M03/M09/Q07 and item-level academic review remain continuous content operations.

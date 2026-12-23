@@ -1,3 +1,18 @@
+# Release report — product-first parallel checkpoint (23 December 2026)
+
+**Source SHA:** `48739abfd727cca85e5f503c02e7d84f75a8c6a3`  
+**Disposition:** `PRODUCT=ACCEPTANCE_PENDING / CONTENT=CONTINUOUS_REVIEW / DEPLOYMENT=NOT_DEPLOYED`.
+
+This checkpoint adds a tested content-review domain state machine, restricts client-side G04 learner packages to visibly marked preview-only exports, and adds safe project revision recovery as a new revision with owner/workspace preservation and optimistic concurrency checks. Focused unit and browser tests were added. Exact-head CI must pass before treating the changes as accepted.
+
+The Neon membership schema was inspected read-only. A migration adding the reviewer role and content-review table was tested on a temporary branch, schema-verified, then discarded. No production migration was applied. See `db/migrations/20261223_001_content_review.sql`.
+
+PFA-01–PFA-04 remain open pending authenticated review persistence/UI, server-side authorization and Admin provisioning. PFA-05 has a new restore flow awaiting CI and conflict/isolation evidence. PFA-06 remains a learner delivery scope/access decision. PFA-07 has synthetic lifecycle test coverage but still needs complete offline package and real-device evidence.
+
+No deployment, production mutation, live worker activation, paid provider call or external publishing was performed.
+
+---
+
 # Release report — product-first audit update (23 December 2026)
 
 **Current audited source SHA:** `0163187a09b92532346ec9477e35794f5633d958`  
