@@ -1,8 +1,8 @@
 export type ContentReviewStatus = "draft" | "submitted" | "changes_requested" | "approved" | "rejected";
 export type ContentReviewRole = "admin" | "author" | "reviewer";
-export interface ContentReviewEvent { action: "submit" | "assign" | "request_changes" | "resubmit" | "approve" | "reject" | "publish" | "unpublish"; actorId: string; at: string; version: number; comment?: string; assigneeId?: string; }
+export interface ContentReviewEvent { action: "submit" | "assign" | "request_changes" | "resubmit" | "approve" | "reject" | "publish" | "unpublish" | "revision_invalidated"; actorId: string; at: string; version: number; comment?: string; assigneeId?: string; }
 export interface ContentReviewRecord { status: ContentReviewStatus; contentVersion: number; approvedVersion: number | null; assignedReviewerId: string | null; published: boolean; history: ContentReviewEvent[]; }
-export interface ContentReviewCommand { action: ContentReviewEvent["action"]; actor: { id: string; role: ContentReviewRole }; at: string; comment?: string; assigneeId?: string; }
+export interface ContentReviewCommand { action: Exclude<ContentReviewEvent["action"], "revision_invalidated">; actor: { id: string; role: ContentReviewRole }; at: string; comment?: string; assigneeId?: string; }
 export function createContentReviewRecord(contentVersion = 1): ContentReviewRecord {
  if (!Number.isSafeInteger(contentVersion) || contentVersion < 1) throw new Error("Versi konten tidak valid.");
  return { status:"draft",contentVersion,approvedVersion:null,assignedReviewerId:null,published:false,history:[] };
@@ -28,4 +28,26 @@ export function transitionContentReview(current:ContentReviewRecord,c:ContentRev
 }
 export function assertLearnerPublicationAllowed(r:Pick<ContentReviewRecord,"status"|"contentVersion"|"approvedVersion"|"published">):void{
  if(r.status!=="approved"||!r.published||r.approvedVersion!==r.contentVersion)throw new Error("Publikasi learner ditolak: versi konten harus disetujui dan diterbitkan oleh Admin.");
+}
+
+/** Invalidate approval and publication whenever the canonical project revision advances. */
+export function invalidateContentReviewForRevision(current: ContentReviewRecord, nextVersion: number, at: string): ContentReviewRecord {
+ if (!Number.isSafeInteger(nextVersion) || nextVersion <= current.contentVersion || !Number.isFinite(Date.parse(at))) {
+  throw new Error("Revision baru dan waktu invalidasi tidak valid.");
+ }
+ return {
+  ...current,
+  status: "draft",
+  contentVersion: nextVersion,
+  approvedVersion: null,
+  assignedReviewerId: null,
+  published: false,
+  history: [...current.history, {
+   action: "revision_invalidated",
+   actorId: "system:project-revision",
+   at,
+   version: nextVersion,
+   comment: "Approval dan publication dibatalkan karena project revision berubah."
+  }]
+ };
 }
