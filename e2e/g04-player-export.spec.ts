@@ -55,6 +55,7 @@ async function serveDirectory(root: string) {
 
 async function mockWorkspaceAndProjectApi(page: import("@playwright/test").Page, options: { failProjectWrites?: boolean } = {}) {
   const savedManifests = new Map<string, Record<string, any>>()
+  const revisionSnapshots = new Map<string, Map<number, Record<string, any>>>()
   await page.route("**/api/**", async route => {
     const request = route.request()
     const url = new URL(request.url())
@@ -68,18 +69,44 @@ async function mockWorkspaceAndProjectApi(page: import("@playwright/test").Page,
           await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Simulated private storage unavailable" }) })
           return
         }
-        const payload = await request.postDataJSON() as { manifest?: Record<string, any> }
+        const payload = await request.postDataJSON() as { action?: string; id?: string; revision?: number; expectedRevision?: number; manifest?: Record<string, any> }
+        if (payload.action === "restore_revision" && payload.id && Number.isInteger(payload.revision) && Number.isInteger(payload.expectedRevision)) {
+          const current = savedManifests.get(payload.id)
+          const snapshot = revisionSnapshots.get(payload.id)?.get(payload.revision!)
+          if (!current || current.revision !== payload.expectedRevision || !snapshot) {
+            await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "revision conflict or snapshot missing" }) })
+            return
+          }
+          const history = revisionSnapshots.get(payload.id) ?? new Map<number, Record<string, any>>()
+          history.set(current.revision, structuredClone(current))
+          revisionSnapshots.set(payload.id, history)
+          const restored = structuredClone(snapshot)
+          restored.revision = current.revision + 1
+          restored.project.updatedAt = "2026-12-23T12:00:00.000Z"
+          savedManifests.set(payload.id, restored)
+          await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ manifest: restored, restoredFromRevision: payload.revision }) })
+          return
+        }
         if (!payload.manifest) {
           await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "manifest missing" }) })
           return
+        }
+        const prior = savedManifests.get(payload.manifest.project.id)
+        if (request.method() === "PATCH" && prior) {
+          const history = revisionSnapshots.get(payload.manifest.project.id) ?? new Map<number, Record<string, any>>()
+          history.set(prior.revision, structuredClone(prior))
+          revisionSnapshots.set(payload.manifest.project.id, history)
         }
         savedManifests.set(payload.manifest.project.id, structuredClone(payload.manifest))
         await route.fulfill({ status: request.method() === "POST" ? 201 : 200, contentType: "application/json", body: JSON.stringify({ manifest: payload.manifest }) })
         return
       }
       if (url.searchParams.has("id") && url.searchParams.get("history") === "1") {
-        const current = savedManifests.get(url.searchParams.get("id") || "")
-        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ revisions: current ? [current] : [] }) })
+        const id = url.searchParams.get("id") || ""
+        const current = savedManifests.get(id)
+        const snapshots = [...(revisionSnapshots.get(id)?.values() ?? [])]
+        const revisions = [...snapshots, ...(current ? [current] : [])].sort((a, b) => b.revision - a.revision)
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ revisions }) })
         return
       }
       if (url.searchParams.has("id")) {
@@ -257,4 +284,22 @@ test("shows a recoverable save error and does not add a phantom project when pri
   await expect(page.getByRole("alert")).toContainText("Simulated private storage unavailable")
   await expect(page.locator(".project-library-item")).toHaveCount(0)
   await expect(page.getByRole("button", { name: /Simpan proyek privat/ })).toBeEnabled()
+})
+
+test("restores an earlier project revision as a new revision without deleting history", async ({ page }) => {
+  await mockWorkspaceAndProjectApi(page)
+  await page.goto("/")
+  const chapter = G04_CHAPTERS.find(item => item.code === "G04-M03")!
+  await page.locator("#g04-chapter-select").selectOption("G04-M03")
+  await page.getByRole("button", { name: "Muat bab G04 yang dipilih" }).click()
+  await page.getByRole("button", { name: /Simpan proyek privat/ }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Tersimpan · revision 1" })).toBeVisible()
+  const title = page.getByLabel("Nama proyek")
+  await title.fill("Temporary revision title")
+  await page.getByRole("button", { name: /Simpan revisi proyek/ }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Tersimpan · revision 2" })).toBeVisible()
+  await page.getByRole("button", { name: "Pulihkan sebagai revisi baru" }).click()
+  await expect(page.getByRole("status").filter({ hasText: "dipulihkan sebagai revision baru 3" })).toBeVisible()
+  await expect(title).toHaveValue(chapter.studentTitle)
+  await expect(page.getByText("Revision 2", { exact: false })).toBeVisible()
 })
