@@ -14,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 type ReviewRow = {
   workspaceId: string; projectId: string; contentVersion: number; status: ContentReviewStatus;
   approvedVersion: number | null; assignedReviewerId: string | null; published: boolean;
-  history: ContentReviewEvent[]; submittedBy: string | null; updatedAt: string;
+  history: ContentReviewEvent[]; submittedBy: string | null; approvedBy: string | null; updatedAt: string;
 };
 function toRecord(row: ReviewRow): ContentReviewRecord {
   if (!Array.isArray(row.history)) throw new Error("Review history tidak valid.");
@@ -35,7 +35,7 @@ async function readProject(id: string): Promise<ProjectManifest | null> {
 function mapRow(row: ReviewRow) {
   return { projectId: row.projectId, status: row.status, contentVersion: Number(row.contentVersion),
     approvedVersion: row.approvedVersion, assignedReviewerId: row.assignedReviewerId,
-    published: row.published, history: row.history, updatedAt: row.updatedAt };
+    published: row.published, history: row.history, approvedBy: row.approvedBy, updatedAt: row.updatedAt };
 }
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "GET" && req.method !== "POST") return methodNotAllowed(res, "GET, POST");
@@ -55,7 +55,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       let rows: ReviewRow[];
       if (principal.role === "admin") {
         rows = projectId
-          ? await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", updated_at::text AS "updatedAt" FROM public.content_reviews WHERE workspace_id = ${workspaceId}::uuid AND project_id = ${projectId}::uuid` as ReviewRow[]
+          ? await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", approved_by::text AS "approvedBy", updated_at::text AS "updatedAt" FROM public.content_reviews WHERE workspace_id = ${workspaceId}::uuid AND project_id = ${projectId}::uuid` as ReviewRow[]
           : await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", updated_at::text AS "updatedAt" FROM public.content_reviews WHERE workspace_id = ${workspaceId}::uuid ORDER BY updated_at DESC LIMIT 100` as ReviewRow[];
       } else if (principal.role === "reviewer") {
         rows = await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", updated_at::text AS "updatedAt" FROM public.content_reviews WHERE workspace_id = ${workspaceId}::uuid AND assigned_reviewer_id = ${actorId}::uuid ORDER BY updated_at DESC LIMIT 100` as ReviewRow[];
@@ -89,7 +89,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       ...(typeof body?.comment === "string" ? { comment: body.comment } : {}),
       ...(assigneeId ? { assigneeId } : {}) });
     const submittedBy = action === "submit" || action === "resubmit" ? actorId : previous?.submittedBy ?? actorId;
-    const approvedBy = action === "approve" ? actorId : next.status === "approved" ? null : null;
+    const approvedBy = action === "approve" ? actorId : next.status === "approved" ? previous?.approvedBy ?? null : null;
     const history = JSON.stringify(next.history);
     let saved: ReviewRow[];
     if (!previous) {
