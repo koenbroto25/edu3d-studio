@@ -5,6 +5,7 @@ import type { ProjectScene } from './domain/project-manifest'
 import { demoThreeScene } from './data/demo-three-scene'
 const HtmlStudioPanel = lazy(() => import('./components/HtmlStudioPanel'))
 const ReviewQueuePanel = lazy(() => import('./components/ReviewQueuePanel'))
+const MembershipAdminPanel = lazy(() => import('./components/MembershipAdminPanel'))
 import manifest from './data/scene-manifest.json'
 import { parseSceneManifest } from './services/manifest'
 import {
@@ -275,6 +276,7 @@ export default function App() {
         <span className="status">{(principalRole ?? 'ADMIN').toUpperCase()} SESSION</span>
         <button className="logout" onClick={signOut}>Keluar</button>
       </header>
+      {principalRole === 'admin' && <Suspense fallback={<div className="scene-loading">Memuat administrasi membership…</div>}><MembershipAdminPanel /></Suspense>}
       <Suspense fallback={<div className="scene-loading">Memuat workflow review…</div>}>
         <ReviewQueuePanel role={principalRole === 'author' ? 'author' : 'admin'} />
       </Suspense>
