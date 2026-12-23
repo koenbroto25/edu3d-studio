@@ -1,3 +1,53 @@
+## MARATHON 65 — finalization reconciliation and exact-head evidence (23 December 2026)
+
+**Pre-work alignment:** re-read `AGENTS.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/RELEASE-REPORT-2026-12-18.md`, and `docs/ARCHITECTURE.md` from canonical `main`. Work remained on `main`; no branch, PR, deployment, production mutation, paid provider call, worker activation, or external publication was performed.
+
+### Exact-head verification
+
+- Canonical branch: `main`.
+- Code + documentation SHA inspected: `f88d475f1512ae41145493d32f7e6938e9ae5cc4`.
+- CI #2064 / run `51305532594`: terminal **SUCCESS**, all four jobs passed on that exact SHA:
+  - `validate`: PASS (API/helper tests, W1 report generation, typecheck, build and dependency audit).
+  - `browser-e2e`: PASS (Chromium automation).
+  - `video-render`: PASS (Remotion tests/typecheck/build, canonical acceptance render, frame snapshots, RV-03 metadata and RV-04 audio/video stream verification).
+  - `release_scorecard`: PASS (immutable W1–W8 evidence bundle and W9 scorecard).
+- W9: `TECHNICAL-READY`, `unresolvedCount=0`, `errors=[]`. This is automated technical readiness, not content-complete or deployment authorization.
+- CI #2064 evidence artifacts:
+  - release-readiness-evidence ID `17650807061`, SHA-256 `ca87d2d07a242c0f71d918c47551b800c7e577b4e06405baf1792177944e84ed`;
+  - validate-evidence ID `17649378850`, SHA-256 `2485c68e79c395da3887f22ba2b6c747762b79fbd11bbbae0ca344a31fb712ef`;
+  - browser-evidence ID `17650028228`, SHA-256 `f1db163e198a5634ffea339ae5a8125e04269ededf875dada407c18e06523b05`;
+  - RV-03/RV-04 acceptance ID `17651795916`, SHA-256 `44a1f8ec977f75537f21429e1261b487b60905410ac8571021d17750e92ccbbe`;
+  - video-render-package-lock ID `17652185077`, SHA-256 `1cf391dbd4ccd5659cc272ee1aa233a4f1e18bbdcde701a5bfc3aca745d275fa`.
+
+### W1 content assurance — exact limits retained
+
+- 9/9 chapters structural PASS; 0 structural failures.
+- 8/9 section-level crosswalks verified; 1/9 source-mapped-only (M09).
+- 9/9 chapters remain item-level content-unverified.
+- 31/31 source references resolve to pinned source IDs/locators; 9/9 answer-key isolation checks PASS.
+- M03 CP-versus-essential-material discrepancy remains unresolved; working ceiling stays 100.
+- M07 Q07 remains HOLD and excluded from learner scoring/export.
+- M09 remains draft integration mapping.
+- 21 assessment-alignment review signals remain visible/open. Structural lint and source-reference resolution do not prove every question, answer, hint, feedback statement, or curriculum claim.
+
+### W2–W9 assurance boundary
+
+- W2/W3 browser evidence is Chromium automation only. Firefox/WebKit execution, physical-device certification, and human screen-reader testing are not claimed.
+- W4 WebGL lifecycle/context-restoration assertions are synthetic/headless evidence, not physical GPU testing.
+- W5 deterministic Remotion render and RV-03/RV-04 stream checks passed; this does not establish item-level academic correctness.
+- W7/W8 evidence remains deterministic local simulation. Production worker/storage flags remain OFF.
+- W9 technical scorecard passed with zero automated unresolved findings; it does not override W1's explicit content limitations.
+
+### Final disposition and next gate
+
+**Disposition at inspected SHA:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`.
+
+This reconciliation records the verified exact-head CI and preserves every known content and environment limitation. It does not fabricate closure of the 21 alignment signals or item-level content verification. Any subsequent documentation commit must receive its own exact-head four-job CI before the documentation freeze is considered verified.
+
+**No-go controls:** no Vercel deployment/promotion, production Neon/Blob mutation, live worker activation, paid provider call, OAuth publication, or external publishing.
+
+---
+
 ## POLICY OVERRIDE — NO EXTERNAL APPROVAL DEPENDENCIES (21 December 2026)
 
 **This policy supersedes every active roadmap statement that makes external reviewer, teacher, physical-device, private-Blob credential, or product-owner approval a prerequisite.** Older approval language below is retained only as historical context; it is not an active gate.
