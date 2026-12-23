@@ -3005,3 +3005,31 @@ No Vercel deployment, production Neon/Blob mutation, live worker activation, pai
 
 ### Deployment gate
 **HOLD — no Vercel deployment yet.** Preview is allowed only after the latest candidate exact-head CI proves the chunk warning is gone and the bundle comparison is acceptable. Production remains gated on Preview UAT for sign-in, protected APIs, asset upload/read, and core editor journeys. SSO Deployment Protection remains enabled. No production Neon/Blob mutation, live worker activation, paid provider call, OAuth publication, or external publishing.
+
+
+## MARATHON 48 — Final technical readiness and Preview deployment (23 December 2026)
+
+**Authoritative code HEAD on `main`:** `77f63ba7b3de3047147aaf842e498cf562a6f7b6`  
+**Main-branch CI:** run `51226254157` — all 4 required jobs PASS (validate, browser-e2e, video-render, release_scorecard).  
+**Release scorecard:** `TECHNICAL-READY`, `unresolvedCount: 0`.
+
+### Merged implementation
+- PR #34 merged as `53c292b4c470e5a773deab19d94bc5c92962524b`: Three.js chunk graph consolidated to remove circular chunk dependencies while keeping all emitted chunks below the unchanged 500 kB warning threshold.
+- PR #35 merged as `77f63ba7b3de3047147aaf842e498cf562a6f7b6`: WebGL context-restore E2E test now allows up to 15 seconds for initial software-WebGL canvas initialization under concurrent CI load. The actual context-loss/restore assertions remain intact.
+- Exact main-head evidence: 274/274 unit tests pass; 17/17 Chromium E2E pass with **zero flaky tests**; RV-03/RV-04 video evidence passes; W9 passes.
+- Verified Three.js chunk sizes: `three-runtime` 490.90 kB; `three-math` 74.55 kB; `three-loaders` 7.60 kB; `three-addons` 66.97 kB. No `Circular chunk` warning; no chunk exceeds 500 kB.
+- Vercel build emitted one non-blocking third-party Rollup annotation notice in `zod/v4/core/util.js`; the annotation comment is removed by Rollup. This is distinct from the resolved Three.js circular-chunk issue.
+
+### Vercel Preview
+- Preview deployment READY: `dpl_22CRxLctknydWbKzBZyyb6ZtWbAg`, URL https://edu3d-studio-3cjotgmtl-apphubsite.vercel.app.
+- Source SHA: `963194dd18eb16c4f6153be4c50a4e43fde80459`, the exact PR #34 head that passed all four CI lanes; the merged main tree is the same application source.
+- Vercel build completed with `npm ci`, `npm run build`, Vite output to `dist`; audit reported 0 vulnerabilities.
+- Smoke checks: `/` HTTP 200; main JS asset HTTP 200; `/api/health` HTTP 200; unauthenticated `/api/assets` and `/api/projects` return HTTP 401 as intended.
+- Deployment Protection SSO remains enabled (`all_except_custom_domains`). The Ignored Build Step allow-list was narrowed to preserve the existing `feat/approval-hardening` preview and allow only this validated release-preview branch, `fix/three-runtime-math-leaf-20261223`. Other branches remain ignored. No Production promotion or Production deployment was performed.
+- **Manual authenticated Preview UAT remains OPEN:** sign-in with a real team/user account, project save/reopen, private asset upload/read, and the end-to-end editor journey must be exercised in the protected Preview by an authorized user. Automated local E2E uses isolated authenticated fixtures and does not replace this deployed authenticated UAT.
+
+### Evidence boundaries and remaining gates
+- W1 content evidence remains: 3/9 chapter dossiers crosswalk-verified; 6/9 source-mapped only; 9/9 item-level content claims not independently verified. W9 technical readiness does not certify full curriculum/content correctness.
+- Production remains **HOLD** until authenticated Preview UAT is accepted and the content-evidence limitations are either resolved or explicitly accepted by the release owner.
+- No production promotion, production data mutation, live worker activation, paid provider calls, OAuth publication, or external publishing.
+- Next sequence: (1) authorized authenticated Preview UAT; (2) resolve any UAT defects and rerun exact-head CI; (3) obtain explicit Production release approval; (4) only then create/promote a Production deployment and verify production health.
