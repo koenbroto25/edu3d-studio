@@ -141,3 +141,15 @@ Live Vercel Blob tests and GitHub branch protection/ruleset verification are als
 - Admin provisioning attaches an already registered and email-verified Neon Auth user. It does not send an invitation email or create a Neon Auth identity.
 - Learner delivery for this wave is a static/offline package. There is no authenticated course assignment or server-synced progress service. A downloaded offline copy cannot be remotely revoked.
 - The inventory is code-derived; live API acceptance remains pending until migration authorization and exact-head tests.
+
+
+## Superseding API status — 24 December 2026
+
+Current implementation routes added after the previous inventory checkpoint:
+- `GET/POST /api/reviews`: Admin/Author/Reviewer queue and transition API. Reviewer reads are assignment-scoped; Authors are project-owner-scoped. Approval and publication are bound to exact project revision.
+- `GET/POST /api/admin/memberships`: Admin-only membership list, provisioning of existing verified Neon Auth users, role change, suspend/reactivate/revoke and audit event read.
+- `GET /api/published-package?projectId=...`: Admin or owning Author only; checks approved status, published flag, and current revision before returning a ZIP.
+- `api/auth/session` now returns mapped application role; unknown roles are fail-closed in the frontend.
+- `/api/projects`, `/api/assets`, `/api/jobs`, and `/api/ai/[action]` enforce role capabilities and/or resource ownership.
+- Reviewer and content-review tables are source migrations only. The default Neon branch was not changed; routes requiring those tables are not production-available until explicit migration authorization.
+- CI #2101: validate and 20/20 browser E2E PASS; video-render and W9 pending. Exact-head final acceptance is not yet established.

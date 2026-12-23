@@ -84,3 +84,13 @@ The human content-review lifecycle is a separate product acceptance requirement.
 - Publication package generation is gated by a server-owned `content_reviews` record with `status=approved`, `published=true`, and approved/content version equal to the current project revision.
 - The offline package explicitly records that local progress is device-local and an already downloaded offline copy cannot be remotely revoked.
 - **Remaining:** exact-head CI, fresh-context offline reopen E2E, responsive/touch checks and real-device WebGL acceptance. Synthetic tests are not represented as physical-device proof.
+
+
+## Superseding portable acceptance checkpoint — 24 December 2026
+
+- Portable scene JSON now embeds all referenced GLB bytes and verifies SHA-256 before accepting import.
+- The renderer loads embedded GLB assets from Blob URLs, enabling asset reopen without a private API request after import.
+- Server-side publication ZIP combines learner-safe HTML, G04 chapter players when applicable, bundled Three.js viewer/runtime and referenced GLB assets. It requires server-owned approval/publication for the exact current project revision.
+- ZIP writer uses UTF-8 names, CRC32, ZIP32 bounds and traversal-path rejection.
+- CI #2101 validate PASS (288 tests, typecheck/build PASS) and browser E2E PASS (20/20); video-render still running. This is not yet a full acceptance PASS.
+- Remaining PFA-07: fresh-context offline package reopen E2E, responsive/touch browser matrix and real-device WebGL/GPU evidence. Synthetic/Chromium checks are not physical-device proof.
