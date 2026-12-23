@@ -1,3 +1,15 @@
+# Release report — product-first audit update (23 December 2026)
+
+**Current audited source SHA:** `0163187a09b92532346ec9477e35794f5633d958`  
+**Exact-head CI:** [#2068 / run 51347629957](https://github.com/koenbroto25/edu3d-studio/actions/runs/51347629957) — SUCCESS, 4/4 jobs.  
+**Disposition:** `TECHNICAL-READY / PRODUCT-ACCEPTANCE-PENDING / CONTENT-CONTINUOUS-REVIEW / NOT-DEPLOYED`.
+
+The product-first source audit found PFA-01–PFA-07 application gaps, including missing human review lifecycle, missing approved-only publication enforcement, incomplete role model and Admin provisioning, incomplete primary-workspace project lifecycle, learner delivery scope gaps, and incomplete portable 3D/device acceptance. See `docs/qa/PRODUCT_FIRST_ACCEPTANCE_AUDIT_2026-12-23.md` for verified source evidence and exact closure criteria.
+
+This is not a claim of product finalization. CI #2068 proves the current code/docs passed its four automated jobs; it does not prove missing workflows. Content review remains continuous and independent. No deployment, production mutation, live worker activation, paid provider call or external publishing was performed.
+
+---
+
 ## MARATHON 66 — consolidated finalization and exact-head closeout (23 December 2026)
 
 **Canonical branch:** `main`  

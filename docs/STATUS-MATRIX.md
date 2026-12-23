@@ -2727,3 +2727,15 @@ A technical CI scorecard such as TECHNICAL-READY is engineering evidence, not by
 5. Continue M03/M09/Q07 and other academic reviews as post-product content operations.
 
 No deployment, production data/storage mutation, live worker activation, paid provider call, OAuth publication, or external publishing is authorized by this policy. Deployment remains a separate explicit decision.
+
+## PRODUCT-FIRST ACCEPTANCE AUDIT — 23 December 2026 (authoritative latest)
+
+**Audited SHA:** `0163187a09b92532346ec9477e35794f5633d958`. CI #2068 / run `51347629957` completed SUCCESS, 4/4 jobs PASS (validate, browser-e2e, video-render, release_scorecard). The canonical `main` ref was verified at this SHA before the audit.
+
+**Disposition changes:** `PRODUCT=ACCEPTANCE_PENDING`; `CONTENT=CONTINUOUS_REVIEW`; `DEPLOYMENT=NOT_DEPLOYED`. Do not call the product FINAL based on CI alone.
+
+The source audit found product blockers: (PFA-01) no end-to-end human review lifecycle; (PFA-02) G04 learner-player export is generated without an approved-state publication guard; (PFA-03) authorization principal currently supports admin/service rather than a complete author/reviewer/teacher/learner role model; (PFA-04) no demonstrated Admin user/membership/reviewer provisioning journey; (PFA-05) private project/revision API exists but the primary workspace does not demonstrate the full cross-role create/save/reopen/recovery lifecycle; (PFA-06) learner delivery is static-export/local-progress centric with no demonstrated authenticated learner assignment/progress service; (PFA-07) full portable 3D and real-device acceptance remains incomplete.
+
+These are application/workflow defects and therefore product blockers. M03/M09/Q07, 21 alignment signals and item-level G04 academic review remain continuous content operations and are not release gates. G04 pilot material must not be represented as approved. The full evidence and closure criteria are in `docs/qa/PRODUCT_FIRST_ACCEPTANCE_AUDIT_2026-12-23.md`.
+
+**Immediate next execution:** implement PFA-01–PFA-04 (authorization, review state machine, audit trail and deny-by-default publication control), then integrate project/learner/3D acceptance. No deployment or production mutation was performed or authorized.
