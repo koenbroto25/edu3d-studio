@@ -627,7 +627,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
     try {
       const manifest = buildManifest()
       const files: Record<string, string | Uint8Array> = renderProjectSiteFiles(manifest)
-      const chapterPlayerFiles = renderG04ChapterPlayerFiles(manifest)
+      const chapterPlayerFiles = renderG04ChapterPlayerFiles(manifest, { mode: "preview" })
       Object.assign(files, chapterPlayerFiles)
       const scenePackage = await buildSceneAssetPackage(sceneSpec)
       Object.assign(files, scenePackage.files)
@@ -638,7 +638,7 @@ export default function HtmlStudioPanel({ initialTitle, sceneSpec, onSceneChange
       anchor.download = `${title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "edu3d-site"}.zip`
       anchor.click()
       URL.revokeObjectURL(url)
-      setSavedMessage(`Paket website dibuat · ${Object.keys(files).length} file · ${scenePackage.assets.length} aset GLB terverifikasi SHA-256${Object.keys(chapterPlayerFiles).length ? " · 9 player G04 (36 sesi online)" : ""}`)
+      setSavedMessage(`Paket website dibuat · ${Object.keys(files).length} file · ${scenePackage.assets.length} aset GLB terverifikasi SHA-256${Object.keys(chapterPlayerFiles).length ? " · 9 player G04 pratinjau internal (36 sesi online; belum disetujui untuk publikasi learner)" : ""}`)
     } catch (exportError) {
       setError(exportError instanceof Error ? exportError.message : "Paket website gagal dibuat.")
     } finally {

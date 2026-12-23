@@ -538,8 +538,16 @@ test("exports nine chapter-scoped G04 learner players with all 36 online session
   assert.equal(onlineCount, 36)
 })
 
-test("G04 learner export is deny-by-default and requires approved, published, exact-version review",()=>{const m=createProjectManifest({title:"G04 publication gate",brief:"Approval guard",kind:"learning"});const c=G04_CHAPTERS[0];m.sources=c.sources;m.learning=c.experience.learning;m.learningExperience=c.experience;m.revision=3;assert.throws(()=>renderG04ChapterPlayerFiles(m),/bukti persetujuan/);assert.throws(()=>renderG04ChapterPlayerFiles(m,{publication:{status:"approved",contentVersion:3,approvedVersion:3,assignedReviewerId:"reviewer-1",published:false,history:[]}}),/diterbitkan/);assert.throws(()=>renderG04ChapterPlayerFiles(m,{publication:{status:"approved",contentVersion:2,approvedVersion:2,assignedReviewerId:"reviewer-1",published:true,history:[]}}),/revision manifest/);assert.equal(Object.keys(renderG04ChapterPlayerFiles(m,{publication:{status:"approved",contentVersion:3,approvedVersion:3,assignedReviewerId:"reviewer-1",published:true,history:[]}})).length,9);});
-test("G04 preview exports are visibly marked as not approved for learner publication",()=>{const m=createProjectManifest({title:"G04 preview",brief:"Preview only",kind:"learning"});m.sources=G04_CHAPTERS[0].sources;m.learning=G04_CHAPTERS[0].experience.learning;m.learningExperience=G04_CHAPTERS[0].experience;const files=renderG04ChapterPlayerFiles(m,{mode:"preview"});assert.match(files["student-players/G04-M01/index.html"],/PRATINJAU — BELUM DISETUJUI UNTUK LEARNER/);});
+test("G04 learner publication is disabled; internal preview must be explicit and visibly labelled", () => {
+  const manifest = createProjectManifest({ title: "G04 publication gate", brief: "Approval guard", kind: "learning" })
+  const chapter = G04_CHAPTERS[0]
+  manifest.sources = chapter.sources; manifest.learning = chapter.experience.learning; manifest.learningExperience = chapter.experience; manifest.revision = 3
+  assert.throws(() => renderG04ChapterPlayerFiles(manifest), /server-side review approval/)
+  assert.throws(() => renderG04ChapterPlayerFiles(manifest, { mode: "published" }), /server-side review approval/)
+  const files = renderG04ChapterPlayerFiles(manifest, { mode: "preview" })
+  assert.equal(Object.keys(files).length, 9)
+  assert.match(files["student-players/G04-M01/index.html"], /PRATINJAU — BELUM DISETUJUI UNTUK LEARNER/)
+})
 
 test("does not generate G04 chapter players for unrelated projects", () => {
   const manifest = createProjectManifest({ title: "Generic", brief: "Unrelated project" })

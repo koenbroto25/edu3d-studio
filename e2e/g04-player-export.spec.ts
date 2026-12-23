@@ -158,6 +158,7 @@ test("G04 chapter load, save/reopen, nine-player ZIP export and revision-scoped 
   const exportedRevision = exportedIndexHtml.match(/<meta name="edu3d-manifest-revision" content="([0-9]+)">/)?.[1]
   expect(exportedRevision).toBeTruthy()
   const m03PlayerHtml = entries["student-players/G04-M03/index.html"].toString("utf8")
+  expect(m03PlayerHtml).toContain("PRATINJAU — BELUM DISETUJUI UNTUK LEARNER")
   expect(m03PlayerHtml.match(/<meta name="edu3d-manifest-revision" content="([0-9]+)">/)?.[1]).toBe(exportedRevision)
   const onlineIds = G04_CHAPTERS.flatMap(chapter => chapter.experience.deliveryPlan.filter(session => session.mode === "online").map(session => session.id))
   expect(onlineIds).toHaveLength(36)

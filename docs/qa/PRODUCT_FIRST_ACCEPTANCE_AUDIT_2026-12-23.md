@@ -21,6 +21,13 @@ The exact-head engineering pipeline is green, but the application does **not** y
 
 ## Product-critical gaps (must close)
 
+### Implementation update — current source SHA 22ff043e3240a03b73fb7e4df56f77a03fcaf96c
+
+- Added a tested content-review domain state machine for submit, reviewer assignment, change requests, author resubmission, approval/rejection, publication and unpublication, with actor/time/version history and self-approval prevention. This is domain logic only; it is not yet persisted or exposed through authenticated API/UI, so PFA-01 remains OPEN.
+- G04 player generation is now preview-only in the client renderer. Calling it without explicit preview mode, or attempting a published mode, is denied. Preview HTML carries a visible “PRATINJAU — BELUM DISETUJUI UNTUK LEARNER” notice. This prevents the browser ZIP path from claiming learner publication, but is not yet a server-side approval/publishing service; PFA-02 remains OPEN until the server owns approval records and enforces publication.
+
+
+
 | ID | Gap | Why it blocks product acceptance | Required closure evidence |
 |---|---|---|---|
 | PFA-01 | Human review lifecycle absent | The policy requires submit, queue/assignment, comments, requested changes, resubmit, approve/reject, versioned audit trail. | Role-enforced end-to-end browser/API tests for every transition and immutable actor/time/version history. |

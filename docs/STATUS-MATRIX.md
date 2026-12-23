@@ -2739,3 +2739,10 @@ The source audit found product blockers: (PFA-01) no end-to-end human review lif
 These are application/workflow defects and therefore product blockers. M03/M09/Q07, 21 alignment signals and item-level G04 academic review remain continuous content operations and are not release gates. G04 pilot material must not be represented as approved. The full evidence and closure criteria are in `docs/qa/PRODUCT_FIRST_ACCEPTANCE_AUDIT_2026-12-23.md`.
 
 **Immediate next execution:** implement PFA-01–PFA-04 (authorization, review state machine, audit trail and deny-by-default publication control), then integrate project/learner/3D acceptance. No deployment or production mutation was performed or authorized.
+
+
+## Parallel implementation checkpoint — 23 December 2026
+
+**Source SHA at checkpoint:** `22ff043e3240a03b73fb7e4df56f77a03fcaf96c` (CI #2070 was started for this SHA; see Actions run evidence). The pure domain review lifecycle now has automated transition tests. G04 learner packages are explicitly preview-only in the browser and visibly labelled unapproved; there is no client-side “published” escape hatch. These are partial closures only: PFA-01 still needs authenticated persistence/UI, reviewer identity and durable audit; PFA-02 still needs server-owned approval state and a protected publication endpoint. Do not call either complete.
+
+**Next parallel lanes:** (A) authenticated review API and membership role model, (B) Admin workflow UI and workspace provisioning, (C) project lifecycle and revision/recovery acceptance, (D) learner access/progress scope decision, (E) Three.js portability/device acceptance. No production data migration or deployment in this checkpoint.
