@@ -41,11 +41,14 @@ export default function SceneStudioPanel({ scene, onChange, assetSources = {}, o
     setModelError("")
     try {
       const assets = []
+      let totalAssetBytes = 0
       for (const assetId of scene.assetIds) {
         const source = assetSources[assetId] ?? ("/api/assets?id=" + encodeURIComponent(assetId))
         const response = await fetch(source, { credentials: "same-origin", cache: "no-store" })
         if (!response.ok) throw new Error("Aset " + assetId + " tidak dapat dimasukkan ke package.")
         const bytes = new Uint8Array(await response.arrayBuffer())
+        totalAssetBytes += bytes.byteLength
+        if (bytes.byteLength > 25 * 1024 * 1024 || totalAssetBytes > 45 * 1024 * 1024) throw new Error("Aset GLB melewati batas 25 MiB per file atau 45 MiB total.")
         const disposition = response.headers.get("content-disposition") ?? ""
         const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? (assetId + ".glb")
         const contentType = response.headers.get("content-type")?.split(";")[0] ?? "model/gltf-binary"

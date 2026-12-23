@@ -36,7 +36,7 @@ async function sha256(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2,"0")).join("");
 }
 export async function encodePortableSceneAsset(id:string,filename:string,contentType:string,bytes:Uint8Array):Promise<PortableSceneAsset>{
-  if(!id.trim()||!filename.trim()||contentType!=="model/gltf-binary"||bytes.length===0)throw new Error("Metadata atau isi aset GLB tidak valid.");
+  if(!id.trim()||!filename.trim()||contentType!=="model/gltf-binary"||bytes.length===0||bytes.length>25*1024*1024)throw new Error("Metadata atau isi aset GLB tidak valid.");
   return {id,filename:filename.replace(/[\\/\0]/g,"_").slice(0,180),contentType:"model/gltf-binary",sha256:await sha256(bytes),base64:toBase64(bytes)};
 }
 export async function decodePortableScenePackage(value:unknown):Promise<DecodedPortableScenePackage>{
@@ -54,7 +54,7 @@ export async function decodePortableScenePackage(value:unknown):Promise<DecodedP
     const asset=item as Record<string,unknown>;
     if(typeof asset.id!=="string"||!asset.id||ids.has(asset.id)||typeof asset.filename!=="string"||
       asset.contentType!=="model/gltf-binary"||typeof asset.sha256!=="string"||!/^[a-f0-9]{64}$/i.test(asset.sha256)||
-      typeof asset.base64!=="string"||asset.base64.length>8*1024*1024)throw new Error("Metadata aset portable tidak valid.");
+      typeof asset.base64!=="string"||asset.base64.length>34*1024*1024)throw new Error("Metadata aset portable tidak valid.");
     totalEncodedBytes+=asset.base64.length;
     if(totalEncodedBytes>64*1024*1024)throw new Error("Portable package melewati batas total 48 MiB.");
     ids.add(asset.id);
