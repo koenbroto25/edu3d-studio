@@ -832,3 +832,28 @@ test("Admin recovers from a transient private-save failure without creating a ph
   await expect(page.locator(".project-library-item")).toContainText("Admin Save Recovery")
   expect(storedManifest?.revision).toBe(1)
 })
+
+test("fails closed when an authenticated session has no verified application role", async ({ page }) => {
+  await page.route("**/api/**", async route => {
+    const pathname = new URL(route.request().url()).pathname
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(
+      pathname === "/api/auth/session" ? { authenticated: true } : {}
+    ) })
+  })
+  await page.goto("/")
+  await expect(page.getByRole("heading", { name: "Akses workspace ditahan" })).toBeVisible()
+  await expect(page.getByLabel("Nama proyek")).toHaveCount(0)
+})
+
+test("reviewer session opens only the assigned review queue, not the project editor", async ({ page }) => {
+  await page.route("**/api/**", async route => {
+    const pathname = new URL(route.request().url()).pathname
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(
+      pathname === "/api/auth/session" ? { authenticated: true, role: "reviewer" }
+        : pathname === "/api/reviews" ? { reviews: [] } : {}
+    ) })
+  })
+  await page.goto("/")
+  await expect(page.getByRole("heading", { name: "Antrean review" })).toBeVisible()
+  await expect(page.getByLabel("Nama proyek")).toHaveCount(0)
+})
