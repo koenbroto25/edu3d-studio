@@ -14,7 +14,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('/node_modules/three/examples/jsm/')) return 'three-addons'
-          if (id.includes('/node_modules/three/src/math/')) return 'three-math'
+          if (id.includes('/node_modules/three/src/math/') || id.endsWith('/node_modules/three/src/constants.js') || id.endsWith('/node_modules/three/src/utils.js')) return 'three-math'
           if (id.includes('/node_modules/three/src/loaders/')) return 'three-loaders'
           if (id.includes('/node_modules/three/src/')) return 'three-runtime'
         }
