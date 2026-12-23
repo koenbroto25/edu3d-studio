@@ -3195,3 +3195,59 @@ The workflow definition performs `sudo apt-get update` followed by installation 
 - **M56 — release boundary review:** report technical readiness separately from deployment; no deployment or production activation without separate authorization.
 
 **Checkpoint disposition:** technical baseline remains supported by CI #2046 on SHA `0b06b0302ca1f081d6171d9a61a4431ef42763e2`. The newer documentation SHA `2d998fd901a79b9470c2c7b5a9a5a62ea3c6ee7d` has two successful jobs and an unfinished video-render job; it is **not yet exact-head verified**. This distinction is mandatory.
+
+
+## MARATHON 52 — CI #2047 exact-head acceptance closed (23 December 2026)
+
+**Verified CI head:** `2d998fd901a79b9470c2c7b5a9a5a62ea3c6ee7d`.  
+**CI #2047:** [SUCCESS — all four required jobs](https://github.com/koenbroto25/edu3d-studio/actions/runs/51245840810).  
+**Release scorecard:** `TECHNICAL-READY`; `unresolvedCount: 0`; `errors: []`.
+
+### Exact-head results
+
+| Job / gate | Result |
+|---|---|
+| validate | **PASS** |
+| browser-e2e | **PASS** |
+| video-render | **PASS** |
+| release_scorecard / W9 | **PASS** |
+
+- Unit tests: **274 passed, 0 failed**.
+- Chromium browser E2E: **17 passed, 0 failed**.
+- Dependency audit: **0 vulnerabilities** reported.
+- W9 scorecard binds evidence to exact head `2d998fd901a79b9470c2c7b5a9a5a62ea3c6ee7d`; all required jobs and W1–W8 lanes are present, no unresolved evidence, no errors.
+- RV-04 verification report: audio duration **75 seconds**, video duration **75 seconds**; audio/video stream verification passed.
+- RV-03 metadata verification, acceptance render, frame snapshots and evidence upload completed successfully.
+- The FFmpeg installation step that delayed CI #2047 completed successfully; it was not bypassed.
+
+### CI #2047 evidence artifacts
+
+| Artifact | ID | SHA-256 of uploaded ZIP |
+|---|---:|---|
+| release-readiness-evidence | 17625928387 | `62efb36c769596503dc426abd435837eb63875e21bfa7036cb3fc65a209b9190` |
+| validate-evidence | 17625825181 | Digest verified by scorecard download/re-hash: `0099f05b9822b406144dc9940911a10bebd84c80922e60664ada686df18b372e` |
+| browser-evidence | 17626428170 | Digest verified by scorecard download/re-hash: `f1cf42d285ab77b92157794a275cf7db04ce3bc1e8acb3e18e5e2cbf6cdbc79e` |
+| rv-03-remotion-acceptance | 17625669793 | Digest verified by scorecard download/re-hash: `2b0a186c5be6089754bd62f137fedfce84dc2e03c808a7d78404815a8ef3d3ad` |
+| video-render-package-lock | 17626883048 | `d150bfab467a96fa2483601a214b4f3904b0000913db29322fe7f510a1e6848b` |
+
+The release evidence bundle contains 10 files. Scorecard recomputed SHA-256 for the downloaded CI/W1–W8 artifacts and accepted all digests. Node deprecation warnings (`punycode`, `url.parse()`, `Buffer()`, and actions running under Node 24 while upstream actions declare Node 20) remain maintenance notices, not CI failures.
+
+### Documentation HEAD re-verification
+
+This addendum is committed after CI #2047, so #2047 does not validate this new documentation revision. The preceding roadmap update at `8c500f52053f452bef9c37b0d688d5709867c301` triggered [CI #2048](https://github.com/koenbroto25/edu3d-studio/actions/runs/51247140256). At the time of this addendum:
+- `validate` has completed **PASS**.
+- `browser-e2e` and `video-render` remain **IN PROGRESS**.
+- The run has no terminal conclusion yet.
+
+A further exact-head workflow is therefore required for this new roadmap commit. Do not describe the current documentation SHA as verified until its own CI and W9 scorecard complete successfully.
+
+### Next execution
+
+1. Close CI #2048 and inspect all job conclusions/evidence.
+2. Verify the exact-head CI automatically triggered by this Marathon 52 roadmap commit.
+3. Continue W1 item-level deterministic source verification; retain 3/9 crosswalk-verified, 6/9 source-mapped only, 9/9 item-level content unverified, and 21 alignment review signals until evidence supports changes.
+4. Expand supported browser/UX automation without claiming physical-device or human screen-reader certification.
+5. Maintain W7/W8 simulation-only evidence and keep production worker/storage flags OFF.
+6. Preserve the no-deploy boundary: no Vercel deployment/promotion, production data mutation, live worker activation, paid provider calls, OAuth publication or external publishing.
+
+**Disposition:** CI #2047 is fully PASS and exact-head technical readiness is established for SHA `2d998fd901a79b9470c2c7b5a9a5a62ea3c6ee7d`. Newer documentation revisions remain subject to their own exact-head CI. W1 academic/source limitations remain explicit; no production deployment is implied.
