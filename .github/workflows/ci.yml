@@ -113,9 +113,15 @@ jobs:
         working-directory: video-render
         run: npm run test:snapshots
       - name: Install FFmpeg metadata tools
+        working-directory: video-render
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends ffmpeg
+          if command -v ffprobe >/dev/null 2>&1 && command -v ffmpeg >/dev/null 2>&1; then
+            ffmpeg -version | head -n 1
+            ffprobe -version | head -n 1
+          else
+            timeout 180s sudo apt-get update
+            timeout 180s sudo apt-get install --yes --no-install-recommends ffmpeg
+          fi
       - name: Verify RV-03 MP4 metadata
         working-directory: video-render
         run: |
