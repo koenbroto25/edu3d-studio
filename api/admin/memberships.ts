@@ -53,8 +53,8 @@ export default async function handler(req:ApiRequest,res:ApiResponse):Promise<vo
   res.setHeader("Cache-Control","no-store");return res.status(200).json({membership:rows[0]});
  }catch(error){
   const message=error instanceof Error?error.message:"";
-  if(/workspace_membership_events|does not exist|relation/i.test(message))return jsonError(res,503,"Migration membership audit belum diterapkan. Tidak ada perubahan production yang dilakukan.");
-  if(/workspace_memberships_role_check|check constraint/i.test(message))return jsonError(res,409,"Schema belum mengizinkan role reviewer. Migration reviewer harus diterapkan melalui proses terpisah.");
+  if(/workspace_membership_events|does not exist|relation|permission denied/i.test(message))return jsonError(res,503,"Database audit membership tidak tersedia atau hak akses schema belum sesuai.");
+  if(/workspace_memberships_role_check|check constraint/i.test(message))return jsonError(res,409,"Role membership tidak didukung oleh constraint database yang aktif.");
   return jsonError(res,502,"Pengelolaan membership gagal. Status tidak diasumsikan berubah.");
  }
 }

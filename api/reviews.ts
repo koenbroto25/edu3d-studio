@@ -102,7 +102,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return res.status(200).json({ review: mapRow(saved[0]) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (/content_reviews|workspace_memberships|does not exist|relation/i.test(message)) return jsonError(res, 503, "Schema review belum diterapkan. Migration tetap source-only sampai ada otorisasi terpisah.");
+    if (/content_reviews|workspace_memberships|does not exist|relation|permission denied/i.test(message)) return jsonError(res, 503, "Database review tidak tersedia atau hak akses schema belum sesuai.");
     return jsonError(res, 502, "Operasi review gagal; tidak ada status persetujuan yang diasumsikan berhasil.");
   }
 }
