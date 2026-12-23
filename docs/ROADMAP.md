@@ -3717,3 +3717,10 @@ The next exact-head CI must confirm the generated report counts (crosswalk-verif
 - Preserve the M03 CP-vs-essential-material discrepancy (working ceiling 100) and M07 Q07 HOLD. M09 remains draft integration mapping.
 - Retest requirement: exact-head CI must pass all four jobs, including evidence generation and release scorecard, before W1/W9 can be marked complete.
 - No Vercel deployment, production data/storage mutation, worker activation, paid provider call, OAuth publication, or external publishing.
+
+## MARATHON 62 — W1 fixture alignment after CI #2061 (23 December 2026)
+
+- CI #2061 / run `51286061079` confirmed the generator guard is now aligned, but `validate` found its unit-test fixture still encoded the former 3/6 source-confidence totals. The failure is isolated to `src/domain/release-evidence-bundle.test.mjs`; the fixture report did not reflect the current generated report contract.
+- Updated the fixture totals to 8 crosswalk-verified / 1 source-mapped-only, while retaining 9 item-content-unverified, 9 structural passes, and 9 answer-key-isolation passes. This makes the test data representative of the current evidence, without weakening generator assertions.
+- CI #2061 browser and video jobs were still running when this addendum was written; the next exact-head run is required to verify all four jobs, including release-scorecard evidence generation.
+- Do not mark W1/W9 final until exact-head CI passes. M03 boundary 100, M07 Q07 HOLD, and M09 draft status remain unchanged. No deployment or production mutation.

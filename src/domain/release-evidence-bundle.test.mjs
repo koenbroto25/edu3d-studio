@@ -46,8 +46,8 @@ async function fixture() {
     reportVersion: "1.1.0",
     overallStatus: "AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS",
     totals: {
-      chapterCount: 9, structuralPassCount: 9, crosswalkVerifiedCount: 3,
-      sourceMappedOnlyCount: 6, itemContentUnverifiedCount: 9, answerKeyIsolationPassCount: 9
+      chapterCount: 9, structuralPassCount: 9, crosswalkVerifiedCount: 8,
+      sourceMappedOnlyCount: 1, itemContentUnverifiedCount: 9, answerKeyIsolationPassCount: 9
     }
   }))
   await writeFile(path.join(inputDirectory, "browser", "browser-tests.log"),
