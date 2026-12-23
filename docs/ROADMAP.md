@@ -3155,3 +3155,43 @@ Existing Vercel Preview remains SSO-protected and is still associated with its p
 4. Review GitHub Actions Node 20 deprecation notices (actions are currently forced to Node 24) and upstream `punycode` / `url.parse()` deprecation notices as maintenance work.
 
 **Disposition:** exact-main W0–W9 automated technical acceptance PASS. W1 source/academic limitations remain visible and are not misrepresented. Production deployment remains a separate decision and was not performed.
+
+
+## MARATHON 51 — Exact-head documentation verification checkpoint (23 December 2026)
+
+**Current main documentation SHA at checkpoint:** `2d998fd901a79b9470c2c7b5a9a5a62ea3c6ee7d`.  
+**CI #2047:** [run 51245840810](https://github.com/koenbroto25/edu3d-studio/actions/runs/51245840810) — **IN PROGRESS; no final conclusion recorded at checkpoint**.
+
+### Live CI observations
+
+| Job / step | Observed state |
+|---|---|
+| `validate` | PASS |
+| `browser-e2e` | PASS |
+| `video-render` | IN PROGRESS |
+| `video-render / Install FFmpeg metadata tools` | IN PROGRESS |
+| RV-03 metadata verification | Pending |
+| RV-04 audio render and stream verification | Pending |
+| Evidence upload / lockfile upload | Pending |
+| `release_scorecard` | Not yet present in the active job list / awaiting video-render completion |
+
+The workflow definition performs `sudo apt-get update` followed by installation of FFmpeg. The observed runner has not advanced beyond this step in the latest job-step snapshots. The job log endpoint returned no downloadable log while the job remained active, so no root cause is asserted. Do not mark the run failed, successful, or cancelled without a terminal GitHub conclusion.
+
+### Finalization controls
+
+1. Preserve the successful `validate` and `browser-e2e` results; do not restart or cancel the active workflow merely because the FFmpeg step is slow.
+2. Recheck CI #2047 until GitHub reports a terminal result. If it fails, inspect the completed job log and correct the underlying workflow/tool-install issue; do not bypass RV-03/RV-04 checks.
+3. Once #2047 is terminal, verify the release scorecard and artifacts against the exact documentation SHA.
+4. Re-run the full W1 content-quality audit from its source evidence. Keep 3/9 dossier crosswalk-verified, 6/9 source-mapped only, 9/9 item-level academic content unverified, and all 21 alignment review signals visible until deterministic evidence justifies a change.
+5. Expand only repository-controlled browser and evidence checks where they add measurable coverage. Keep device/browser emulation explicitly labelled.
+6. Maintain W7/W8 simulation-only status and all production/deployment controls. No Vercel deployment, production data/storage mutation, live worker activation, paid provider call, OAuth publication, or external publishing is authorized by this marathon.
+
+### Next marathon sequence
+
+- **M52 — CI #2047 closure:** resolve the active FFmpeg install step if needed, complete RV-03/RV-04, evidence uploads and W9 scorecard on the exact SHA.
+- **M53 — W1 deterministic content assurance:** trace each assessment item to pinned source/objective evidence; classify unresolved items as `UNVERIFIED`; preserve answer-key isolation and review signals.
+- **M54 — UX/browser quality expansion:** extend Admin/teacher/learner journeys and supported non-Chromium checks without claiming physical-device certification.
+- **M55 — evidence freeze:** regenerate and rehash the W1–W8 bundle, verify all artifact references and exact-head scorecard, then update this roadmap once.
+- **M56 — release boundary review:** report technical readiness separately from deployment; no deployment or production activation without separate authorization.
+
+**Checkpoint disposition:** technical baseline remains supported by CI #2046 on SHA `0b06b0302ca1f081d6171d9a61a4431ef42763e2`. The newer documentation SHA `2d998fd901a79b9470c2c7b5a9a5a62ea3c6ee7d` has two successful jobs and an unfinished video-render job; it is **not yet exact-head verified**. This distinction is mandatory.
