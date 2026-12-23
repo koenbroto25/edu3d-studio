@@ -74,8 +74,8 @@ export async function createReleaseEvidenceBundle({
   assert(g04.reportType === "edu3d-g04-content-quality", "W1 report type is invalid.")
   assert(g04.overallStatus === "AUTOMATED-PASS-WITH-EXPLICIT-SOURCE-LIMITATIONS", "W1 report is not an automated pass with explicit source limitations.")
   assert(g04.totals?.chapterCount === 9 && g04.totals?.structuralPassCount === 9, "W1 must cover nine structurally passing chapters.")
-  assert(g04.totals?.crosswalkVerifiedCount === 3 && g04.totals?.sourceMappedOnlyCount === 6 && g04.totals?.itemContentUnverifiedCount === 9,
-    "W1 source-confidence limitations must remain explicit and unchanged.")
+  assert(g04.totals?.crosswalkVerifiedCount === 8 && g04.totals?.sourceMappedOnlyCount === 1 && g04.totals?.itemContentUnverifiedCount === 9,
+    "W1 source-confidence limitations must remain explicit: eight section-level crosswalks, one draft integration mapping, and nine item-level unverified chapters.")
   assert(g04.totals?.answerKeyIsolationPassCount === 9, "W1 learner answer-key isolation must pass for all chapters.")
 
   const unitTests = [

@@ -3709,3 +3709,11 @@ The next exact-head CI must confirm the generated report counts (crosswalk-verif
 
 `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`. No deployment, production mutation, live worker activation, paid provider call or external publishing was performed. The new source-status changes are not CI-verified until the exact-head workflow completes successfully.
 
+## MARATHON 61 — W1 evidence-generator reconciliation (23 December 2026)
+
+- CI #2060 (`51283911888`) was run against exact main SHA `f615371ba4192cad8d0c5741c7a73e7c3eac80f5`. `validate`, `browser-e2e`, and `video-render` passed; `release_scorecard` failed in `scripts/generate-release-evidence.mjs` before scorecard aggregation.
+- Root cause: the release evidence generator still hard-coded the superseded W1 crosswalk counts (3 verified / 6 mapped-only), while the corrected content-quality report and tests now correctly report 8 verified section-level crosswalks / 1 draft integration mapping. This was a stale acceptance assertion, not a content-quality or render failure.
+- Corrective change: align the generator to 8/1 while retaining the invariant that all 9 chapters remain item-level unverified. No academic content is promoted by this change.
+- Preserve the M03 CP-vs-essential-material discrepancy (working ceiling 100) and M07 Q07 HOLD. M09 remains draft integration mapping.
+- Retest requirement: exact-head CI must pass all four jobs, including evidence generation and release scorecard, before W1/W9 can be marked complete.
+- No Vercel deployment, production data/storage mutation, worker activation, paid provider call, OAuth publication, or external publishing.
