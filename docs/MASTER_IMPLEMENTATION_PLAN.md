@@ -530,3 +530,62 @@ No branch/PR, Vercel deployment, production Neon/Blob mutation, live worker/queu
 M41's added save/new/reopen/source restoration E2E and accessibility-name assertion are now CI-accepted in Chromium, but broader Admin/teacher recovery and accessibility coverage remain. M42 remains partial due to two skips and absent physical-device/cross-engine proof. M43 automated render/parity checks pass. M44 remains fake-storage/worker simulation only; no production worker or Blob evidence. M45 remains blocked: W1 is still 3/9 crosswalk-verified, 6/9 source-mapped only and 9/9 item-level unverified; W1–W8 have not been consolidated into a complete immutable exact-head bundle.
 
 **Overall decision: NO-GO / NOT RELEASE-READY.** CI success does not close academic, physical hardware, production operations or release scorecard gates. No Vercel deploy, production Neon/Blob mutation, live workers/queues, paid provider calls or external publication.
+
+
+## MARATHON 67 — Master plan reprioritization: product first (23 December 2026)
+
+The prior phase sequencing and any old NO-GO wording that depends on M03/M09/Q07 or W1 item-level academic verification is superseded for product-release decisions. Retain old entries as historical evidence only.
+
+**Execution order:**
+1. P0 — Product workflow audit and completion: Admin, authentication, authorization, user/role/workspace, project lifecycle, persistence/recovery, authoring, source/asset management.
+2. P0 — Human review and controlled publishing: draft → submit → review → revision → approve/reject → publish/unpublish, with permissions, version history, audit events and learner-safe output guards.
+3. P0 — End-to-end product acceptance across supported roles and core journeys; close real functional/security/privacy defects.
+4. P1 — 3D, HTML, video, export, rendering, performance, accessibility and browser regression acceptance.
+5. P1 — W0–W9 evidence consolidation, exact-head CI and release decision. W1 content-quality reporting remains visible but academic review statuses do not gate the product scorecard.
+6. Post-product operations — M03/M09/Q07, 21 alignment signals, nine-chapter item-level review, and future materials; continue human review without reopening product status.
+
+## PRODUCT-FIRST RELEASE POLICY — 23 December 2026
+
+**Authority:** this policy is the current product-release decision and supersedes older roadmap, status, acceptance, and release-report wording that treats unfinished academic-content review as a product-release blocker.
+
+### Decision
+
+Edu3D Studio is finalized as a product independently of whether every lesson, question, answer key, or curriculum crosswalk has already received final human academic approval. The immediate objective is to finish the application and its operational workflows first. Initial curriculum/material records are pilot or working content used to exercise the application; they are not represented as a complete, fully approved student curriculum.
+
+### Two independent completion tracks
+
+1. **Product completion (release track):** application capabilities, role-based workflows, authentication/authorization, project and workspace lifecycle, content authoring and revision, human review/approval, publication controls, learner-safe delivery, 3D/media workflows, reliability, security, accessibility, and exact-head engineering evidence. Product gates are judged against observable product acceptance criteria.
+2. **Content assurance (continuous operations track):** source crosswalks, curriculum interpretation, item-level correctness, distractor quality, answer keys, lesson completeness, and human academic sign-off. These may continue after product completion and may receive new items indefinitely.
+
+### Release-gate rules
+
+- M03 scope reconciliation, M09 integration mapping, M07 Q07 review, the 21 alignment review signals, and item-level review of the nine G04 chapters are CONTENT BACKLOG, not product-release blockers.
+- Preserve their honest content states (DRAFT, REVIEW_REQUIRED, HOLD, UNVERIFIED, or equivalent). Do not silently promote unreviewed content to approved.
+- A content record that is not approved must not be published to learners where approval is required. The application must enforce and visibly communicate this state.
+- The human-review lifecycle itself is a product requirement: draft/submission, reviewer assignment or queue, comments, requested changes, resubmission, approval/rejection, version history, audit trail, and controlled publication/unpublication must work according to the product's role model.
+- A new or revised content item needing review after launch does not reopen product finalization. It remains an ordinary content-operations task.
+- A defect in the application's review, permission, versioning, audit, or publication controls remains a product defect and can block product acceptance. A factual or pedagogical defect confined to an individual content item does not.
+- Do not mark academic content as verified merely to obtain a green release scorecard. Product readiness and content approval must be reported separately.
+
+### Required product acceptance
+
+The product track must demonstrate end-to-end workflows for Admin and other supported roles: sign-in and access control; user/role/workspace management; project creation, save, reopen and recovery; content create/edit/version/review/approval; source and asset management; learner-safe publication and access; HTML/3D/video creation and export; progress/data isolation where applicable; error handling; and security/privacy controls. Automated CI is necessary evidence, not a substitute for product workflows that have not actually been exercised.
+
+### Reporting vocabulary
+
+Report three independent statuses:
+- PRODUCT: IN_PROGRESS, ACCEPTANCE_PENDING, or FINAL based only on product criteria.
+- CONTENT: CONTINUOUS_REVIEW with per-item approval states; never use this to downgrade a finalized product.
+- DEPLOYMENT: NOT_DEPLOYED until a separately authorized deployment is actually completed and verified.
+
+A technical CI scorecard such as TECHNICAL-READY is engineering evidence, not by itself a declaration that the complete product has passed every user-facing acceptance journey. Conversely, incomplete content review is not evidence that the product is unfinished.
+
+### Execution priority
+
+1. Close product-critical implementation and acceptance gaps.
+2. Verify the review/approval/publication lifecycle and prevent unapproved material from reaching learners.
+3. Run regression and exact-HEAD CI on the final documentation/code SHA.
+4. Update roadmap, status matrix, master implementation plan, release report, architecture and QA contracts consistently.
+5. Continue M03/M09/Q07 and other academic reviews as post-product content operations.
+
+No deployment, production data/storage mutation, live worker activation, paid provider call, OAuth publication, or external publishing is authorized by this policy. Deployment remains a separate explicit decision.

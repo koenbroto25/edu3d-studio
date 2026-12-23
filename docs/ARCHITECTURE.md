@@ -203,3 +203,12 @@ P0 CONTRACT is accepted only for the canonical Project Manifest snapshot/revisio
 P1 pedagogical/visual/full-lesson/teacher acceptance remains open or partial. P2 AW-01 remains not accepted; RV-05 remains blocked by AW-01. The existing manifest, Remotion adapter and job orchestrator remain the only intended contracts/subsystems. No parallel manifest, renderer, queue or lease store is authorized.
 
 CI #1631 applies only to `79fb418...`; the documentation synchronization commit requires independent exact-head CI verification.
+
+
+## Product/content lifecycle separation — 23 December 2026
+
+The architecture follows a product-first release model. The application is a durable workflow platform; learning materials are versioned records that may be created, reviewed, corrected and added continuously. Content approval is not equivalent to product release.
+
+A content item must carry an explicit lifecycle state and revision identity. The review subsystem must enforce role-appropriate transitions, retain reviewer comments and decision history, support requested changes and resubmission, and gate learner publication on approval where required. Learner-facing projections must exclude teacher-only keys/notes and must not expose records that are not eligible for publication.
+
+A later content correction or new curriculum review does not change the product's release status. Only a product defect in lifecycle enforcement, authorization, auditability, version handling or publication safety can reopen product acceptance. Academic content assurance remains a continuous operational process.

@@ -67,3 +67,9 @@ The earlier PR validation run #50025968564 failed because its merge candidate st
 - CI #1907 on `eba0d20f56576e108c1b8ec2719a9665df2c64b7` passed validate 259/259, browser 13/13 and video-render including canonical MP4, frame snapshots, RV-03 and RV-04.
 - GLTF abort, late parse disposal and response-body/unmount race tests are synthetic unit evidence and passed the validate job. This does not replace real GLB 403/404/invalid-file testing or physical GPU/device acceptance.
 - Latest main SHA `49a86c6f41954b978a9cfa98ba5cb2c8e380ff7f` passed browser 13/13 including the 360×800, 375×812, 768×1024 and 1440×900 viewport matrix; video-render was still running at checkpoint.
+
+## Product-first release policy clarification — 23 December 2026
+
+This renderer acceptance contract governs the Three.js subsystem only. Its test limitations must be classified against actual product requirements and declared support targets; do not use unperformed physical-device tests as generic academic/content blockers. G04 item-level verification, M03/M09/Q07 and curriculum review are outside this renderer's release gates. The overall application must separately pass its supported 3D creation, save/reopen, asset-failure/recovery and export journeys. Synthetic tests must remain labelled synthetic; do not claim physical GPU acceptance without it.
+
+The human content-review lifecycle is a separate product acceptance requirement. It is not part of this renderer contract, but it must be functional at application level. A content item awaiting review after product release does not reopen the renderer or product release decision.

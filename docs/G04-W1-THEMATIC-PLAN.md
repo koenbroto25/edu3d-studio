@@ -100,3 +100,8 @@ Batas yang tetap terlihat:
 - W1 GREEN tidak mengubah status keseluruhan produk menjadi release-ready.
 
 **No-go tetap:** tidak ada branch/PR, Vercel deploy, mutasi Neon/Blob produksi, worker aktif, paid provider call, OAuth publication atau external publishing.
+
+
+## Product-release boundary — 23 December 2026
+
+G04 is initial pilot/working content used to exercise Edu3D Studio. Its academic review is an ongoing editorial workstream, not a prerequisite for finalizing the application. M03 scope reconciliation, M09 integration mapping, M07 Q07 HOLD, 21 alignment signals, and item-level review of all chapters remain visible in the content backlog. They must not be promoted to approved merely because the application is released. Only content approved under the application's review policy may be published to learners. Subsequent human review of this or any future material is normal product operation and does not reopen product finalization.
