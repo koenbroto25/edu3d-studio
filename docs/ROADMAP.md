@@ -3580,3 +3580,44 @@ Artifact retention is controlled by GitHub Actions and is not permanent archival
 - **Production/deployment:** NOT PERFORMED; no Vercel deployment/promotion, production data/storage mutation, live worker activation, paid provider call or external publishing.
 
 **Overall release boundary:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`. The W1 academic gaps and broader browser/accessibility coverage must not be marked complete without their respective evidence. CI #2055 verifies the previous roadmap HEAD; this Marathon 57 documentation update requires a fresh exact-head CI run before the new documentation HEAD is considered CI-verified.
+
+
+---
+
+## MARATHON 58 — Exact-head closeout for CI #2056 (23 December 2026)
+
+**Canonical branch:** `main`  
+**Verified commit:** `13aa76ebe42ada883f8dd86a0b84aa3429029a6f`  
+**Workflow:** Edu3D CI #2056 / run `51280386236` — terminal SUCCESS; all four required jobs passed.
+
+| Required job | Conclusion |
+|---|---|
+| validate | **PASS** |
+| browser-e2e | **PASS** |
+| video-render | **PASS** |
+| release_scorecard | **PASS** |
+
+The exact-head release scorecard reports `TECHNICAL-READY`, `unresolvedCount=0`, and `errors=[]`. Evidence validation reports `EVIDENCE-BUNDLE-STRUCTURE-VALID` / `STRUCTURE-VALID`, with 274 passed and 0 failed content assertions and 17 passed and 0 failed regression assertions. CI run: https://github.com/koenbroto25/edu3d-studio/actions/runs/51280386236
+
+### Retained artifacts
+
+| Evidence | GitHub artifact ID | SHA-256 | Status at verification |
+|---|---:|---|---|
+| validate-evidence | `17640207641` | `4200083f818ceb2573329c1cc92c51441a813a4a80e957778474f5b53ea3ad19` | Uploaded; not expired |
+| browser-evidence | `17640571005` | `02ea1343c11708ecef1c6cc7e7967394e4545acdf677f07f93702f5d370ef660` | Uploaded; not expired |
+| RV-03 Remotion acceptance | `17640119342` | `3dacfb020b18aa678072b76b735150e41a200362f4671f47e64e842f075f0b3b` | Uploaded; not expired |
+| video-render package lock | `17640927116` | `a5fc3f23b86687e084172d694fc79441155f8a2ad20d3b44b6ab87e75fa62398` | Uploaded; not expired |
+| release-readiness evidence | `17640541657` | `ea28fbcea31e9d8ac52ac3b0dd58e759510acf72e6f8c099583571f4caa998c2` | Uploaded; not expired |
+
+Artifact retention is controlled by GitHub Actions and is not permanent archival.
+
+### Disposition
+
+- Exact-head automated engineering acceptance: **PASS** on `13aa76ebe42ada883f8dd86a0b84aa3429029a6f`.
+- W9 release scorecard: **TECHNICAL-READY**, unresolved 0, errors 0.
+- W1 academic/source assurance remains **PARTIAL**: 3/9 crosswalks verified; 6/9 source-mapped only; all 9 chapters remain item-level `UNVERIFIED`; 21 alignment review signals retained.
+- Browser/accessibility assurance remains **PARTIAL**: Chromium automation is covered; Firefox/WebKit, physical-device and human screen-reader certification are not evidenced.
+- W7/W8 remain simulation-only; live worker/storage flags OFF.
+- No Vercel deployment/promotion, production data/storage mutation, live worker activation, paid provider call or external publishing was performed.
+
+**Overall release boundary:** `TECHNICAL-READY / CONTENT-ASSURANCE-PARTIAL / NOT-DEPLOYED`. This closeout supersedes the pending-CI note in Marathon 57 for the exact commit verified above. The remaining W1 and accessibility items are genuine evidence backlog and must not be marked PASS without evidence. This documentation commit is subject to its own exact-head CI validation.
