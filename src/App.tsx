@@ -4,6 +4,7 @@ const SceneStudioPanel = lazy(() => import('./components/SceneStudioPanel'))
 import type { ProjectScene } from './domain/project-manifest'
 import { demoThreeScene } from './data/demo-three-scene'
 const HtmlStudioPanel = lazy(() => import('./components/HtmlStudioPanel'))
+const ReviewQueuePanel = lazy(() => import('./components/ReviewQueuePanel'))
 import manifest from './data/scene-manifest.json'
 import { parseSceneManifest } from './services/manifest'
 import {
@@ -22,6 +23,7 @@ type AuthState = 'checking' | 'signed-out' | 'signed-in'
 
 export default function App() {
   const [authState, setAuthState] = useState<AuthState>('checking')
+  const [principalRole, setPrincipalRole] = useState<string | null>(null)
   const [sceneSpec, setSceneSpec] = useState<ProjectScene>(demoThreeScene)
   const [sceneTransformMode, setSceneTransformMode] = useState<"translate" | "rotate" | "scale">("translate")
   const [selectedSceneNodeId, setSelectedSceneNodeId] = useState(demoThreeScene.nodes[0]?.id ?? "")
@@ -69,6 +71,7 @@ export default function App() {
       .then(status => {
         if (!active) return
         setAuthState(status.authenticated ? 'signed-in' : 'signed-out')
+        setPrincipalRole(status.authenticated ? status.role : null)
         if (status.identityVerified && !status.authenticated) {
           setAuthNotice(status.authorizationAvailable
             ? 'Email sudah terverifikasi. Akun belum memiliki membership owner/admin aktif; akses workspace menunggu bootstrap Super Admin.'
@@ -82,6 +85,7 @@ export default function App() {
       .catch(() => {
         if (active) {
           setAuthState('signed-out')
+          setPrincipalRole(null)
           void import('./services/neon-auth').then(auth => {
             if (!auth.isNeonAuthConfigured() && active) setAuthNotice('Neon Auth belum terhubung pada frontend trial. Atur VITE_NEON_AUTH_URL atau gunakan login pemulihan admin.')
           })
@@ -123,9 +127,9 @@ export default function App() {
   async function refreshAuthorizationAfterAuth() {
     const status = await getAuthStatus()
     if (status.authenticated) {
-      setAuthState('signed-in'); setAuthNotice(''); setAuthError(''); setPassword(''); setOtp(''); return true
+      setAuthState('signed-in'); setPrincipalRole(status.role); setAuthNotice(''); setAuthError(''); setPassword(''); setOtp(''); return true
     }
-    setAuthState('signed-out')
+    setAuthState('signed-out'); setPrincipalRole(null)
     if (status.identityVerified && status.authorizationAvailable) setAuthNotice('Email sudah terverifikasi. Membership owner/admin belum aktif. Super Admin harus di-bootstrap secara eksplisit untuk akun terverifikasi ini.')
     else if (status.identityVerified) setAuthNotice('Identitas terverifikasi, tetapi DATABASE_URL belum tersedia pada server. Akses workspace ditolak sampai koneksi otorisasi siap.')
     else setAuthNotice('Sesi belum dapat diverifikasi oleh API Edu3D.')
@@ -134,7 +138,7 @@ export default function App() {
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setAuthError(''); setAuthNotice('')
     try {
-      if (authMode === 'legacy') { await loginAdmin(password); setPassword(''); setAuthState('signed-in'); return }
+      if (authMode === 'legacy') { await loginAdmin(password); setPassword(''); setAuthState('signed-in'); setPrincipalRole('admin'); return }
       const auth = await import('./services/neon-auth')
       if (authMode === 'sign-up') {
         await auth.signUpNeon(email.trim(), password, fullName.trim() || email.trim().split('@')[0])
@@ -158,7 +162,7 @@ export default function App() {
   async function signOut() {
     try {
       const auth = await import('./services/neon-auth'); await auth.signOutNeon(); await logoutAdmin()
-      setAuthState('signed-out'); setJobs([]); setAssets([]); setJob(null); setAuthMode('sign-in')
+      setAuthState('signed-out'); setPrincipalRole(null); setJobs([]); setAssets([]); setJob(null); setAuthMode('sign-in')
     } catch (error) { setAuthError(error instanceof Error ? error.message : 'Logout gagal.') }
   }
 
@@ -247,14 +251,33 @@ export default function App() {
     )
   }
 
+  if (principalRole === 'reviewer' || principalRole === 'learner') {
+    return (
+      <main className="shell">
+        <header className="topbar">
+          <div className="brand-mark">E3D</div>
+          <div><strong>Edu3D Studio</strong><small>Learning production workspace</small></div>
+          <span className="status">{principalRole.toUpperCase()} SESSION</span>
+          <button className="logout" onClick={signOut}>Keluar</button>
+        </header>
+        {principalRole === 'reviewer' ? <Suspense fallback={<div className="scene-loading">Memuat antrean review…</div>}><ReviewQueuePanel role="reviewer" /></Suspense> :
+          <section className="panel"><h2>Ruang belajar belum diaktifkan</h2><p className="muted">Akun learner terverifikasi, tetapi layanan delivery learner belum dinyatakan siap. Tidak ada konten yang dibuka sebelum publication dan learner-delivery gate diterima.</p></section>}
+        <footer><span>EDU3D STUDIO · {principalRole.toUpperCase()} WORKSPACE</span><span>Role-scoped access</span></footer>
+      </main>
+    )
+  }
+
   return (
     <main className="shell">
       <header className="topbar">
         <div className="brand-mark">E3D</div>
         <div><strong>Edu3D Studio</strong><small>Learning production workspace</small></div>
-        <span className="status">ADMIN SESSION</span>
+        <span className="status">{(principalRole ?? 'ADMIN').toUpperCase()} SESSION</span>
         <button className="logout" onClick={signOut}>Keluar</button>
       </header>
+      <Suspense fallback={<div className="scene-loading">Memuat workflow review…</div>}>
+        <ReviewQueuePanel role={principalRole === 'author' ? 'author' : 'admin'} />
+      </Suspense>
       <section className="hero">
         <div>
           <p className="eyebrow">LEARNING CONTENT WORKSPACE</p>
