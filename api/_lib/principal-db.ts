@@ -17,7 +17,7 @@ type TransactionPool = { connect(): Promise<TransactionClient> };
 
 let pool: Pool | undefined;
 
-/** The dedicated app URL must authenticate as edu3d_app (NOLOGIN role remains default until provisioned). */
+/** The dedicated app URL must authenticate directly as the provisioned LOGIN role edu3d_app. */
 export function getPrincipalPool(): Pool {
   const connectionString = process.env.EDU3D_APP_DATABASE_URL ?? "";
   if (!connectionString) throw new Error("EDU3D_APP_DATABASE_URL is required for RLS-protected queries.");
