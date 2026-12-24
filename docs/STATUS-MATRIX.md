@@ -2998,3 +2998,15 @@ Start with PFA-03, not UI: inspect the current auth/JWKS and membership adapters
 The runtime database path currently uses `neon(databaseUrl)` in review, admin membership and published-package APIs. The next code change must provide a common transaction-scoped DB context using only verified Principal fields; RLS policies must fail closed when context is absent. Create a dedicated least-privilege non-BYPASSRLS application role, separate from schema owner. Do not alter existing owner/service role attributes in place. FORCE RLS only after all affected API paths and SQL queries execute in the context wrapper and negative tests prove no cross-workspace access. No such DB or code change is claimed complete in this update.
 
 Older rows below that say migrations were unapplied or production schema unchanged are historical snapshots, not current status.
+
+
+
+## Marathon 72 — isolated PFA-04 RLS prototype (24 December 2026)
+
+A Neon disposable branch `pfa04-rls-hardening-20261224` (`br-noisy-forest-bigg704g`) was created from Production main. On that isolated branch only, a dedicated `edu3d_app` NO-BYPASSRLS role, workspace-scoped policies, FORCE RLS and least-privilege grants were prototyped for `content_reviews` and `workspace_membership_events`. Positive and negative checks passed: no-context deny-by-default, author own-row access, cross-workspace deny, unassigned-reviewer deny, Admin access, Admin-only audit insert/read, reviewer audit deny, and no UPDATE/DELETE privileges for audit events. Test rows were cleaned.
+
+The corresponding source migration is `db/migrations/20261224_002_rls_enforcement.sql`. Evidence: `docs/qa/PFA-04-ISOLATED-RLS-VERIFICATION-2026-12-24.md`.
+
+**Corrected PFA-04 status:** isolated policy prototype PASS; application transaction-context integration OPEN; Production RLS migration NOT APPLIED. The API still calls `neon(databaseUrl)` without a shared transaction-local verified Principal context, so `edu3d_app` is not yet safe to use as the production runtime. The existing `edu3d_authz_reader` / Neon Auth membership lookup must be preserved. No Production database or credential changes were made. No deployment was performed.
+
+**Next blocking implementation:** build a transaction-bound Pool/client helper that begins a transaction, sets `app.user_id`, `app.workspace_id`, and `app.role` only from the already-verified Principal, runs all protected SQL on the same client, commits/rolls back, and releases the client. Convert review, membership and published-package routes and test context isolation, rollback, and API lifecycle before applying the role/policy migration to Production. Also add column/state-transition protection for review approval/publication fields.
