@@ -4157,3 +4157,67 @@ This checkpoint only reconciles documentation and acceptance sequencing. It does
 Start with PFA-03, not UI: inspect the current auth/JWKS and membership adapters, freeze principal/capability types, add pure authorization matrix tests, then guard every existing API route. Add end-to-end API tests proving unauthenticated, suspended, wrong-role, wrong-workspace and self-approval requests are denied. Only after these pass, implement Admin provisioning, durable review, and publication as dependent slices. No Neon production migration is authorized; any schema migration must be reviewed and validated in a disposable non-production environment first.
 
 **Honest status after this checkpoint:** W0 exact-head pre-work CI PASS; W5 CI-VERIFIED; W1/W2/W3/W4/W6/W7 product acceptance remains OPEN/PARTIAL per the matrix above; W9 pre-work technical scorecard PASS but final post-documentation scorecard must be rerun. Product remains ACCEPTANCE_PENDING.
+
+
+
+## Marathon 71 — RLS enforcement design and remaining product acceptance (24 December 2026)
+
+**Repository:** `koenbroto25/edu3d-studio`  
+**Branch:** `main` (repository policy: direct main only; no feature branches/PRs)  
+**Verified starting HEAD:** `6430b8b8dfe8494cf27414d27078d60623ace1c0`  
+**Latest CI:** [#2116 / run 51442852991](https://github.com/koenbroto25/edu3d-studio/actions/runs/51442852991) — SUCCESS, 4/4 jobs on the exact starting HEAD.  
+**Database:** Neon project `edu3d-studio`, branch `main`, database `edu3d`.  
+**Release disposition:** `CI=PASS`, `DB_MIGRATIONS=APPLIED`, `DB_SMOKE=PASS`, `RLS_ENFORCEMENT=HARDENING_PENDING`, `PRODUCT=ACCEPTANCE_PENDING`, `DEPLOYMENT=NOT_DEPLOYED`.
+
+### Reconciled source-of-truth correction
+
+This entry supersedes contradictory older historical paragraphs below wherever they say the two migrations are unapplied or that production has neither table. The recorded Production execution on 24 December is the accepted current state:
+- `20261223_001_content_review.sql`: executed SQL SHA-256 `1c87b3fdbda95259e735c97cc7afb079252f6c55a761c82781e905f9212530d0`.
+- `20261224_001_membership_audit.sql`: executed SQL SHA-256 `c861b9158879528656ea68f9d2c01eba47c58ae87ededf0ed030eec97e496b6d`.
+- Both new tables have RLS enabled; PUBLIC privileges are revoked; integration smoke inserts/reads/deletes passed; test rows were cleaned and final counts for both tables are zero.
+- The role constraint accepts `reviewer`.
+
+### PFA-04 — current technical finding
+
+RLS is enabled but there are no RLS policies on either new table. The current API SQL path instantiates `neon(databaseUrl)` from `DATABASE_URL` / `NEON_DATABASE_URL` in `api/reviews.ts`, `api/admin/memberships.ts`, and `api/published-package.ts`. No transaction-scoped database identity/workspace context propagation was found in the inspected API source. The reported `edu3d_owner` and `neon_service` roles carry `BYPASSRLS`. Therefore application SQL filters are currently a second authorization layer, not proof of database-enforced isolation.
+
+**Do not** change attributes of either existing owner/service role in place. Do not add policies that depend on unset session variables and assume they are enforced. Do not give a client-controlled workspace/user value authority to identify the caller.
+
+### Least-privilege implementation sequence (main only)
+
+1. **Inventory and compatibility:** enumerate every query/table used by API routes, identify read/write operations, transaction boundaries, sequences, Neon Auth schema access and storage access. Keep schema owner/migration identity separate from runtime identity.
+2. **Create runtime role:** provision a dedicated `edu3d_app` LOGIN role (or equivalent Neon-supported application role) without SUPERUSER, CREATEDB, CREATEROLE, REPLICATION, BYPASSRLS; no ownership of application tables. Grant only schema USAGE, required table SELECT/INSERT/UPDATE/DELETE, and sequence USAGE/SELECT where required. Keep migration owner separate. Grant no access to unrelated schemas or auth internals beyond explicitly required verified-user lookup; prefer a narrow security-definer membership verification function if direct Neon Auth user lookup is not grantable. Credentials remain server-only.
+3. **Context contract:** after verifying the JWT and active membership, open a transaction and set transaction-local values with `set_config('app.user_id', verified_user_uuid, true)`, `set_config('app.workspace_id', verified_workspace_uuid, true)`, and `set_config('app.role', mapped_role, true)`. Values must come only from `resolvePrincipal`, never request body/query/header. Every protected SQL operation must execute inside that transaction on the same connection. Do not use session-level SET with pooled/serverless connections.
+4. **Policies:** add explicit ENABLE + FORCE ROW LEVEL SECURITY after validating owner/migration access. Policy expressions must fail closed when context is missing/malformed; workspace rows must match transaction-local workspace; reviewer rows must additionally bind reviewer assignment where required; author rows must bind submitter/owner scope; Admin actions must check trusted mapped role and capability. For membership event rows, enforce workspace scope and Admin-only read/write as appropriate. Audit events should be append-only for the runtime role; deny UPDATE/DELETE except migration owner or controlled retention process.
+5. **API transaction conversion:** convert review, membership and publication queries to the shared transaction context wrapper before enabling FORCE RLS. Verify CTE transitions remain atomic, including audit event writes. Review access paths must check reviewer assignment inside the database as well as domain transitions.
+6. **Negative DB tests:** run with `edu3d_app` (not owner): no context => zero rows/denied writes; Workspace A cannot read/write Workspace B; user A cannot act as B; Author cannot approve/publish; Reviewer cannot view unassigned review or membership events; Learner cannot access review/audit; correct Admin/assigned Reviewer/Author operations succeed. Verify role attributes and grants from catalog. Test SET LOCAL isolation across pooled connections and transaction rollback.
+7. **Canary and rollout:** first run on a disposable Neon branch if branch creation is available and explicitly permitted by repo policy; otherwise use a dedicated non-production database. Backfill no business data. Deploy code/config and runtime role together only after exact integration tests. Keep old connection credential as an isolated rollback path; do not revoke it until canary passes. Production role/policy changes require owner-approved DB change window. Never alter `edu3d_owner` or `neon_service` BYPASSRLS attributes as a shortcut.
+
+**Current execution limitation:** this GitHub session can inspect and change repository files but cannot provision Neon roles or execute SQL. Consequently no runtime role, policy, FORCE RLS, or production grant was changed in this marathon. PFA-04 remains OPEN until database-side catalog and negative integration evidence is attached.
+
+### PFA-05 — revision restore and workspace isolation
+
+Existing `api/projects.ts` validates current manifest access, validates target snapshot project/workspace access, rejects conflicting snapshots, uses expected revision and persists via compare-and-swap. Existing E2E coverage includes `e2e/scene-context-restore.spec.ts`, but the currently inspected browser scenario mocks generic API responses and does not constitute real authenticated two-workspace restore evidence. Add two-workspace fixtures to API-level tests and verify source snapshot cannot cross workspace, owner metadata is preserved, stale expected revision rejects, and concurrent restore yields one winner. Keep Blob storage private and production Blob mutation disabled during synthetic tests.
+
+### PFA-06 — offline package acceptance
+
+The current release contract is static/offline ZIP, not authenticated LMS. Add Playwright flow that obtains an approved package from mocked/staged API fixture, downloads and unpacks it, opens a fresh browser context with network disabled, and verifies HTML, learning interactions, answer-key exclusion, referenced GLB availability, and tamper rejection. Explicitly record that already-downloaded files cannot be remotely revoked and there is no server-side learner progress/assignment in this release scope.
+
+### PFA-07 — physical WebGL acceptance
+
+CI's synthetic context-lost/restored event is not physical GPU evidence. Add viewport tests for 360x800, 768x1024 and 1440x900 plus touch/pointer input emulation and offline scene-package open. Physical device matrix must remain PENDING until a real GPU/browser device is tested and evidence is supplied; do not infer it from Chromium software rendering.
+
+### Work completed in this reconciliation
+
+- Verified `main` exact HEAD and run #2116, including all four job conclusions and key steps.
+- Read current repository rules, roadmap, status, master plan, release report, architecture and Three.js acceptance contract.
+- Inspected both applied migration SQL files, review/membership/publication API routes, authorization principal mapping, revision restore path and existing E2E files.
+- Identified stale historical text in roadmap/status/master plan/release report/execution log; this dated section is authoritative for present state. Historical paragraphs remain as audit history and must not be read as current state.
+- No code, SQL, credentials, production database, Blob, worker, provider, OAuth or deployment state changed in this marathon.
+
+### Next executable wave
+
+A. Add a shared transaction-scoped `withWorkspaceDbContext(principal, callback)` wrapper and tests using a mocked transaction client; convert review/membership/publication query paths. Do not merge policy DDL until all query paths use this wrapper.  
+B. Add SQL migration for `edu3d_app` grants, policies and FORCE RLS with explicit owner/migration-role bypass; perform SQL syntax/catalog/negative tests on isolated non-production DB.  
+C. Add route-level lifecycle and cross-workspace regression tests, then offline ZIP fresh-context tests and viewport/touch emulation.  
+D. Run all four CI jobs and W9 on the exact final documentation/code SHA. Keep physical device acceptance and actual Production RLS enforcement as external gates until evidenced.
