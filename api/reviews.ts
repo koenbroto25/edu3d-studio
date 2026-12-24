@@ -1,7 +1,7 @@
 import { get } from "@vercel/blob";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
-import { canAccessResource, resolvePrincipal } from "./_lib/authorization.js";
+import { belongsToWorkspace, canAccessResource, resolvePrincipal } from "./_lib/authorization.js";
 import { withPrincipalTransaction } from "./_lib/principal-db.js";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
 import {
@@ -79,7 +79,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         return jsonError(res, 400, "Aksi review tidak valid.");
       }
       const manifest = await readProject(projectId);
-      if (!manifest || !canAccessResource(manifest.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
+      if (!manifest || !(principal.role === "reviewer" ? belongsToWorkspace(manifest.project, principal) : canAccessResource(manifest.project, principal))) {
+        return jsonError(res, 404, "Project tidak ditemukan.");
+      }
       const assigneeId = typeof body?.assigneeId === "string" ? body.assigneeId : undefined;
       if (action === "assign" && (!assigneeId || !UUID.test(assigneeId))) return jsonError(res, 400, "Reviewer ID tidak valid.");
 
