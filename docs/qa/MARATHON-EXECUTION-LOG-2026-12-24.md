@@ -105,3 +105,37 @@ No branch, PR, Vercel deployment, production Neon/Blob mutation, live worker act
 - CI #2102 / run `51382735868`: queued with FFmpeg runner-preinstalled check and 180-second bounded fallback install.
 - The temporary Neon schema/SQL verification described above succeeded; all temporary branches were discarded. Default/production Neon schema remains unchanged.
 - Final docs commit and exact-head four-job CI/W9 are still required.
+
+
+## Marathon 71 — repository and acceptance reconciliation (24 December 2026)
+
+**Starting exact HEAD:** `6430b8b8dfe8494cf27414d27078d60623ace1c0`  
+**CI #2116 / run:** `51442852991` — SUCCESS, 4/4 jobs on starting HEAD. All four named jobs completed successfully; video-render included RV-03 MP4 metadata, RV-04 stream verification; release_scorecard completed W9.  
+**Production migrations:** applied; DB smoke PASS; test rows cleaned.  
+**Security disposition:** RLS flags enabled and PUBLIC revoked, but no policies; current runtime roles reported BYPASSRLS. Effective DB-enforced tenant isolation NOT ESTABLISHED.  
+**Product disposition:** PFA-04 OPEN; PFA-05/PFA-06/PFA-07 acceptance remains pending; PRODUCT=ACCEPTANCE_PENDING; DEPLOYMENT=NOT_DEPLOYED.
+
+### Files/source inspected
+
+- `AGENTS.md`, `README.md`, `docs/ROADMAP.md`, `docs/STATUS-MATRIX.md`, `docs/MASTER_IMPLEMENTATION_PLAN.md`, `docs/ARCHITECTURE.md`, `docs/RELEASE-REPORT-2026-12-18.md`, `docs/PRODUCT-FIRST-RELEASE-POLICY.md`, `docs/qa/THREEJS_PRODUCTION_ACCEPTANCE.md`.
+- Applied migration SQL source, `api/_lib/authorization.ts`, `api/reviews.ts`, `api/admin/memberships.ts`, `api/published-package.ts`, `api/projects.ts`, `api/jobs.ts`, revision/offline/WebGL tests and CI workflow.
+
+### Findings
+
+1. Review, membership and publication SQL paths instantiate serverless `neon(databaseUrl)`; inspected source did not establish one shared transaction-local workspace/user context wrapper.
+2. RLS policies are absent on both new tables; current authorization filters are at API level. RLS must not be described as tenant isolation enforced by database.
+3. Existing project restore flow uses workspace/owner checks, expected revision and snapshot conflict detection. Existing scene-context E2E is synthetic/mock API evidence, not two-workspace live integration evidence.
+4. Portable GLB package tests verify byte identity/checksum and missing/tampered asset rejection; they do not prove browser reopen under a fresh context with network disabled.
+5. WebGL E2E dispatches synthetic context-lost/restored events; it does not prove physical device/GPU, touch or viewport acceptance.
+6. Roadmap/status/master plan/release docs contain old historical entries that contradict the current migration state. This entry and Marathon 71 roadmap section are authoritative for current status; preserve older content as audit history.
+
+### Safety boundaries and work actually performed
+
+This GitHub-only session cannot provision Neon roles or execute SQL. No runtime role, RLS policy, FORCE RLS, grants, production database, Blob, worker, provider, OAuth or deployment mutation was performed. No branch or PR was created, in accordance with AGENTS.md. The work in this update is repository documentation reconciliation and a detailed implementation/acceptance contract only.
+
+### Next work order
+
+A. Implement shared transaction-scoped Principal context in application DB adapter and unit-test missing-context, rollback, and pool isolation. Convert reviews, membership and published-package queries before adding policy DDL.  
+B. Build SQL role/policy migration for dedicated no-BYPASSRLS runtime role; validate schema grants and negative cross-workspace/role tests against isolated non-production Neon DB.  
+C. Add role-lifecycle browser/API acceptance, two-workspace restore tests, fresh-context offline ZIP browser acceptance, responsive/touch automation.  
+D. Obtain real physical WebGL evidence separately. Run full 4-job CI/W9 on final exact SHA. Production deployment remains explicitly disabled.
