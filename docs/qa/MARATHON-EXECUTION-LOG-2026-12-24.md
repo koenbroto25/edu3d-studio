@@ -139,3 +139,15 @@ A. Implement shared transaction-scoped Principal context in application DB adapt
 B. Build SQL role/policy migration for dedicated no-BYPASSRLS runtime role; validate schema grants and negative cross-workspace/role tests against isolated non-production Neon DB.  
 C. Add role-lifecycle browser/API acceptance, two-workspace restore tests, fresh-context offline ZIP browser acceptance, responsive/touch automation.  
 D. Obtain real physical WebGL evidence separately. Run full 4-job CI/W9 on final exact SHA. Production deployment remains explicitly disabled.
+
+
+
+## Marathon 72 — isolated PFA-04 RLS prototype (24 December 2026)
+
+A Neon disposable branch `pfa04-rls-hardening-20261224` (`br-noisy-forest-bigg704g`) was created from Production main. On that isolated branch only, a dedicated `edu3d_app` NO-BYPASSRLS role, workspace-scoped policies, FORCE RLS and least-privilege grants were prototyped for `content_reviews` and `workspace_membership_events`. Positive and negative checks passed: no-context deny-by-default, author own-row access, cross-workspace deny, unassigned-reviewer deny, Admin access, Admin-only audit insert/read, reviewer audit deny, and no UPDATE/DELETE privileges for audit events. Test rows were cleaned.
+
+The corresponding source migration is `db/migrations/20261224_002_rls_enforcement.sql`. Evidence: `docs/qa/PFA-04-ISOLATED-RLS-VERIFICATION-2026-12-24.md`.
+
+**Corrected PFA-04 status:** isolated policy prototype PASS; application transaction-context integration OPEN; Production RLS migration NOT APPLIED. The API still calls `neon(databaseUrl)` without a shared transaction-local verified Principal context, so `edu3d_app` is not yet safe to use as the production runtime. The existing `edu3d_authz_reader` / Neon Auth membership lookup must be preserved. No Production database or credential changes were made. No deployment was performed.
+
+**Next blocking implementation:** build a transaction-bound Pool/client helper that begins a transaction, sets `app.user_id`, `app.workspace_id`, and `app.role` only from the already-verified Principal, runs all protected SQL on the same client, commits/rolls back, and releases the client. Convert review, membership and published-package routes and test context isolation, rollback, and API lifecycle before applying the role/policy migration to Production. Also add column/state-transition protection for review approval/publication fields.
