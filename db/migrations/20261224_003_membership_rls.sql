@@ -1,13 +1,14 @@
 -- PFA-04 follow-up: workspace-scoped membership RLS and least-privilege Neon Auth lookup.
 -- Apply only after API routes use EDU3D_APP_DATABASE_URL and EDU3D_AUTHZ_DATABASE_URL.
-DO $$
+DO $
+DECLARE app_role record;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'edu3d_app') THEN
-    CREATE ROLE edu3d_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  SELECT rolsuper, rolbypassrls INTO app_role FROM pg_roles WHERE rolname = 'edu3d_app';
+  IF NOT FOUND OR app_role.rolsuper OR app_role.rolbypassrls THEN
+    RAISE EXCEPTION 'A pre-provisioned non-SUPERUSER, non-BYPASSRLS edu3d_app role is required';
   END IF;
 END
-$$;
-ALTER ROLE edu3d_app NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+$;
 
 GRANT USAGE ON SCHEMA public TO edu3d_app;
 GRANT SELECT, INSERT, UPDATE ON public.workspace_memberships TO edu3d_app;
