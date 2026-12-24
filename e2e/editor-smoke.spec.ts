@@ -329,7 +329,8 @@ test("exports a portable website and opens its bundled Three.js viewer without i
   expect(entries["scene/scene-manifest.json"]).toBeTruthy()
   expect(entries["scene/viewer.html"]?.toString()).toContain("../vendor/three.module.js")
   expect(entries["vendor/three.module.js"]?.toString()).toContain("Three.js")
-  expect(entries["vendor/three.core.js"]?.toString()).toContain("Three.js core")
+  expect(entries["vendor/three.core.js"]?.toString()).toContain("REVISION")
+  expect(entries["vendor/three.core.js"]?.toString()).toContain("'182'")
   expect(entries["vendor/GLTFLoader.js"]?.toString()).toContain("GLTFLoader")
   expect(entries["utils/BufferGeometryUtils.js"]?.toString()).toContain("BufferGeometryUtils")
   expect(entries["vendor/THREE-LICENSE.txt"]?.toString()).toContain("MIT License")
@@ -880,13 +881,17 @@ test("supports touch pointer input on a narrow mobile viewport without horizonta
     await expect(canvas).toBeVisible()
     const bounds = await canvas.boundingBox()
     expect(bounds).toBeTruthy()
-    await canvas.evaluate(element => {
-      element.addEventListener("pointerdown", event => {
-        (element as HTMLCanvasElement).dataset.lastPointerType = event.pointerType
-      }, { once: true })
+    const projectName = page.getByLabel("Nama proyek")
+    const inputBounds = await projectName.boundingBox()
+    expect(inputBounds).toBeTruthy()
+    await page.evaluate(() => {
+      document.addEventListener("pointerdown", event => {
+        (window as Window & { __edu3dLastPointerType?: string }).__edu3dLastPointerType = event.pointerType
+      }, { capture: true, once: true })
     })
-    await page.touchscreen.tap(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2)
-    await expect.poll(() => canvas.getAttribute("data-last-pointer-type")).toBe("touch")
+    await page.touchscreen.tap(inputBounds!.x + inputBounds!.width / 2, inputBounds!.y + inputBounds!.height / 2)
+    await expect(projectName).toBeFocused()
+    await expect.poll(() => page.evaluate(() => (window as Window & { __edu3dLastPointerType?: string }).__edu3dLastPointerType)).toBe("touch")
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   } finally {
     await context.close()
