@@ -3010,3 +3010,19 @@ The corresponding source migration is `db/migrations/20261224_002_rls_enforcemen
 **Corrected PFA-04 status:** isolated policy prototype PASS; application transaction-context integration OPEN; Production RLS migration NOT APPLIED. The API still calls `neon(databaseUrl)` without a shared transaction-local verified Principal context, so `edu3d_app` is not yet safe to use as the production runtime. The existing `edu3d_authz_reader` / Neon Auth membership lookup must be preserved. No Production database or credential changes were made. No deployment was performed.
 
 **Next blocking implementation:** build a transaction-bound Pool/client helper that begins a transaction, sets `app.user_id`, `app.workspace_id`, and `app.role` only from the already-verified Principal, runs all protected SQL on the same client, commits/rolls back, and releases the client. Convert review, membership and published-package routes and test context isolation, rollback, and API lifecycle before applying the role/policy migration to Production. Also add column/state-transition protection for review approval/publication fields.
+
+
+## Marathon 73 — PFA-04 transaction-context foundation (24 December 2026)
+
+| Component | Status | Evidence / blocker |
+|---|---|---|
+| Dedicated Principal transaction helper | IMPLEMENTED; unit tests added | `api/_lib/principal-db.ts`, `api/_lib/principal-db.test.mjs`; commits `673faf2`, `24b5c42` |
+| Helper unit tests | PASS in CI #2127 API helper test step | Typecheck/build and other CI jobs were still running at last poll |
+| Review API conversion | OPEN | Existing route not yet wired to the dedicated pool |
+| Published-package conversion | OPEN | Existing route not yet wired to the dedicated pool |
+| Membership + audit atomic transaction | OPEN | Must not split membership mutation from audit or grant broad cross-workspace access |
+| Dedicated runtime credential | NOT PROVISIONED / NOT VERIFIED | `EDU3D_APP_DATABASE_URL` must authenticate as a non-BYPASSRLS runtime principal |
+| Production RLS migration | NOT APPLIED | Keep gated until all protected routes and isolated integration tests pass |
+| Deployment / physical device acceptance | NOT DEPLOYED / PENDING | Outside current source-only checkpoint |
+
+Full checkpoint: `docs/qa/PFA-04-TRANSACTION-CONTEXT-2026-12-24.md`. PFA-04 remains PARTIAL and NOT LIVE-VERIFIED.
