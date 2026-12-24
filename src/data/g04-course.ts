@@ -5,7 +5,7 @@ import {
   G04_M01_SOURCE_RECORDS,
   G04_M01_SOURCE_SUMMARY,
   G04_M01_TITLE
-} from "./g04-m01-learning.ts"
+} from "./g04-m01-learning.js"
 
 export type G04ChapterCode = "G04-M01" | "G04-M02" | "G04-M03" | "G04-M04" | "G04-M05" | "G04-M06" | "G04-M07" | "G04-M08" | "G04-M09"
 

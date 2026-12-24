@@ -1,6 +1,6 @@
-import { G04_CHAPTERS } from "../data/g04-course.ts";
-import { validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.ts";
-import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer.ts";
+import { G04_CHAPTERS } from "../data/g04-course.js";
+import { validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.js";
+import { buildSceneAssetPackage, renderProjectHtml, renderProjectSiteFiles } from "../services/html-renderer.js";
 
 function isG04Project(manifest:ProjectManifest):boolean{
  const ids=new Set([...manifest.sources.map(source=>source.id),...(manifest.learningExperience?.sourceDossier.sourceRefs??[]).map(ref=>ref.sourceId)]);

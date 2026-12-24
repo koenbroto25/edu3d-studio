@@ -1,6 +1,6 @@
-import { projectLearningForStudent, validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.ts"
-import { getG04SessionDelivery } from "../data/g04-session-delivery-map.ts"
-import { G04_CHAPTERS } from "../data/g04-course.ts"
+import { projectLearningForStudent, validateProjectManifest, type ProjectManifest } from "../domain/project-manifest.js"
+import { getG04SessionDelivery } from "../data/g04-session-delivery-map.js"
+import { G04_CHAPTERS } from "../data/g04-course.js"
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = {

@@ -50,3 +50,14 @@ See `docs/qa/OFFLINE-THREEJS-TOUCH-ACCEPTANCE-2026-12-24.md`.
 Vercel secrets are configured, but `EDU3D_APP_DATABASE_URL` is Production-only and becomes active in the application runtime only after a deployment. No Production deployment was performed. Therefore the newly deployed API's full Admin/Author/Reviewer live journeys and authenticated learner flow remain pending. Existing CI fixtures do not substitute for real Production account acceptance.
 
 **Final release status:** database enforcement and browser/software acceptance gates pass; physical device and live deployed workflow acceptance remain open. `DEPLOYMENT=NOT_DEPLOYED`.
+
+
+## Production deployment and post-deployment smoke — 24 December 2026
+
+- Production deployment `dpl_AnuDNqv9bWM6uHtdN5DQTrJx4fMy` on deployed SHA `079981130b070a72ce2f04809f5b63abf2494487` reached Vercel `READY`.
+- Public app root, `/api/health`, and `/api/auth/session` returned HTTP 200. Anonymous requests to Admin memberships, reviews, projects, jobs and assets returned the expected HTTP 401.
+- `/api/published-package` returned HTTP 500 `FUNCTION_INVOCATION_FAILED` for anonymous GET/HEAD/POST. This is an open Production defect; runtime stack details were unavailable in the Hobby log window.
+- A remediation is prepared: defer Blob, renderer, private-asset and ZIP imports until after method/principal/capability checks; add route regression tests. Local verification: 302/302 unit tests, TypeScript/Vite build and esbuild route-bundle import all PASS. This remediation is not yet deployed.
+- Live role journeys still require authorized test accounts; physical-device WebGL still requires actual Android/iOS hardware.
+
+**Disposition:** `DEPLOYMENT=DEPLOYED_READY`; `POST_DEPLOY_SMOKE=PARTIAL`; `PUBLISHED_PACKAGE=REMEDIATION_PENDING_CI_AND_REDEPLOY`; `LIVE_ROLE_JOURNEYS=PENDING_TEST_ACCOUNTS`; `PHYSICAL_WEBGL=EXTERNAL_ACCEPTANCE_REQUIRED`.
