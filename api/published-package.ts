@@ -1,5 +1,5 @@
 import { get } from "@vercel/blob";
-import { neon } from "@neondatabase/serverless";
+import { withPrincipalTransaction } from "./_lib/principal-db.js";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam } from "./_lib/http.js";
 import { canAccessResource, hasCapability, resolvePrincipal } from "./_lib/authorization.js";
@@ -27,11 +27,9 @@ export default async function handler(req:ApiRequest,res:ApiResponse):Promise<vo
  const manifest=await readProject(projectId);
  if(!manifest||!canAccessResource(manifest.project,principal))return jsonError(res,404,"Project tidak ditemukan.");
  const actorId=principal.id.startsWith("user:")?principal.id.slice(5):"";
- const databaseUrl=process.env.DATABASE_URL??process.env.NEON_DATABASE_URL??"";
- if(!actorId||!UUID.test(actorId)||!UUID.test(principal.workspaceId)||!databaseUrl)return jsonError(res,503,"Verifikasi publication memerlukan Neon Auth dan database yang aktif.");
+ if(!actorId||!UUID.test(actorId)||!UUID.test(principal.workspaceId)||!process.env.EDU3D_APP_DATABASE_URL)return jsonError(res,503,"Verifikasi publication memerlukan Neon Auth dan database role RLS yang aktif.");
  try{
-  const sql=neon(databaseUrl);
-  const rows=await sql`SELECT status,content_version AS "contentVersion",approved_version AS "approvedVersion",published FROM public.content_reviews WHERE workspace_id=${principal.workspaceId}::uuid AND project_id=${projectId}::uuid LIMIT 1` as Array<{status:string;contentVersion:number;approvedVersion:number|null;published:boolean}>;
+  const rows=await withPrincipalTransaction(principal, async (sql) => sql`SELECT status,content_version AS "contentVersion",approved_version AS "approvedVersion",published FROM public.content_reviews WHERE workspace_id=${principal.workspaceId}::uuid AND project_id=${projectId}::uuid LIMIT 1` as unknown as Array<{status:string;contentVersion:number;approvedVersion:number|null;published:boolean}>);
   const review=rows[0];
   if(!review||review.status!=="approved"||!review.published||Number(review.contentVersion)!==manifest.revision||review.approvedVersion!==manifest.revision)return jsonError(res,403,"Paket learner ditolak: project harus memiliki approval dan publication server-side untuk revision aktif.");
   const files=await buildPublishedProjectFiles(manifest,async(url)=>{
@@ -53,7 +51,7 @@ export default async function handler(req:ApiRequest,res:ApiResponse):Promise<vo
   res.status(200).end(zip);
  }catch(error){
   const message=error instanceof Error?error.message:"";
-  if(/content_reviews|does not exist|relation/i.test(message))return jsonError(res,503,"Schema publication belum tersedia. Migration tetap source-only sampai ada otorisasi terpisah.");
+  if(/EDU3D_APP_DATABASE_URL|required for RLS|content_reviews|does not exist|relation|permission denied/i.test(message))return jsonError(res,503,"Schema publication belum tersedia. Migration tetap source-only sampai ada otorisasi terpisah.");
   return jsonError(res,502,"Paket offline gagal dibuat; tidak ada publikasi yang diasumsikan berhasil.");
  }
 }
