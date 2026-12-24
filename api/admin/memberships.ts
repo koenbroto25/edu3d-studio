@@ -65,7 +65,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
               AND COALESCE(banned, false) = false
               AND ("banExpires" IS NULL OR "banExpires" < now()) LIMIT 1`;
           if (!users.length) return { status: 404, body: { error: "Pengguna harus sudah terdaftar, terverifikasi email, dan tidak diblokir di Neon Auth." } };
-          const previousRows = await sql`SELECT role, status FROM public.workspace_memberships
+          await sql`SELECT pg_advisory_xact_lock(hashtextextended(${workspaceId + ":" + userId}, 0))`;
+          await sql`SELECT pg_advisory_xact_lock(hashtextextended(${workspaceId + ":" + userId}, 0))`;
+        const previousRows = await sql`SELECT role, status FROM public.workspace_memberships
             WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid FOR UPDATE` as unknown as Array<{ role: string; status: string }>;
           const previous = previousRows[0] ?? null;
           const changed = await sql`INSERT INTO public.workspace_memberships
@@ -87,7 +89,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
         if (action === "change_role") {
           const role = body?.role as AssignableRole;
-          const previousRows = await sql`SELECT role, status FROM public.workspace_memberships
+          await sql`SELECT pg_advisory_xact_lock(hashtextextended(${workspaceId + ":" + userId}, 0))`;
+          await sql`SELECT pg_advisory_xact_lock(hashtextextended(${workspaceId + ":" + userId}, 0))`;
+        const previousRows = await sql`SELECT role, status FROM public.workspace_memberships
             WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid FOR UPDATE` as unknown as Array<{ role: string; status: string }>;
           const previous = previousRows[0];
           if (!previous || previous.role === "owner" || previous.role === "admin") {
@@ -107,6 +111,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
         const nextStatus = action === "suspend" ? "suspended" : action === "reactivate" ? "active" : "revoked";
         const eventAction = action === "suspend" ? "suspended" : action === "reactivate" ? "reactivated" : "revoked";
+        await sql`SELECT pg_advisory_xact_lock(hashtextextended(${workspaceId + ":" + userId}, 0))`;
         const previousRows = await sql`SELECT role, status FROM public.workspace_memberships
           WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid FOR UPDATE` as unknown as Array<{ role: string; status: string }>;
         const previous = previousRows[0];
