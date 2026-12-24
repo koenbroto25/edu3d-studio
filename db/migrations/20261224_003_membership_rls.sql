@@ -1,0 +1,63 @@
+-- PFA-04 follow-up: workspace-scoped membership RLS and least-privilege Neon Auth lookup.
+-- Apply only after API routes use EDU3D_APP_DATABASE_URL and EDU3D_AUTHZ_DATABASE_URL.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'edu3d_app') THEN
+    CREATE ROLE edu3d_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
+END
+$$;
+ALTER ROLE edu3d_app NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+
+GRANT USAGE ON SCHEMA public TO edu3d_app;
+GRANT SELECT, INSERT, UPDATE ON public.workspace_memberships TO edu3d_app;
+GRANT SELECT ON public.workspaces TO edu3d_authz_reader;
+GRANT USAGE ON SCHEMA neon_auth TO edu3d_app;
+GRANT SELECT (id, email, name, "emailVerified", banned, "banExpires")
+  ON neon_auth."user" TO edu3d_app;
+
+DROP POLICY IF EXISTS workspace_memberships_app_admin_select ON public.workspace_memberships;
+CREATE POLICY workspace_memberships_app_admin_select ON public.workspace_memberships
+  FOR SELECT TO edu3d_app
+  USING (
+    workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+    AND current_setting('app.role', true) = 'admin'
+  );
+
+DROP POLICY IF EXISTS workspace_memberships_app_admin_insert ON public.workspace_memberships;
+CREATE POLICY workspace_memberships_app_admin_insert ON public.workspace_memberships
+  FOR INSERT TO edu3d_app
+  WITH CHECK (
+    workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+    AND current_setting('app.role', true) = 'admin'
+    AND invited_by = NULLIF(current_setting('app.user_id', true), '')::uuid
+    AND role NOT IN ('owner', 'admin')
+  );
+
+DROP POLICY IF EXISTS workspace_memberships_app_admin_update ON public.workspace_memberships;
+CREATE POLICY workspace_memberships_app_admin_update ON public.workspace_memberships
+  FOR UPDATE TO edu3d_app
+  USING (
+    workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+    AND current_setting('app.role', true) = 'admin'
+    AND role NOT IN ('owner', 'admin')
+  )
+  WITH CHECK (
+    workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+    AND current_setting('app.role', true) = 'admin'
+    AND role NOT IN ('owner', 'admin')
+  );
+
+DROP POLICY IF EXISTS workspace_memberships_authz_self_select ON public.workspace_memberships;
+CREATE POLICY workspace_memberships_authz_self_select ON public.workspace_memberships
+  FOR SELECT TO edu3d_authz_reader
+  USING (
+    user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+    AND status = 'active'
+  );
+
+ALTER TABLE public.workspace_memberships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.workspace_memberships FORCE ROW LEVEL SECURITY;
+
+COMMENT ON TABLE public.workspace_memberships IS
+  'RLS enforced: edu3d_app Admin mutations are workspace-scoped; edu3d_authz_reader may read only the verified user membership set in its transaction context.';
