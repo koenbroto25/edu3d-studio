@@ -2972,3 +2972,29 @@ This checkpoint only reconciles documentation and acceptance sequencing. It does
 Start with PFA-03, not UI: inspect the current auth/JWKS and membership adapters, freeze principal/capability types, add pure authorization matrix tests, then guard every existing API route. Add end-to-end API tests proving unauthenticated, suspended, wrong-role, wrong-workspace and self-approval requests are denied. Only after these pass, implement Admin provisioning, durable review, and publication as dependent slices. No Neon production migration is authorized; any schema migration must be reviewed and validated in a disposable non-production environment first.
 
 **Honest status after this checkpoint:** W0 exact-head pre-work CI PASS; W5 CI-VERIFIED; W1/W2/W3/W4/W6/W7 product acceptance remains OPEN/PARTIAL per the matrix above; W9 pre-work technical scorecard PASS but final post-documentation scorecard must be rerun. Product remains ACCEPTANCE_PENDING.
+
+
+
+## Authoritative status update — Marathon 71 (24 December 2026)
+
+**Verified main HEAD:** `6430b8b8dfe8494cf27414d27078d60623ace1c0`  
+**CI #2116:** [run 51442852991](https://github.com/koenbroto25/edu3d-studio/actions/runs/51442852991) — SUCCESS, 4/4 jobs on exact HEAD.  
+**Production schema:** both December 23/24 migrations applied to Neon project `edu3d-studio`, branch `main`, database `edu3d`; DB smoke PASS, test rows cleaned.  
+**Current disposition:** PRODUCT=ACCEPTANCE_PENDING; CONTENT=CONTINUOUS_REVIEW; DEPLOYMENT=NOT_DEPLOYED.
+
+| Gate | Current status | Evidence / remaining condition |
+|---|---|---|
+| PFA-01 schema | PASS | Production migration and catalog/smoke evidence recorded |
+| PFA-02 membership audit | DB PASS / workflow PENDING | Need authenticated API/browser lifecycle evidence |
+| PFA-03 content review | DB PASS / workflow PENDING | Need full submit/assign/change/resubmit/approve/reject/publish/unpublish lifecycle evidence |
+| PFA-04 RLS enforcement | OPEN / HARDENING_PENDING | RLS flags on, PUBLIC revoked, but no policies; runtime roles reported BYPASSRLS; dedicated non-bypass role + transaction context + policy + negative DB tests not done |
+| PFA-05 revision restore | IMPLEMENTED / ACCEPTANCE_PENDING | Need two-workspace authenticated restore and stale/concurrent revision tests |
+| PFA-06 offline package | IMPLEMENTED / ACCEPTANCE_PENDING | Need fresh browser context offline reopen, answer-key exclusion and asset checksum verification |
+| PFA-07 portable WebGL | PARTIAL / ACCEPTANCE_PENDING | Synthetic context test exists; touch/responsive automation and physical GPU/browser evidence pending |
+| CI/W9 | PASS at starting HEAD | #2116 4/4; any new commit needs new exact-head CI |
+
+### Security implementation gate
+
+The runtime database path currently uses `neon(databaseUrl)` in review, admin membership and published-package APIs. The next code change must provide a common transaction-scoped DB context using only verified Principal fields; RLS policies must fail closed when context is absent. Create a dedicated least-privilege non-BYPASSRLS application role, separate from schema owner. Do not alter existing owner/service role attributes in place. FORCE RLS only after all affected API paths and SQL queries execute in the context wrapper and negative tests prove no cross-workspace access. No such DB or code change is claimed complete in this update.
+
+Older rows below that say migrations were unapplied or production schema unchanged are historical snapshots, not current status.
