@@ -23,7 +23,10 @@ $$;
 GRANT USAGE ON SCHEMA public TO edu3d_app;
 GRANT SELECT, INSERT, UPDATE ON public.workspace_memberships TO edu3d_app;
 GRANT USAGE ON SCHEMA public TO edu3d_authz_reader;
-GRANT SELECT ON public.workspaces TO edu3d_authz_reader;
+REVOKE ALL ON public.workspace_memberships FROM edu3d_authz_reader;
+GRANT SELECT (workspace_id, user_id, role, status) ON public.workspace_memberships TO edu3d_authz_reader;
+REVOKE ALL ON public.workspaces FROM edu3d_authz_reader;
+GRANT SELECT (id, status) ON public.workspaces TO edu3d_authz_reader;
 GRANT USAGE ON SCHEMA neon_auth TO edu3d_app;
 GRANT SELECT (id, email, name, "emailVerified", banned, "banExpires")
   ON neon_auth."user" TO edu3d_app;
