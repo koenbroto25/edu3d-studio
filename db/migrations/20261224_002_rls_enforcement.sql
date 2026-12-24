@@ -1,7 +1,7 @@
 -- PFA-04: database-enforced workspace isolation for review and membership audit.
 -- Apply only after every protected API query uses a transaction-local verified Principal context.
 -- Runtime role must be provisioned as a dedicated LOGIN role with no BYPASSRLS; its secret is configured out-of-band.
-DO $
+DO $$
 DECLARE app_role record;
 BEGIN
   SELECT rolsuper, rolbypassrls, rolcanlogin INTO app_role FROM pg_roles WHERE rolname = 'edu3d_app';
@@ -12,7 +12,7 @@ BEGIN
     RAISE EXCEPTION 'edu3d_app must be LOGIN and must not be SUPERUSER or BYPASSRLS';
   END IF;
 END
-$;
+$$;
 GRANT USAGE ON SCHEMA public TO edu3d_app;
 GRANT SELECT, INSERT, UPDATE ON public.content_reviews TO edu3d_app;
 GRANT SELECT, INSERT ON public.workspace_membership_events TO edu3d_app;
