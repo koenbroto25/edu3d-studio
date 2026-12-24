@@ -1,6 +1,6 @@
 -- PFA-04 disposable-branch integration test.
 -- Run with psql as the direct edu3d_app LOGIN (never the owner/BYPASSRLS URL):
--- psql "$EDU3D_APP_DATABASE_URL" -v workspace_id=... -v admin_user_id=... -v test_user_id=... -f db/tests/pfa04_rls_integration.sql
+-- psql "$EDU3D_APP_DATABASE_URL" -v workspace_id=... -v admin_user_id=... -v test_user_id=... -v review_project_id=... -f db/tests/pfa04_rls_integration.sql
 -- Uses a transaction and ROLLBACK so every synthetic membership, audit event and review is removed.
 \set ON_ERROR_STOP on
 BEGIN;
@@ -16,6 +16,7 @@ BEGIN
 END
 $$;
 
+SELECT set_config('app.test_admin_user_id', :'admin_user_id', true);
 SELECT set_config('app.user_id', :'admin_user_id', true);
 SELECT set_config('app.workspace_id', :'workspace_id', true);
 SELECT set_config('app.role', 'admin', true);
@@ -43,8 +44,8 @@ $$;
 SELECT set_config('app.user_id', :'test_user_id', true);
 SELECT set_config('app.role', 'author', true);
 INSERT INTO public.content_reviews
-  (workspace_id,project_id,content_version,status,submitted_by,review_history,updated_by)
-VALUES (:'workspace_id'::uuid, :'review_project_id'::uuid, 1, 'submitted',
+  (workspace_id,project_id,content_version,status,assigned_reviewer_id,submitted_by,review_history,updated_by)
+VALUES (:'workspace_id'::uuid, :'review_project_id'::uuid, 1, 'submitted', :'test_user_id'::uuid,
   :'test_user_id'::uuid, '[]'::jsonb, :'test_user_id'::uuid);
 DO $$
 DECLARE n integer;
@@ -55,7 +56,7 @@ BEGIN
     INSERT INTO public.content_reviews
       (workspace_id,project_id,content_version,status,submitted_by,review_history,updated_by)
     VALUES (current_setting('app.workspace_id')::uuid, gen_random_uuid(), 1, 'submitted',
-      :'admin_user_id'::uuid, '[]'::jsonb, current_setting('app.user_id')::uuid);
+      current_setting('app.test_admin_user_id')::uuid, '[]'::jsonb, current_setting('app.user_id')::uuid);
     RAISE EXCEPTION 'Author unexpectedly inserted a review for another user';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
