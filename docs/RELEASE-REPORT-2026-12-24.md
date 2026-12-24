@@ -1,0 +1,52 @@
+# Edu3D Studio — Security and Product Acceptance Report
+**Date:** 24 December 2026  
+**Repository:** `koenbroto25/edu3d-studio`  
+**Branch:** `main`  
+**Verified code SHA:** `9966aa4eb76e2d8e440a1951d1b82a7a5b5d1869`  
+**CI #2180:** [run 51503081219](https://github.com/koenbroto25/edu3d-studio/actions/runs/51503081219) — **4/4 PASS**.
+
+## Executive disposition
+
+**Production database RLS: PASS. Neon Auth origin configuration: PASS. Public-origin browser CORS: PASS. Offline Three.js/software WebGL: PASS. Mobile touch emulation: PASS. Physical-device WebGL: PENDING. Live deployed role journeys: PENDING. Deployment: NOT_DEPLOYED.**
+
+## CI evidence
+
+| Job | Result |
+|---|---|
+| validate | PASS |
+| browser-e2e | PASS — 22/22 |
+| video-render | PASS — renderer, MP4, snapshots, RV-03 metadata and RV-04 audio/video streams |
+| release_scorecard | PASS — W1–W8 evidence bundle and W9 scorecard |
+
+## 1. Production database security
+
+Migrations `20261224_002_rls_enforcement.sql` and `20261224_003_membership_rls.sql` were applied atomically to Neon Production `main`.
+
+- `edu3d_app` and `edu3d_authz_reader` both authenticate as LOGIN, non-SUPERUSER, non-BYPASSRLS roles.
+- Vercel sensitive environment variables were configured for the corresponding runtime roles.
+- RLS + FORCE RLS and policies are active on `content_reviews` (3), `workspace_membership_events` (2), and `workspace_memberships` (4).
+- No-context denial, cross-workspace denial, own-workspace positive access, authz self-membership filtering, audit insert rejection, and least-privilege audit/authz grants passed using the actual roles.
+
+See `docs/qa/PRODUCTION-RLS-ACCEPTANCE-2026-12-24.md`.
+
+## 2. Neon Auth / CORS
+
+Exact Preview deployment and stable branch origins were added to Neon Auth trusted origins. No wildcard or disabled origin check was used. CI browser test verifies credentialed session GET and sign-in POST preflight from the publicly accessible Edu3D app origin.
+
+The protected Preview hostname itself could not be opened by the GitHub Actions browser runner because it redirects to Vercel SSO. Its exact origin is present in the Neon allowlist, and its `/api/auth/session` endpoint returned HTTP 200. Real user credentials, OTP and full login lifecycle were not tested.
+
+See `docs/qa/NEON-AUTH-ORIGIN-ACCEPTANCE-2026-12-24.md`.
+
+## 3. Offline, Three.js and touch
+
+The 22-test browser suite passed. The portable ZIP now verifies the actual bundled Three.js runtime, integrity manifest, offline local reopen with no external requests, software WebGL initialization and context restoration. Mobile touch emulation passed at 390×844 with no horizontal overflow.
+
+**Physical device WebGL remains pending.** CI software WebGL and mobile emulation are not physical Android/iOS GPU acceptance. This must be tested on real hardware before claiming full device acceptance.
+
+See `docs/qa/OFFLINE-THREEJS-TOUCH-ACCEPTANCE-2026-12-24.md`.
+
+## 4. Deployment and live workflow boundary
+
+Vercel secrets are configured, but `EDU3D_APP_DATABASE_URL` is Production-only and becomes active in the application runtime only after a deployment. No Production deployment was performed. Therefore the newly deployed API's full Admin/Author/Reviewer live journeys and authenticated learner flow remain pending. Existing CI fixtures do not substitute for real Production account acceptance.
+
+**Final release status:** database enforcement and browser/software acceptance gates pass; physical device and live deployed workflow acceptance remain open. `DEPLOYMENT=NOT_DEPLOYED`.

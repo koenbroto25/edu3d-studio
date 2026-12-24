@@ -1,3 +1,64 @@
+## Security, auth and offline acceptance checkpoint — 24 December 2026
+
+**Repository:** `koenbroto25/edu3d-studio` · **Branch:** `main`  
+**Verified code SHA:** `9966aa4eb76e2d8e440a1951d1b82a7a5b5d1869`  
+**CI #2180:** [run 51503081219](https://github.com/koenbroto25/edu3d-studio/actions/runs/51503081219) — **SUCCESS, 4/4 jobs** on the exact SHA. W1–W8 evidence bundle and W9 scorecard were generated and uploaded. Browser acceptance: **22/22 PASS**.
+
+### Production database security — PASS
+
+Neon project `lucky-block-98939555`, database `edu3d`, branch `main` (`br-silent-math-bi6f2bam`).
+
+- Migrations `20261224_002_rls_enforcement.sql` and `20261224_003_membership_rls.sql` applied to Production in one transaction (47 SQL statements).
+- `edu3d_app`: LOGIN, non-SUPERUSER, non-BYPASSRLS.
+- `edu3d_authz_reader`: LOGIN, non-SUPERUSER, non-BYPASSRLS.
+- Vercel sensitive envs configured: `EDU3D_APP_DATABASE_URL` for Production; `EDU3D_AUTHZ_DATABASE_URL` for Production and Preview. Secret values are deliberately not recorded here.
+- `content_reviews`: RLS + FORCE RLS, 3 policies.
+- `workspace_membership_events`: RLS + FORCE RLS, 2 policies.
+- `workspace_memberships`: RLS + FORCE RLS, 4 policies.
+
+Direct SQL acceptance using the actual roles:
+- No transaction context: zero rows from protected review, membership and audit tables.
+- Correct Admin workspace context: existing workspace membership visible.
+- Different workspace context: zero membership rows.
+- Authz reader with matching user context: one own membership; another user: zero rows.
+- Audit insert without verified context rejected by RLS.
+- App role has no UPDATE/DELETE privilege on audit events; authz reader has no INSERT privilege on memberships.
+
+### Neon Auth origin/CORS — configuration PASS; bounded browser acceptance
+
+Neon Auth trusted origins now include the exact Preview deployment origin `https://edu3d-studio-6jmwg1kk0-apphubsite.vercel.app` and stable branch alias `https://edu3d-studio-git-main-apphubsite.vercel.app`. Existing public app origin remains allowed. No wildcard origin was added and origin checks were not disabled.
+
+CI #2180 browser test verified credentialed GET session and POST sign-in CORS from the publicly accessible `https://edu3d-studio.vercel.app` origin. Preview `/api/auth/session` and public app `/api/auth/session` both returned HTTP 200. The Preview deployment itself is behind Vercel access protection, so a direct credentialed browser sign-in from that exact protected Preview hostname was not run in CI. No real user credentials were used; the sign-in POST test uses an empty payload solely to exercise CORS preflight.
+
+### Offline, Three.js and touch acceptance — software/emulation PASS
+
+CI #2180 browser suite passed 22/22:
+- Portable ZIP contains the actual pinned Three.js runtime and integrity manifest.
+- Exported site and Three.js viewer reopened from a local static server with no external network requests.
+- Chromium software WebGL rendered the bundled scene; WebGL context restoration test passed.
+- Mobile emulation used a 390×844 viewport, DPR 2 and touch capability; touch event was received and horizontal overflow check passed.
+
+**Physical-device WebGL remains EXTERNAL_ACCEPTANCE_REQUIRED.** CI uses Chromium software WebGL/SwiftShader and mobile touch emulation; it is not a physical Android/iOS GPU test. No physical device was available to this execution, so hardware-specific WebGL acceptance must not be marked PASS.
+
+### Release boundary
+
+- Database RLS enforcement: PASS.
+- Auth trusted-origin configuration: PASS; public-origin browser CORS: PASS; protected Preview credentialed sign-in: not directly browser-tested.
+- Offline package / bundled Three.js / software WebGL: PASS.
+- Mobile touch emulation: PASS.
+- Physical WebGL hardware acceptance: PENDING.
+- Live Admin/Author/Reviewer production journeys using deployed app runtime: PENDING deployment and authorized test accounts.
+- **Deployment: NOT_DEPLOYED.** The Vercel secrets are configured but are not active in a new runtime until a deployment. No Production deployment was performed.
+
+The detailed evidence files are:
+- `docs/qa/PRODUCTION-RLS-ACCEPTANCE-2026-12-24.md`
+- `docs/qa/NEON-AUTH-ORIGIN-ACCEPTANCE-2026-12-24.md`
+- `docs/qa/OFFLINE-THREEJS-TOUCH-ACCEPTANCE-2026-12-24.md`
+
+Older roadmap entries remain as historical records; this checkpoint is authoritative for the current disposition.
+
+---
+
 ## Production migration & final code validation — 24 December 2026
 
 **Repository:** `koenbroto25/edu3d-studio`  
