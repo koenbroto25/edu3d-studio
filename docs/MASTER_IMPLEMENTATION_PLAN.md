@@ -1,3 +1,58 @@
+
+
+## FINALIZATION MARATHON — authoritative checkpoint 24 December 2026 (after Admin auth fix)
+
+**Canonical repository:** `koenbroto25/edu3d-studio` · **only execution branch:** `main`  
+**Verified main HEAD before this documentation update:** `a0527ec7590ea8a201ec45033a86905eb0f5f43c`  
+**Commit:** `fix(auth): parse bearer authorization header correctly`. The session endpoint now strips the Bearer scheme using the correct whitespace expression; this fixes the malformed-header parsing regression at source level.  
+**Exact-head CI #2185:** [run 51537153162](https://github.com/koenbroto25/edu3d-studio/actions/runs/51537153162) — completed SUCCESS, 4/4 jobs on `a0527ec7590ea8a201ec45033a86905eb0f5f43c`: validate, browser-e2e, video-render, release_scorecard/W9. This confirms code CI only; it does not establish live Admin sign-in acceptance.
+
+### Vercel deployment hold
+
+- User screenshot of Project Settings → Git shows the repository picker with a **Connect** action for `edu3d-studio`, not a connected-repository card. Treat Git integration as disconnected for this project as observed in the screenshot; Git-triggered automatic deployments are therefore paused.
+- Do not click Connect, trigger a deployment, or modify Vercel deployment settings during the 24-hour quota recovery hold.
+- Existing Production deployment remains the previously verified READY deployment `dpl_5EpzP8V5az8TAQXhdZuqMiLBqFAG`, sourced from SHA `6b75c88da67873e2c8342885d6b1eaeb5b8cc29c`. It does **not** contain the new auth fix.
+- After the hold and explicit go-ahead, reconnect the same repository and deploy the exact reviewed `main` SHA; then verify Admin sign-in with an authorized test account. Do not create another project or branch.
+
+### Finalization audit — evidence-based disposition
+
+| Workstream | Current disposition | Remaining proof / action |
+|---|---|---|
+| Auth header parsing | SOURCE FIX + exact-head CI PASS | Live Admin sign-in after deployment with authorized account |
+| W1–W9 engineering evidence | CI #2185 PASS, 4/4 | Re-run on final documentation SHA after this update |
+| PFA-01 review lifecycle | Implementation and schema source exist | Authenticated DB/API/browser transition acceptance on authorized runtime |
+| PFA-02 publication gate | Server-side approval + exact revision guard implemented | Authorized approved-package allow test; stale/unpublished deny tests against live configured runtime |
+| PFA-03 role/capability | Role/capability guards and fail-closed paths implemented | Full role × route × workspace matrix using authorized identities |
+| PFA-04 RLS | Isolated branch integration evidence PASS; app transaction helper integrated in review, membership and package routes | Production role credentials and migrations 002/003 are NOT applied; no Production tenant-isolation claim until activated and verified |
+| PFA-05 revision recovery | Restore-as-new-revision implementation exists | Final exact-head cross-workspace, stale revision and concurrent conflict acceptance |
+| PFA-06 learner delivery | Static/offline approved package scope implemented | Fresh-context download/reopen offline; explicitly not an authenticated LMS; downloaded copies cannot be remotely revoked |
+| PFA-07 3D/WebGL | Portable scene/GLB packaging and automated synthetic checks exist | Fresh-context offline reopen, responsive/touch checks and physical Android/iOS GPU acceptance |
+| Video | CI video-render gate PASS including render and stream metadata checks | Product workflow acceptance with authorized project/user remains distinct |
+| Production deployment | HOLD; Git integration disconnected by user action | Wait 24 hours for quota recovery; reconnect/deploy only after explicit go-ahead |
+
+### Parallel execution order from this checkpoint
+
+1. **Source-only lane:** complete focused automated tests for auth parsing, route capability matrix, review state transitions, membership audit rollback, publication revision binding, revision restore and offline package integrity. Keep all source changes on `main` only.
+2. **Evidence lane:** rerun the full four-job CI and W1–W8/W9 after every integrated change; inspect failures, repair root cause, rerun focused tests, then rerun the full exact-head suite. Never report a previous SHA's evidence as current.
+3. **UX/browser lane:** add or complete role-based Admin/Author/Reviewer/Learner browser journeys where test fixtures can safely exercise them; clearly label fixture-backed acceptance versus live-account acceptance.
+4. **RLS lane:** preserve the proven isolated-branch evidence; prepare a deployment checklist for runtime URLs and migrations 002/003. No Production credentials, SQL or grants are changed in this phase.
+5. **Offline/3D lane:** close deterministic fresh-context offline tests and responsive/touch automation. Keep physical-device evidence external and explicitly open.
+6. **Closeout lane:** synchronize roadmap, master plan, QA evidence and release report to the same final SHA, then run exact-head CI/W9.
+7. **Post-hold lane:** after explicit authorization only, reconnect Git integration, deploy one reviewed SHA and perform live role acceptance.
+
+### Repository hygiene finding
+
+The branch listing currently exposes 32 branches including `main`. This marathon did not create, switch to, or use any non-`main` branch. Legacy branches are recorded as a hygiene finding; do not delete them without a separately approved cleanup because deletion is destructive and may remove historical work. All new work remains restricted to `main`.
+
+### Release disposition (do not overstate)
+
+- `SOURCE_CI=PASS` on `a0527ec7590ea8a201ec45033a86905eb0f5f43c`.
+- `PRODUCT=ACCEPTANCE_PENDING`.
+- `RLS_PRODUCTION=NOT_ACTIVATED` (isolated integration evidence is not Production evidence).
+- `DEPLOYMENT=HOLD`; existing Production is on older SHA `6b75c88da67873e2c8342885d6b1eaeb5b8cc29c`.
+- `CONTENT=CONTINUOUS_REVIEW`; item-level content review remains separate from product readiness.
+
+No Neon Production migration, runtime credential mutation, Blob mutation, Vercel deployment, paid provider call, worker activation or external publication was performed by this checkpoint.
 ## Production deployment and post-deployment acceptance — 24 December 2026
 
 **Repository:** `koenbroto25/edu3d-studio` · **Branch:** `main`  
