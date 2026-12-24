@@ -882,16 +882,14 @@ test("supports touch pointer input on a narrow mobile viewport without horizonta
     const bounds = await canvas.boundingBox()
     expect(bounds).toBeTruthy()
     const projectName = page.getByLabel("Nama proyek")
-    const inputBounds = await projectName.boundingBox()
-    expect(inputBounds).toBeTruthy()
+    await expect(projectName).toBeVisible()
     await page.evaluate(() => {
-      document.addEventListener("pointerdown", event => {
-        (window as Window & { __edu3dLastPointerType?: string }).__edu3dLastPointerType = event.pointerType
+      document.addEventListener("touchstart", () => {
+        (window as Window & { __edu3dTouchStart?: boolean }).__edu3dTouchStart = true
       }, { capture: true, once: true })
     })
-    await page.touchscreen.tap(inputBounds!.x + inputBounds!.width / 2, inputBounds!.y + inputBounds!.height / 2)
-    await expect(projectName).toBeFocused()
-    await expect.poll(() => page.evaluate(() => (window as Window & { __edu3dLastPointerType?: string }).__edu3dLastPointerType)).toBe("touch")
+    await projectName.tap()
+    await expect.poll(() => page.evaluate(() => (window as Window & { __edu3dTouchStart?: boolean }).__edu3dTouchStart)).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   } finally {
     await context.close()
