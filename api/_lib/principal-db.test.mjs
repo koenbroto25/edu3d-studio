@@ -74,3 +74,36 @@ test("parameterizes SQL template interpolations", async () => {
   assert.equal(calls[0].text, "SELECT * FROM t WHERE id = $1 AND workspace_id = $2");
   assert.deepEqual(calls[0].values, ["x' OR true --", principal.workspaceId]);
 });
+
+test("accepts each supported Neon Auth role and binds its own workspace context", async () => {
+  for (const role of ["admin", "author", "reviewer"]) {
+    const pool = fakePool();
+    const scoped = { ...principal, role, workspaceId: "33333333-3333-4333-8333-333333333333" };
+    await runPrincipalTransaction(pool, scoped, async (sql) => {
+      await sql`SELECT current_setting('app.role', true)`;
+    });
+    assert.equal(pool.calls[3].values[0], role);
+    assert.equal(pool.calls[2].values[0], scoped.workspaceId);
+    assert.equal(pool.calls.at(-1).text, "COMMIT");
+  }
+});
+
+test("rejects learner role and malformed workspace/user UUIDs", async () => {
+  for (const scoped of [
+    { ...principal, role: "learner" },
+    { ...principal, workspaceId: "not-a-workspace" },
+    { ...principal, id: "user:not-a-user" }
+  ]) {
+    let connected = false;
+    const pool = { async connect() { connected = true; throw new Error("must not connect"); } };
+    await assert.rejects(() => runPrincipalTransaction(pool, scoped, async () => null), /verified Neon Auth Principal/);
+    assert.equal(connected, false);
+  }
+});
+
+test("rolls back when transaction context initialization fails", async () => {
+  const pool = fakePool({ failAt: "SELECT set_config('app.role', $1, true)" });
+  await assert.rejects(() => runPrincipalTransaction(pool, principal, async () => "unreachable"), /synthetic failure/);
+  assert.equal(pool.calls.at(-1).text, "ROLLBACK");
+  assert.equal(pool.released, true);
+});
