@@ -151,3 +151,10 @@ The corresponding source migration is `db/migrations/20261224_002_rls_enforcemen
 **Corrected PFA-04 status:** isolated policy prototype PASS; application transaction-context integration OPEN; Production RLS migration NOT APPLIED. The API still calls `neon(databaseUrl)` without a shared transaction-local verified Principal context, so `edu3d_app` is not yet safe to use as the production runtime. The existing `edu3d_authz_reader` / Neon Auth membership lookup must be preserved. No Production database or credential changes were made. No deployment was performed.
 
 **Next blocking implementation:** build a transaction-bound Pool/client helper that begins a transaction, sets `app.user_id`, `app.workspace_id`, and `app.role` only from the already-verified Principal, runs all protected SQL on the same client, commits/rolls back, and releases the client. Convert review, membership and published-package routes and test context isolation, rollback, and API lifecycle before applying the role/policy migration to Production. Also add column/state-transition protection for review approval/publication fields.
+
+
+## Marathon 73 — transaction-context foundation (24 December 2026)
+
+Commits: helper `673faf23013a940d1607af13e2906f792b6d4d22`; helper tests `24b5c42e0a0180ed9ae6e8bc4f3e4316cd0b0950`; implementation checkpoint evidence `cedb888e7fc27e7596cae2d5bcc3afd2230a436d`. The helper uses only `EDU3D_APP_DATABASE_URL`, verifies UUID-backed Principal identity, sets transaction-local identity/workspace/role, parameterizes query interpolation, and commits/rolls back/releases correctly. Unit test step in CI #2127 passed. CI #2127 typecheck/build, browser and render jobs were still running at last poll; CI #2128 was queued.
+
+No route conversion was completed in this wave. Review and published-package APIs remain on the previous database path; membership + audit must be redesigned as an atomic, workspace-scoped transaction. No dedicated app credential was provisioned. No Production migration or deployment. PFA-04 remains OPEN / NOT LIVE-VERIFIED.
