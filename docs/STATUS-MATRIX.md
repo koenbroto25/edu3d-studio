@@ -3160,3 +3160,57 @@ Full checkpoint: `docs/qa/PFA-04-TRANSACTION-CONTEXT-2026-12-24.md`. PFA-04 rema
 | Deployment | NOT AUTHORIZED / NOT PERFORMED | Remains disabled |
 
 Evidence: `docs/qa/PFA-04-RLS-INTEGRATION-2026-12-24.md`; reusable test: `db/tests/pfa04_rls_integration.sql`. PFA-04 is source/disposable-branch PASS, not Production-live verified.
+
+
+
+## Wave C — Production acceptance & product closure checkpoint (24 December 2026)
+
+**Canonical source:** `main @ 43d4588e3250bf4e24a01277d94a9e52d26ca454`. All work in this checkpoint remains on `main`; no additional branch was created or used.
+
+### Exact-head engineering evidence
+
+- GitHub Actions [CI #2195](https://github.com/koenbroto25/edu3d-studio/actions/runs/51578237831) completed **SUCCESS, 4/4 jobs** on this exact SHA: `validate`, `browser-e2e`, `video-render`, and `release_scorecard` (W9).
+- Validate evidence: **302 unit tests passed, 0 failed, 0 skipped**; dependency security gate, TypeScript check, and build passed.
+- Browser evidence: **22 browser tests passed, 0 failed, 0 skipped**.
+- Video evidence: **50 render/frame evidence files**; RV-03 MP4 metadata and RV-04 audio/video streams verified.
+- Release evidence artifact: [release-readiness-evidence.zip](https://github.com/koenbroto25/edu3d-studio/actions/runs/51578237831) (artifact ID `17764354223`; SHA-256 `ea43d356aa9d0c52ab5368558ea4b4984629577dac56411fce72f1326b9c8dfb`). W9 passed; automated critical/high defect count is zero. This does not mean all possible defects are absent.
+
+### Wave C lane disposition
+
+| Lane | Result | Evidence / remaining boundary |
+|---|---|---|
+| C0 candidate lock | PASS | `main` and CI exact-head SHA agree: `43d4588e3250bf4e24a01277d94a9e52d26ca454`. |
+| C1 deployment identity | PASS | Vercel Production deployment `dpl_DhZLfsYi5Mn95wcopUpvFkWnL1p9` is `READY`, alias `edu3d-studio.vercel.app`, source `main @ 43d4588e3250bf4e24a01277d94a9e52d26ca454`. This proves deployment readiness, not a successful live browser/API smoke on this pass. Public root/API endpoints were inaccessible to the available web inspection path; runtime logs/events were not available in this pass. |
+| C2 live role journeys | OPEN — external acceptance | No authorized Admin/Author/Reviewer/Learner test identities were provided. CI Admin fixture coverage is not a substitute for all real Production role journeys or an authorized learner download. |
+| C3 UX/accessibility | PARTIAL PASS | W2: 22 Chromium browser tests; Admin private revision save/reopen and recovery; keyboard reachability and narrow viewport containment. No human screen-reader certification, complete role-by-role review, or full desktop/tablet/mobile usability sign-off is claimed. |
+| C4 content quality (W1) | PARTIAL PASS | 9/9 chapters structurally pass; 8 crosswalks verified; 1 source-mapped only; answer-key isolation 9/9. Item-level content in all 9 chapters remains unverified. |
+| C5 runtime/security | PARTIAL PASS | Production RLS acceptance is documented in `docs/qa/PRODUCTION-RLS-ACCEPTANCE-2026-12-24.md`; exact-head CI and fail-closed API tests pass. This pass did not perform authenticated live role/API journeys or inspect protected Vercel runtime configuration/logs. No Production DB mutation or migration was performed. |
+| C6 offline/3D/workers | PARTIAL PASS | W3 privacy/offline and W4 software WebGL/context lifecycle pass in browser automation. W7 is simulated with fake Blob/CAS and workers remain disabled; W8 is bounded DAG simulation with fake storage. Physical Android/iOS GPU testing and Production worker execution remain open. |
+| C7 evidence/release | PASS (engineering) | W1–W8 exact-head bundle and W9 scorecard pass on `43d4588e3250bf4e24a01277d94a9e52d26ca454`; all four CI jobs pass. Product sign-off remains blocked by external acceptance items above. |
+
+### W1–W8 qualifications
+
+- W1: automated structural/source checks pass with the content limitations above.
+- W2: Chromium automation only; no human assistive-technology certification.
+- W3: learner privacy and offline behavior browser-simulated.
+- W4: software WebGL and synthetic context-loss/restore events; no physical GPU claim.
+- W5: media QA pass; 50 evidence files and RV-03/RV-04 verification.
+- W6: evidence aggregation pass on exact SHA.
+- W7: simulated worker/lease/CAS behavior; Production workers disabled.
+- W8: bounded orchestration simulation on fake storage.
+- W9: release scorecard job passed on exact SHA.
+
+### Wave C exit decision
+
+**Engineering CI and deployment readiness: PASS. Product final acceptance: OPEN.** Do not label the entire Wave C or product as 100% complete while live role journeys, full human accessibility review, item-level content verification, and physical-device WebGL remain unverified. The available runtime inspection path could not independently establish live endpoint health for this exact deployment; do not infer a live-smoke PASS from Vercel READY alone.
+
+### Required closeout actions
+
+1. Run an authorized live role acceptance session for Admin, Author, Reviewer and Learner, including one approved learner package download and positive/negative workspace access checks.
+2. Complete human keyboard/screen-reader review and role-specific UX review across desktop, tablet and mobile; record findings and retest.
+3. Review all 9 chapters and assessment items against their source documents; resolve the one source-mapped-only crosswalk and all 9 unverified item-content flags.
+4. Test GLB/WebGL and context restoration on actual Android and iOS hardware. Keep Production workers disabled until separately authorized operational acceptance.
+5. Re-run a public live smoke against the exact deployed SHA using a reachable browser/runtime inspection path; inspect console/network and API behavior. Then update this record with verifiable request evidence.
+6. After any source change, wait for all four CI jobs and W1–W9 on the new exact `main` SHA; repair failures and repeat focused plus full regression.
+
+**Safety/operation boundary:** no Neon Production schema/data/credential changes, no migrations, no worker activation, no branch creation, and no manual deployment were performed in this checkpoint. Vercel's connected Git integration produced the READY deployment for the exact SHA.
