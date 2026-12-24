@@ -90,6 +90,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
               AND role = 'reviewer' AND status = 'active' LIMIT 1`;
           if (!members.length) return { status: 400, body: { error: "Reviewer harus memiliki membership aktif pada workspace ini." } };
         }
+        await sql`SELECT pg_advisory_xact_lock(hashtextextended(${workspaceId + ":" + projectId}, 0))`;
         const records = await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId",
           content_version AS "contentVersion", status, approved_version AS "approvedVersion",
           assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history,
