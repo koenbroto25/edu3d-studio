@@ -1,3 +1,68 @@
+# Authoritative finalization checkpoint — 24 December 2026
+
+> This checkpoint supersedes any older "latest HEAD", CI, or release-disposition statement below it. Historical entries are retained as history, not current state.
+
+- Repository: `koenbroto25/edu3d-studio`
+- Branch: `main`
+- Verified HEAD: `0af5ed1f2412a699013d214c8aee54b8b73c47f3`
+- GitHub Actions: [Edu3D CI #2174](https://github.com/koenbroto25/edu3d-studio/actions/runs/51495321696), run ID `51495321696`, event `push`, exact HEAD above.
+- CI disposition: **4/4 jobs SUCCESS** — `validate`, `browser-e2e`, `video-render`, `release_scorecard`.
+- `validate`: dependency security gate, API helper tests, W1 deterministic content-quality evidence, typecheck and build all passed.
+- `browser-e2e`: Chromium install, app build, browser smoke tests and evidence upload passed. This is not proof of every live production identity/role journey.
+- `video-render`: renderer tests/typecheck/build, canonical MP4 render, frame snapshots, RV-03 metadata, RV-04 audio/video stream verification and evidence upload passed.
+- `release_scorecard`: downloaded validation/browser/render evidence, generated exact-head W1–W8 bundle and W9 scorecard, then uploaded the release evidence bundle successfully.
+
+## Live Production database verification
+
+Neon project `lucky-block-98939555`, database `edu3d`, default branch `main` (`br-silent-math-bi6f2bam`) is READY. Exactly one active branch was returned.
+
+Read-only catalog verification on 24 December 2026 returned:
+
+| Table | RLS enabled | FORCE RLS | Policies |
+|---|---:|---:|---:|
+| `content_reviews` | yes | no | 0 |
+| `workspace_membership_events` | yes | no | 0 |
+| `workspace_memberships` | no | no | 0 |
+| `project_memberships` | no | no | 0 |
+| `auth_audit_events` | no | no | 0 |
+| `workspaces` | no | no | 0 |
+
+Role verification returned `edu3d_authz_reader` LOGIN / non-superuser / non-BYPASSRLS, but **no `edu3d_app` role exists**. Existing `edu3d_owner` and `neon_service` roles have `BYPASSRLS=true`.
+
+Therefore **database-enforced tenant isolation is NOT accepted in Production**. The disposable PFA-04 RLS integration evidence remains useful implementation evidence, but does not prove Production enforcement. Migrations `20261224_002_rls_enforcement.sql` and `20261224_003_membership_rls.sql` must not be represented as applied to Production. They require pre-provisioned least-privilege runtime roles and verified runtime connection secrets.
+
+## Product acceptance disposition
+
+| Gate | Current disposition | Evidence / remaining work |
+|---|---|---|
+| CI / build / renderer | PASS | CI #2174 exact-head 4/4 |
+| W1–W8 generation / W9 scorecard | PASS (CI gate) | Exact-head evidence generation and scorecard job succeeded; retain uploaded artifacts as release evidence |
+| P0 — Production RLS | BLOCKED | `edu3d_app` absent; policies 0; FORCE RLS false; owner/service bypass RLS |
+| P0 — Neon Auth browser/CORS | OPEN | Earlier Preview CORS failure is not proven fixed; consolidated auth router is not a Neon Auth sign-in/session proxy |
+| P0 — Admin membership live acceptance | PARTIAL | API/UI implementation and DB schema exist; full authenticated browser lifecycle not proven against least-privilege Production runtime |
+| P0 — Author/Reviewer review lifecycle | PARTIAL | Workflow implementation and tests exist; full live Production role journey not proven |
+| P1 — revision restore / workspace isolation | ACCEPTANCE PENDING | Require final post-change API/browser and cross-workspace negative evidence |
+| P1 — offline learner package | ACCEPTANCE PENDING | Static package generation exists; fresh-context download/reopen acceptance remains outstanding |
+| P1 — Three.js offline/device | ACCEPTANCE PENDING | Portable scene/runtime implementation and CI checks exist; fresh-context offline reopen, touch/responsive and physical WebGL evidence remain outstanding |
+| P1 — worker/provider operations | NOT LIVE-VERIFIED | No live worker activation, production Blob mutation, paid Gemini call, or external publishing performed |
+| Deployment | NOT_DEPLOYED | No Production deployment performed or authorized |
+
+## Required closure sequence
+
+1. Provision `edu3d_app` as LOGIN, non-SUPERUSER, non-BYPASSRLS using an approved secret-generation and secret-delivery path; verify `EDU3D_APP_DATABASE_URL` authenticates directly as that role. Verify `EDU3D_AUTHZ_DATABASE_URL` independently.
+2. Audit every protected API query to ensure it uses the Principal transaction wrapper; fail closed if either runtime URL is missing or the connected role is wrong.
+3. Validate migration 002/003 SQL on a disposable migration-test branch, run the full positive/negative RLS integration matrix, then apply to Production only in the approved DB change window. Verify policies, FORCE RLS, grants, role attributes and negative cross-workspace access after application.
+4. Resolve Neon Auth origin/session behavior for Preview and production origins without wildcard CORS or disabling origin checks. Verify sign-in, OTP, refresh, session, logout and reset using the actual browser origin.
+5. Run authenticated Admin, Author, Reviewer and Learner acceptance; run restore/snapshot isolation, offline package fresh-context, and Three.js offline/touch/device checks. Distinguish CI emulation from physical-device evidence.
+6. Regenerate W1–W8 and W9 on the final code SHA; require all four CI jobs to PASS on that same SHA. Update this checkpoint and all release documents to that SHA.
+7. Keep deployment disposition `NOT_DEPLOYED` until separately authorized.
+
+## Execution boundary
+
+This checkpoint is a read-only audit and documentation correction. It does not claim that blocked runtime credentials, Production RLS migrations, CORS changes, live provider operations, or physical-device tests were completed. No Production deployment was performed. Do not downgrade these blockers to PASS without new verifiable evidence.
+
+---
+
 ## Production migration & final code validation — 24 December 2026
 
 **Repository:** `koenbroto25/edu3d-studio`  
