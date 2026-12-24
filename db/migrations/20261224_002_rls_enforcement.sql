@@ -13,6 +13,12 @@ BEGIN
   END IF;
 END
 $$;
+-- Strip broad grants that Neon read_write role provisioning may add; re-grant only required objects below.
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM edu3d_app;
+REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM edu3d_app;
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA neon_auth FROM edu3d_app;
+REVOKE ALL ON SCHEMA public FROM edu3d_app;
+REVOKE ALL ON SCHEMA neon_auth FROM edu3d_app;
 GRANT USAGE ON SCHEMA public TO edu3d_app;
 GRANT SELECT, INSERT, UPDATE ON public.content_reviews TO edu3d_app;
 GRANT SELECT, INSERT ON public.workspace_membership_events TO edu3d_app;
@@ -104,6 +110,5 @@ ALTER TABLE public.content_reviews FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.workspace_membership_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.workspace_membership_events FORCE ROW LEVEL SECURITY;
 
-COMMENT ON ROLE edu3d_app IS 'Least-privilege API runtime role; provision LOGIN credential out-of-band after transaction-scoped Principal context is deployed.';
 COMMENT ON TABLE public.content_reviews IS 'RLS enforced; edu3d_app requires app.user_id, app.workspace_id and app.role transaction-local context.';
 COMMENT ON TABLE public.workspace_membership_events IS 'Append-only for edu3d_app; RLS restricts reads/writes to Admin in transaction-local workspace context.';
