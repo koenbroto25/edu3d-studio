@@ -1,4 +1,4 @@
-import { neon } from "@neondatabase/serverless";
+import { Pool } from "@neondatabase/serverless";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 declare const process: { env: Record<string, string | undefined> };
 
@@ -36,20 +36,41 @@ export async function verifyNeonIdentityToken(token: string): Promise<NeonIdenti
   } catch { return null; }
 }
 
+let authzPool: Pool | undefined;
+function getAuthzPool(): Pool {
+  const connectionString = process.env.EDU3D_AUTHZ_DATABASE_URL ?? "";
+  if (!connectionString) throw new Error("EDU3D_AUTHZ_DATABASE_URL is required for isolated Neon Auth membership lookup.");
+  if (!authzPool) authzPool = new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5_000, idleTimeoutMillis: 10_000 });
+  return authzPool;
+}
+
 async function loadWorkspaceMembership(userId: string): Promise<MembershipRow | null> {
-  const databaseUrl = process.env.DATABASE_URL ?? process.env.NEON_DATABASE_URL ?? "";
-  if (!databaseUrl) throw new Error("Database authorization is not configured.");
   const workspaceId = process.env.EDU3D_WORKSPACE_ID ?? EDU3D_WORKSPACE_ID;
-  const sql = neon(databaseUrl);
-  const rows = await sql`
-    SELECT wm.workspace_id::text AS "workspaceId", wm.role, wm.status
-    FROM public.workspace_memberships AS wm
-    INNER JOIN public.workspaces AS w ON w.id = wm.workspace_id
-    WHERE wm.user_id = ${userId}::uuid AND wm.workspace_id = ${workspaceId}::uuid
-      AND wm.status = 'active' AND w.status = 'active'
-    LIMIT 1
-  ` as MembershipRow[];
-  return rows[0] ?? null;
+  const client = await getAuthzPool().connect();
+  let began = false;
+  try {
+    await client.query("BEGIN");
+    began = true;
+    await client.query("SELECT set_config('app.user_id', $1, true)", [userId]);
+    const result = await client.query(
+      `SELECT wm.workspace_id::text AS "workspaceId", wm.role, wm.status
+       FROM public.workspace_memberships AS wm
+       INNER JOIN public.workspaces AS w ON w.id = wm.workspace_id
+       WHERE wm.user_id = $1::uuid AND wm.workspace_id = $2::uuid
+         AND wm.status = 'active' AND w.status = 'active'
+       LIMIT 1`,
+      [userId, workspaceId]
+    ) as { rows?: MembershipRow[] };
+    await client.query("COMMIT");
+    return result.rows?.[0] ?? null;
+  } catch (error) {
+    if (began) {
+      try { await client.query("ROLLBACK"); } catch { /* preserve original error */ }
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function inspectNeonIdentityToken(token: string): Promise<NeonAuthorizationState> {
