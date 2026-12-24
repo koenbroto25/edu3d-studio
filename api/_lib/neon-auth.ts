@@ -77,7 +77,7 @@ export async function inspectNeonIdentityToken(token: string): Promise<NeonAutho
   const identity = await verifyNeonIdentityToken(token);
   if (!identity) return {
     identityVerified: false, userId: null, membershipActive: false, membershipRole: null,
-    workspaceId: null, authorizationAvailable: Boolean(process.env.DATABASE_URL || process.env.NEON_DATABASE_URL)
+    workspaceId: null, authorizationAvailable: Boolean(process.env.EDU3D_AUTHZ_DATABASE_URL)
   };
   try {
     const membership = await loadWorkspaceMembership(identity.userId);
