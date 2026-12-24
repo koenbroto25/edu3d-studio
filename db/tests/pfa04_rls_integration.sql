@@ -17,6 +17,7 @@ END
 $$;
 
 SELECT set_config('app.test_admin_user_id', :'admin_user_id', true);
+SELECT set_config('app.test_user_id', :'test_user_id', true);
 SELECT set_config('app.user_id', :'admin_user_id', true);
 SELECT set_config('app.workspace_id', :'workspace_id', true);
 SELECT set_config('app.role', 'admin', true);
@@ -39,14 +40,14 @@ BEGIN
   IF n < 1 THEN RAISE EXCEPTION 'Admin audit visibility failed'; END IF;
   BEGIN
     UPDATE public.workspace_memberships SET role='admin'
-      WHERE user_id = current_setting('app.user_id')::uuid;
+      WHERE user_id = current_setting('app.test_user_id')::uuid;
     RAISE EXCEPTION 'Admin unexpectedly elevated a membership';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
   BEGIN
     UPDATE public.workspace_memberships SET status='suspended'
-      WHERE user_id = current_setting('app.test_admin_user_id')::uuid;
+      WHERE user_id = current_setting('app.test_user_id')::uuid;
     INSERT INTO public.workspace_membership_events
       (workspace_id,target_user_id,actor_user_id,action,next_status)
     VALUES (current_setting('app.workspace_id')::uuid, current_setting('app.test_admin_user_id')::uuid,
