@@ -3026,3 +3026,24 @@ The corresponding source migration is `db/migrations/20261224_002_rls_enforcemen
 | Deployment / physical device acceptance | NOT DEPLOYED / PENDING | Outside current source-only checkpoint |
 
 Full checkpoint: `docs/qa/PFA-04-TRANSACTION-CONTEXT-2026-12-24.md`. PFA-04 remains PARTIAL and NOT LIVE-VERIFIED.
+
+
+## Marathon 74 — PFA-04 integration status (24 December 2026; supersedes Marathon 73 checkpoint)
+
+| Component | Status | Evidence / gate |
+|---|---|---|
+| Principal transaction helper | IMPLEMENTED | Direct login role check; transaction-local verified context; commit/rollback/release; owner/BYPASSRLS rejected |
+| Review API | INTEGRATED | GET/POST use helper; advisory + row locks; assigned reviewer access preserved |
+| Published-package API | INTEGRATED | Approval/revision verification uses helper before ZIP generation |
+| Admin membership API | INTEGRATED | Membership change + audit insert in same transaction; advisory + row locks; audit failure rolls back |
+| Neon Auth membership lookup | INTEGRATED SOURCE | Dedicated `EDU3D_AUTHZ_DATABASE_URL`; self-row RLS for `edu3d_authz_reader` |
+| Migrations 002/003 | PASS — DISPOSABLE BRANCH | Exact source applied; role flags and privilege matrix verified; no Production apply |
+| Role/workspace integration matrix | PASS — DISPOSABLE BRANCH | Admin, Author, Reviewer, cross-workspace, missing context, deny paths and rollback tested |
+| Test fixture cleanup | PASS | Baseline restored: 1 workspace, 1 membership, 2 auth users, 0 reviews, 0 audit events |
+| Production runtime URLs | BLOCKED / NOT PROVISIONED | `EDU3D_APP_DATABASE_URL` and `EDU3D_AUTHZ_DATABASE_URL` still require controlled secret provisioning |
+| Production migrations 002/003 | NOT APPLIED | Requires separately authorized release step |
+| Exact-head CI + W1–W8/W9 | PENDING FINAL DOC SHA | Must verify all four jobs on one SHA |
+| Physical-device WebGL/touch + offline fresh-context | PENDING | Separate product acceptance evidence |
+| Deployment | NOT AUTHORIZED / NOT PERFORMED | Remains disabled |
+
+Evidence: `docs/qa/PFA-04-RLS-INTEGRATION-2026-12-24.md`; reusable test: `db/tests/pfa04_rls_integration.sql`. PFA-04 is source/disposable-branch PASS, not Production-live verified.

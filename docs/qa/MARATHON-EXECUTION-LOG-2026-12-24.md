@@ -158,3 +158,14 @@ The corresponding source migration is `db/migrations/20261224_002_rls_enforcemen
 Commits: helper `673faf23013a940d1607af13e2906f792b6d4d22`; helper tests `24b5c42e0a0180ed9ae6e8bc4f3e4316cd0b0950`; implementation checkpoint evidence `cedb888e7fc27e7596cae2d5bcc3afd2230a436d`. The helper uses only `EDU3D_APP_DATABASE_URL`, verifies UUID-backed Principal identity, sets transaction-local identity/workspace/role, parameterizes query interpolation, and commits/rolls back/releases correctly. Unit test step in CI #2127 passed. CI #2127 typecheck/build, browser and render jobs were still running at last poll; CI #2128 was queued.
 
 No route conversion was completed in this wave. Review and published-package APIs remain on the previous database path; membership + audit must be redesigned as an atomic, workspace-scoped transaction. No dedicated app credential was provisioned. No Production migration or deployment. PFA-04 remains OPEN / NOT LIVE-VERIFIED.
+
+
+## Marathon 74 — API/RLS integration and disposable verification (24 December 2026)
+
+Integrated `withPrincipalTransaction` into review, published-package and Admin membership APIs. Added direct `current_user = edu3d_app` and `rolbypassrls = false` runtime checks. Neon Auth membership lookup now uses the separate `edu3d_authz_reader` role and transaction-local verified user context. Membership lifecycle writes use advisory locks, row locks, then update and audit INSERT as sequential statements in one transaction.
+
+Applied exact source migrations 002 (26 statements) and 003 (21 statements) on disposable branch `pfa04-rls-hardening-20261224` (`br-noisy-forest-bigg704g`). Verified both LOGIN roles are non-SUPERUSER/non-BYPASSRLS, and checked least-privilege grants. Admin/Author/Reviewer positive and negative row visibility, cross-workspace and no-context denial, authz self-read, append-only audit privileges, membership+audit success and audit-failure rollback all passed. Test rows were deleted; counts returned to baseline. Full evidence: `docs/qa/PFA-04-RLS-INTEGRATION-2026-12-24.md`; reusable psql harness: `db/tests/pfa04_rls_integration.sql`.
+
+CI #2154 passed all four jobs on earlier SHA `44e98a52...`; not accepted as final because subsequent integration/migration changes followed. CI #2163 was still running and newer HEAD CI was queued at the time of this log. Final exact documentation SHA must produce four PASS jobs and W1–W8/W9 evidence.
+
+No Production role/secret change, Production migration, or deployment. Production runtime URLs remain unprovisioned; Production activation remains BLOCKED pending separately controlled credential and migration release. Physical-device WebGL/touch and offline fresh-context acceptance remain open.

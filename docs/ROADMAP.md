@@ -4242,3 +4242,12 @@ Added `api/_lib/principal-db.ts` and lifecycle/parameterization tests. The helpe
 **Status remains PARTIAL / NOT LIVE-VERIFIED:** the review and published-package routes have not yet been converted; Admin membership mutation + audit atomicity is still open; the dedicated runtime credential is not provisioned; Production RLS migration remains unapplied. CI #2127 API helper tests passed, while typecheck/build and the remaining jobs were still running at the last poll. CI #2128 was queued. Do not enable RLS migration or mark PFA-04 complete.
 
 **Next:** convert review/publication routes; design atomic membership + audit enforcement without broad membership-table grants; add isolated API integration tests; then verify exact-head CI/W9. Production mutation and deployment remain disabled.
+
+
+## Marathon 74 — PFA-04 API/RLS integration and disposable verification (24 December 2026)
+
+Integrated the transaction-bound verified Principal helper into review, published-package and Admin membership APIs. Membership mutation and audit insertion now execute as sequential SQL statements in the same transaction, protected by advisory and row locks; an audit failure rolls back the mutation. Neon Auth membership resolution now uses a separate `EDU3D_AUTHZ_DATABASE_URL` and a self-row RLS policy for `edu3d_authz_reader`.
+
+Migrations 002 and 003 were applied from their exact source to disposable Neon branch `pfa04-rls-hardening-20261224` (`br-noisy-forest-bigg704g`). Direct LOGIN roles were verified non-SUPERUSER/non-BYPASSRLS. Admin/Author/Reviewer, cross-workspace, missing-context, append-only audit, authz self-read, membership+audit success and rollback checks passed. Synthetic rows were removed and baseline counts restored. Evidence: `docs/qa/PFA-04-RLS-INTEGRATION-2026-12-24.md`; reusable harness: `db/tests/pfa04_rls_integration.sql`.
+
+**Disposition:** source and disposable-branch integration PASS. Production role/credentials and migrations remain NOT APPLIED; no deployment. The final documentation SHA must still pass all four CI jobs and W1–W8/W9. Physical-device WebGL/touch and offline fresh-context checks remain separate acceptance gates.

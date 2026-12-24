@@ -849,3 +849,12 @@ The corresponding source migration is `db/migrations/20261224_002_rls_enforcemen
 The shared helper and tests are committed on `main`: `api/_lib/principal-db.ts` and `api/_lib/principal-db.test.mjs`. The helper requires `EDU3D_APP_DATABASE_URL`, rejects service/bootstrap principals, sets verified Principal identity/workspace/role with transaction-local settings, parameterizes interpolations, and handles commit/rollback/release. See `docs/qa/PFA-04-TRANSACTION-CONTEXT-2026-12-24.md`.
 
 This is a foundation only, not completed integration. Review and published-package routes remain on the old connection path; membership + audit atomic enforcement remains open; no dedicated runtime credential has been provisioned; Production RLS migration remains unapplied. CI #2127's API helper tests passed; other jobs were still running at last poll. PFA-04 is PARTIAL / NOT LIVE-VERIFIED. No deployment or Production database mutation.
+
+
+## MARATHON 74 — PFA-04 integrated API/RLS verification (24 December 2026)
+
+The shared Principal transaction helper is now integrated into `api/reviews.ts`, `api/published-package.ts`, and `api/admin/memberships.ts`. Membership changes and their audit records are separate statements within one transaction, protected by advisory and row locks; the rollback test proves an audit constraint failure restores the previous membership state. Neon Auth membership lookup uses a separate `edu3d_authz_reader` login and transaction-local user context.
+
+Migrations 002/003 were applied from exact source to disposable Neon branch `br-noisy-forest-bigg704g`; both app roles are LOGIN, non-SUPERUSER and non-BYPASSRLS. Role/workspace positive and negative tests passed, and test fixtures were cleaned. Evidence: `docs/qa/PFA-04-RLS-INTEGRATION-2026-12-24.md` and `db/tests/pfa04_rls_integration.sql`.
+
+Production activation remains blocked: dedicated runtime URLs are not provisioned/verified, migrations 002/003 are not applied to Production, and deployment remains disabled. Final four-job CI and W1–W8/W9 must pass on one exact documentation HEAD; device/offline acceptance remains separate.
