@@ -1,18 +1,19 @@
 ## Production deployment and post-deployment acceptance — 24 December 2026
 
 **Repository:** `koenbroto25/edu3d-studio` · **Branch:** `main`  
-**Production deployment:** [Vercel deployment](https://vercel.com/apphubsite/edu3d-studio/AnuDNqv9bWM6uHtdN5DQTrJx4fMy) · [Public app](https://edu3d-studio.vercel.app)  
-**Deployed source SHA:** `079981130b070a72ce2f04809f5b63abf2494487`  
-**Deployment ID:** `dpl_AnuDNqv9bWM6uHtdN5DQTrJx4fMy` · **Target:** Production · **State:** READY.
+**Production deployment:** [Vercel deployment](https://vercel.com/apphubsite/edu3d-studio/5EpzP8V5az8TAQXhdZuqMiLBqFAG) · [Public app](https://edu3d-studio.vercel.app)  
+**Deployed source SHA:** `6b75c88da67873e2c8342885d6b1eaeb5b8cc29c`  
+**Deployment ID:** `dpl_5EpzP8V5az8TAQXhdZuqMiLBqFAG` · **Target:** Production · **State:** READY.  
+**CI #2182:** [run 51529311600](https://github.com/koenbroto25/edu3d-studio/actions/runs/51529311600) — **SUCCESS, 4/4 jobs** on the exact deployed SHA. W1–W8 evidence and W9 scorecard passed.
 
 ### Production deployment — PASS
-- Vercel confirmed the Production deployment READY and assigned the public aliases.
-- Public app root returned HTTP 200.
+- Vercel confirmed the Production deployment READY and assigned `edu3d-studio.vercel.app`, `edu3d-studio-apphubsite.vercel.app`, and the main branch alias.
+- Public app root returned HTTP 200; the referenced JavaScript and CSS bundles both returned HTTP 200.
 - `/api/health` returned HTTP 200 with service status `ok`.
 - `/api/auth/session` returned HTTP 200, `authorizationAvailable=true`, and unauthenticated state as expected for a request without a session.
-- Direct deployment host and branch aliases are behind Vercel SSO; the custom app domain is publicly reachable.
+- Direct deployment host and branch aliases are behind Vercel SSO; the public custom app domain is reachable.
 
-### Post-deployment API smoke — PARTIAL; one defect isolated
+### Post-deployment API smoke — PASS for anonymous-access boundary
 | Endpoint | Anonymous request result |
 |---|---|
 | `/api/admin/memberships` | 401 — expected |
@@ -20,37 +21,36 @@
 | `/api/projects` | 401 — expected |
 | `/api/jobs` | 401 — expected |
 | `/api/assets` | 401 — expected |
+| `/api/published-package` GET | 401 — expected; previous 500 no longer reproduced |
+| `/api/published-package` HEAD | 405 — expected method restriction |
+| `/api/published-package` POST | 405 — expected method restriction |
 | `/api/auth/session` | 200 — expected unauthenticated session payload |
 | `/api/health` | 200 — expected |
-| `/api/published-package` | **500 FUNCTION_INVOCATION_FAILED — defect** |
 
-The published-package endpoint returned 500 for anonymous GET and also for HEAD/POST. The expected behavior is an authorization/method response, not a platform invocation failure. Runtime error details were not available in the Hobby runtime-log window, so the precise production stack trace is unknown; do not claim a proven root cause.
-
-### Remediation prepared and locally verified
-- Moved Blob access, project validation, learner package rendering, private-asset loading and ZIP generation to lazy imports after method, principal and capability checks. This avoids loading the heavy publication dependency graph for anonymous requests and keeps failures inside the route's controlled error handling.
-- Normalized server-side TypeScript module specifiers in the publication dependency graph to emitted `.js` specifiers.
-- Added regression tests for anonymous GET (401) and unsupported POST (405) on the published-package route.
-- Local test suite: **302/302 PASS**.
-- TypeScript + Vite production build: **PASS**.
-- esbuild serverless route bundle import: **PASS**.
-- These changes are not yet merged/deployed; the next CI and Production redeployment must prove the live endpoint returns 401 anonymously before closing this item.
+### Published-package runtime remediation — deployed and smoke-verified
+- Blob access, project validation, learner package rendering, private-asset loading and ZIP generation are lazy-loaded only after method, principal and capability checks.
+- Server-side TypeScript module specifiers in the publication dependency graph use emitted `.js` specifiers.
+- Added regression tests for anonymous GET (401) and unsupported POST (405).
+- Local test suite: **302/302 PASS**; TypeScript + Vite build: **PASS**; serverless route bundle import: **PASS**.
+- CI #2182 on deployed SHA: `validate`, `browser-e2e`, `video-render`, and `release_scorecard` all PASS.
+- Production anonymous smoke confirms GET 401, HEAD 405 and POST 405. The authorized package-download path still requires an approved/published project and an authorized Admin/Author test account; it has not been exercised with real credentials.
 
 ### Remaining external acceptance
-- Live Admin, Author, Reviewer and Learner journeys require authorized test accounts and must be run after the corrected deployment. No user credentials were fabricated or used.
+- Live Admin, Author, Reviewer and Learner journeys require authorized test accounts. No user credentials were fabricated or used.
 - Physical Android/iOS WebGL GPU acceptance requires an actual device; software WebGL and mobile emulation are not substitutes.
-- Preview deployment SSO currently prevents a direct anonymous browser session from the exact deployment hostname; use the public custom domain for public smoke checks.
+- Preview deployment SSO prevents direct anonymous browser testing of the exact deployment hostname; use the public custom domain for public smoke checks.
 
 ### Current release disposition
-- CI/W1–W9 on the previous deployed code checkpoint: PASS.
+- CI/W1–W9 on deployed SHA: **PASS**.
 - Production deployment: **DEPLOYED — READY**.
-- Public root/API health/auth smoke: PASS.
-- Protected API anonymous-denial checks: PASS except published-package.
-- Published-package endpoint: **REMEDIATION_PENDING_CI_AND_REDEPLOY**.
-- Live role journeys: **PENDING_AUTHORIZED_TEST_ACCOUNTS**.
+- Public root, JS/CSS bundles, API health and auth-session smoke: **PASS**.
+- Protected API anonymous-denial checks: **PASS**, including published-package after remediation.
+- Authorized Admin/Author/Reviewer/Learner workflows: **PENDING_AUTHORIZED_TEST_ACCOUNTS**.
+- Authorized learner package download for a genuinely approved/published project: **PENDING_ROLE_ACCEPTANCE**.
 - Physical-device WebGL: **EXTERNAL_ACCEPTANCE_REQUIRED**.
-- Full release acceptance: **OPEN** until the defect and external acceptance items are resolved.
+- Full release acceptance: **OPEN** until role and physical-device acceptance are evidenced.
 
-Older entries below that state `DEPLOYMENT=NOT_DEPLOYED` are historical snapshots and are superseded by this checkpoint.
+Older entries below that state `DEPLOYMENT=NOT_DEPLOYED` or `published-package remediation pending` are historical snapshots and are superseded by this checkpoint.
 
 ---
 

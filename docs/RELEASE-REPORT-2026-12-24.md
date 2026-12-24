@@ -61,3 +61,15 @@ Vercel secrets are configured, but `EDU3D_APP_DATABASE_URL` is Production-only a
 - Live role journeys still require authorized test accounts; physical-device WebGL still requires actual Android/iOS hardware.
 
 **Disposition:** `DEPLOYMENT=DEPLOYED_READY`; `POST_DEPLOY_SMOKE=PARTIAL`; `PUBLISHED_PACKAGE=REMEDIATION_PENDING_CI_AND_REDEPLOY`; `LIVE_ROLE_JOURNEYS=PENDING_TEST_ACCOUNTS`; `PHYSICAL_WEBGL=EXTERNAL_ACCEPTANCE_REQUIRED`.
+
+
+## Production deployment final smoke acceptance — 24 December 2026
+
+- Production deployment `dpl_5EpzP8V5az8TAQXhdZuqMiLBqFAG`, deployed source SHA `6b75c88da67873e2c8342885d6b1eaeb5b8cc29c`, is Vercel `READY`.
+- CI #2182 on the exact deployed SHA completed successfully: validate, browser-e2e, video-render and release_scorecard all PASS; W1–W8 and W9 passed.
+- Public app root and its JS/CSS bundles returned HTTP 200. `/api/health` and `/api/auth/session` returned HTTP 200.
+- Anonymous API smoke: admin memberships, reviews, projects, jobs, assets and `/api/published-package` GET returned 401; published-package HEAD/POST returned 405. This closes the previously observed anonymous 500 invocation failure.
+- Local route remediation verification: 302/302 tests, TypeScript/Vite build and esbuild route bundle import PASS.
+- Authorized Admin/Author/Reviewer/Learner journeys and an authorized learner package download remain pending real authorized test accounts and an approved/published project. Physical Android/iOS WebGL remains external acceptance.
+
+**Disposition:** `DEPLOYMENT=DEPLOYED_READY`; `PRODUCTION_SMOKE=PASS`; `PUBLISHED_PACKAGE_ANONYMOUS_GATE=PASS`; `LIVE_ROLE_JOURNEYS=PENDING_AUTHORIZED_TEST_ACCOUNTS`; `PHYSICAL_WEBGL=EXTERNAL_ACCEPTANCE_REQUIRED`.
