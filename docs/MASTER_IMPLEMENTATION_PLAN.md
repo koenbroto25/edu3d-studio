@@ -800,3 +800,33 @@ Pre-work documentation HEAD: `d56a65312e36635f42a32ef1c8b942361c0ea990`; CI #207
 Identity/capability contract is the shared prerequisite. Admin provisioning, durable review, publication and learner delivery may be developed in parallel only after that contract and schema ownership are frozen. Three.js offline packaging is an independent lane against frozen manifest/asset contracts. Integration and writes to shared files remain serialized on canonical main; no alternate branch/PR. CI failures require log inspection, root-cause repair, focused retest and full exact-head CI. Do not cancel active evidence workflows solely to reduce queue time.
 
 No production migration, live Neon/Blob mutation, deployment, worker activation, paid provider call or external publication is authorized. Any database change requires disposable non-production validation and explicit separate approval before production.
+
+
+
+## Authoritative update — Marathon 71 (24 December 2026)
+
+This update supersedes older status statements below when they conflict with current verified state.
+
+- Repository `main` was verified at `6430b8b8dfe8494cf27414d27078d60623ace1c0`.
+- CI #2116 / run `51442852991` completed SUCCESS, 4/4 jobs, on that exact SHA: validate, browser-e2e, video-render, release_scorecard/W9.
+- Neon Production branch `main`, database `edu3d`: both `20261223_001_content_review.sql` and `20261224_001_membership_audit.sql` were applied on 24 December 2026. Executed SQL SHA-256 values: `1c87b3fdbda95259e735c97cc7afb079252f6c55a761c82781e905f9212530d0` and `c861b9158879528656ea68f9d2c01eba47c58ae87ededf0ed030eec97e496b6d`. DB smoke passed; both table test counts returned to zero.
+- RLS enabled and PUBLIC revoked is not equivalent to effective tenant isolation: no policies are defined, and current runtime roles `edu3d_owner`/`neon_service` reportedly BYPASSRLS. API route filters remain application enforcement only. PFA-04 = OPEN/HARDENING_PENDING.
+- PFA-05 = IMPLEMENTED/PENDING authenticated cross-workspace restore regression. PFA-06 = IMPLEMENTED/PENDING fresh-context offline package E2E. PFA-07 = AUTOMATED SYNTHETIC CHECKS PARTIAL; physical device, touch and fresh-context acceptance pending.
+- PRODUCT = ACCEPTANCE_PENDING; CONTENT = CONTINUOUS_REVIEW; DEPLOYMENT = NOT_DEPLOYED.
+
+### PFA-04 security implementation contract
+
+Use a dedicated non-owner `edu3d_app` runtime role with no BYPASSRLS and no elevated role attributes. Keep migration owner separate. Use one transaction-scoped wrapper for every protected DB query; after `resolvePrincipal` validates JWT and active membership, populate transaction-local `app.user_id`, `app.workspace_id`, and mapped `app.role` from that verified Principal only. RLS policies fail closed with missing context; force RLS only after all affected API paths have converted to the transaction wrapper and a migration owner retains controlled administrative access. Reviewer access must additionally require assignment; Author access must remain owner-limited; membership audit reads and writes are Admin-only and append-only to runtime. Deny cross-workspace, cross-user, role-escalation, unassigned-reviewer, no-context, pooled-connection context-leak and direct-API query tests. Do not remove BYPASSRLS from existing owner/service roles in place.
+
+**Execution boundary:** this repository connector cannot provision Neon roles or run SQL. No role/policy DDL or Production DB change was made in this task. Implement application transaction wrapper and test harness before authorizing the DB migration. Production enforcement remains unverified and open.
+
+### Remaining parallel acceptance lanes
+
+1. **DB isolation lane:** runtime role inventory/grants; transaction-context wrapper; RLS policy migration; catalog + negative DB tests on non-production; staged canary before Production change.
+2. **API workflow lane:** Admin membership provision/change/suspend/reactivate/revoke + audit; Author submit/resubmit; Reviewer assignment queue/request changes/approve/reject; Admin publish/unpublish; exact revision invalidation; no stale approval.
+3. **Revision lane:** two-workspace restore regression, conflicting snapshot rejection, ownership/workspace preservation, stale expected revision and concurrent CAS behavior.
+4. **Offline lane:** approved ZIP download, clean-context reopen offline, answer-key exclusion, GLB/checksum, no network dependencies, clear static-copy revocation limitation.
+5. **WebGL lane:** viewport/touch automated tests, context recovery synthetic test, real physical GPU/browser verification separately evidenced.
+6. **Closeout lane:** reconcile roadmap/status/master plan/release report/QA log, then four-job CI + W9 on exact final SHA.
+
+No deployment, production Blob mutation, worker activation, paid provider call, OAuth publication or external publishing is authorized/performed.
