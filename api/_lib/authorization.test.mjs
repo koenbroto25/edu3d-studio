@@ -121,8 +121,7 @@ test("legacy recovery endpoints are closed by default", async () => {
     process.env.EDU3D_SESSION_SECRET = ADMIN_SECRET;
     const { createSessionToken } = await import("./http.ts");
     const sessionToken = await createSessionToken();
-    const { default: sessionHandler } = await import("../auth/session.ts");
-    const { default: loginHandler } = await import("../auth/login.ts");
+    const { default: authHandler } = await import("../auth/[action].ts");
     const makeResponse = () => {
       const state = { statusCode: 200, body: undefined, headers: {} };
       return {
@@ -134,14 +133,15 @@ test("legacy recovery endpoints are closed by default", async () => {
       };
     };
     const sessionResponse = makeResponse();
-    await sessionHandler({ method: "GET", headers: { cookie: "edu3d_session=" + sessionToken } }, sessionResponse);
+    await authHandler({ method: "GET", headers: { cookie: "edu3d_session=" + sessionToken }, query: { action: "session" } }, sessionResponse);
     assert.equal(sessionResponse.state.body.authenticated, false);
     assert.equal(sessionResponse.state.body.role, null);
 
     const loginResponse = makeResponse();
-    await loginHandler({
+    await authHandler({
       method: "POST",
       headers: { origin: "https://studio.example", host: "studio.example" },
+      query: { action: "login" },
       body: { password: "any-valid-looking-password" }
     }, loginResponse);
     assert.equal(loginResponse.state.statusCode, 410);
