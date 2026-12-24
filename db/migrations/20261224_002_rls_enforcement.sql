@@ -9,7 +9,7 @@ BEGIN
     RAISE EXCEPTION 'edu3d_app must be provisioned out-of-band as a dedicated non-BYPASSRLS role before this migration';
   END IF;
   IF app_role.rolsuper OR app_role.rolbypassrls OR NOT app_role.rolcanlogin THEN
-    RAISE EXCEPTION 'edu3d_app must not be SUPERUSER or BYPASSRLS';
+    RAISE EXCEPTION 'edu3d_app must be LOGIN and must not be SUPERUSER or BYPASSRLS';
   END IF;
 END
 $;
