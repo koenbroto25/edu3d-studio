@@ -5,7 +5,7 @@ DECLARE app_role record;
 BEGIN
   SELECT rolsuper, rolbypassrls INTO app_role FROM pg_roles WHERE rolname = 'edu3d_app';
   IF NOT FOUND OR app_role.rolsuper OR app_role.rolbypassrls OR NOT app_role.rolcanlogin THEN
-    RAISE EXCEPTION 'A pre-provisioned non-SUPERUSER, non-BYPASSRLS edu3d_app role is required';
+    RAISE EXCEPTION 'A pre-provisioned LOGIN, non-SUPERUSER, non-BYPASSRLS edu3d_app role is required';
   END IF;
 END
 $;
