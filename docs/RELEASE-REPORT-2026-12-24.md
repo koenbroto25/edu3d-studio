@@ -2,12 +2,12 @@
 **Date:** 24 December 2026  
 **Repository:** `koenbroto25/edu3d-studio`  
 **Branch:** `main`  
-**Verified code SHA:** `9966aa4eb76e2d8e440a1951d1b82a7a5b5d1869`  
-**CI #2180:** [run 51503081219](https://github.com/koenbroto25/edu3d-studio/actions/runs/51503081219) — **4/4 PASS**.
+**Deployed code SHA:** `6b75c88da67873e2c8342885d6b1eaeb5b8cc29c`  
+**CI #2182:** [run 51529311600](https://github.com/koenbroto25/edu3d-studio/actions/runs/51529311600) — **4/4 PASS** on the deployed code SHA.
 
 ## Executive disposition
 
-**Production database RLS: PASS. Neon Auth origin configuration: PASS. Public-origin browser CORS: PASS. Offline Three.js/software WebGL: PASS. Mobile touch emulation: PASS. Physical-device WebGL: PENDING. Live deployed role journeys: PENDING. Deployment: NOT_DEPLOYED.**
+**Production database RLS: PASS. Neon Auth origin configuration: PASS. Public-origin browser CORS: PASS. Offline Three.js/software WebGL: PASS. Mobile touch emulation: PASS. Production deployment: DEPLOYED — READY. Post-deployment anonymous API smoke: PASS. Authorized live role journeys: PENDING test accounts. Physical-device WebGL: EXTERNAL ACCEPTANCE REQUIRED. Full release acceptance: OPEN.**
 
 ## CI evidence
 
