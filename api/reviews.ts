@@ -1,8 +1,8 @@
 import { get } from "@vercel/blob";
-import { neon } from "@neondatabase/serverless";
 import type { ApiRequest, ApiResponse } from "./_lib/http.js";
 import { jsonError, methodNotAllowed, queryParam, readBody } from "./_lib/http.js";
 import { canAccessResource, resolvePrincipal } from "./_lib/authorization.js";
+import { withPrincipalTransaction } from "./_lib/principal-db.js";
 import { validateProjectManifest, type ProjectManifest } from "../src/domain/project-manifest.js";
 import {
   createContentReviewRecord, invalidateContentReviewForRevision, transitionContentReview,
@@ -16,6 +16,7 @@ type ReviewRow = {
   approvedVersion: number | null; assignedReviewerId: string | null; published: boolean;
   history: ContentReviewEvent[]; submittedBy: string | null; approvedBy: string | null; updatedAt: string;
 };
+type ApiResult = { status: number; body: unknown };
 function toRecord(row: ReviewRow): ContentReviewRecord {
   if (!Array.isArray(row.history)) throw new Error("Review history tidak valid.");
   return { status: row.status, contentVersion: Number(row.contentVersion), approvedVersion: row.approvedVersion,
@@ -46,63 +47,106 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   if (!UUID.test(workspaceId) || !actorId || principal.role === "service" || principal.role === "learner") {
     return jsonError(res, 403, "Review memerlukan identitas Neon Auth dan membership workspace yang aktif.");
   }
-  const databaseUrl = process.env.DATABASE_URL ?? process.env.NEON_DATABASE_URL ?? "";
-  if (!databaseUrl) return jsonError(res, 503, "Database review belum dikonfigurasi.");
-  const sql = neon(databaseUrl);
+  if (!process.env.EDU3D_APP_DATABASE_URL) return jsonError(res, 503, "Database role aplikasi dengan RLS belum dikonfigurasi.");
+
   try {
+    let result: ApiResult;
     if (req.method === "GET") {
       const projectId = queryParam(req, "projectId");
-      let rows: ReviewRow[];
-      if (principal.role === "admin") {
-        rows = projectId
-          ? await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", approved_by::text AS "approvedBy", updated_at::text AS "updatedAt" FROM public.content_reviews WHERE workspace_id = ${workspaceId}::uuid AND project_id = ${projectId}::uuid` as ReviewRow[]
-          : await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", updated_at::text AS "updatedAt" FROM public.content_reviews WHERE workspace_id = ${workspaceId}::uuid ORDER BY updated_at DESC LIMIT 100` as ReviewRow[];
-      } else if (principal.role === "reviewer") {
-        rows = await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", updated_at::text AS "updatedAt" FROM public.content_reviews WHERE workspace_id = ${workspaceId}::uuid AND assigned_reviewer_id = ${actorId}::uuid ORDER BY updated_at DESC LIMIT 100` as ReviewRow[];
-      } else {
-        rows = await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", updated_at::text AS "updatedAt" FROM public.content_reviews WHERE workspace_id = ${workspaceId}::uuid AND submitted_by = ${actorId}::uuid ORDER BY updated_at DESC LIMIT 100` as ReviewRow[];
-      }
-      res.setHeader("Cache-Control", "no-store");
-      return res.status(200).json({ reviews: rows.map(mapRow) });
-    }
-    const body = readBody(req);
-    const projectId = typeof body?.projectId === "string" ? body.projectId : "";
-    const action = typeof body?.action === "string" ? body.action : "";
-    if (!UUID.test(projectId)) return jsonError(res, 400, "Project ID tidak valid.");
-    if (!["submit","assign","request_changes","resubmit","approve","reject","publish","unpublish"].includes(action)) return jsonError(res, 400, "Aksi review tidak valid.");
-    const manifest = await readProject(projectId);
-    if (!manifest || !canAccessResource(manifest.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
-    const assigneeId = typeof body?.assigneeId === "string" ? body.assigneeId : undefined;
-    if (action === "assign") {
-      if (!assigneeId || !UUID.test(assigneeId)) return jsonError(res, 400, "Reviewer ID tidak valid.");
-      const members = await sql`SELECT 1 FROM public.workspace_memberships WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${assigneeId}::uuid AND role = 'reviewer' AND status = 'active' LIMIT 1`;
-      if (!members.length) return jsonError(res, 400, "Reviewer harus memiliki membership aktif pada workspace ini.");
-    }
-    const records = await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", updated_at::text AS "updatedAt" FROM public.content_reviews WHERE workspace_id = ${workspaceId}::uuid AND project_id = ${projectId}::uuid LIMIT 1` as ReviewRow[];
-    const previous = records[0];
-    if (!previous && action !== "submit") return jsonError(res, 404, "Review belum diajukan.");
-    let current = previous ? toRecord(previous) : createContentReviewRecord(manifest.revision);
-    if (current.contentVersion > manifest.revision) return jsonError(res, 409, "Review menunjuk revision yang lebih baru dari project.");
-    if (current.contentVersion < manifest.revision) current = invalidateContentReviewForRevision(current, manifest.revision, new Date().toISOString());
-    const next = transitionContentReview(current, { action: action as Exclude<ContentReviewEvent["action"], "revision_invalidated">,
-      actor: { id: actorId, role: principal.role as "admin" | "author" | "reviewer" }, at: new Date().toISOString(),
-      ...(typeof body?.comment === "string" ? { comment: body.comment } : {}),
-      ...(assigneeId ? { assigneeId } : {}) });
-    const submittedBy = action === "submit" || action === "resubmit" ? actorId : previous?.submittedBy ?? actorId;
-    const approvedBy = action === "approve" ? actorId : next.status === "approved" ? previous?.approvedBy ?? null : null;
-    const history = JSON.stringify(next.history);
-    let saved: ReviewRow[];
-    if (!previous) {
-      saved = await sql`INSERT INTO public.content_reviews (workspace_id, project_id, content_version, status, assigned_reviewer_id, submitted_by, approved_by, approved_version, published, review_history, updated_by, updated_at) VALUES (${workspaceId}::uuid, ${projectId}::uuid, ${next.contentVersion}, ${next.status}, ${next.assignedReviewerId}::uuid, ${submittedBy}::uuid, ${approvedBy}::uuid, ${next.approvedVersion}, ${next.published}, ${history}::jsonb, ${actorId}::uuid, now()) RETURNING workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", updated_at::text AS "updatedAt"` as ReviewRow[];
+      if (projectId && !UUID.test(projectId)) return jsonError(res, 400, "Project ID tidak valid.");
+      result = await withPrincipalTransaction(principal, async (sql) => {
+        const rows = await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId",
+          content_version AS "contentVersion", status, approved_version AS "approvedVersion",
+          assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history,
+          submitted_by::text AS "submittedBy", approved_by::text AS "approvedBy", updated_at::text AS "updatedAt"
+          FROM public.content_reviews
+          WHERE workspace_id = ${workspaceId}::uuid
+            AND (${projectId || null}::uuid IS NULL OR project_id = ${projectId || null}::uuid)
+            AND (
+              ${principal.role} = 'admin'
+              OR (${principal.role} = 'reviewer' AND assigned_reviewer_id = ${actorId}::uuid)
+              OR (${principal.role} = 'author' AND submitted_by = ${actorId}::uuid)
+            )
+          ORDER BY updated_at DESC LIMIT 100` as unknown as ReviewRow[];
+        return { status: 200, body: { reviews: rows.map(mapRow) } };
+      });
     } else {
-      saved = await sql`UPDATE public.content_reviews SET content_version = ${next.contentVersion}, status = ${next.status}, assigned_reviewer_id = ${next.assignedReviewerId}::uuid, submitted_by = ${submittedBy}::uuid, approved_by = ${approvedBy}::uuid, approved_version = ${next.approvedVersion}, published = ${next.published}, review_history = ${history}::jsonb, updated_by = ${actorId}::uuid, updated_at = now() WHERE workspace_id = ${workspaceId}::uuid AND project_id = ${projectId}::uuid AND updated_at = ${previous.updatedAt}::timestamptz RETURNING workspace_id::text AS "workspaceId", project_id::text AS "projectId", content_version AS "contentVersion", status, approved_version AS "approvedVersion", assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history, submitted_by::text AS "submittedBy", updated_at::text AS "updatedAt"` as ReviewRow[];
+      const body = readBody(req);
+      const projectId = typeof body?.projectId === "string" ? body.projectId : "";
+      const action = typeof body?.action === "string" ? body.action : "";
+      if (!UUID.test(projectId)) return jsonError(res, 400, "Project ID tidak valid.");
+      if (!["submit","assign","request_changes","resubmit","approve","reject","publish","unpublish"].includes(action)) {
+        return jsonError(res, 400, "Aksi review tidak valid.");
+      }
+      const manifest = await readProject(projectId);
+      if (!manifest || !canAccessResource(manifest.project, principal)) return jsonError(res, 404, "Project tidak ditemukan.");
+      const assigneeId = typeof body?.assigneeId === "string" ? body.assigneeId : undefined;
+      if (action === "assign" && (!assigneeId || !UUID.test(assigneeId))) return jsonError(res, 400, "Reviewer ID tidak valid.");
+
+      result = await withPrincipalTransaction(principal, async (sql) => {
+        if (action === "assign") {
+          const members = await sql`SELECT 1 FROM public.workspace_memberships
+            WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${assigneeId}::uuid
+              AND role = 'reviewer' AND status = 'active' LIMIT 1`;
+          if (!members.length) return { status: 400, body: { error: "Reviewer harus memiliki membership aktif pada workspace ini." } };
+        }
+        const records = await sql`SELECT workspace_id::text AS "workspaceId", project_id::text AS "projectId",
+          content_version AS "contentVersion", status, approved_version AS "approvedVersion",
+          assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history,
+          submitted_by::text AS "submittedBy", approved_by::text AS "approvedBy", updated_at::text AS "updatedAt"
+          FROM public.content_reviews
+          WHERE workspace_id = ${workspaceId}::uuid AND project_id = ${projectId}::uuid
+          FOR UPDATE` as unknown as ReviewRow[];
+        const previous = records[0];
+        if (!previous && action !== "submit") return { status: 404, body: { error: "Review belum diajukan." } };
+        let current = previous ? toRecord(previous) : createContentReviewRecord(manifest.revision);
+        if (current.contentVersion > manifest.revision) return { status: 409, body: { error: "Review menunjuk revision yang lebih baru dari project." } };
+        if (current.contentVersion < manifest.revision) current = invalidateContentReviewForRevision(current, manifest.revision, new Date().toISOString());
+        const next = transitionContentReview(current, {
+          action: action as Exclude<ContentReviewEvent["action"], "revision_invalidated">,
+          actor: { id: actorId, role: principal.role as "admin" | "author" | "reviewer" },
+          at: new Date().toISOString(),
+          ...(typeof body?.comment === "string" ? { comment: body.comment } : {}),
+          ...(assigneeId ? { assigneeId } : {})
+        });
+        const submittedBy = action === "submit" || action === "resubmit" ? actorId : previous?.submittedBy ?? actorId;
+        const approvedBy = action === "approve" ? actorId : next.status === "approved" ? previous?.approvedBy ?? null : null;
+        const history = JSON.stringify(next.history);
+        let saved: ReviewRow[];
+        if (!previous) {
+          saved = await sql`INSERT INTO public.content_reviews
+            (workspace_id, project_id, content_version, status, assigned_reviewer_id, submitted_by, approved_by,
+             approved_version, published, review_history, updated_by, updated_at)
+            VALUES (${workspaceId}::uuid, ${projectId}::uuid, ${next.contentVersion}, ${next.status},
+              ${next.assignedReviewerId}::uuid, ${submittedBy}::uuid, ${approvedBy}::uuid,
+              ${next.approvedVersion}, ${next.published}, ${history}::jsonb, ${actorId}::uuid, now())
+            RETURNING workspace_id::text AS "workspaceId", project_id::text AS "projectId",
+              content_version AS "contentVersion", status, approved_version AS "approvedVersion",
+              assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history,
+              submitted_by::text AS "submittedBy", approved_by::text AS "approvedBy", updated_at::text AS "updatedAt"` as unknown as ReviewRow[];
+        } else {
+          saved = await sql`UPDATE public.content_reviews SET content_version = ${next.contentVersion},
+            status = ${next.status}, assigned_reviewer_id = ${next.assignedReviewerId}::uuid,
+            submitted_by = ${submittedBy}::uuid, approved_by = ${approvedBy}::uuid,
+            approved_version = ${next.approvedVersion}, published = ${next.published},
+            review_history = ${history}::jsonb, updated_by = ${actorId}::uuid, updated_at = now()
+            WHERE workspace_id = ${workspaceId}::uuid AND project_id = ${projectId}::uuid
+            RETURNING workspace_id::text AS "workspaceId", project_id::text AS "projectId",
+              content_version AS "contentVersion", status, approved_version AS "approvedVersion",
+              assigned_reviewer_id::text AS "assignedReviewerId", published, review_history AS history,
+              submitted_by::text AS "submittedBy", approved_by::text AS "approvedBy", updated_at::text AS "updatedAt"` as unknown as ReviewRow[];
+        }
+        if (!saved.length) return { status: 409, body: { error: "Review berubah bersamaan. Muat ulang antrean sebelum mencoba lagi." } };
+        return { status: 200, body: { review: mapRow(saved[0]) } };
+      });
     }
-    if (!saved.length) return jsonError(res, 409, "Review berubah bersamaan. Muat ulang antrean sebelum mencoba lagi.");
     res.setHeader("Cache-Control", "no-store");
-    return res.status(200).json({ review: mapRow(saved[0]) });
+    return res.status(result.status).json(result.body);
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (/content_reviews|workspace_memberships|does not exist|relation|permission denied/i.test(message)) return jsonError(res, 503, "Database review tidak tersedia atau hak akses schema belum sesuai.");
+    if (/EDU3D_APP_DATABASE_URL|required for RLS|content_reviews|workspace_memberships|does not exist|relation|permission denied/i.test(message)) {
+      return jsonError(res, 503, "Database review dengan role RLS tidak tersedia atau hak akses schema belum sesuai.");
+    }
     return jsonError(res, 502, "Operasi review gagal; tidak ada status persetujuan yang diasumsikan berhasil.");
   }
 }
