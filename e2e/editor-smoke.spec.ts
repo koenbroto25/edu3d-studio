@@ -312,7 +312,8 @@ test("exports a learner-safe offline practice package without grading keys", asy
 })
 test("exports a portable website and opens its bundled Three.js viewer without internet", async ({ page }) => {
   await mockWorkspaceApi(page)
-  await mockThreeRuntime(page)
+  // Use the actual pinned Three.js runtime; the exported package must not depend on a stub.
+  await mockThreeRuntime(page, true)
   await page.goto("/")
   await page.getByLabel("Nama proyek").fill("Offline ZIP Acceptance")
   await page.getByLabel("Brief proyek").fill("A static site and 3D scene that must work without external network access.")
@@ -359,7 +360,11 @@ test("exports a portable website and opens its bundled Three.js viewer without i
     await expect(page.locator("h1", { hasText: "Offline ZIP Acceptance" })).toBeVisible()
     await page.getByRole("link", { name: /Buka visualisasi 3D/ }).click()
     await expect(page).toHaveURL(/\/scene\/viewer\.html$/)
-    await expect(page.getByRole("status")).toContainText("WebGL tidak tersedia pada test runner")
+    await expect(page.getByRole("status")).toContainText("Scene siap", { timeout: 15000 })
+    const canvas = page.locator("#viewport canvas")
+    await expect(canvas).toBeVisible()
+    expect(await canvas.evaluate(element => (element as HTMLCanvasElement).width)).toBeGreaterThan(0)
+    expect(await canvas.evaluate(element => (element as HTMLCanvasElement).height)).toBeGreaterThan(0)
     expect(failedRequests).toEqual([])
     expect(externalRequests).toEqual([])
   } finally {
@@ -856,4 +861,34 @@ test("reviewer session opens only the assigned review queue, not the project edi
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Antrean review" })).toBeVisible()
   await expect(page.getByLabel("Nama proyek")).toHaveCount(0)
+})
+
+
+test("supports touch pointer input on a narrow mobile viewport without horizontal overflow", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true
+  })
+  const page = await context.newPage()
+  try {
+    await mockWorkspaceApi(page)
+    await mockThreeRuntime(page)
+    await page.goto("/")
+    const canvas = page.locator(".scene-canvas canvas")
+    await expect(canvas).toBeVisible()
+    const bounds = await canvas.boundingBox()
+    expect(bounds).toBeTruthy()
+    await canvas.evaluate(element => {
+      element.addEventListener("pointerdown", event => {
+        (element as HTMLCanvasElement).dataset.lastPointerType = event.pointerType
+      }, { once: true })
+    })
+    await page.touchscreen.tap(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2)
+    await expect.poll(() => canvas.getAttribute("data-last-pointer-type")).toBe("touch")
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  } finally {
+    await context.close()
+  }
 })
