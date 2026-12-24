@@ -12,7 +12,7 @@ BEGIN
     RAISE EXCEPTION 'edu3d_authz_reader must be a LOGIN role without SUPERUSER or BYPASSRLS';
   END IF;
 END
-$;
+$$;
 
 GRANT USAGE ON SCHEMA public TO edu3d_app;
 GRANT SELECT, INSERT, UPDATE ON public.workspace_memberships TO edu3d_app;
