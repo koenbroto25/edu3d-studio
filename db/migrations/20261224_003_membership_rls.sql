@@ -4,11 +4,17 @@ DO $$
 DECLARE app_role record; authz_role record;
 BEGIN
   SELECT rolsuper, rolbypassrls, rolcanlogin INTO app_role FROM pg_roles WHERE rolname = 'edu3d_app';
-  IF NOT FOUND OR app_role.rolsuper OR app_role.rolbypassrls OR NOT app_role.rolcanlogin THEN
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'edu3d_app role is missing';
+  END IF;
+  IF app_role.rolsuper OR app_role.rolbypassrls OR NOT app_role.rolcanlogin THEN
     RAISE EXCEPTION 'A pre-provisioned LOGIN, non-SUPERUSER, non-BYPASSRLS edu3d_app role is required';
   END IF;
   SELECT rolsuper, rolbypassrls, rolcanlogin INTO authz_role FROM pg_roles WHERE rolname = 'edu3d_authz_reader';
-  IF NOT FOUND OR authz_role.rolsuper OR authz_role.rolbypassrls OR NOT authz_role.rolcanlogin THEN
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'edu3d_authz_reader role is missing';
+  END IF;
+  IF authz_role.rolsuper OR authz_role.rolbypassrls OR NOT authz_role.rolcanlogin THEN
     RAISE EXCEPTION 'edu3d_authz_reader must be a LOGIN role without SUPERUSER or BYPASSRLS';
   END IF;
 END
