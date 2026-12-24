@@ -1,6 +1,6 @@
 -- PFA-04: database-enforced workspace isolation for review and membership audit.
 -- Apply only after every protected API query uses a transaction-local verified Principal context.
--- Runtime role remains NOLOGIN until its secret is provisioned out-of-band.
+-- Runtime role must be provisioned as a dedicated LOGIN role with no BYPASSRLS; its secret is configured out-of-band.
 DO $
 DECLARE app_role record;
 BEGIN
@@ -8,7 +8,7 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'edu3d_app must be provisioned out-of-band as a dedicated non-BYPASSRLS role before this migration';
   END IF;
-  IF app_role.rolsuper OR app_role.rolbypassrls THEN
+  IF app_role.rolsuper OR app_role.rolbypassrls OR NOT app_role.rolcanlogin THEN
     RAISE EXCEPTION 'edu3d_app must not be SUPERUSER or BYPASSRLS';
   END IF;
 END
