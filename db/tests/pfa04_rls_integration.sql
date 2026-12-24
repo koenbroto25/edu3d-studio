@@ -31,8 +31,8 @@ VALUES (:'workspace_id'::uuid, :'test_user_id'::uuid, :'admin_user_id'::uuid,
   'provision', NULL, 'reviewer', NULL, 'active');
 
 -- Admin may read all review rows and workspace membership/audit rows in its workspace.
-DO $$
-DECLARE n integer;
+DO $
+DECLARE n integer; n_text text;
 BEGIN
   SELECT count(*) INTO n FROM public.workspace_memberships;
   IF n < 1 THEN RAISE EXCEPTION 'Admin membership visibility failed'; END IF;
@@ -57,7 +57,7 @@ BEGIN
     NULL;
   END;
   SELECT status INTO STRICT n_text FROM public.workspace_memberships
-    WHERE user_id = current_setting('app.test_admin_user_id')::uuid;
+    WHERE user_id = current_setting('app.test_user_id')::uuid;
   IF n_text <> 'active' THEN RAISE EXCEPTION 'Membership update was not rolled back after audit failure'; END IF;
 END
 $;
