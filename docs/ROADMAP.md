@@ -4233,3 +4233,12 @@ The corresponding source migration is `db/migrations/20261224_002_rls_enforcemen
 **Corrected PFA-04 status:** isolated policy prototype PASS; application transaction-context integration OPEN; Production RLS migration NOT APPLIED. The API still calls `neon(databaseUrl)` without a shared transaction-local verified Principal context, so `edu3d_app` is not yet safe to use as the production runtime. The existing `edu3d_authz_reader` / Neon Auth membership lookup must be preserved. No Production database or credential changes were made. No deployment was performed.
 
 **Next blocking implementation:** build a transaction-bound Pool/client helper that begins a transaction, sets `app.user_id`, `app.workspace_id`, and `app.role` only from the already-verified Principal, runs all protected SQL on the same client, commits/rolls back, and releases the client. Convert review, membership and published-package routes and test context isolation, rollback, and API lifecycle before applying the role/policy migration to Production. Also add column/state-transition protection for review approval/publication fields.
+
+
+## Marathon 73 — transaction-context foundation (24 December 2026)
+
+Added `api/_lib/principal-db.ts` and lifecycle/parameterization tests. The helper requires a separate `EDU3D_APP_DATABASE_URL` (no fallback to the BYPASSRLS owner URL), accepts only a UUID-backed verified Neon Auth Principal, applies transaction-local identity/workspace/role settings, parameterizes SQL, and guarantees commit/rollback/release. Evidence: `docs/qa/PFA-04-TRANSACTION-CONTEXT-2026-12-24.md`.
+
+**Status remains PARTIAL / NOT LIVE-VERIFIED:** the review and published-package routes have not yet been converted; Admin membership mutation + audit atomicity is still open; the dedicated runtime credential is not provisioned; Production RLS migration remains unapplied. CI #2127 API helper tests passed, while typecheck/build and the remaining jobs were still running at the last poll. CI #2128 was queued. Do not enable RLS migration or mark PFA-04 complete.
+
+**Next:** convert review/publication routes; design atomic membership + audit enforcement without broad membership-table grants; add isolated API integration tests; then verify exact-head CI/W9. Production mutation and deployment remain disabled.
