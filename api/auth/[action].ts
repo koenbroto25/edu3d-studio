@@ -37,7 +37,7 @@ async function logout(req: ApiRequest, res: ApiResponse): Promise<void> {
 async function session(req: ApiRequest, res: ApiResponse): Promise<void> {
   if (req.method !== "GET") return methodNotAllowed(res, "GET");
   try {
-    const bearer = header(req, "authorization").replace(/^Bearer\\s+/i, "");
+    const bearer = header(req, "authorization").replace(/^Bearer\s+/i, "");
     if (bearer) {
       const state = await inspectNeonIdentityToken(bearer), principal = neonStateToPrincipal(state);
       res.setHeader("Cache-Control", "no-store");
