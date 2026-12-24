@@ -888,7 +888,7 @@ test("supports touch pointer input on a narrow mobile viewport without horizonta
         (window as Window & { __edu3dTouchStart?: boolean }).__edu3dTouchStart = true
       }, { capture: true, once: true })
     })
-    await projectName.tap()
+    await page.touchscreen.tap(12, 12)
     await expect.poll(() => page.evaluate(() => (window as Window & { __edu3dTouchStart?: boolean }).__edu3dTouchStart)).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   } finally {
