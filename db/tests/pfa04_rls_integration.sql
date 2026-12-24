@@ -37,8 +37,29 @@ BEGIN
   IF n < 1 THEN RAISE EXCEPTION 'Admin membership visibility failed'; END IF;
   SELECT count(*) INTO n FROM public.workspace_membership_events;
   IF n < 1 THEN RAISE EXCEPTION 'Admin audit visibility failed'; END IF;
+  BEGIN
+    UPDATE public.workspace_memberships SET role='admin'
+      WHERE user_id = current_setting('app.user_id')::uuid;
+    RAISE EXCEPTION 'Admin unexpectedly elevated a membership';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    UPDATE public.workspace_memberships SET status='suspended'
+      WHERE user_id = current_setting('app.test_admin_user_id')::uuid;
+    INSERT INTO public.workspace_membership_events
+      (workspace_id,target_user_id,actor_user_id,action,next_status)
+    VALUES (current_setting('app.workspace_id')::uuid, current_setting('app.test_admin_user_id')::uuid,
+      current_setting('app.user_id')::uuid, 'invalid_action', 'suspended');
+    RAISE EXCEPTION 'Invalid audit action unexpectedly succeeded';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+  SELECT status INTO STRICT n_text FROM public.workspace_memberships
+    WHERE user_id = current_setting('app.test_admin_user_id')::uuid;
+  IF n_text <> 'active' THEN RAISE EXCEPTION 'Membership update was not rolled back after audit failure'; END IF;
 END
-$$;
+$;
 
 -- Author may submit only as self and then read that row.
 SELECT set_config('app.user_id', :'test_user_id', true);
@@ -107,6 +128,10 @@ DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM public.content_reviews;
   IF n <> 0 THEN RAISE EXCEPTION 'Cross-workspace review access leaked'; END IF;
+  SELECT count(*) INTO n FROM public.workspace_memberships;
+  IF n <> 0 THEN RAISE EXCEPTION 'Cross-workspace membership access leaked'; END IF;
+  SELECT count(*) INTO n FROM public.workspace_membership_events;
+  IF n <> 0 THEN RAISE EXCEPTION 'Cross-workspace audit access leaked'; END IF;
 END
 $$;
 SELECT set_config('app.user_id', '', true);
@@ -119,6 +144,8 @@ BEGIN
   IF n <> 0 THEN RAISE EXCEPTION 'Missing-context review access leaked'; END IF;
   SELECT count(*) INTO n FROM public.workspace_membership_events;
   IF n <> 0 THEN RAISE EXCEPTION 'Missing-context audit access leaked'; END IF;
+  SELECT count(*) INTO n FROM public.workspace_memberships;
+  IF n <> 0 THEN RAISE EXCEPTION 'Missing-context membership access leaked'; END IF;
 END
 $$;
 
