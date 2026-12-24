@@ -8,7 +8,7 @@ const principal = {
   role: "author"
 };
 
-function fakePool({ failAt } = {}) {
+function fakePool({ failAt, roleName = "edu3d_app", bypass = false } = {}) {
   const calls = [];
   let released = false;
   return {
@@ -19,6 +19,7 @@ function fakePool({ failAt } = {}) {
         async query(text, values) {
           calls.push({ text, values });
           if (text === failAt) throw new Error("synthetic failure");
+          if (text.includes("FROM pg_roles")) return { rows: [{ role_name: roleName, rolbypassrls: bypass }] };
           return { rows: text.startsWith("SELECT") ? [{ ok: true }] : [] };
         },
         release() { released = true; }
@@ -37,15 +38,16 @@ test("sets verified principal context in one transaction and commits", async () 
   assert.equal(result, "done");
   assert.deepEqual(pool.calls.map((call) => call.text), [
     "BEGIN",
+    "SELECT current_user AS role_name, r.rolbypassrls FROM pg_roles r WHERE r.rolname = current_user",
     "SELECT set_config('app.user_id', $1, true)",
     "SELECT set_config('app.workspace_id', $1, true)",
     "SELECT set_config('app.role', $1, true)",
     "SELECT $1 AS value",
     "COMMIT"
   ]);
-  assert.equal(pool.calls[1].values[0], "11111111-1111-4111-8111-111111111111");
-  assert.equal(pool.calls[2].values[0], principal.workspaceId);
-  assert.equal(pool.calls[3].values[0], "author");
+  assert.equal(pool.calls[2].values[0], "11111111-1111-4111-8111-111111111111");
+  assert.equal(pool.calls[3].values[0], principal.workspaceId);
+  assert.equal(pool.calls[4].values[0], "author");
   assert.equal(pool.released, true);
 });
 
@@ -82,8 +84,8 @@ test("accepts each supported Neon Auth role and binds its own workspace context"
     await runPrincipalTransaction(pool, scoped, async (sql) => {
       await sql`SELECT current_setting('app.role', true)`;
     });
-    assert.equal(pool.calls[3].values[0], role);
-    assert.equal(pool.calls[2].values[0], scoped.workspaceId);
+    assert.equal(pool.calls[4].values[0], role);
+    assert.equal(pool.calls[3].values[0], scoped.workspaceId);
     assert.equal(pool.calls.at(-1).text, "COMMIT");
   }
 });
@@ -106,4 +108,12 @@ test("rolls back when transaction context initialization fails", async () => {
   await assert.rejects(() => runPrincipalTransaction(pool, principal, async () => "unreachable"), /synthetic failure/);
   assert.equal(pool.calls.at(-1).text, "ROLLBACK");
   assert.equal(pool.released, true);
+});
+
+test("rejects owner or BYPASSRLS runtime database connections", async () => {
+  for (const pool of [fakePool({ roleName: "edu3d_owner", bypass: true }), fakePool({ roleName: "edu3d_app", bypass: true })]) {
+    await assert.rejects(() => runPrincipalTransaction(pool, principal, async () => null), /must authenticate directly as non-BYPASSRLS role edu3d_app/);
+    assert.equal(pool.calls.at(-1).text, "ROLLBACK");
+    assert.equal(pool.released, true);
+  }
 });
