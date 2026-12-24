@@ -53,6 +53,13 @@ export async function runPrincipalTransaction<T>(
   try {
     await client.query("BEGIN");
     began = true;
+    const roleResult = await client.query(
+      "SELECT current_user AS role_name, r.rolbypassrls FROM pg_roles r WHERE r.rolname = current_user"
+    ) as { rows?: Array<{ role_name?: string; rolbypassrls?: boolean }> };
+    const runtimeRole = roleResult.rows?.[0];
+    if (runtimeRole?.role_name !== "edu3d_app" || runtimeRole.rolbypassrls !== false) {
+      throw new Error("EDU3D_APP_DATABASE_URL must authenticate directly as non-BYPASSRLS role edu3d_app.");
+    }
     await client.query("SELECT set_config('app.user_id', $1, true)", [userId]);
     await client.query("SELECT set_config('app.workspace_id', $1, true)", [principal.workspaceId]);
     await client.query("SELECT set_config('app.role', $1, true)", [principal.role]);
