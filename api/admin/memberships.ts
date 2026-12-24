@@ -65,75 +65,64 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
               AND COALESCE(banned, false) = false
               AND ("banExpires" IS NULL OR "banExpires" < now()) LIMIT 1`;
           if (!users.length) return { status: 404, body: { error: "Pengguna harus sudah terdaftar, terverifikasi email, dan tidak diblokir di Neon Auth." } };
-          const rows = await sql`WITH previous AS MATERIALIZED (
-              SELECT role, status FROM public.workspace_memberships
-              WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid FOR UPDATE
-            ), changed AS (
-              INSERT INTO public.workspace_memberships
-                (workspace_id, user_id, role, status, invited_by, created_at, updated_at)
-              VALUES (${workspaceId}::uuid, ${userId}::uuid, ${role}, 'active', ${actorId}::uuid, now(), now())
-              ON CONFLICT (workspace_id, user_id) DO UPDATE
-                SET role = EXCLUDED.role, status = 'active', invited_by = EXCLUDED.invited_by, updated_at = now()
-                WHERE workspace_memberships.role NOT IN ('owner', 'admin')
-              RETURNING workspace_id, user_id, role, status
-            ), audited AS (
-              INSERT INTO public.workspace_membership_events
-                (workspace_id, target_user_id, actor_user_id, action, previous_role, next_role, previous_status, next_status)
-              SELECT changed.workspace_id, changed.user_id, ${actorId}::uuid,
-                CASE WHEN previous.role IS NULL THEN 'provision' ELSE 'role_changed' END,
-                previous.role, changed.role, previous.status, changed.status
-              FROM changed LEFT JOIN previous ON true RETURNING id
-            )
-            SELECT changed.user_id::text AS "userId", changed.role, changed.status,
-              (SELECT count(*) FROM audited) AS "auditCount" FROM changed`;
-          if (!rows.length) return { status: 409, body: { error: "Membership owner/admin tidak dapat ditimpa." } };
-          return { status: 200, body: { membership: rows[0] } };
+          const previousRows = await sql`SELECT role, status FROM public.workspace_memberships
+            WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid FOR UPDATE` as unknown as Array<{ role: string; status: string }>;
+          const previous = previousRows[0] ?? null;
+          const changed = await sql`INSERT INTO public.workspace_memberships
+            (workspace_id, user_id, role, status, invited_by, created_at, updated_at)
+            VALUES (${workspaceId}::uuid, ${userId}::uuid, ${role}, 'active', ${actorId}::uuid, now(), now())
+            ON CONFLICT (workspace_id, user_id) DO UPDATE
+              SET role = EXCLUDED.role, status = 'active', invited_by = EXCLUDED.invited_by, updated_at = now()
+              WHERE workspace_memberships.role NOT IN ('owner', 'admin')
+            RETURNING user_id::text AS "userId", role, status`;
+          if (!changed.length) return { status: 409, body: { error: "Membership owner/admin tidak dapat ditimpa." } };
+          const audit = await sql`INSERT INTO public.workspace_membership_events
+            (workspace_id, target_user_id, actor_user_id, action, previous_role, next_role, previous_status, next_status)
+            VALUES (${workspaceId}::uuid, ${userId}::uuid, ${actorId}::uuid,
+              ${previous ? "role_changed" : "provision"}, ${previous?.role ?? null}, ${role},
+              ${previous?.status ?? null}, 'active') RETURNING id::text`;
+          if (!audit.length) throw new Error("Membership audit insert did not return an event.");
+          return { status: 200, body: { membership: { ...changed[0], auditCount: audit.length } } };
         }
 
         if (action === "change_role") {
           const role = body?.role as AssignableRole;
-          const rows = await sql`WITH previous AS MATERIALIZED (
-              SELECT role, status FROM public.workspace_memberships
-              WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid FOR UPDATE
-            ), changed AS (
-              UPDATE public.workspace_memberships SET role = ${role}, updated_at = now()
-              WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid
-                AND role NOT IN ('owner', 'admin')
-              RETURNING workspace_id, user_id, role, status
-            ), audited AS (
-              INSERT INTO public.workspace_membership_events
-                (workspace_id, target_user_id, actor_user_id, action, previous_role, next_role, previous_status, next_status)
-              SELECT changed.workspace_id, changed.user_id, ${actorId}::uuid, 'role_changed',
-                previous.role, changed.role, previous.status, changed.status
-              FROM changed JOIN previous ON true RETURNING id
-            )
-            SELECT changed.user_id::text AS "userId", changed.role, changed.status,
-              (SELECT count(*) FROM audited) AS "auditCount" FROM changed`;
-          if (!rows.length) return { status: 404, body: { error: "Membership tidak ditemukan atau merupakan owner/admin." } };
-          return { status: 200, body: { membership: rows[0] } };
+          const previousRows = await sql`SELECT role, status FROM public.workspace_memberships
+            WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid FOR UPDATE` as unknown as Array<{ role: string; status: string }>;
+          const previous = previousRows[0];
+          if (!previous || previous.role === "owner" || previous.role === "admin") {
+            return { status: 404, body: { error: "Membership tidak ditemukan atau merupakan owner/admin." } };
+          }
+          const changed = await sql`UPDATE public.workspace_memberships SET role = ${role}, updated_at = now()
+            WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid
+            RETURNING user_id::text AS "userId", role, status`;
+          if (!changed.length) return { status: 404, body: { error: "Membership tidak ditemukan atau merupakan owner/admin." } };
+          const audit = await sql`INSERT INTO public.workspace_membership_events
+            (workspace_id, target_user_id, actor_user_id, action, previous_role, next_role, previous_status, next_status)
+            VALUES (${workspaceId}::uuid, ${userId}::uuid, ${actorId}::uuid, 'role_changed',
+              ${previous.role}, ${role}, ${previous.status}, ${changed[0].status}) RETURNING id::text`;
+          if (!audit.length) throw new Error("Membership audit insert did not return an event.");
+          return { status: 200, body: { membership: { ...changed[0], auditCount: audit.length } } };
         }
 
         const nextStatus = action === "suspend" ? "suspended" : action === "reactivate" ? "active" : "revoked";
         const eventAction = action === "suspend" ? "suspended" : action === "reactivate" ? "reactivated" : "revoked";
-        const rows = await sql`WITH previous AS MATERIALIZED (
-            SELECT role, status FROM public.workspace_memberships
-            WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid FOR UPDATE
-          ), changed AS (
-            UPDATE public.workspace_memberships SET status = ${nextStatus}, updated_at = now()
-            WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid
-              AND role NOT IN ('owner', 'admin')
-            RETURNING workspace_id, user_id, role, status
-          ), audited AS (
-            INSERT INTO public.workspace_membership_events
-              (workspace_id, target_user_id, actor_user_id, action, previous_role, next_role, previous_status, next_status)
-            SELECT changed.workspace_id, changed.user_id, ${actorId}::uuid, ${eventAction},
-              previous.role, changed.role, previous.status, changed.status
-            FROM changed JOIN previous ON true RETURNING id
-          )
-          SELECT changed.user_id::text AS "userId", changed.role, changed.status,
-            (SELECT count(*) FROM audited) AS "auditCount" FROM changed`;
-        if (!rows.length) return { status: 404, body: { error: "Membership tidak ditemukan atau merupakan owner/admin." } };
-        return { status: 200, body: { membership: rows[0] } };
+        const previousRows = await sql`SELECT role, status FROM public.workspace_memberships
+          WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid FOR UPDATE` as unknown as Array<{ role: string; status: string }>;
+        const previous = previousRows[0];
+        if (!previous || previous.role === "owner" || previous.role === "admin") {
+          return { status: 404, body: { error: "Membership tidak ditemukan atau merupakan owner/admin." } };
+        }
+        const changed = await sql`UPDATE public.workspace_memberships SET status = ${nextStatus}, updated_at = now()
+          WHERE workspace_id = ${workspaceId}::uuid AND user_id = ${userId}::uuid
+          RETURNING user_id::text AS "userId", role, status`;
+        if (!changed.length) return { status: 404, body: { error: "Membership tidak ditemukan atau merupakan owner/admin." } };
+        const audit = await sql`INSERT INTO public.workspace_membership_events
+          (workspace_id, target_user_id, actor_user_id, action, previous_role, next_role, previous_status, next_status)
+          VALUES (${workspaceId}::uuid, ${userId}::uuid, ${actorId}::uuid, ${eventAction},
+            ${previous.role}, ${changed[0].role}, ${previous.status}, ${nextStatus}) RETURNING id::text`;
+        if (!audit.length) throw new Error("Membership audit insert did not return an event.");
+        return { status: 200, body: { membership: { ...changed[0], auditCount: audit.length } } };
       });
     }
     res.setHeader("Cache-Control", "no-store");
